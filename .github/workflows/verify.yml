@@ -34,6 +34,7 @@ jobs:
         run: |
           bash native/build.sh
           python3 python/test_worker.py -v
+          PYTHONPATH=python python3 python/test_extra.py -v
       - name: Differential and precision tests
         run: |
           python3 -m venv .venv

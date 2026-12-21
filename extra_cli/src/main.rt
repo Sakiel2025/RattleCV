@@ -1,0 +1,160 @@
+// Binary little-endian u16 stream exposing verified metrics, vision and tracker kernels.
+use std::io;
+use rattlecv::{Detection, Rect};
+use metrics::{AdaptiveVerdict, adaptive_classify, diou_above, giou_above, soft_nms_score};
+use tracker::associate_greedy;
+use vision::bilinear_q8;
+
+#[derive(Drop)]
+struct Input {
+    data: [u8; 8192],
+    pos: usize,
+    size: usize,
+}
+
+impl Input {
+    #[unconfined]
+    fn byte(&mut self) -> Option<u8> {
+        if self.pos >= self.size {
+            let Ok(n) = io::read(0, &mut self.data) else { return None; };
+            if n == 0 { return None; }
+            self.size = n;
+            self.pos = 0;
+        }
+        if self.pos >= self.data.len() { return None; }
+        let b = self.data[self.pos];
+        self.pos += 1;
+        Some(b)
+    }
+
+    #[unconfined]
+    fn word(&mut self) -> Option<u16> {
+        Some(u16::from_le_bytes([self.byte()?, self.byte()?]))
+    }
+
+    #[unconfined]
+    fn rect(&mut self) -> Option<Rect> {
+        let x1 = self.word()?;
+        let y1 = self.word()?;
+        let x2 = self.word()?;
+        let y2 = self.word()?;
+        Rect::try_new(x1, y1, x2, y2)
+    }
+
+    #[unconfined]
+    fn det(&mut self) -> Option<Detection> {
+        let rect = self.rect()?;
+        let class_id = self.word()?;
+        let score = self.word()?;
+        Some(Detection { rect, class_id, score })
+    }
+}
+
+#[unconfined]
+fn write_u8(v: u8) -> Option<()> {
+    let buf = [v];
+    let Ok(()) = io::write_all(1, &buf) else { return None; };
+    Some(())
+}
+
+#[unconfined]
+fn write_u16(v: u16) -> Option<()> {
+    let buf = v.to_le_bytes();
+    let Ok(()) = io::write_all(1, &buf) else { return None; };
+    Some(())
+}
+
+#[unconfined]
+fn handle(op: u16, input: &mut Input) -> Option<()> {
+    if op == 1 || op == 2 {
+        let a = input.rect()?;
+        let b = input.rect()?;
+        let plo = input.word()? as u32;
+        let phi = input.word()? as u32;
+        let p = plo + (phi << 16);
+        let q = input.word()?;
+        if q == 0 || p > 2 * (q as u32) { return None; }
+        let ans = if op == 1 { giou_above(&a, &b, p, q) } else { diou_above(&a, &b, p, q) };
+        return write_u8(if ans { 1 } else { 0 });
+    }
+    if op == 3 {
+        let kept = input.det()?;
+        let cand = input.det()?;
+        let p = input.word()?;
+        let q = input.word()?;
+        if q == 0 || p > q { return None; }
+        return write_u16(soft_nms_score(&kept, &cand, p, q));
+    }
+    if op == 4 {
+        let a = input.rect()?;
+        let b = input.rect()?;
+        let p = input.word()?;
+        let q = input.word()?;
+        if q == 0 || p > q { return None; }
+        let code: u8 = match adaptive_classify(&a, &b, p, q) {
+            AdaptiveVerdict::Keep => 0,
+            AdaptiveVerdict::Suppress => 1,
+            AdaptiveVerdict::Refine => 2,
+        };
+        return write_u8(code);
+    }
+    if op == 5 {
+        let n_prev = input.word()? as usize;
+        let n_curr = input.word()? as usize;
+        let p = input.word()?;
+        let q = input.word()?;
+        if q == 0 || p > q || n_prev >= 65535 || n_curr >= 65535 { return None; }
+        let mut prev = Vec::new();
+        for _ in 0..n_prev {
+            prev.push(input.det()?);
+        }
+        let mut curr = Vec::new();
+        for _ in 0..n_curr {
+            curr.push(input.det()?);
+        }
+        let mut used = Vec::new();
+        for _ in 0..n_prev {
+            used.push(false);
+        }
+        let mut assign = Vec::new();
+        for _ in 0..n_curr {
+            assign.push(0usize);
+        }
+        if prev.len() != used.len() || curr.len() != assign.len() { return None; }
+        associate_greedy(prev.as_slice(), curr.as_slice(), used.as_mut_slice(), assign.as_mut_slice(), p, q);
+        let mut out = Vec::new();
+        for i in 0..assign.len() {
+            if i >= assign.len() { return None; }
+            let idx = assign[i];
+            if idx > 65535 { return None; }
+            let bytes = (idx as u16).to_le_bytes();
+            out.push(bytes[0]);
+            out.push(bytes[1]);
+        }
+        let Ok(()) = io::write_all(1, out.as_slice()) else { return None; };
+        return Some(());
+    }
+    if op == 6 {
+        let p00 = input.word()?;
+        let p01 = input.word()?;
+        let p10 = input.word()?;
+        let p11 = input.word()?;
+        let fx = input.word()?;
+        let fy = input.word()?;
+        if p00 > 255 || p01 > 255 || p10 > 255 || p11 > 255 || fx > 256 || fy > 256 {
+            return None;
+        }
+        return write_u8(bilinear_q8(p00 as u8, p01 as u8, p10 as u8, p11 as u8, fx, fy));
+    }
+    None
+}
+
+#[unconfined]
+fn main() -> u8 {
+    let mut input = Input { data: [0; 8192], pos: 0, size: 0 };
+    loop {
+        let Some(op) = input.word() else { return 0; };
+        if op == 0 { return 0; }
+        if handle(op, &mut input).is_none() { return 2; }
+    }
+}

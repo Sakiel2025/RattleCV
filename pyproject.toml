@@ -34,4 +34,4 @@ Repository = "https://github.com/Sakiel2025/RattleCV"
 
 [tool.setuptools]
 package-dir = { "" = "python" }
-py-modules = ["rattlecv", "adaptive", "native_worker"]
+py-modules = ["rattlecv", "rattlecv_extra", "adaptive", "native_worker"]

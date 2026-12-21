@@ -1,4 +1,5 @@
 #![targets("x86_64-linux")]
+ghost { from RattleIntegers.Integer use ◌/ℤ◌ };
 
 // ============================================================
 // 1. Image Resize & Fixed-Point Bilinear Interpolation
@@ -52,7 +53,10 @@ pub fn resize_nearest_gray(
 #[total]
 pub fn bilinear_q8(p00: u8, p01: u8, p10: u8, p11: u8, fx: u16, fy: u16) -> u8
     requires { (fx ≤ 256) × (fy ≤ 256) }
-    ensures { result ≤ 255 }
+    ensures {
+        (result ≡ (((256 - fy) * ((256 - fx) * p00 + fx * p01) + fy * ((256 - fx) * p10 + fx * p11)) + 32768) / 65536)
+        × (result ≤ 255)
+    }
 {
     let wx1 = fx as u64;
     let wx0 = 256 - wx1;
@@ -206,6 +210,7 @@ pub struct PinholeCamera {
 #[total]
 fn project_axis(coord: i32, focal: u32, center: i32, z: i32) -> i64
     requires { (pos 0 <ℤ z) × (focal ≤ 1000000) }
+    ensures { result ≡ ((coord *ℤ pos focal) /ℤ z) +ℤ center }
 {
     ((coord as i64) * (focal as i64)) / (z as i64) + (center as i64)
 }
@@ -215,24 +220,36 @@ fn project_axis(coord: i32, focal: u32, center: i32, z: i32) -> i64
 #[total]
 pub fn project_pinhole(cam: &PinholeCamera, x: i32, y: i32, z: i32) -> (i64, i64)
     requires { pos 0 <ℤ z }
+    ensures {
+        (result.0 ≡ ((x *ℤ pos cam.now.fx) /ℤ z) +ℤ cam.now.cx)
+        × (result.1 ≡ ((y *ℤ pos cam.now.fy) /ℤ z) +ℤ cam.now.cy)
+    }
 {
     (project_axis(x, cam.fx, cam.cx, z), project_axis(y, cam.fy, cam.cy, z))
 }
 
 #[total]
 fn mul_i32_i128(a: i32, b: i32) -> i128
-    ensures { (pos 0 -ℤ pos 4611686018427387904 ≤ℤ result) × (result ≤ℤ pos 4611686018427387904) }
+    ensures { (result ≡ a *ℤ b) × (pos 0 -ℤ pos 4611686018427387904 ≤ℤ result) × (result ≤ℤ pos 4611686018427387904) }
 {
     (a as i128) * (b as i128)
 }
 
 #[total]
-pub fn dot3_i32(ax: i32, ay: i32, az: i32, bx: i32, by: i32, bz: i32) -> i128 {
+pub fn dot3_i32(ax: i32, ay: i32, az: i32, bx: i32, by: i32, bz: i32) -> i128
+    ensures { result ≡ (ax *ℤ bx) +ℤ (ay *ℤ by) +ℤ (az *ℤ bz) }
+{
     mul_i32_i128(ax, bx) + mul_i32_i128(ay, by) + mul_i32_i128(az, bz)
 }
 
 #[total]
-pub fn cross3_i32(ax: i32, ay: i32, az: i32, bx: i32, by: i32, bz: i32) -> (i128, i128, i128) {
+pub fn cross3_i32(ax: i32, ay: i32, az: i32, bx: i32, by: i32, bz: i32) -> (i128, i128, i128)
+    ensures {
+        (result.0 ≡ (ay *ℤ bz) -ℤ (az *ℤ by))
+        × (result.1 ≡ (az *ℤ bx) -ℤ (ax *ℤ bz))
+        × (result.2 ≡ (ax *ℤ by) -ℤ (ay *ℤ bx))
+    }
+{
     let cx = mul_i32_i128(ay, bz) - mul_i32_i128(az, by);
     let cy = mul_i32_i128(az, bx) - mul_i32_i128(ax, bz);
     let cz = mul_i32_i128(ax, by) - mul_i32_i128(ay, bx);

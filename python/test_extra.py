@@ -1,0 +1,104 @@
+"""Differential tests for verified extra kernels (GIoU, DIoU, Soft-NMS, Adaptive, Tracker, Bilinear)."""
+
+from fractions import Fraction
+import random
+import unittest
+
+import rattlecv_extra as ext
+
+
+def rect_area(r):
+    return (r[2] - r[0]) * (r[3] - r[1])
+
+
+def inter_area(a, b):
+    w = max(0, min(a[2], b[2]) - max(a[0], b[0]))
+    h = max(0, min(a[3], b[3]) - max(a[1], b[1]))
+    return w * h
+
+
+def giou_ref(a, b):
+    i = inter_area(a, b)
+    u = rect_area(a) + rect_area(b) - i
+    c = (max(a[2], b[2]) - min(a[0], b[0])) * (max(a[3], b[3]) - min(a[1], b[1]))
+    return Fraction(i, u) - Fraction(c - u, c)
+
+
+def diou_ref(a, b):
+    i = inter_area(a, b)
+    u = rect_area(a) + rect_area(b) - i
+    dx = (a[0] + a[2]) - (b[0] + b[2])
+    dy = (a[1] + a[3]) - (b[1] + b[3])
+    rho2_4 = dx * dx + dy * dy
+    ew = max(a[2], b[2]) - min(a[0], b[0])
+    eh = max(a[3], b[3]) - min(a[1], b[1])
+    c2_4 = 4 * (ew * ew + eh * eh)
+    return Fraction(i, u) - Fraction(rho2_4, c2_4)
+
+
+def assoc_ref(prev, curr, p, q):
+    used = [False] * len(prev)
+    out = []
+    thr = Fraction(p, q)
+    for c in curr:
+        best_j = len(prev)
+        best_iou = Fraction(-1, 1)
+        for j, pr in enumerate(prev):
+            if used[j] or pr[4] != c[4]:
+                continue
+            i = inter_area(pr[:4], c[:4])
+            u = rect_area(pr[:4]) + rect_area(c[:4]) - i
+            iou = Fraction(i, u)
+            if iou >= thr and iou > best_iou:
+                best_iou = iou
+                best_j = j
+        if best_j < len(prev):
+            used[best_j] = True
+        out.append(best_j)
+    return out
+
+
+class ExtraKernelTests(unittest.TestCase):
+    def test_giou_diou_differential(self):
+        rng = random.Random(42)
+        for _ in range(15):
+            a = (rng.randint(0, 500), rng.randint(0, 500))
+            a = (a[0], a[1], a[0] + rng.randint(1, 200), a[1] + rng.randint(1, 200))
+            b = (rng.randint(0, 500), rng.randint(0, 500))
+            b = (b[0], b[1], b[0] + rng.randint(1, 200), b[1] + rng.randint(1, 200))
+            q = rng.randint(1, 20)
+            p = rng.randint(0, 2 * q)
+            shifted_thr = Fraction(p, q) - 1
+            self.assertEqual(ext.giou_above(a, b, p, q), giou_ref(a, b) > shifted_thr)
+            self.assertEqual(ext.diou_above(a, b, p, q), diou_ref(a, b) > shifted_thr)
+
+    def test_soft_nms_and_adaptive(self):
+        kept = (0, 0, 4, 4, 0, 1000)
+        cand = (2, 0, 6, 4, 0, 900)
+        self.assertEqual(ext.soft_nms_score(kept, cand, 1, 4), 600)
+        self.assertEqual(ext.soft_nms_score(kept, cand, 1, 3), 900)
+        self.assertEqual(ext.adaptive_classify((0, 0, 100, 100), (0, 0, 100, 100), 1, 2), "suppress")
+        self.assertEqual(ext.adaptive_classify((0, 0, 100, 100), (500, 500, 600, 600), 1, 2), "keep")
+        self.assertEqual(ext.adaptive_classify((0, 0, 4, 4), (2, 0, 6, 4), 1, 3), "refine")
+
+    def test_tracker_differential(self):
+        rng = random.Random(7)
+        for _ in range(8):
+            prev = []
+            for _ in range(rng.randint(0, 6)):
+                x, y = rng.randint(0, 40), rng.randint(0, 40)
+                prev.append((x, y, x + rng.randint(5, 20), y + rng.randint(5, 20), rng.randint(0, 1), 100))
+            curr = []
+            for _ in range(rng.randint(0, 6)):
+                x, y = rng.randint(0, 40), rng.randint(0, 40)
+                curr.append((x, y, x + rng.randint(5, 20), y + rng.randint(5, 20), rng.randint(0, 1), 100))
+            self.assertEqual(ext.associate_greedy(prev, curr, 3, 10), assoc_ref(prev, curr, 3, 10))
+
+    def test_bilinear(self):
+        self.assertEqual(ext.bilinear_q8(0, 100, 100, 200, 128, 128), 100)
+        self.assertEqual(ext.bilinear_q8(10, 20, 30, 40, 0, 0), 10)
+        self.assertEqual(ext.bilinear_q8(10, 20, 30, 40, 256, 256), 40)
+
+
+if __name__ == "__main__":
+    unittest.main()

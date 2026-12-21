@@ -1,0 +1,21 @@
+from Rattle.rattlecv.types use Rect
+from Prim.Native.Nat use ℕ, min, max, ◌*◌, ◌+◌, ◌-◌
+from std.Bool use Bool
+from native.Bool use ltb
+
+abbrev pub inter_area : Rect → Rect → ℕ
+inter_area a b = (min a.x2 b.x2 - max a.x1 b.x1) * (min a.y2 b.y2 - max a.y1 b.y1)
+
+abbrev pub union_area : Rect → Rect → ℕ
+union_area a b =
+    (a.x2 - a.x1) * (a.y2 - a.y1) + (b.x2 - b.x1) * (b.y2 - b.y1) - inter_area a b
+
+abbrev pub enc_area : Rect → Rect → ℕ
+enc_area a b = (max a.x2 b.x2 - min a.x1 b.x1) * (max a.y2 b.y2 - min a.y1 b.y1)
+
+abbrev pub giou_gt : Rect → Rect → ℕ → ℕ → Bool
+giou_gt a b p q =
+    let i = inter_area a b in
+    let u = union_area a b in
+    let c = enc_area a b in
+    ltb ((u * c) * p) ((i * c + u * u) * q)

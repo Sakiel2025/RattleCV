@@ -1,0 +1,12 @@
+load("@rattle//bazel:rules.bzl", "rattle_binary")
+
+rattle_binary(
+    name = "cvextra",
+    deps = [
+        "//metrics",
+        "//rattlecv",
+        "//tracker",
+        "//vision",
+        "@rattle//library/std",
+    ],
+)

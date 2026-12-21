@@ -67,7 +67,8 @@ A frame counts as different if any retained index or its position changes. The [
 | [sort/](sort/) | Stable index sorting and confidence cutoff |
 | [pipeline/](pipeline/) | End-to-end contract from typed detections to retained input indices |
 | [native/](native/) | Linux C transport for a persistent Rattle process |
-| [cli/](cli/) | Binary stream processor calling the verified pipeline |
+| [cli/](cli/) | Binary stream processor (`cvpipe`) calling the verified pipeline |
+| [extra_cli/](extra_cli/) | Binary stream processor (`cvextra`) exposing verified metrics, vision and tracker kernels |
 | [python/](python/) | Python interface, example and PyTorch differential tests |
 | [benchmarks/](benchmarks/README.en.md) | Experiment scripts and [recorded results](benchmarks/results/) |
 | [scripts/](scripts/) | Build, proof checks and negative controls |
@@ -84,7 +85,7 @@ export RATTLE_ROOT=/path/to/rattle/rattle
 bash scripts/verify.sh --negative
 ```
 
-RattleCV is an independent Bazel module. The script checks all three libraries and the CLI, runs eight Rattle tests and checks eleven deliberate errors. Only the negative controls use temporary source copies. See [verification notes](docs/verification.en.md).
+RattleCV is an independent Bazel module. The script checks all six libraries and both CLIs, runs fourteen Rattle tests across five suites and checks fifteen deliberate errors. Only the negative controls use temporary source copies. See [verification notes](docs/verification.en.md).
 
 ## Python
 

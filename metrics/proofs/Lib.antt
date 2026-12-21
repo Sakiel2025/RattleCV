@@ -12,7 +12,7 @@ giou_shifted_ratio-returns known =
     let h1 = mul_le known.i128.result 8589672450 known.c128.result 4294836225 omega omega in
     let h2 = mul_le known.u128v.result 8589672450 known.u128v.result 8589672450 omega omega in
     let h3 = mul_le known.u128v.result 8589672450 known.c128.result 4294836225 omega omega in
-    (grind, omega, omega)
+    (grind, grind, grind, omega, omega)
 
 pub diou_above-overflow_add-lhs {𝓁} : needs.diou_above-overflow_add-lhs-goal {𝓁}
 diou_above-overflow_add-lhs known =

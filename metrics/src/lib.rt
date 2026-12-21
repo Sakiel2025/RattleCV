@@ -38,7 +38,9 @@ pub fn enclosing_area(a: &Rect, b: &Rect) -> u64
 #[total]
 pub fn giou_shifted_ratio(a: &Rect, b: &Rect) -> (u128, u128)
     ensures {
-        (0 < result.1)
+        (result.0 ≡ specs.inter_area a.now b.now * specs.enc_area a.now b.now + specs.union_area a.now b.now * specs.union_area a.now b.now)
+        × (result.1 ≡ specs.union_area a.now b.now * specs.enc_area a.now b.now)
+        × (0 < result.1)
         × (result.0 ≤ 120000000000000000000)
         × (result.1 ≤ 40000000000000000000)
     }
@@ -55,6 +57,7 @@ pub fn giou_shifted_ratio(a: &Rect, b: &Rect) -> (u128, u128)
 #[total]
 pub fn giou_above(a: &Rect, b: &Rect, p: u32, q: u16) -> bool
     requires { (0 < q) × (p ≤ 2 * q) }
+    ensures { result ≡ specs.giou_gt a.now b.now p q }
 {
     let (num, den) = giou_shifted_ratio(a, b);
     num * (q as u128) > den * (p as u128)
@@ -124,7 +127,7 @@ pub fn diou_above(a: &Rect, b: &Rect, p: u32, q: u16) -> bool
 #[total]
 pub fn soft_nms_decay(score: u16, i: u64, u: u64) -> u16
     requires { (0 < u) × (i ≤ u) × (u ≤ 8589672450) }
-    ensures { result ≤ score }
+    ensures { (result ≡ (score * (u - i)) / u) × (result ≤ score) }
 {
     let decayed = ((score as u64) * (u - i)) / u;
     prove! { decayed ≤ score };

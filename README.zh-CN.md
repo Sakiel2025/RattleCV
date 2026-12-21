@@ -67,7 +67,8 @@
 | [排序](sort/) | 稳定下标排序与置信度截断 |
 | [流水线](pipeline/) | 从合法检测记录到保留下标的完整契约 |
 | [原生接口](native/) | 通过 C 接口与 Linux 上的常驻进程通信 |
-| [命令行](cli/) | 以二进制数据流调用已验证的流水线 |
+| [命令行](cli/) | 以二进制数据流调用已验证的流水线（`cvpipe`） |
+| [扩展命令行](extra_cli/) | 以二进制数据流暴露已验证的度量、图像与跟踪核（`cvextra`） |
 | [调用与测试](python/) | Python 接口、示例和 PyTorch 差分测试 |
 | [实验](benchmarks/README.md) | 实验脚本与[结果记录](benchmarks/results/) |
 | [构建脚本](scripts/) | 构建、证明检查和反例测试 |
@@ -84,7 +85,7 @@ export RATTLE_ROOT=/path/to/rattle/rattle
 bash scripts/verify.sh --negative
 ```
 
-RattleCV 是独立的 Bazel 模块。脚本检查三个库及命令行程序，运行八项 Rattle 测试并确认十一个故意改错的版本会被拒绝。只有反例会使用临时源码副本。详见[验证说明](docs/verification.md)。
+RattleCV 是独立的 Bazel 模块。脚本检查六个库及两个命令行程序，运行五个测试套共十四项 Rattle 测试并确认十五个故意改错的版本会被拒绝。只有反例会使用临时源码副本。详见[验证说明](docs/verification.md)。
 
 ## 调用示例
 
