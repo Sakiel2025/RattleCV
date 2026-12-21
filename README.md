@@ -1,12 +1,12 @@
 # RattleCV
 
+[![中文](https://img.shields.io/badge/Language-%E4%B8%AD%E6%96%87-0969da?style=for-the-badge)](README.zh-CN.md)
+
 [![Verify RattleCV](https://github.com/Sakiel2025/RattleCV/actions/workflows/verify.yml/badge.svg?branch=main)](https://github.com/Sakiel2025/RattleCV/actions/workflows/verify.yml)
 
 **Verified object detection post-processing in Rattle.** Given candidate boxes, class IDs and confidence scores, RattleCV returns the original indices of the detections that survive filtering and class-aware non-maximum suppression (NMS).
 
-RattleCV 用 Rattle 和 AnTT 验证目标检测后处理的正确性，并研究坐标量化何时会改变 NMS 决策。仓库包含整数算法与证明、Python 调用接口、自适应精度实验、SoccerNet 跟踪评估和八章中文教程。
-
-[Quick start](#verification) · [Python](#python) · [Proofs](#what-is-verified) · [Results](#soccernet-experiments) · [中文教程](docs/tutorial/README.md) · [验证指南](docs/verification.md)
+[Quick start](#verification) · [Python](#python) · [Proofs](#what-is-verified) · [Results](#soccernet-experiments) · [Tutorial](docs/tutorial/en/README.md) · [Verification guide](docs/verification.en.md)
 
 ## What is verified?
 
@@ -29,7 +29,7 @@ The integer kernel compares `intersection × q > union × p` without floating-po
 
 ## Adaptive precision NMS
 
-Rounding the coordinates of tiny boxes can change IoU by almost 1, even with a fine grid. The [error analysis](docs/quantization.md) derives a conservative interval [L, H] for each pair from its rounded endpoints.
+Rounding the coordinates of tiny boxes can change IoU by almost 1, even with a fine grid. The [error analysis](docs/quantization.en.md) derives a conservative interval [L, H] for each pair from its rounded endpoints.
 
 | Condition for threshold τ | Decision for the current pair |
 | --- | --- |
@@ -41,7 +41,7 @@ The [Python implementation](python/adaptive.py) refines only ambiguous compariso
 
 ## SoccerNet experiments
 
-**自适应方法在 36,750 帧上返回的有序下标全部与 FP64 基线一致。** 在 41,284,030 次实际框对比较中，只有 1,899 次（约 0.00460%）需要精确复算。
+**The adaptive method matched the ordered FP64 output on all 36,750 frames.** Only 1,899 of 41,284,030 comparisons (0.00460%) required exact refinement.
 
 The paired experiment used 5,232,408 pre-NMS candidates from 49 sequences, with 750 consecutive frames each. All variants used the same scores, class labels and strict IoU threshold of 0.3. Only the coordinates used for NMS changed. Tracking used the original coordinates of the selected detections.
 
@@ -54,7 +54,7 @@ The paired experiment used 5,232,408 pre-NMS candidates from 49 sequences, with 
 
 A frame counts as different if any retained index or its position changes. The [grid cross-check](benchmarks/check_grid.py) matched the Rattle executable on all frames at 1/32-pixel precision. The tracker used adjacent-frame Hungarian matching. These sequences were used during development, so the results measure numerical sensitivity under this protocol. Changes in selected boxes can move tracking metrics in either direction.
 
-[Tracking protocol and reproduction](benchmarks/tracking.md) · [Raw metrics](benchmarks/results/tracking.json) · [FP32 and threshold stress tests](benchmarks/README.md)
+[Tracking protocol and reproduction](benchmarks/tracking.en.md) · [Raw metrics](benchmarks/results/tracking.json) · [FP32 and threshold stress tests](benchmarks/README.en.md)
 
 ## Repository layout
 
@@ -66,9 +66,9 @@ A frame counts as different if any retained index or its position changes. The [
 | [native/](native/) | Linux C transport for a persistent Rattle process |
 | [cli/](cli/) | Binary stream processor calling the verified pipeline |
 | [python/](python/) | Python interface, example and PyTorch differential tests |
-| [benchmarks/](benchmarks/) | Experiment scripts and [recorded results](benchmarks/results/) |
+| [benchmarks/](benchmarks/README.en.md) | Experiment scripts and [recorded results](benchmarks/results/) |
 | [scripts/](scripts/) | Build, proof checks and negative controls |
-| [docs/](docs/) | Verification guide and Chinese tutorials |
+| [docs/](docs/) | [Verification guide](docs/verification.en.md) and [tutorial](docs/tutorial/en/README.md) |
 
 The libraries keep implementation in `src/`, mathematical contracts in `specs/` and AnTT proofs in `proofs/`.
 
@@ -81,7 +81,7 @@ export RATTLE_ROOT=/path/to/rattle/rattle
 bash scripts/verify.sh --negative
 ```
 
-RattleCV is an independent Bazel module. The script checks all three libraries and the CLI, runs eight Rattle tests and checks eleven deliberate errors. Only the negative controls use temporary source copies. See [verification notes](docs/verification.md).
+RattleCV is an independent Bazel module. The script checks all three libraries and the CLI, runs eight Rattle tests and checks eleven deliberate errors. Only the negative controls use temporary source copies. See [verification notes](docs/verification.en.md).
 
 ## Python
 
@@ -98,11 +98,11 @@ PYTHON
 
 The [batch interface](python/rattlecv.py) returns original indices in descending score order. Ties preserve input order. Confidence uses an inclusive cutoff. Only same-class overlaps strictly above p/q suppress a box. The lower-level `nms` function expects sorted input.
 
-[Stable sort proof](sort/proofs/Lib.antt) · [CLI](cli/src/main.rt) · [Differential tests](python/test_pipeline.py) · [SoccerNet experiments](benchmarks/README.md)
+[Stable sort proof](sort/proofs/Lib.antt) · [CLI](cli/src/main.rt) · [Differential tests](python/test_pipeline.py) · [SoccerNet experiments](benchmarks/README.en.md)
 
 ## Streaming and adaptive Python examples
 
-[IoU 误差上界与自适应判定](docs/quantization.md) · [端到端定理](pipeline/specs/Lib.antt) · [跟踪与延迟实验](benchmarks/tracking.md) · [CI](.github/workflows/verify.yml)
+[IoU bounds and adaptive decisions](docs/quantization.en.md) · [End-to-end theorem](pipeline/specs/Lib.antt) · [Tracking and latency](benchmarks/tracking.en.md) · [CI](.github/workflows/verify.yml)
 
 The adaptive Python path accepts floating-point xyxy coordinates, integer classes and normalized scores. It needs NumPy and Numba. The Linux native transport uses the verified integer executable and a persistent socket. Build cvpipe first using the verification instructions above.
 
@@ -129,17 +129,17 @@ Use `Worker` for frames arriving one at a time and `run_batch` when the full inp
 
 [GitHub Actions](.github/workflows/verify.yml) checks proofs, negative controls, native streaming and Python tests on pushes and pull requests that change files other than Markdown. Markdown-only changes skip the workflow. Use **Run workflow** on the Actions page to request a full check at any time. Bazel reuses cached dependencies and build outputs across compatible runs. Runtime tests and negative controls still run on every verification. The [setup script](scripts/setup-ci.sh) uses pinned upstream sources and a [third-party prebuilt compiler](https://github.com/CS21B043/rattle-bench/releases/tag/rattle-3237c1496) with archive and binary SHA-256 checks. Private datasets and weights are not required by CI.
 
-## Rattle 零基础中文教程
+## Rattle tutorial for beginners
 
-面向没有 Rust 与形式化验证背景的读者，基于 [anthropics/rattle @ 3237c149](https://github.com/anthropics/rattle/tree/3237c1496bb7566637d2bacf51c67d8c984d4e56) 官方文档编写：👉 **[教程总览](docs/tutorial/README.md)**
+No previous experience with Rust or formal verification is required. Start with the [course overview](docs/tutorial/en/README.md) or open a chapter below.
 
-| 章节 | 标题 | 核心内容 |
-|---|---|---|
-| 第 1 章 | [初识 Rattle 与工程结构](docs/tutorial/01_初识Rattle与工程结构.md) | Rattle 定位、Rust 方言 vs 纯 Rattle、Crate 目录与 Bazel 规则 |
-| 第 2 章 | [从零学 Rattle 基础语法](docs/tutorial/02_从零学基础语法.md) | 变量、基础类型、表达式函数、控制流、`struct`/`enum`/`impl`、泛型与 Trait |
-| 第 3 章 | [所有权、借用与线性类型](docs/tutorial/03_所有权_借用与线性类型.md) | 所有权、`&`/`&mut` 借用、Rattle 默认线性类型 vs `Drop` vs `Copy`、`Slot`/`Seen` |
-| 第 4 章 | [为什么连 `a + b` 都要证明？](docs/tutorial/04_运算符的静态证明义务.md) | 溢出、除零、越界、转换与浮点 `NaN` 的静态证明义务及改写技巧 |
-| 第 5 章 | [函数契约与类型不变量](docs/tutorial/05_函数契约与类型不变量.md) | `requires`/`ensures`、`#[total]`、`.now`/`.old`/`.new`、`ghost` 字段与 `Model` |
-| 第 6 章 | [Rattle 用户的 AnTT 速成指南](docs/tutorial/06_AnTT速成_写懂规格与目标.md) | 契约与 `specs/` 最小 AnTT 语法、Unicode 符号输入技巧与 `proofs/` 填空 |
-| 第 7 章 | [循环不变量、手写证明与信任边界](docs/tutorial/07_循环不变量_手写证明与安全边界.md) | 官方 `count_above` 循环证明、分离逻辑手写证明入口、`THREAT_MODEL` 边界 |
-| 第 8 章 | [综合实战：从 `max` 到精确矩形面积与 IoU](docs/tutorial/08_综合实战_从max到精确矩形面积与IoU.md) | 官方 `max` 4 文件工程 + 无溢出面积与精确分数 IoU 示例设计 |
+| Chapter | Topic | What you will learn |
+| --- | --- | --- |
+| 1 | [Rattle and project structure](docs/tutorial/en/01-project.md) | Dialects, crates, Bazel targets and build checks |
+| 2 | [Syntax from the ground up](docs/tutorial/en/02-syntax.md) | Bindings, data types, control flow, generics and traits |
+| 3 | [Ownership, borrowing and linear types](docs/tutorial/en/03-ownership.md) | Moves, exclusive access, Drop, Copy, Slot and Seen |
+| 4 | [Proof obligations for operators](docs/tutorial/en/04-operators.md) | Overflow, indexing, conversions, shifts and NaN |
+| 5 | [Contracts and type invariants](docs/tutorial/en/05-contracts.md) | Preconditions, postconditions, borrow states and models |
+| 6 | [AnTT for Rattle programmers](docs/tutorial/en/06-antt.md) | Unicode notation, specifications, generated goals and tactics |
+| 7 | [Loop invariants, manual proofs and trust](docs/tutorial/en/07-loops.md) | A counting loop, termination, separation logic and the trust model |
+| 8 | [From maximum to exact rectangle IoU](docs/tutorial/en/08-geometry.md) | A four-file example, area bounds, intersection and threshold tests |

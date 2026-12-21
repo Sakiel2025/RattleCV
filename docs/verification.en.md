@@ -1,0 +1,50 @@
+# Verifying RattleCV
+
+[![中文](https://img.shields.io/badge/Language-%E4%B8%AD%E6%96%87-0969da?style=for-the-badge)](verification.md) · [Project home](../README.md)
+
+## Environment and reproduction
+
+On AVX2-capable x86-64 Linux, follow the [upstream build instructions](https://github.com/anthropics/rattle/blob/3237c1496bb7566637d2bacf51c67d8c984d4e56/rattle/README.md). Prepare the full source tree, a matching executable at `build/rattle`, GCC and Bazelisk on PATH as `bazel`. RattleCV declares its own Bazel module. The script uses `--override_module` to reference the inner upstream directory. Run from the RattleCV root.
+
+```bash
+export RATTLE_ROOT=/path/to/rattle/rattle
+bash scripts/verify.sh
+bash scripts/verify.sh --negative
+```
+
+Both commands check proofs and run eight tests. The second also checks eleven deliberate errors, so it suffices by itself. Mutations are confined to temporary packages cleaned up on exit. The first build downloads dependencies. Set `JOBS` to change the default parallelism of two. Build outputs can be reused, while runtime test results are never taken from cache.
+
+The recorded environment used Ubuntu 24.04 on WSL2, Bazel 9.3.1 and [Rattle 3237c1496](https://github.com/anthropics/rattle/tree/3237c1496bb7566637d2bacf51c67d8c984d4e56). The [third-party compiler](https://github.com/CS21B043/rattle-bench/releases/tag/rattle-3237c1496) has extracted SHA-256 `f33002fbf311d44a0c1d4df229dbcbed5bdb06e401a992fb12f615fdc35747e0`. It is distributed separately. Read the [upstream trust model](https://github.com/anthropics/rattle/blob/3237c1496bb7566637d2bacf51c67d8c984d4e56/rattle/docs/THREAT_MODEL.md) before interpreting a successful build.
+
+## Geometry and NMS contracts
+
+1. `Rect::try_new` accepts strictly ordered u16 endpoints, preserving all four coordinates. Intervals are half-open.
+2. `area` and `intersection` use u64. Intersection is bounded by each area. Merely touching edges give zero.
+3. `ratio` returns unreduced intersection and union areas with a positive denominator. `above` compares cross products, returning false at equality. The caller supplies u16 values with 0 ≤ p ≤ q and q > 0.
+4. `nms` takes equally long detection and mask slices. Class IDs and scores are u16. Scores must be nonincreasing, with earlier positions winning ties. On invalid order the function returns false and the partially written mask must be discarded. On success read the true positions in input order.
+
+## Reading the proof
+
+The [decision specification](../rattlecv/specs/Lib.antt) rules out a conflict with any earlier kept box for a retained candidate. For each suppressed candidate it requires an earlier kept same-class witness above the threshold. The first condition alone would allow an empty output for every input.
+
+The [loop invariants](../rattlecv/proofs/Invariants.antt) use `Clear` for the inner scan and `Prefix` for completed decisions. Their decreasing measures are i−j and n−i. The [extension lemma](../rattlecv/proofs/Lib.antt) preserves earlier decisions when a new one is written. The return flag characterizes valid score order.
+
+Consider same-class boxes with identical vertical spans, horizontal intervals [0,4), [2,6), [4,8) and scores 9, 8, 7. At threshold 1/4 the first box suppresses the second. The second can no longer suppress the third. The [runtime tests](../rattlecv/src/tests.rt) expect `[true, false, true]`.
+
+## Ranking and filtering
+
+The [ranking library](../sort/src/lib.rt) stably sorts original indices and finds the prefix scoring at least the minimum. With a uniform cutoff this agrees with filtering first. The implementation sorts low-scoring boxes too and has quadratic worst-case cost.
+
+[Sorted](../sort/specs/Lib.antt) requires valid indices, strictly ordered score/index pairs and coverage of every input index. The strict ordering excludes duplicates. During insertion, [Gap](../sort/proofs/Invariants.antt) describes the hole and shifted elements. The [finish lemma](../sort/proofs/Lib.antt) fills the hole and restores ordering and coverage. The outer measure counts remaining elements and the inner one tracks the hole's index. `Split` constrains both sides of the cutoff.
+
+The [pipeline implementation](../pipeline/src/lib.rt) establishes the [Output theorem](../pipeline/specs/Lib.antt). `Scores` relates scores to input records. `Sorted` and `Split` identify the eligible prefix. `Gather` preserves complete records through reordering. `Ordered` supplies the NMS ordering condition. `Prefix` accounts for every decision. The invariant of `compact` equates the emitted indices with `emit` on the scanned prefix. The CLI calls this function. Serialization, process communication, floating-point conversion and adaptive Python logic lie outside this theorem.
+
+## Invocation and limits
+
+Run `python python/test_pipeline.py -v` with PyTorch and torchvision. The basic batch API uses only the standard library. Windows defaults to Ubuntu-24.04 via WSL. Override `RATTLECV_WSL` or set `RATTLECV_BIN` to a Linux executable path. Linux defaults to `bazel-bin/cli/cvpipe`. To build only that target use `bazel build --override_module=rattle="$RATTLE_ROOT" //cli:cvpipe`.
+
+Each frame holds up to 65,535 candidates. Invalid fields, degenerate boxes and invalid thresholds are rejected. Large batches split at 65,535 frames. A persistent worker accepts consecutive batches. The little-endian u16 stream starts with a frame count. Each frame contains count, minimum, p and q, then rows of x1, y1, x2, y2, class and score. Each output frame ends with sentinel 65,535 after the ordered indices. Choose a quantization rule before using floating coordinates.
+
+## Negative controls
+
+The [verification script](../scripts/verify.sh) checks the build exit code and intended diagnostic for zero width, wrong area, subtraction underflow, inclusive IoU comparison, ignored class, rejected ties, stalled loops, inverted masks, unstable sorting, exclusion at the score cutoff and replacing an output index by zero. Diagnostic wording depends on the toolchain. These checks make no claim about detector accuracy, floating-point error or speed.

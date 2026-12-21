@@ -1,5 +1,7 @@
 # SoccerNet 真实候选框实验
 
+[![English](https://img.shields.io/badge/%E8%AF%AD%E8%A8%80-English-0969da?style=for-the-badge)](README.en.md) · [项目首页](../README.zh-CN.md)
+
 [连续 36,750 帧的跟踪实验与原生接口计时](tracking.md)
 
 从本地 SoccerNet Tracking test 的 49 条序列各取第 1、151、301、451 帧，共 196 帧。用本地 YOLOv8m 两类权重（人和球）重新推理，取 NMS 前候选。输入图像直接缩放至 960×544，框映射回原图并裁边。每个候选取最高分类分数，预筛分数 ≥ 0.05。样本含 32,004 个人体候选和 703 个球候选。此实验评估后处理一致性，未使用标签评价模型精度。
@@ -46,6 +48,7 @@ python benchmarks/extract.py /path/to/test/test /path/to/weights.pt ../candidate
 python benchmarks/evaluate.py ../candidates.json
 python benchmarks/trace.py ../candidates.json
 # 在 Linux 或 WSL 中运行
+bash native/build.sh
 python3 benchmarks/native.py ../candidates.json
 ```
 

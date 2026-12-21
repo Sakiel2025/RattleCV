@@ -1,5 +1,7 @@
 # 第 8 章：综合实战：从 `max` 到精确矩形面积与 IoU
 
+[![English](https://img.shields.io/badge/%E8%AF%AD%E8%A8%80-English-0969da?style=for-the-badge)](en/08-geometry.md) · [项目首页](../../README.zh-CN.md)
+
 > [← 上一章：循环不变量、手写证明与信任边界](07_循环不变量_手写证明与安全边界.md) | [返回目录](README.md)
 
 > **本章目标**：把前 7 章的语法、所有权、运算符证明义务、契约、类型不变量、`Model` 和 AnTT 全部串起来：

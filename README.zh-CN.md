@@ -1,0 +1,145 @@
+# RattleCV
+
+[![English](https://img.shields.io/badge/%E8%AF%AD%E8%A8%80-English-0969da?style=for-the-badge)](README.md)
+
+[![验证 RattleCV](https://github.com/Sakiel2025/RattleCV/actions/workflows/verify.yml/badge.svg?branch=main)](https://github.com/Sakiel2025/RattleCV/actions/workflows/verify.yml)
+
+**用 Rattle 和 AnTT 验证目标检测后处理。** 输入候选框坐标、类别和置信度，RattleCV 会返回通过置信度过滤和同类非极大值抑制（NMS）的原始下标。项目还研究了坐标量化何时会改变抑制结果，并提供八章中文教程。
+
+[快速开始](#构建与验证) · [调用示例](#调用示例) · [证明范围](#证明范围) · [实验结果](#跟踪实验) · [中文教程](docs/tutorial/README.md) · [验证指南](docs/verification.md)
+
+## 证明范围
+
+```text
+合法检测记录（矩形坐标、类别、置信度）
+  → 稳定降序排序 → 置信度过滤 → 检测框重排
+  → 同类贪心非极大值抑制 → 返回保留框的原始下标
+```
+
+对于坐标为 u16 的非退化矩形和满足 0 ≤ p ≤ q、q > 0 的有理阈值 p/q，[流水线实现](pipeline/src/lib.rt)满足 [AnTT 输出契约](pipeline/specs/Lib.antt)。输入可以是空列表。
+
+| 阶段 | 已证明的性质 |
+| --- | --- |
+| [稳定排序](sort/specs/Lib.antt) | 每个输入下标恰好出现一次，同分时保持输入顺序。 |
+| [过滤与重排](pipeline/specs/Lib.antt) | 前缀恰好包含所有达标记录，重排后的完整记录与原下标对应。 |
+| [几何计算与抑制](rattlecv/specs/Lib.antt) | 每次抑制都有一个此前已保留的同类框作为依据，且交并比（IoU）严格超过阈值。相等时这对框不触发抑制。 |
+| [下标输出](pipeline/proofs/Lib.antt) | 按排序结果依次输出保留掩码选中的原始下标。 |
+
+整数内核直接比较 `交集面积 × q > 并集面积 × p`，避免浮点除法。机器证明覆盖合法检测记录到输出下标的过程。模型推理、坐标转换、二进制读写、C 通信和 Python 自适应算法在证明范围之外。
+
+## 自适应精度判定
+
+即使量化网格很细，极小检测框的交并比误差也可能接近 1。[误差上界推导](docs/quantization.md)给出一种根据舍入后的端点估计真实交并比区间 [L, H] 的方法。
+
+| 与阈值 τ 的关系 | 当前框对的处理方式 |
+| --- | --- |
+| L > τ | 抑制候选框。 |
+| H ≤ τ | 继续检查其他已保留的框。 |
+| L ≤ τ < H | 将保存的双精度坐标转成精确分数，用整数比较。 |
+
+[自适应算法](python/adaptive.py)只对判定不明确的框对提高精度，保持分数量化和同分排序规则不变。[有理数差分测试](python/test_adaptive.py)覆盖随机输入和阈值边界。
+
+## 跟踪实验
+
+**自适应方法在 36,750 帧上返回的有序下标全部与双精度基线一致。** 在 41,284,030 次实际框对比较中，只有 1,899 次（约 0.00460%）需要精确复算。
+
+实验使用 SoccerNet 的 49 段序列，每段连续 750 帧，共 5,232,408 个抑制前候选框。各组共享分数、类别和严格大于 0.3 的交并比判定规则，仅改变抑制阶段的坐标精度。跟踪阶段始终使用入选框的原始坐标。
+
+| 抑制阶段的坐标 | 与双精度基线不同的帧数 | HOTA | MOTA | IDF1 |
+| --- | ---: | ---: | ---: | ---: |
+| 双精度基线 | 0 | 50.455988 | 81.653255 | 52.263626 |
+| 整像素 | 1,119 | 50.475365 | 81.662466 | 52.281502 |
+| 1/32 像素 | 33 | 50.456101 | 81.653963 | 52.263618 |
+| 1/32 像素加自适应精算 | **0** | 50.455988 | 81.653255 | 52.263626 |
+
+任一保留下标或其位置发生变化，就计为不同帧。[网格结果核对程序](benchmarks/check_grid.py)在 1/32 像素精度下与 Rattle 程序逐帧一致。跟踪采用相邻帧匈牙利匹配。这批序列曾用于开发，结果用于衡量数值敏感性。抑制决策变化可能使跟踪指标上升或下降。
+
+[跟踪方案与复现](benchmarks/tracking.md) · [原始指标](benchmarks/results/tracking.json) · [单精度误差与阈值压力测试](benchmarks/README.md)
+
+## 仓库结构
+
+| 模块 | 主要内容 |
+| --- | --- |
+| [几何与抑制](rattlecv/) | 矩形运算、精确交并比与同类非极大值抑制 |
+| [排序](sort/) | 稳定下标排序与置信度截断 |
+| [流水线](pipeline/) | 从合法检测记录到保留下标的完整契约 |
+| [原生接口](native/) | 通过 C 接口与 Linux 上的常驻进程通信 |
+| [命令行](cli/) | 以二进制数据流调用已验证的流水线 |
+| [调用与测试](python/) | Python 接口、示例和 PyTorch 差分测试 |
+| [实验](benchmarks/README.md) | 实验脚本与[结果记录](benchmarks/results/) |
+| [构建脚本](scripts/) | 构建、证明检查和反例测试 |
+| [文档](docs/) | [验证指南](docs/verification.md)和[入门教程](docs/tutorial/README.md) |
+
+各库将执行代码放在 `src/`，数学契约放在 `specs/`，AnTT 证明放在 `proofs/`。
+
+## 构建与验证
+
+使用 [Rattle 指定版本](https://github.com/anthropics/rattle/tree/3237c1496bb7566637d2bacf51c67d8c984d4e56) 的内层 `rattle/` 目录，确保 `build/rattle` 中有配套编译器，并将 Bazelisk 以 `bazel` 的名称放入可执行文件搜索路径。
+
+```bash
+export RATTLE_ROOT=/path/to/rattle/rattle
+bash scripts/verify.sh --negative
+```
+
+RattleCV 是独立的 Bazel 模块。脚本检查三个库及命令行程序，运行八项 Rattle 测试并确认十一个故意改错的版本会被拒绝。只有反例会使用临时源码副本。详见[验证说明](docs/verification.md)。
+
+## 调用示例
+
+构建完成后，在 Linux 或 WSL 的仓库根目录执行以下命令。
+
+```bash
+PYTHONPATH=python python3 - <<'PYTHON'
+from rattlecv import detect
+# 半开区间的 x1、y1、x2、y2、类别编号和置信度，均为 u16。
+rows = [(0, 0, 4, 4, 0, 70), (0, 0, 4, 4, 0, 90), (5, 5, 7, 7, 1, 80)]
+print(detect(rows, minimum=70, p=1, q=2))  # [1, 2]
+PYTHON
+```
+
+[批处理接口](python/rattlecv.py)按置信度降序返回原始下标，同分保持输入顺序。置信度等于门槛时仍达标。只有同类框的交并比严格超过 p/q 时才发生抑制。底层 `nms` 函数要求输入已排序。
+
+[稳定排序证明](sort/proofs/Lib.antt) · [命令行程序](cli/src/main.rt) · [差分测试](python/test_pipeline.py) · [真实数据实验](benchmarks/README.md)
+
+## 常驻进程与自适应精度示例
+
+[误差上界与自适应判定](docs/quantization.md) · [端到端定理](pipeline/specs/Lib.antt) · [跟踪与延迟实验](benchmarks/tracking.md) · [持续集成配置](.github/workflows/verify.yml)
+
+自适应接口接收浮点矩形坐标、整数类别和归一化分数，依赖 NumPy 和 Numba。原生接口通过常驻连接调用已验证的整数程序。先按上面的步骤构建 `cvpipe`。
+
+```bash
+bash native/build.sh
+PYTHONPATH=python python3 - <<'PYTHON'
+from adaptive import detect
+from native_worker import Worker
+from rattlecv import Frame
+ids, counts = detect([[0,0,1,1,0,1], [0,0,0.5,1,0,0.9]], scale=1, p=1, q=2)
+print(ids.tolist(), counts.tolist())  # [0, 1] [1, 1]
+with Worker() as worker:
+    print(worker.detect(Frame([(0,0,32,32,0,65535)])))  # [0]
+PYTHON
+```
+
+### 逐帧调用性能
+
+在 Linux 或 WSL 中处理 196 帧，九次测量的总耗时中位数为常驻进程 **28.56 毫秒**，每帧启动新进程 **2,580.05 毫秒**。整批提交耗时 **24.78 毫秒**，提前编码后为 **6.01 毫秒**。计时包含接口与处理开销，常驻方式不含首次启动。
+
+逐帧输入可使用 `Worker`，已有全部数据时可用 `run_batch`。[原生通信桥接](native/bridge.c)通过本地套接字与独立的 Rattle 进程交换数据。详见[计时程序](benchmarks/native.py)和[计时样本](benchmarks/results/worker.json)。
+
+## 持续集成
+
+[自动验证工作流](.github/workflows/verify.yml)在推送或拉取请求改动非 Markdown 文件时运行，检查证明、反例、原生通信和 Python 测试。只修改 Markdown 时会跳过，也可以在[工作流页面](https://github.com/Sakiel2025/RattleCV/actions/workflows/verify.yml)手动运行。Bazel 会复用兼容的依赖和构建产物，每次验证仍会执行运行测试和反例检查。[安装脚本](scripts/setup-ci.sh)固定上游源码版本，并校验[社区预编译器](https://github.com/CS21B043/rattle-bench/releases/tag/rattle-3237c1496)压缩包与二进制文件的 SHA-256。持续集成无需私有数据和模型权重。
+
+## Rattle 零基础中文教程
+
+本教程面向没有 Rust 或形式化验证基础的读者。可先阅读[教程总览](docs/tutorial/README.md)，也可直接选择下列章节。
+
+| 章节 | 标题 | 核心内容 |
+|---|---|---|
+| 第 1 章 | [初识 Rattle 与工程结构](docs/tutorial/01_初识Rattle与工程结构.md) | Rattle 定位、Rust 方言与纯 Rattle、Crate 目录与 Bazel 规则 |
+| 第 2 章 | [从零学 Rattle 基础语法](docs/tutorial/02_从零学基础语法.md) | 变量、基础类型、表达式函数、控制流、`struct`/`enum`/`impl`、泛型与 Trait |
+| 第 3 章 | [所有权、借用与线性类型](docs/tutorial/03_所有权_借用与线性类型.md) | 所有权、`&`/`&mut` 借用、Rattle 默认线性类型 vs `Drop` 与 `Copy`、`Slot`/`Seen` |
+| 第 4 章 | [为什么连 `a + b` 都要证明？](docs/tutorial/04_运算符的静态证明义务.md) | 溢出、除零、越界、转换与浮点 `NaN` 的静态证明义务及改写技巧 |
+| 第 5 章 | [函数契约与类型不变量](docs/tutorial/05_函数契约与类型不变量.md) | `requires`/`ensures`、`#[total]`、`.now`/`.old`/`.new`、`ghost` 字段与 `Model` |
+| 第 6 章 | [Rattle 用户的 AnTT 速成指南](docs/tutorial/06_AnTT速成_写懂规格与目标.md) | 契约与 `specs/` 最小 AnTT 语法、Unicode 符号输入技巧与 `proofs/` 填空 |
+| 第 7 章 | [循环不变量、手写证明与信任边界](docs/tutorial/07_循环不变量_手写证明与安全边界.md) | 官方 `count_above` 循环证明、分离逻辑手写证明入口、`THREAT_MODEL` 边界 |
+| 第 8 章 | [综合实战：从 `max` 到精确矩形面积与 IoU](docs/tutorial/08_综合实战_从max到精确矩形面积与IoU.md) | 官方 `max` 4 文件工程 + 无溢出面积与精确分数 IoU 示例设计 |

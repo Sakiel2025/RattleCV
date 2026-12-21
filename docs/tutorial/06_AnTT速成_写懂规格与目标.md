@@ -1,5 +1,7 @@
 # 第 6 章：Rattle 用户的 AnTT 速成指南
 
+[![English](https://img.shields.io/badge/%E8%AF%AD%E8%A8%80-English-0969da?style=for-the-badge)](en/06-antt.md) · [项目首页](../../README.zh-CN.md)
+
 > [← 上一章：函数契约与类型不变量](05_函数契约与类型不变量.md) | [返回目录](README.md) | [下一章：循环不变量、手写证明与信任边界 →](07_循环不变量_手写证明与安全边界.md)
 
 > **本章目标**：你完全不需要先成为类型论专家才能用 Rattle！本章只聚焦 **Rattle 用户日常写契约（`{ ... }`）、写规格（`specs/`）和填证明（`proofs/`）真正用到的最小 AnTT 语法**，帮你扫清所有“看不懂符号”的障碍。

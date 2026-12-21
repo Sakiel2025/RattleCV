@@ -1,5 +1,7 @@
 # 坐标量化如何影响跟踪
 
+[![English](https://img.shields.io/badge/%E8%AF%AD%E8%A8%80-English-0969da?style=for-the-badge)](tracking.en.md) · [项目首页](../README.zh-CN.md)
+
 ## 配对实验
 
 使用 SoccerNet MOT test 的 49 段序列，每段连续 750 帧，合计 36,750 帧和 5,232,408 个候选。使用本地足球 YOLOv8m 两类模型，输入 RGB 960×544，直接缩放，CUDA FP32，批量 8。取 NMS 前最大类别分数 ≥ 0.25 的候选，映射回原图后裁边并去掉空框。模型摘要、序列名和完整小数见[汇总文件](results/tracking.json)。

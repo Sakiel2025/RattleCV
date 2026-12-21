@@ -1,5 +1,7 @@
 # 验证 RattleCV
 
+[![English](https://img.shields.io/badge/%E8%AF%AD%E8%A8%80-English-0969da?style=for-the-badge)](verification.en.md) · [项目首页](../README.zh-CN.md)
+
 ## 环境与复现
 
 在支持 AVX2 的 x86-64 Linux 上，按 [Rattle 构建说明](https://github.com/anthropics/rattle/blob/3237c1496bb7566637d2bacf51c67d8c984d4e56/rattle/README.md) 准备完整源码、可执行的 `build/rattle`、GCC 和以 `bazel` 命名的 Bazelisk。本项目有独立的 MODULE.bazel。通过 --override_module 指向上游源码，不向上游目录写入实验包。将下面路径换成上游仓库内层的 `rattle/`，然后在 RattleCV 根目录执行：

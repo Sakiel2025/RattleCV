@@ -1,5 +1,7 @@
 # 第 1 章：初识 Rattle 与工程结构
 
+[![English](https://img.shields.io/badge/%E8%AF%AD%E8%A8%80-English-0969da?style=for-the-badge)](en/01-project.md) · [项目首页](../../README.zh-CN.md)
+
 > [返回目录](README.md) | [下一章：从零学 Rattle 基础语法 →](02_从零学基础语法.md)
 
 > **本章目标**：搞清楚 Rattle 到底是一门什么语言、它和普通编程语言有什么本质区别、它的项目目录长什么样，以及以后在 Linux/WSL 里如何编译和验证一个 Rattle 程序。

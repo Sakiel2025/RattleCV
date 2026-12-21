@@ -1,5 +1,7 @@
 # 坐标量化对 IoU 的影响
 
+[![English](https://img.shields.io/badge/%E8%AF%AD%E8%A8%80-English-0969da?style=for-the-badge)](quantization.en.md) · [项目首页](../README.zh-CN.md)
+
 ## 全局最坏情形
 
 设两个非退化轴对齐框使用半开区间。以网格步长 Δ 为单位，将端点舍入到最近整数，正好在中点时取偶数。先假设舍入后两个框仍非退化。IoU 属于 [0,1]，所以绝对误差至多为 1。这个统一上界不能缩小。
