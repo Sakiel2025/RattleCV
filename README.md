@@ -127,7 +127,7 @@ Use `Worker` for frames arriving one at a time and `run_batch` when the full inp
 
 ## Continuous integration
 
-[GitHub Actions](.github/workflows/verify.yml) checks proofs, negative controls, native streaming and Python tests on pushes and pull requests. The [setup script](scripts/setup-ci.sh) uses pinned upstream sources and a [third-party prebuilt compiler](https://github.com/CS21B043/rattle-bench/releases/tag/rattle-3237c1496) with archive and binary SHA-256 checks. Private datasets and weights are not required by CI.
+[GitHub Actions](.github/workflows/verify.yml) checks proofs, negative controls, native streaming and Python tests on pushes and pull requests that change files other than Markdown. Markdown-only changes skip the workflow. Use **Run workflow** on the Actions page to request a full check at any time. Bazel reuses cached dependencies and build outputs across compatible runs. Runtime tests and negative controls still run on every verification. The [setup script](scripts/setup-ci.sh) uses pinned upstream sources and a [third-party prebuilt compiler](https://github.com/CS21B043/rattle-bench/releases/tag/rattle-3237c1496) with archive and binary SHA-256 checks. Private datasets and weights are not required by CI.
 
 ## Rattle 零基础中文教程
 
