@@ -2,7 +2,7 @@
 
 <kbd><strong>🌐 English</strong></kbd> &nbsp; [<kbd>简体中文</kbd>](README.zh-CN.md)
 
-[![Verify RattleCV](https://github.com/Sakiel2025/RattleCV/actions/workflows/verify.yml/badge.svg?branch=main)](https://github.com/Sakiel2025/RattleCV/actions/workflows/verify.yml)
+[![Verify RattleCV](https://github.com/Sakiel2025/RattleCV/actions/workflows/verify.yml/badge.svg?branch=main)](https://github.com/Sakiel2025/RattleCV/actions/workflows/verify.yml) [![PyPI](https://img.shields.io/pypi/v/rattlecv?include_prereleases)](https://pypi.org/project/rattlecv/)
 
 **Verified object detection post-processing in Rattle.** Given candidate boxes, class IDs and confidence scores, RattleCV returns the original indices of the detections that survive filtering and class-aware non-maximum suppression (NMS).
 
@@ -88,6 +88,14 @@ bash scripts/verify.sh --negative
 RattleCV is an independent Bazel module. The script checks all six libraries and both CLIs, runs sixteen Rattle tests across five suites and checks seventeen deliberate errors. Only the negative controls use temporary source copies. See [verification notes](docs/verification.en.md).
 
 ## Python
+
+Install the alpha Python package from [PyPI](https://pypi.org/project/rattlecv/) (the verified integer binaries `cvpipe`/`cvextra` still require building on x86-64 Linux via Bazel above, or `rattlecv[adaptive]` for the pure-Python adaptive path):
+
+```bash
+pip install --pre rattlecv
+# Optional: NumPy + Numba for adaptive precision NMS
+pip install --pre "rattlecv[adaptive]"
+```
 
 After building, run from the repository root on Linux or WSL:
 

@@ -2,7 +2,7 @@
 
 [<kbd>🌐 English</kbd>](README.md) &nbsp; <kbd><strong>简体中文</strong></kbd>
 
-[![验证 RattleCV](https://github.com/Sakiel2025/RattleCV/actions/workflows/verify.yml/badge.svg?branch=main)](https://github.com/Sakiel2025/RattleCV/actions/workflows/verify.yml)
+[![验证 RattleCV](https://github.com/Sakiel2025/RattleCV/actions/workflows/verify.yml/badge.svg?branch=main)](https://github.com/Sakiel2025/RattleCV/actions/workflows/verify.yml) [![PyPI](https://img.shields.io/pypi/v/rattlecv?include_prereleases)](https://pypi.org/project/rattlecv/)
 
 **用 Rattle 和 AnTT 验证目标检测后处理。** 输入候选框坐标、类别和置信度，RattleCV 会返回通过置信度过滤和同类非极大值抑制（NMS）的原始下标。项目还研究了坐标量化何时会改变抑制结果，并提供八章中文教程。
 
@@ -88,6 +88,14 @@ bash scripts/verify.sh --negative
 RattleCV 是独立的 Bazel 模块。脚本检查六个库及两个命令行程序，运行五个测试套共十六项 Rattle 测试并确认十七个故意改错的版本会被拒绝。只有反例会使用临时源码副本。详见[验证说明](docs/verification.md)。
 
 ## 调用示例
+
+可从 [PyPI](https://pypi.org/project/rattlecv/) 安装预发布版 Python 包（调用已验证整数二进制 `cvpipe`/`cvextra` 仍需按上文在 x86-64 Linux 上用 Bazel 构建；仅用纯 Python 自适应路径可装 `rattlecv[adaptive]`）：
+
+```bash
+pip install --pre rattlecv
+# 可选：安装 NumPy 与 Numba 以启用自适应精度 NMS
+pip install --pre "rattlecv[adaptive]"
+```
 
 构建完成后，在 Linux 或 WSL 的仓库根目录执行以下命令。
 
