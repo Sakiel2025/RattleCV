@@ -155,3 +155,7 @@ No previous experience with Rust or formal verification is required. Start with 
 | 6 | [AnTT for Rattle programmers](docs/tutorial/en/06-antt.md) | Unicode notation, specifications, generated goals and tactics |
 | 7 | [Loop invariants, manual proofs and trust](docs/tutorial/en/07-loops.md) | A counting loop, termination, separation logic and the trust model |
 | 8 | [From maximum to exact rectangle IoU](docs/tutorial/en/08-geometry.md) | A four-file example, area bounds, intersection and threshold tests |
+
+## License and notice
+
+Licensed under the [Apache License 2.0](LICENSE). RattleCV is an independent community project and is not affiliated with or endorsed by Anthropic.
