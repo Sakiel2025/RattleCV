@@ -89,7 +89,7 @@ RattleCV is an independent Bazel module. The script checks all six libraries and
 
 ## Python
 
-Install the alpha Python package from [PyPI](https://pypi.org/project/rattlecv/) (the verified integer binaries `cvpipe`/`cvextra` still require building on x86-64 Linux via Bazel above, or `rattlecv[adaptive]` for the pure-Python adaptive path):
+Install the alpha Python package from [PyPI](https://pypi.org/project/rattlecv/). The `manylinux_2_28_x86_64` wheel (`0.1.0a2+`) bundles the prebuilt verified Linux x86-64 binaries (`cvpipe`, `cvextra`, `librcv.so`) so x86-64 Linux (AVX2) users can run `rattlecv.detect`, `rattlecv.giou_above`, `rattlecv.associate_greedy` and `rattlecv.Worker` out of the box without Bazel:
 
 ```bash
 pip install --pre rattlecv
@@ -97,7 +97,7 @@ pip install --pre rattlecv
 pip install --pre "rattlecv[adaptive]"
 ```
 
-After building, run from the repository root on Linux or WSL:
+On Linux or WSL (from PyPI or after building locally from the repository root):
 
 ```bash
 PYTHONPATH=python python3 - <<'PYTHON'

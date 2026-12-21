@@ -89,7 +89,7 @@ RattleCV 是独立的 Bazel 模块。脚本检查六个库及两个命令行程�
 
 ## 调用示例
 
-可从 [PyPI](https://pypi.org/project/rattlecv/) 安装预发布版 Python 包（调用已验证整数二进制 `cvpipe`/`cvextra` 仍需按上文在 x86-64 Linux 上用 Bazel 构建；仅用纯 Python 自适应路径可装 `rattlecv[adaptive]`）：
+可从 [PyPI](https://pypi.org/project/rattlecv/) 安装预发布版 Python 包。`0.1.0a2+` 的 `manylinux_2_28_x86_64` Wheel 已内置预编译的已验证 Linux x86-64 二进制（`cvpipe`、`cvextra`、`librcv.so`），x86-64 Linux（AVX2）用户无需安装 Bazel 即可直接调用 `rattlecv.detect`、`rattlecv.giou_above`、`rattlecv.associate_greedy` 与 `rattlecv.Worker`：
 
 ```bash
 pip install --pre rattlecv
@@ -97,7 +97,7 @@ pip install --pre rattlecv
 pip install --pre "rattlecv[adaptive]"
 ```
 
-构建完成后，在 Linux 或 WSL 的仓库根目录执行以下命令。
+在 Linux 或 WSL 中（通过 PyPI 安装或本地构建后）可直接运行：
 
 ```bash
 PYTHONPATH=python python3 - <<'PYTHON'
