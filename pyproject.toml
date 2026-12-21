@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "rattlecv"
-version = "0.1.0"
+version = "0.1.0a1"
 description = "Formally verified object detection post-processing and CV primitives in Rattle"
 readme = "README.md"
 license = { file = "LICENSE" }

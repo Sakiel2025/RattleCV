@@ -6,3 +6,5 @@ __pycache__/
 /rattlecv_check_*/
 /candidates.json
 *.pt
+/dist/
+*.egg-info/
