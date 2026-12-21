@@ -10,7 +10,7 @@ bash scripts/verify.sh
 bash scripts/verify.sh --negative
 ```
 
-两条命令均执行证明检查和八项运行时测试。第二条额外运行十个反例，单独运行它即可完成全部检查。反例只在本仓库的临时包中运行，退出时清理。首次运行需要网络获取依赖。默认 Bazel 并行任务数为 2，可通过 `JOBS` 调整。测试结果缓存关闭，构建缓存可复用。
+两条命令均执行证明检查和八项运行时测试。第二条额外运行十一个反例，单独运行它即可完成全部检查。反例只在本仓库的临时包中运行，退出时清理。首次运行需要网络获取依赖。默认 Bazel 并行任务数为 2，可通过 `JOBS` 调整。测试结果缓存关闭，构建缓存可复用。
 
 本次验证环境为 Ubuntu 24.04 (WSL2)、Bazel 9.3.1 和 [Rattle 3237c1496](https://github.com/anthropics/rattle/tree/3237c1496bb7566637d2bacf51c67d8c984d4e56)。使用[社区预编译器](https://github.com/CS21B043/rattle-bench/releases/tag/rattle-3237c1496)，解压后的编译器 SHA-256 为 `f33002fbf311d44a0c1d4df229dbcbed5bdb06e401a992fb12f615fdc35747e0`。本仓库不分发编译器。证明的适用范围受[上游信任模型](https://github.com/anthropics/rattle/blob/3237c1496bb7566637d2bacf51c67d8c984d4e56/rattle/docs/THREAT_MODEL.md)限制。
 
@@ -35,14 +35,14 @@ bash scripts/verify.sh --negative
 
 [Sorted](../sort/specs/Lib.antt) 具有三项要求。每个下标在范围内；任意两个按位置先后排列的元素，前者分数更高或同分且原下标更小；每个输入下标都有输出位置。第二项排除了重复下标。插入时 [Gap](../sort/proofs/Invariants.antt) 描述空位两侧的元素及已右移元素的分数。[finish 引理](../sort/proofs/Lib.antt) 将新下标填入空位，重新建立有序性和覆盖性。外层度量为剩余元素数，内层为当前空位下标。Split 同时约束保留前缀和排除后缀。
 
-[命令行程序](../cli/src/main.rt) 的构建执行程序 verdict 检查。排序、截断、几何运算与 NMS 有各自的行为契约。输入解码、重排复制以及返回原下标的组合逻辑通过运行时差分验证，尚无覆盖整个字节流到输出序列的功能定理。
+[pipeline::detect](../pipeline/src/lib.rt) 的 [Output 定理](../pipeline/specs/Lib.antt) 从合法 Detection 序列出发。Scores 对应每个输入分数，Sorted 给出稳定排列，Split 确定恰好达标的前缀，Gather 证明重排后的完整记录与原下标对应，Ordered 满足 NMS 的有序条件。Prefix 要求每个被保留的框与此前所有保留框无冲突，且每次删除都有此前保留框作为证据。emit 按掩码依次输出原始下标，compact 的循环不变量证明已生成序列等于已扫描前缀的 emit。CLI 调用该函数。字节解码、编码、进程通信、浮点转整数以及 Python 自适应分支在定理范围外。
 
 ## 调用与限制
 
 在项目根目录执行 `python python/test_pipeline.py -v`。接口本身只依赖 Python 标准库，差分测试需要 PyTorch 和 torchvision。Windows 默认经 WSL Ubuntu-24.04 执行，可设置 RATTLECV_WSL 或用 RATTLECV_BIN 指定 Linux 可执行路径。Linux 默认直接执行 bazel-bin/cli/cvpipe。也可执行 `bazel build --override_module=rattle="$RATTLE_ROOT" //cli:cvpipe`。
 
-每帧最多 65535 个候选，拒绝越界字段、退化框和非法阈值。大批次自动拆分，每个进程最多处理 65535 帧。协议按小端 u16 编码，先写帧数，每帧写候选数、最低分、p、q，然后写每行的 x1、y1、x2、y2、类别、分数。每帧输出按序保留的原始下标，以 65535 结束。传入浮点坐标前须显式选择量化规则。
+每帧最多 65535 个候选，拒绝越界字段、退化框和非法阈值。大批次自动拆分，每批最多处理 65535 帧，常驻进程可连续读取多批。协议按小端 u16 编码，先写帧数，每帧写候选数、最低分、p、q，然后写每行的 x1、y1、x2、y2、类别、分数。每帧输出按序保留的原始下标，以 65535 结束。传入浮点坐标前须显式选择量化规则。
 
 ## 反例与边界
 
-[验证脚本](../scripts/verify.sh)检查构建退出码和诊断，覆盖零宽构造、错误面积公式、无符号下溢、错误 IoU 等号、忽略类别、拒绝同分、循环停滞、掩码取反、破坏稳定性和排除恰好达标的分数。诊断格式依赖工具链版本。检查不保证目标检测精度、量化误差界或机器运行速度。教程是早期学习记录，复现以本页为准。
+[验证脚本](../scripts/verify.sh)检查构建退出码和诊断，覆盖零宽构造、错误面积公式、无符号下溢、错误 IoU 等号、忽略类别、拒绝同分、循环停滞、掩码取反、破坏稳定性、排除恰好达标的分数和将输出下标替换为零。诊断格式依赖工具链版本。检查不保证目标检测精度、量化误差界或机器运行速度。教程是早期学习记录，复现以本页为准。

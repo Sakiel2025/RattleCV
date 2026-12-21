@@ -1,0 +1,50 @@
+"""Linux x86-64 persistent worker. Each instance supports one request at a time."""
+import ctypes as c
+from pathlib import Path
+import socket
+import subprocess
+import threading
+from rattlecv import command, encode
+
+
+class Worker:
+    def __init__(self):
+        self.lock = threading.RLock()
+        lib = c.CDLL(str(Path(__file__).resolve().parents[1]/"build/librcv.so"))
+        self.exchange = lib.rcv_exchange
+        self.exchange.argtypes = [c.c_int,c.c_char_p,c.c_size_t,c.POINTER(c.c_uint16),c.c_size_t]
+        self.exchange.restype = c.c_int
+        self.sock, child = socket.socketpair()
+        try:
+            with child:
+                self.proc = subprocess.Popen(command(), stdin=child, stdout=child)
+        except BaseException:
+            self.sock.close()
+            raise
+
+    def detect(self, frame):
+        packet = encode([frame])
+        result = (c.c_uint16 * (len(frame.rows)+1))()
+        with self.lock:
+            if self.sock.fileno()<0:
+                raise RuntimeError("worker closed")
+            count = self.exchange(self.sock.fileno(),packet,len(packet),result,len(result))
+            if count < 0:
+                self.close()
+                raise OSError(-count,"cvpipe exchange failed")
+            return result[:count]
+
+    def close(self):
+        with self.lock:
+            self.sock.close()
+            try:
+                self.proc.wait(timeout=2)
+            except subprocess.TimeoutExpired:
+                self.proc.kill()
+                self.proc.wait()
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self,*args):
+        self.close()

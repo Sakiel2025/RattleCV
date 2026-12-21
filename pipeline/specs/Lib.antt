@@ -1,0 +1,34 @@
+from Rattle.rattlecv.types use Detection
+pub from Rattle.rattlecv.specs use Prefix, Ordered
+pub from Rattle.ranking.specs use Sorted, Split, at
+from std.List use List, [], ◌∷◌, ◌++◌
+from std.Bool use Bool, false, cond
+from native.List use length, get_elem?, get_or
+from std.Option use some
+from Prim.Native.Nat use ℕ, zero, suc, ◌<◌
+from std.Path use ◌≡◌
+
+abbrev pub Scores : List Detection → List ℕ → ℕ → Type 0
+Scores xs s n = (i : ℕ) → i < n → (x : Detection) → get_elem? xs i ≡ some x → at s i ≡ x.score
+
+abbrev pub Gather : List Detection → List ℕ → List Detection → ℕ → Type 0
+Gather xs ids ys n = (i : ℕ) → i < n → get_elem? ys i ≡ get_elem? xs (at ids i)
+
+abbrev pub Correct : List Detection → ℕ → ℕ → ℕ → List ℕ → List Bool → Type 0
+Correct xs m p q ids keep =
+    (s : List ℕ) × (ys : List Detection)
+    × (length s ≡ length xs) × (length ids ≡ length xs)
+    × Scores xs s (length xs) × Sorted s ids (length xs)
+    × Split s ids m (length keep) × (length ys ≡ length keep)
+    × Gather xs ids ys (length keep) × Ordered ys (length keep)
+    × Prefix ys keep p q (length keep)
+
+abbrev pub emit : List ℕ → List Bool → ℕ → List ℕ
+emit ids mask zero = []
+emit ids mask (suc i) =
+    let out = emit ids mask i in
+    cond (get_or mask i false) (out ++ (at ids i ∷ [])) out
+
+abbrev pub Output : List Detection → ℕ → ℕ → ℕ → List ℕ → Type 0
+Output xs m p q out = (ids : List ℕ) × (mask : List Bool)
+    × Correct xs m p q ids mask × (out ≡ emit ids mask (length mask))

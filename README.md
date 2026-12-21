@@ -10,13 +10,15 @@ Detection post-processing in Rattle with checked contracts for stable sorting, c
 | --- | --- |
 | [rattlecv/](rattlecv/) | Rectangle geometry, exact IoU and class-aware NMS |
 | [sort/](sort/) | Stable index sorting and confidence cutoff |
-| [cli/](cli/) | Binary batch processor connecting both libraries |
+| [pipeline/](pipeline/) | End-to-end contract from typed detections to retained input indices |
+| [native/](native/) | Linux C transport for a persistent Rattle process |
+| [cli/](cli/) | Binary stream processor calling the verified pipeline |
 | [python/](python/) | Python interface, example and PyTorch differential tests |
 | [benchmarks/](benchmarks/) | Experiment scripts and [recorded results](benchmarks/results/) |
 | [scripts/](scripts/) | Build, proof checks and negative controls |
 | [docs/](docs/) | Verification guide and Chinese tutorials |
 
-Both libraries keep implementation and tests in `src/`, mathematical contracts in `specs/` and AnTT proofs in `proofs/`.
+The libraries keep implementation in `src/`, mathematical contracts in `specs/` and AnTT proofs in `proofs/`.
 
 ## Verification
 
@@ -27,7 +29,7 @@ export RATTLE_ROOT=/path/to/rattle/rattle
 bash scripts/verify.sh --negative
 ```
 
-RattleCV is an independent Bazel module. The script checks both libraries and the CLI, runs eight Rattle tests and checks ten deliberate errors. Only the negative controls use temporary source copies. See [verification notes](docs/verification.md).
+RattleCV is an independent Bazel module. The script checks all three libraries and the CLI, runs eight Rattle tests and checks eleven deliberate errors. Only the negative controls use temporary source copies. See [verification notes](docs/verification.md).
 
 ## Python
 
@@ -60,3 +62,24 @@ The [batch interface](python/rattlecv.py) returns original indices in descending
 | 第 6 章 | [Rattle 用户的 AnTT 速成指南](docs/tutorial/06_AnTT速成_写懂规格与目标.md) | 契约与 `specs/` 最小 AnTT 语法、Unicode 符号输入技巧与 `proofs/` 填空 |
 | 第 7 章 | [循环不变量、手写证明与信任边界](docs/tutorial/07_循环不变量_手写证明与安全边界.md) | 官方 `count_above` 循环证明、分离逻辑手写证明入口、`THREAT_MODEL` 边界 |
 | 第 8 章 | [综合实战：从 `max` 到精确矩形面积与 IoU](docs/tutorial/08_综合实战_从max到精确矩形面积与IoU.md) | 官方 `max` 4 文件工程 + 无溢出面积与精确分数 IoU 示例设计 |
+
+## Precision, streaming and tracking
+
+[IoU 误差上界与自适应判定](docs/quantization.md) · [端到端定理](pipeline/specs/Lib.antt) · [跟踪与延迟实验](benchmarks/tracking.md) · [CI](.github/workflows/verify.yml)
+
+The adaptive Python path accepts floating-point xyxy coordinates, integer classes and normalized scores. It needs NumPy and Numba. The Linux native transport uses the verified integer executable and a persistent socket. Build cvpipe first using the verification instructions above.
+
+```bash
+bash native/build.sh
+PYTHONPATH=python python3 - <<'PYTHON'
+from adaptive import detect
+from native_worker import Worker
+from rattlecv import Frame
+ids, counts = detect([[0,0,1,1,0,1], [0,0,0.5,1,0,0.9]], scale=1, p=1, q=2)
+print(ids.tolist(), counts.tolist())  # [0, 1] [1, 1]
+with Worker() as worker:
+    print(worker.detect(Frame([(0,0,32,32,0,65535)])))  # [0]
+PYTHON
+```
+
+CI checks proofs, negative controls, native streaming and Python tests on pushes and pull requests. The [setup script](scripts/setup-ci.sh) uses pinned upstream sources and a [third-party prebuilt compiler](https://github.com/CS21B043/rattle-bench/releases/tag/rattle-3237c1496) with archive and binary SHA-256 checks. Private datasets and weights are not required by CI.

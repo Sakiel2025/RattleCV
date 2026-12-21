@@ -15,7 +15,7 @@ bazel test "${opts[@]}" --nocache_test_results --test_output=all //rattlecv:suit
 if [[ ${1:-} == --negative ]]; then
     stage=$(mktemp -d rattlecv_check_XXXXXXXX)
     trap 'rm -rf -- "$stage"' EXIT
-    cp -R rattlecv sort "$stage/"
+    cp -R rattlecv sort pipeline "$stage/"
     reject() {
         local label=$1 edit=$2 diagnostic=$3 module=${4:-rattlecv} target=${5:-rattlecv} rc=0
         sed "$edit" "$repo/$module/src/lib.rt" > "$stage/$module/src/lib.rt"
@@ -36,4 +36,5 @@ if [[ ${1:-} == --negative ]]; then
     reject inverted_mask 's/keep\[i\] = value;/keep[i] = !value;/' 'expected type .*Decision.*not known.accepted-value.result'
     reject unstable 's/prev] >= scores/prev] > scores/' 'grind|goal loop-j-preserved' sort ranking
     reject cutoff_equality 's/] < minimum/] <= minimum/' 'grind|goal returns' sort ranking
+    reject wrong_index 's/out.push(ids[[]i[]]);/out.push(0usize);/' 'compact-loop-i-preserved|grind' pipeline pipeline
 fi

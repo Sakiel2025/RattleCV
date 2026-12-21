@@ -1,0 +1,28 @@
+name: Verify RattleCV
+on: [push, pull_request, workflow_dispatch]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Install pinned compiler and Bazelisk
+        run: bash scripts/setup-ci.sh
+      - name: Check contracts, tests and negative controls
+        run: bash scripts/verify.sh --negative
+      - name: Test native stream
+        run: |
+          bash native/build.sh
+          python3 python/test_worker.py -v
+      - name: Differential and precision tests
+        run: |
+          python3 -m venv .venv
+          . .venv/bin/activate
+          pip install numpy==1.26.4 numba==0.60.0
+          pip install torch==2.6.0 torchvision==0.21.0 --index-url https://download.pytorch.org/whl/cpu
+          python python/test_pipeline.py -v
+          python python/test_adaptive.py -v

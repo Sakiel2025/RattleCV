@@ -1,0 +1,83 @@
+use rattlecv::{Detection, Rect, nms};
+use ranking::{stable_sort, cutoff};
+
+#[total]
+fn prepare(xs: &[Detection]) -> (Vec<u16>,Vec<usize>)
+    ensures {
+        (length result.0 ≡ length xs.now) × (length result.1 ≡ length xs.now)
+        × specs.Scores xs.now result.0 (length xs.now)
+    }
+{
+    let mut scores = Vec::new();
+    let mut ids = Vec::new();
+    let mut i = 0;
+    while i < xs.len() {
+        scores.push(xs[i].score);
+        ids.push(0usize);
+        i += 1;
+    }
+    (scores,ids)
+}
+
+#[total]
+fn gather(xs: &[Detection], ids: &[usize], scores: &[u16], end: usize)
+    -> (Vec<Detection>, Vec<bool>)
+    requires {
+        (length scores.now ≡ length xs.now) × (length ids.now ≡ length xs.now)
+        × (end ≤ length xs.now) × specs.Scores xs.now scores.now (length xs.now)
+        × specs.Sorted scores.now ids.now (length xs.now)
+    }
+    ensures {
+        (length result.0 ≡ end) × (length result.1 ≡ end)
+        × specs.Gather xs.now ids.now result.0 end × specs.Ordered result.0 end
+    }
+{
+    let mut ys = Vec::new();
+    let mut mask = Vec::new();
+    let mut i = 0;
+    while i < end {
+        let d = &xs[ids[i]];
+        let r = &d.rect;
+        let rect = Rect { x1:r.x1, y1:r.y1, x2:r.x2, y2:r.y2 };
+        ys.push(Detection { rect, class_id:d.class_id, score:d.score });
+        mask.push(false);
+        i += 1;
+    }
+    (ys,mask)
+}
+
+#[total]
+pub fn process(xs: &[Detection], minimum: u16, p: u16, q: u16) -> (Vec<usize>, Vec<bool>)
+    requires { (0 < q) × (p ≤ q) }
+    ensures { specs.Correct xs.now minimum p q result.0 result.1 }
+{
+    let (scores,mut ids) = prepare(xs);
+    stable_sort(scores.as_slice(), ids.as_mut_slice());
+    let end = cutoff(scores.as_slice(), ids.as_slice(), minimum);
+    let (ys,mut mask) = gather(xs,ids.as_slice(),scores.as_slice(),end);
+    nms(ys.as_slice(),mask.as_mut_slice(),p,q);
+    (ids,mask)
+}
+
+#[total]
+fn compact(ids: &[usize], mask: &[bool]) -> Vec<usize>
+    requires { length mask.now ≤ length ids.now }
+    ensures { result ≡ specs.emit ids.now mask.now (length mask.now) }
+{
+    let mut out = Vec::new();
+    let mut i = 0;
+    while i < mask.len() {
+        if mask[i] { out.push(ids[i]); }
+        i += 1;
+    }
+    out
+}
+
+#[total]
+pub fn detect(xs: &[Detection], minimum: u16, p: u16, q: u16) -> Vec<usize>
+    requires { (0 < q) × (p ≤ q) }
+    ensures { specs.Output xs.now minimum p q result }
+{
+    let (ids,mask) = process(xs, minimum, p, q);
+    compact(ids.as_slice(), mask.as_slice())
+}

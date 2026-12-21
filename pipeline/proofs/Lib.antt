@@ -1,0 +1,32 @@
+from RattleGenerated.Prelude use ThisTarget, inl, inr
+mod proofs ⦃this_target : ThisTarget⦄ where
+pub from Rattle.core.specs.Lemmas.Auto use auto as default_tactic
+use Rattle.pipeline.crate.needs as needs
+from native.List use get_elem?-eq-get_or, get_or-append, get_or-append_right, length-append
+from Prim.Native.Nat use ℕ
+from Rattle.rattlecv.types use Detection
+from std.Bool use Bool, false
+
+pub prepare-loop-i-preserved {𝓁} : needs.prepare-loop-i-preserved-goal {𝓁}
+prepare-loop-i-preserved h =
+    let (_, _, _, prev) = h.loop-i.invariant in
+    (omega, grind length-append, grind length-append,
+     λ k hi x present. grind (prev, get_or-append, get_or-append_right))
+
+pub gather-in_bounds-xs {𝓁} : needs.gather-in_bounds-xs-goal {𝓁}
+gather-in_bounds-xs h =
+    let (_, _, _, _, (bound, _, _)) = h.requires in
+    grind (bound, get_elem?-eq-get_or {A = ℕ} _ 0)
+
+pub gather-loop-i-preserved {𝓁} : needs.gather-loop-i-preserved-goal {𝓁}
+gather-loop-i-preserved h =
+    let (_, _, _, prev) = h.loop-i.invariant in
+    (omega, grind length-append, grind length-append,
+     λ k hi. grind (prev, get_elem?-eq-get_or {A = ℕ} _ 0,
+           get_elem?-eq-get_or {A = Detection} _ h.element-xs.value, get_or-append, get_or-append_right, length-append))
+
+pub compact-loop-i-preserved {𝓁} : needs.compact-loop-i-preserved-goal {𝓁}
+compact-loop-i-preserved h =
+    (omega, elim h.if-mask.branch [
+      inl way ↦ grind (get_elem?-eq-get_or {A = ℕ} _ 0, get_elem?-eq-get_or {A = Bool} _ false)
+    | inr way ↦ grind (get_elem?-eq-get_or {A = Bool} _ false) ])

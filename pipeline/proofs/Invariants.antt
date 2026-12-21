@@ -1,0 +1,25 @@
+from RattleGenerated.Prelude use ThisTarget
+mod invariants ⦃this_target : ThisTarget⦄ where
+from Prim.Native.Nat use ◌-◌, ◌≤◌
+from Rattle.pipeline.crate.given use prepare-given, gather-given, compact-given
+from Rattle.pipeline.specs use Scores, Gather, emit
+from native.List use length
+from std.Path use ◌≡◌
+abbrev pub prepare {𝓁} : prepare-given {𝓁, _}
+prepare = record {
+  loop-i = λ z. (z.i ≤ length z.xs.now) × (length z.scores ≡ z.i) × (length z.ids ≡ z.i)
+      × Scores z.xs.now z.scores z.i;
+  loop-i-measure = λ z. length z.xs - z.i;
+}
+abbrev pub gather {𝓁} : gather-given {𝓁, _}
+gather = record {
+  loop-i = λ z. (z.i ≤ z.end) × (length z.ys ≡ z.i) × (length z.mask ≡ z.i)
+      × Gather z.xs.now z.ids.now z.ys z.i;
+  loop-i-measure = λ z. z.end - z.i;
+}
+
+abbrev pub compact {𝓁} : compact-given {𝓁, _}
+compact = record {
+  loop-i = λ z. (z.i ≤ length z.mask.now) × (z.out ≡ emit z.ids.now z.mask.now z.i);
+  loop-i-measure = λ z. length z.mask - z.i;
+}
