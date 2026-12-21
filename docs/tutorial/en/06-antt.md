@@ -1,6 +1,6 @@
 # Chapter 6. AnTT for Rattle programmers
 
-[![中文](https://img.shields.io/badge/Language-%E4%B8%AD%E6%96%87-0969da?style=for-the-badge)](../06_AnTT速成_写懂规格与目标.md) · [Project home](../../../README.md)
+<kbd><strong>🌐 English</strong></kbd> &nbsp; [<kbd>简体中文</kbd>](../06_AnTT速成_写懂规格与目标.md) · [Project home](../../../README.md)
 
 [← Contracts and type invariants](05-contracts.md) · [Course index](README.md) · [Loop invariants, manual proofs and trust →](07-loops.md)
 

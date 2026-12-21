@@ -1,6 +1,6 @@
 # Rattle 编程语言零基础系统教程
 
-[![English](https://img.shields.io/badge/%E8%AF%AD%E8%A8%80-English-0969da?style=for-the-badge)](en/README.md) · [项目首页](../../README.zh-CN.md)
+[<kbd>🌐 English</kbd>](en/README.md) &nbsp; <kbd><strong>简体中文</strong></kbd> · [项目首页](../../README.zh-CN.md)
 
 > 面向**没有 Rust 基础、也没有形式化验证（Formal Verification）背景**的读者，从零开始系统掌握 Rattle 编程语言。
 >

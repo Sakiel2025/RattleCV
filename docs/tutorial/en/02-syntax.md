@@ -1,6 +1,6 @@
 # Chapter 2. Syntax from the ground up
 
-[![中文](https://img.shields.io/badge/Language-%E4%B8%AD%E6%96%87-0969da?style=for-the-badge)](../02_从零学基础语法.md) · [Project home](../../../README.md)
+<kbd><strong>🌐 English</strong></kbd> &nbsp; [<kbd>简体中文</kbd>](../02_从零学基础语法.md) · [Project home](../../../README.md)
 
 [← Rattle and project structure](01-project.md) · [Course index](README.md) · [Ownership, borrowing and linear types →](03-ownership.md)
 

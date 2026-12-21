@@ -1,6 +1,6 @@
 # 坐标量化如何影响跟踪
 
-[![English](https://img.shields.io/badge/%E8%AF%AD%E8%A8%80-English-0969da?style=for-the-badge)](tracking.en.md) · [项目首页](../README.zh-CN.md)
+[<kbd>🌐 English</kbd>](tracking.en.md) &nbsp; <kbd><strong>简体中文</strong></kbd> · [项目首页](../README.zh-CN.md)
 
 ## 配对实验
 

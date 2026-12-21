@@ -1,6 +1,6 @@
 # Chapter 7. Loop invariants, manual proofs and trust
 
-[![中文](https://img.shields.io/badge/Language-%E4%B8%AD%E6%96%87-0969da?style=for-the-badge)](../07_循环不变量_手写证明与安全边界.md) · [Project home](../../../README.md)
+<kbd><strong>🌐 English</strong></kbd> &nbsp; [<kbd>简体中文</kbd>](../07_循环不变量_手写证明与安全边界.md) · [Project home](../../../README.md)
 
 [← AnTT for Rattle programmers](06-antt.md) · [Course index](README.md) · [From maximum to exact rectangle IoU →](08-geometry.md)
 

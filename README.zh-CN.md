@@ -1,6 +1,6 @@
 # RattleCV
 
-[![English](https://img.shields.io/badge/%E8%AF%AD%E8%A8%80-English-0969da?style=for-the-badge)](README.md)
+[<kbd>🌐 English</kbd>](README.md) &nbsp; <kbd><strong>简体中文</strong></kbd>
 
 [![验证 RattleCV](https://github.com/Sakiel2025/RattleCV/actions/workflows/verify.yml/badge.svg?branch=main)](https://github.com/Sakiel2025/RattleCV/actions/workflows/verify.yml)
 

@@ -1,6 +1,6 @@
 # Chapter 4. Proof obligations for operators
 
-[![中文](https://img.shields.io/badge/Language-%E4%B8%AD%E6%96%87-0969da?style=for-the-badge)](../04_运算符的静态证明义务.md) · [Project home](../../../README.md)
+<kbd><strong>🌐 English</strong></kbd> &nbsp; [<kbd>简体中文</kbd>](../04_运算符的静态证明义务.md) · [Project home](../../../README.md)
 
 [← Ownership, borrowing and linear types](03-ownership.md) · [Course index](README.md) · [Contracts and type invariants →](05-contracts.md)
 

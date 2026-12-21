@@ -1,6 +1,6 @@
 # Learn Rattle from scratch
 
-[![中文](https://img.shields.io/badge/Language-%E4%B8%AD%E6%96%87-0969da?style=for-the-badge)](../README.md) · [Project home](../../../README.md)
+<kbd><strong>🌐 English</strong></kbd> &nbsp; [<kbd>简体中文</kbd>](../README.md) · [Project home](../../../README.md)
 
 This course assumes no prior Rust or formal verification experience. Read Chapters 1–3 to learn the language, then work through Chapters 4–7 to understand what the checker asks you to prove. Chapter 8 connects the examples to computer vision.
 

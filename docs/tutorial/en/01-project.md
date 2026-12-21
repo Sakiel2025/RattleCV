@@ -1,6 +1,6 @@
 # Chapter 1. Rattle and project structure
 
-[![中文](https://img.shields.io/badge/Language-%E4%B8%AD%E6%96%87-0969da?style=for-the-badge)](../01_初识Rattle与工程结构.md) · [Project home](../../../README.md)
+<kbd><strong>🌐 English</strong></kbd> &nbsp; [<kbd>简体中文</kbd>](../01_初识Rattle与工程结构.md) · [Project home](../../../README.md)
 
 [Course index](README.md) · [Syntax from the ground up →](02-syntax.md)
 

@@ -1,6 +1,6 @@
 # 验证 RattleCV
 
-[![English](https://img.shields.io/badge/%E8%AF%AD%E8%A8%80-English-0969da?style=for-the-badge)](verification.en.md) · [项目首页](../README.zh-CN.md)
+[<kbd>🌐 English</kbd>](verification.en.md) &nbsp; <kbd><strong>简体中文</strong></kbd> · [项目首页](../README.zh-CN.md)
 
 ## 环境与复现
 

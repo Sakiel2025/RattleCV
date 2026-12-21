@@ -1,6 +1,6 @@
 # Chapter 3. Ownership, borrowing and linear types
 
-[![中文](https://img.shields.io/badge/Language-%E4%B8%AD%E6%96%87-0969da?style=for-the-badge)](../03_所有权_借用与线性类型.md) · [Project home](../../../README.md)
+<kbd><strong>🌐 English</strong></kbd> &nbsp; [<kbd>简体中文</kbd>](../03_所有权_借用与线性类型.md) · [Project home](../../../README.md)
 
 [← Syntax from the ground up](02-syntax.md) · [Course index](README.md) · [Proof obligations for operators →](04-operators.md)
 

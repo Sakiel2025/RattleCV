@@ -1,6 +1,6 @@
 # SoccerNet detection experiments
 
-[![中文](https://img.shields.io/badge/Language-%E4%B8%AD%E6%96%87-0969da?style=for-the-badge)](README.md) · [Project home](../README.md)
+<kbd><strong>🌐 English</strong></kbd> &nbsp; [<kbd>简体中文</kbd>](README.md) · [Project home](../README.md)
 
 [Full-sequence tracking and streaming latency](tracking.en.md)
 

@@ -1,6 +1,6 @@
 # Chapter 5. Contracts and type invariants
 
-[![中文](https://img.shields.io/badge/Language-%E4%B8%AD%E6%96%87-0969da?style=for-the-badge)](../05_函数契约与类型不变量.md) · [Project home](../../../README.md)
+<kbd><strong>🌐 English</strong></kbd> &nbsp; [<kbd>简体中文</kbd>](../05_函数契约与类型不变量.md) · [Project home](../../../README.md)
 
 [← Proof obligations for operators](04-operators.md) · [Course index](README.md) · [AnTT for Rattle programmers →](06-antt.md)
 

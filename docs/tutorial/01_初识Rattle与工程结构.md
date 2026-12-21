@@ -1,6 +1,6 @@
 # 第 1 章：初识 Rattle 与工程结构
 
-[![English](https://img.shields.io/badge/%E8%AF%AD%E8%A8%80-English-0969da?style=for-the-badge)](en/01-project.md) · [项目首页](../../README.zh-CN.md)
+[<kbd>🌐 English</kbd>](en/01-project.md) &nbsp; <kbd><strong>简体中文</strong></kbd> · [项目首页](../../README.zh-CN.md)
 
 > [返回目录](README.md) | [下一章：从零学 Rattle 基础语法 →](02_从零学基础语法.md)
 

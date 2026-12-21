@@ -1,6 +1,6 @@
 # 坐标量化对 IoU 的影响
 
-[![English](https://img.shields.io/badge/%E8%AF%AD%E8%A8%80-English-0969da?style=for-the-badge)](quantization.en.md) · [项目首页](../README.zh-CN.md)
+[<kbd>🌐 English</kbd>](quantization.en.md) &nbsp; <kbd><strong>简体中文</strong></kbd> · [项目首页](../README.zh-CN.md)
 
 ## 全局最坏情形
 
