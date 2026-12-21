@@ -99,6 +99,14 @@ class ExtraKernelTests(unittest.TestCase):
         self.assertEqual(ext.bilinear_q8(10, 20, 30, 40, 0, 0), 10)
         self.assertEqual(ext.bilinear_q8(10, 20, 30, 40, 256, 256), 40)
 
+    def test_unified_package_entry(self):
+        import rattlecv
+        rows = [(0, 0, 4, 4, 0, 70), (0, 0, 4, 4, 0, 90), (5, 5, 7, 7, 1, 80)]
+        self.assertEqual(rattlecv.detect(rows, minimum=70, p=1, q=2), [1, 2])
+        self.assertTrue(rattlecv.giou_above((0, 0, 4, 4), (0, 0, 4, 4), 3, 2))
+        self.assertEqual(rattlecv.bilinear_q8(0, 100, 100, 200, 128, 128), 100)
+        self.assertTrue(hasattr(rattlecv, "Worker"))
+
 
 if __name__ == "__main__":
     unittest.main()

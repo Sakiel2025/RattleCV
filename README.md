@@ -100,7 +100,7 @@ print(detect(rows, minimum=70, p=1, q=2))  # [1, 2]
 PYTHON
 ```
 
-The [batch interface](python/rattlecv.py) returns original indices in descending score order. Ties preserve input order. Confidence uses an inclusive cutoff. Only same-class overlaps strictly above p/q suppress a box. The lower-level `nms` function expects sorted input.
+The [batch interface](python/rattlecv/__init__.py) returns original indices in descending score order. Ties preserve input order. Confidence uses an inclusive cutoff. Only same-class overlaps strictly above p/q suppress a box. The lower-level `nms` function expects sorted input.
 
 [Stable sort proof](sort/proofs/Lib.antt) · [CLI](cli/src/main.rt) · [Differential tests](python/test_pipeline.py) · [SoccerNet experiments](benchmarks/README.en.md)
 

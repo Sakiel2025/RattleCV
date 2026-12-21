@@ -17,7 +17,7 @@ class Frame(NamedTuple):
 def command():
     binary = os.environ.get("RATTLECV_BIN")
     if binary is None:
-        root = Path(__file__).resolve().parents[1]
+        root = Path(__file__).resolve().parents[2]
         if os.name == "nt":
             binary = "/mnt/" + root.drive[0].lower() + root.as_posix()[2:] + "/bazel-bin/cli/cvpipe"
         else:

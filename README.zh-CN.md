@@ -100,7 +100,7 @@ print(detect(rows, minimum=70, p=1, q=2))  # [1, 2]
 PYTHON
 ```
 
-[批处理接口](python/rattlecv.py)按置信度降序返回原始下标，同分保持输入顺序。置信度等于门槛时仍达标。只有同类框的交并比严格超过 p/q 时才发生抑制。底层 `nms` 函数要求输入已排序。
+[批处理接口](python/rattlecv/__init__.py)按置信度降序返回原始下标，同分保持输入顺序。置信度等于门槛时仍达标。只有同类框的交并比严格超过 p/q 时才发生抑制。底层 `nms` 函数要求输入已排序。
 
 [稳定排序证明](sort/proofs/Lib.antt) · [命令行程序](cli/src/main.rt) · [差分测试](python/test_pipeline.py) · [真实数据实验](benchmarks/README.md)
 
