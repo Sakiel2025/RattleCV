@@ -1,0 +1,125 @@
+{
+  "packet_sha256": "7714bc9b4aa26b5b27d8c905d1a6c2c92c371841af84a8de063b10e2e765d8be",
+  "sweep": {
+    "3/10": {
+      "kept": 2899,
+      "fp32_grid_frames": 0,
+      "fp64_grid_frames": 0,
+      "fp64_unrounded_frames": 1
+    },
+    "2/5": {
+      "kept": 2963,
+      "fp32_grid_frames": 0,
+      "fp64_grid_frames": 0,
+      "fp64_unrounded_frames": 0
+    },
+    "3/5": {
+      "kept": 3046,
+      "fp32_grid_frames": 0,
+      "fp64_grid_frames": 0,
+      "fp64_unrounded_frames": 0
+    },
+    "7/10": {
+      "kept": 3127,
+      "fp32_grid_frames": 0,
+      "fp64_grid_frames": 0,
+      "fp64_unrounded_frames": 0
+    }
+  },
+  "torch": "2.6.0+cu124",
+  "torchvision": "0.21.0+cu124",
+  "platform": "Windows-10-10.0.26100-SP0",
+  "weights_sha256": "c098053f686f0dbdf24d7e8fafdac66f1f191f6aba8877aea4b4b122f369f612",
+  "input_sha256": "9c1a9f06f8eed1fc95550cc29483efd923349f085ba8918cf6a5b328c107bb6a",
+  "frames": 196,
+  "candidates": 32707,
+  "eligible": 28470,
+  "kept": 3000,
+  "pairs": 2202667,
+  "nonzero_errors": 193744,
+  "max_abs_error": 2.982192417455565e-07,
+  "mean_abs_error": 1.3642933377233796e-09,
+  "rattle_vs_exact": {
+    "differing_frames": 0,
+    "changed_indices": 0
+  },
+  "fp32_grid": {
+    "differing_frames": 0,
+    "changed_indices": 0
+  },
+  "fp64_grid": {
+    "differing_frames": 0,
+    "changed_indices": 0
+  },
+  "fp64_unrounded_boxes": {
+    "differing_frames": 0,
+    "changed_indices": 0
+  },
+  "adaptive_pairs": 193746,
+  "adaptive_fp32_mismatch": 90607,
+  "adaptive_example": {
+    "frame": [
+      [
+        [
+          17842,
+          9670,
+          18849,
+          12301,
+          0,
+          23847
+        ],
+        [
+          17850,
+          9687,
+          18846,
+          12292,
+          0,
+          19410
+        ]
+      ],
+      0,
+      34161,
+      34883
+    ],
+    "exact": [
+      0
+    ],
+    "torch32": [
+      0,
+      1
+    ],
+    "torch64": [
+      0
+    ]
+  },
+  "python_to_rattle": {
+    "median_ms": 123.53060000000227,
+    "min_ms": 112.95070000000607,
+    "samples_ms": [
+      123.9871000000008,
+      135.24509999999879,
+      112.95070000000607,
+      166.02029999999957,
+      120.3324999999964,
+      131.32480000000157,
+      119.29640000000319,
+      123.53060000000227,
+      120.6776000000005
+    ]
+  },
+  "python_torch32": {
+    "median_ms": 45.307499999999834,
+    "min_ms": 44.33709999999991,
+    "samples_ms": [
+      46.368000000001075,
+      46.62770000000194,
+      45.29540000000054,
+      45.307499999999834,
+      44.33709999999991,
+      45.18099999999947,
+      46.62659999999619,
+      44.434500000001265,
+      52.00889999999703
+    ]
+  }
+}

@@ -1,0 +1,12 @@
+use super::*;
+
+#[test]
+fn ties_and_cutoff() {
+    let scores = [4u16,7,4,9,4];
+    let mut ids = [99usize;5];
+    stable_sort(&scores, &mut ids);
+    if ids[0] != 3 || ids[1] != 1 || ids[2] != 0 || ids[3] != 2 || ids[4] != 4 { abort(); }
+    if cutoff(&scores, &ids, 4) != 5 { abort(); }
+    if cutoff(&scores, &ids, 5) != 2 { abort(); }
+    if cutoff(&scores, &ids, 10) != 0 { abort(); }
+}

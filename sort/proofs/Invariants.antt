@@ -1,0 +1,25 @@
+from RattleGenerated.Prelude use ThisTarget
+mod invariants ⦃this_target : ThisTarget⦄ where
+from Prim.Native.Nat use ◌-◌, ◌≤◌
+from Rattle.ranking.crate.given use insert-given, stable_sort-given, cutoff-given
+from Rattle.ranking.specs use Sorted, Gap, High
+from native.List use length
+from std.Path use ◌≡◌
+abbrev pub insert {𝓁} : insert-given {𝓁, _}
+insert = record {
+  loop-j = λ z. (length z.order.old ≡ length z.scores.now) × (z.order.new ≡ z.args.order.new)
+      × Gap z.scores.now z.args.order.old z.order.old z.n z.j;
+  loop-j-measure = λ z. z.j;
+}
+abbrev pub stable_sort {𝓁} : stable_sort-given {𝓁, _}
+stable_sort = record {
+  loop-i = λ z. (length z.order.old ≡ length z.scores.now) × (z.order.new ≡ z.args.order.new)
+      × (z.i ≤ length z.scores.now) × Sorted z.scores.now z.order.old z.i;
+  loop-i-measure = λ z. length z.scores - z.i;
+}
+
+abbrev pub cutoff {𝓁} : cutoff-given {𝓁, _}
+cutoff = record {
+  loop-k = λ z. (z.k ≤ length z.scores.now) × High z.scores.now z.order.now z.minimum z.k;
+  loop-k-measure = λ z. length z.order - z.k;
+}

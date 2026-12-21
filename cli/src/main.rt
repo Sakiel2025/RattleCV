@@ -1,0 +1,98 @@
+// Binary little-endian u16 stream. Each batch begins with a frame count.
+use std::io;
+use rattlecv::{Rect, Detection, nms};
+use ranking::{stable_sort, cutoff};
+
+#[derive(Drop)]
+struct Input {
+    data: [u8; 8192],
+    pos: usize,
+    size: usize,
+}
+
+impl Input {
+    #[unconfined]
+    fn byte(&mut self) -> Option<u8> {
+        if self.pos >= self.size {
+            let Ok(n) = io::read(0, &mut self.data) else { return None; };
+            if n == 0 { return None; }
+            self.size = n;
+            self.pos = 0;
+        }
+        if self.pos >= self.data.len() { return None; }
+        let b = self.data[self.pos];
+        self.pos += 1;
+        Some(b)
+    }
+
+    #[unconfined]
+    fn word(&mut self) -> Option<u16> {
+        Some(u16::from_le_bytes([self.byte()?, self.byte()?]))
+    }
+}
+
+#[unconfined]
+fn frame(input: &mut Input) -> Option<()> {
+    let count = input.word()?;
+    let minimum = input.word()?;
+    let p = input.word()?;
+    let q = input.word()?;
+    if q == 0 || p > q { return None; }
+    let mut rows = Vec::new();
+    let mut scores = Vec::new();
+    let mut order = Vec::new();
+    for _ in 0..count {
+        let x1 = input.word()?;
+        let y1 = input.word()?;
+        let x2 = input.word()?;
+        let y2 = input.word()?;
+        let class_id = input.word()?;
+        let score = input.word()?;
+        let rect = Rect::try_new(x1,y1,x2,y2)?;
+        rows.push(Detection { rect, class_id, score });
+        scores.push(score);
+        order.push(0usize);
+    }
+    if scores.len() != order.len() { return None; }
+    stable_sort(scores.as_slice(), order.as_mut_slice());
+    let end = cutoff(scores.as_slice(), order.as_slice(), minimum);
+    let mut sorted = Vec::new();
+    let mut keep = Vec::new();
+    for i in 0..end {
+        if i >= order.len() { return None; }
+        let idx = order[i];
+        if idx >= rows.len() { return None; }
+        let d = &rows[idx];
+        let r = &d.rect;
+        let rect = Rect::try_new(r.x1, r.y1, r.x2, r.y2)?;
+        sorted.push(Detection { rect, class_id:d.class_id, score:d.score });
+        keep.push(false);
+    }
+    if sorted.len() != keep.len() { return None; }
+    if !nms(sorted.as_slice(),keep.as_mut_slice(),p,q) { return None; }
+    let mut out = Vec::new();
+    for i in 0..keep.len() {
+        if i >= order.len() || i >= keep.len() { return None; }
+        if keep[i] {
+            let idx = order[i];
+            if idx >= 65535 { return None; }
+            let bytes = (idx as u16).to_le_bytes();
+            out.push(bytes[0]);
+            out.push(bytes[1]);
+        }
+    }
+    out.push(255u8);
+    out.push(255u8);
+    let Ok(()) = io::write_all(1, out.as_slice()) else { return None; };
+    Some(())
+}
+
+#[unconfined]
+fn main() -> u8 {
+    let mut input = Input { data:[0;8192], pos:0, size:0 };
+    let Some(frames) = input.word() else { return 1; };
+    for _ in 0..frames {
+        if frame(&mut input).is_none() { return 2; }
+    }
+    0
+}

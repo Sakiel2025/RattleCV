@@ -1,0 +1,31 @@
+from std.List use List
+from Prim.Native.Nat use ℕ, ◌<◌, ◌≤◌, ◌+◌
+from native.List use get_or, length
+from std.Path use ◌≡◌
+
+abbrev pub at : List ℕ → ℕ → ℕ
+at xs i = get_or xs i 0
+
+abbrev pub Before : List ℕ → ℕ → ℕ → Type 0
+Before s x y = (at s y ≤ at s x) × (at s y ≡ at s x → x < y)
+
+abbrev pub Sorted : List ℕ → List ℕ → ℕ → Type 0
+Sorted s a n =
+    ((i : ℕ) → i < n → at a i < n)
+    × ((i j : ℕ) → i < j → j < n → Before s (at a i) (at a j))
+    × ((x : ℕ) → x < n → (i : ℕ) × (i < n) × (at a i ≡ x))
+
+-- The hole is at j. Earlier indices are untouched, later ones shifted right.
+abbrev pub Gap : List ℕ → List ℕ → List ℕ → ℕ → ℕ → Type 0
+Gap s orig a n j =
+    (j ≤ n)
+    × ((k : ℕ) → k < j → at a k ≡ at orig k)
+    × ((k : ℕ) → j ≤ k → k < n → (at a (k + 1) ≡ at orig k) × (at s (at orig k) < at s n))
+
+abbrev pub High : List ℕ → List ℕ → ℕ → ℕ → Type 0
+High s a m k = (i : ℕ) → i < k → m ≤ at s (at a i)
+
+abbrev pub Split : List ℕ → List ℕ → ℕ → ℕ → Type 0
+Split s a m k =
+    (k ≤ length s) × High s a m k
+    × ((i : ℕ) → k ≤ i → i < length s → at s (at a i) < m)

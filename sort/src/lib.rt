@@ -1,0 +1,47 @@
+// Indices are ranked by descending score, then by increasing original index.
+#[total]
+fn insert(scores: &[u16], order: &mut [usize], n: usize)
+    requires {
+        (n < length scores.now) × (length scores.now ≡ length order.old)
+        × specs.Sorted scores.now order.old n
+    }
+    ensures { specs.Sorted scores.now order.new (n + 1) }
+{
+    let mut j = n;
+    while j > 0 {
+        let prev = order[j - 1];
+        if scores[prev] >= scores[n] { break; }
+        order[j] = prev;
+        j -= 1;
+    }
+    order[j] = n;
+}
+
+#[total]
+pub fn stable_sort(scores: &[u16], order: &mut [usize])
+    requires { length scores.now ≡ length order.old }
+    ensures { specs.Sorted scores.now order.new (length scores.now) }
+{
+    let mut i = 0;
+    while i < scores.len() {
+        insert(scores, order, i);
+        i += 1;
+    }
+}
+
+// The retained prefix includes detections exactly at the confidence threshold.
+#[total]
+pub fn cutoff(scores: &[u16], order: &[usize], minimum: u16) -> usize
+    requires { (length scores.now ≡ length order.now) × specs.Sorted scores.now order.now (length scores.now) }
+    ensures { specs.Split scores.now order.now minimum result }
+{
+    let mut k = 0;
+    while k < order.len() {
+        if scores[order[k]] < minimum { break; }
+        k += 1;
+    }
+    k
+}
+
+#[cfg(test)]
+mod tests;

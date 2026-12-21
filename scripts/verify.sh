@@ -2,22 +2,24 @@
 set -euo pipefail
 
 repo=$(cd "$(dirname "$0")/.." && pwd)
-cd "${RATTLE_ROOT:?Set RATTLE_ROOT to the inner rattle directory}"
-[[ -x build/rattle && -f MODULE.bazel && -f bazel/rules.bzl ]] || {
+cd "$repo"
+root=$(cd "${RATTLE_ROOT:?Set RATTLE_ROOT to the inner rattle directory}" && pwd)
+[[ -x "$root/build/rattle" && -f "$root/MODULE.bazel" && -f "$root/bazel/rules.bzl" ]] || {
     echo 'Expected a Rattle workspace with build/rattle' >&2
     exit 1
 }
-stage=$(mktemp -d rattlecv_check_XXXXXXXX)
-trap 'rm -rf -- "$stage"' EXIT
-cp -R "$repo/rattlecv" "$stage/"
-bazel test --jobs="${JOBS:-2}" --nocache_test_results --test_output=all "//$stage/rattlecv:suite"
+opts=("--override_module=rattle=$root" "--jobs=${JOBS:-2}")
+bazel test "${opts[@]}" --nocache_test_results --test_output=all //rattlecv:suite //sort:suite //cli:cvpipe
 
 # Optional negative controls. Each build must fail at the intended proof goal.
 if [[ ${1:-} == --negative ]]; then
+    stage=$(mktemp -d rattlecv_check_XXXXXXXX)
+    trap 'rm -rf -- "$stage"' EXIT
+    cp -R rattlecv sort "$stage/"
     reject() {
-        local label=$1 edit=$2 diagnostic=$3 rc=0
-        sed "$edit" "$repo/rattlecv/src/lib.rt" > "$stage/rattlecv/src/lib.rt"
-        bazel build --jobs="${JOBS:-2}" --nokeep_going "//$stage/rattlecv:rattlecv" > "$stage/report" 2>&1 || rc=$?
+        local label=$1 edit=$2 diagnostic=$3 module=${4:-rattlecv} target=${5:-rattlecv} rc=0
+        sed "$edit" "$repo/$module/src/lib.rt" > "$stage/$module/src/lib.rt"
+        bazel build "${opts[@]}" --nokeep_going "//$stage/$module:$target" > "$stage/report" 2>&1 || rc=$?
         if [[ $rc != 1 ]] || ! grep -Eq "$diagnostic" "$stage/report"; then
             cat "$stage/report" >&2
             exit 1
@@ -32,4 +34,6 @@ if [[ ${1:-} == --negative ]]; then
     reject ties 's/score < xs/score <= xs/' 'goal returns-then-score-score'
     reject stalled_loop 's/j += 1;/j += 0;/' 'goal loop-j-smaller'
     reject inverted_mask 's/keep\[i\] = value;/keep[i] = !value;/' 'expected type .*Decision.*not known.accepted-value.result'
+    reject unstable 's/prev] >= scores/prev] > scores/' 'grind|goal loop-j-preserved' sort ranking
+    reject cutoff_equality 's/] < minimum/] <= minimum/' 'grind|goal returns' sort ranking
 fi

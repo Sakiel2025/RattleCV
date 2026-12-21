@@ -1,0 +1,93 @@
+from RattleGenerated.Prelude use ThisTarget
+mod proofs ⦃this_target : ThisTarget⦄ where
+pub from Rattle.core.specs.Lemmas.Auto use auto as default_tactic
+use Rattle.ranking.crate.needs as needs
+from native.List use get_elem?-eq-get_or, get_or-set-ne, get_or-set_same, length-set, get_or, set, length, get_elem?
+from std.Bool use true, false, Bool
+from std.Logic use inl, inr, ◌⊎◌
+from std.Path use ◌≡◌, refl
+from Prim.Native.Nat use ℕ, ◌<◌, ◌+◌, ◌-◌, ◌≤◌
+from Rattle.ranking.specs use at, Before, Gap, Sorted
+from std.List use List
+
+pub insert-in_bounds-scores {𝓁} : needs.insert-in_bounds-scores-goal {𝓁}
+insert-in_bounds-scores h =
+    let (_, _, (bound, _, _)) = h.requires in
+    let (_, _, (_, left, _)) = h.loop-j.invariant in
+    grind (left, bound, get_elem?-eq-get_or {A = ℕ} _ 0)
+
+pub insert-loop-j-preserved {𝓁} : needs.insert-loop-j-preserved-goal {𝓁}
+insert-loop-j-preserved h =
+    let (_, _, (bound, _, _)) = h.requires in
+    let (_, _, (_, left, right)) = h.loop-j.invariant in
+    (grind length-set, refl, (omega,
+     λ k lt. grind (left, get_or-set-ne),
+     λ k ge lt. (
+        grind (right, left, get_or-set_same, get_or-set-ne, get_elem?-eq-get_or {A = ℕ} _ 0),
+        grind (right, left, bound, get_elem?-eq-get_or {A = ℕ} _ 0))))
+
+pub stable_sort-returns {𝓁} : needs.stable_sort-returns-goal {𝓁}
+stable_sort-returns h = grind h.loop-i.invariant
+
+-- Fill the gap with the new index. All older equal scores precede it.
+finish : (s orig a : List ℕ) (n j : ℕ)
+    → n < length a → Sorted s orig n → Gap s orig a n j
+    → ((k : ℕ) → k < j → at s n ≤ at s (at orig k))
+    → Sorted s (set a j n) (n + 1)
+finish s orig a n j fits sorted gap first =
+    let (bound, ordered, covers) = sorted in
+    let (within, left, right) = gap in
+    let shifted : (k : ℕ) → j < k → k ≤ n →
+          (at (set a j n) k ≡ at orig (k - 1)) × (at s (at orig (k - 1)) < at s n) =
+            λ k after hi. let pair = right (k - 1) omega omega in
+                (grind get_or-set-ne, grind_qf) in
+    let unchanged : (k : ℕ) → k < j → at (set a j n) k ≡ at orig k =
+            λ k lt. grind (get_or-set-ne, left) in
+    let center : at (set a j n) j ≡ n = grind get_or-set_same in
+    (λ k hi. let later = shifted k in grind (bound, unchanged, later),
+     λ x y lt hi.
+       let one = shifted x in
+       let two = shifted y in
+       let early = unchanged x in
+       let early2 = unchanged y in
+       (grind (ordered, first, one, two, early, early2),
+        λ same. grind (ordered, first, bound, one, two, early, early2)),
+     λ x hi.
+       let split : (x < n) ⊎ (x ≡ n) = omega in
+       elim split [
+           inr last ↦ (j, omega, grind_qf)
+         | inl old ↦ let (k, lt, val) = covers x old in
+             let side : (k < j) ⊎ (j ≤ k) = omega in
+             elim side [
+                 inl before ↦ (k, omega, grind unchanged)
+               | inr after ↦ (k + 1, omega, grind (right, get_or-set-ne)) ] ])
+
+pub insert-returns {𝓁} : needs.insert-returns-goal {𝓁}
+insert-returns h =
+    let (_, _, sorted) = h.requires in
+    let (bound, ordered, _) = sorted in
+    let (_, _, gap) = h.loop-j.invariant in
+    let (_, left, _) = gap in
+    rw (h.end-order) (finish _ _ _ _ _ omega sorted gap
+        λ k lt. elim h.after-loop-j.branch [
+            inr way ↦ omega
+          | inl way ↦ grind (ordered, left, bound, get_elem?-eq-get_or {A = ℕ} _ 0) ])
+
+pub cutoff-in_bounds-scores {𝓁} : needs.cutoff-in_bounds-scores-goal {𝓁}
+cutoff-in_bounds-scores h =
+    let (_, (bound, _, _)) = h.requires in
+    grind (bound, get_elem?-eq-get_or {A = ℕ} _ 0)
+
+pub cutoff-loop-k-preserved {𝓁} : needs.cutoff-loop-k-preserved-goal {𝓁}
+cutoff-loop-k-preserved h =
+    let (_, (bound, _, _)) = h.requires in
+    let (_, high) = h.loop-k.invariant in
+    (omega, λ i lt. grind (bound, high, get_elem?-eq-get_or {A = ℕ} _ 0))
+
+pub cutoff-returns {𝓁} : needs.cutoff-returns-goal {𝓁}
+cutoff-returns h =
+    let (_, (bound, ordered, _)) = h.requires in
+    (omega, h.loop-k.invariant.1,
+        λ i lo hi. elim h.after-loop-k.branch [
+            inl way ↦ grind (bound, ordered, get_elem?-eq-get_or {A = ℕ} _ 0)
+          | inr way ↦ omega ])

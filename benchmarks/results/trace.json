@@ -1,0 +1,15 @@
+[
+  {
+    "frame": "SNMOT-188/151",
+    "earlier": 43,
+    "candidate": 39,
+    "original_iou": 0.3002228148294477,
+    "grid_iou": 0.2995599980493299,
+    "original_keep": false,
+    "grid_keep": true,
+    "changed_indices": [
+      39,
+      36
+    ]
+  }
+]

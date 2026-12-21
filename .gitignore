@@ -2,3 +2,7 @@
 /build/
 *.log
 __pycache__/
+/user.bazelrc
+/rattlecv_check_*/
+/candidates.json
+*.pt

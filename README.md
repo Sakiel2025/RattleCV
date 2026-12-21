@@ -1,8 +1,22 @@
 # RattleCV
 
-Computer vision primitives in Rattle with checked contracts for half-open bounding boxes, exact IoU comparisons and class-aware greedy non-maximum suppression.
+Detection post-processing in Rattle with checked contracts for stable sorting, confidence filtering, exact IoU and class-aware greedy non-maximum suppression.
 
 [Implementation](rattlecv/src/lib.rt) · [Specifications](rattlecv/specs/Lib.antt) · [Proofs](rattlecv/proofs/Lib.antt) · [Tests](rattlecv/src/tests.rt) · [验证指南](docs/verification.md)
+
+## Repository layout
+
+| Directory | Contents |
+| --- | --- |
+| [rattlecv/](rattlecv/) | Rectangle geometry, exact IoU and class-aware NMS |
+| [sort/](sort/) | Stable index sorting and confidence cutoff |
+| [cli/](cli/) | Binary batch processor connecting both libraries |
+| [python/](python/) | Python interface, example and PyTorch differential tests |
+| [benchmarks/](benchmarks/) | Experiment scripts and [recorded results](benchmarks/results/) |
+| [scripts/](scripts/) | Build, proof checks and negative controls |
+| [docs/](docs/) | Verification guide and Chinese tutorials |
+
+Both libraries keep implementation and tests in `src/`, mathematical contracts in `specs/` and AnTT proofs in `proofs/`.
 
 ## Verification
 
@@ -13,7 +27,24 @@ export RATTLE_ROOT=/path/to/rattle/rattle
 bash scripts/verify.sh --negative
 ```
 
-This checks the library proofs, runs seven tests and checks eight deliberate errors in temporary copies. NMS takes detections in descending score order, preserves input order for ties and suppresses only when IoU strictly exceeds the threshold. See [verification notes](docs/verification.md) for preconditions and limitations.
+RattleCV is an independent Bazel module. The script checks both libraries and the CLI, runs eight Rattle tests and checks ten deliberate errors. Only the negative controls use temporary source copies. See [verification notes](docs/verification.md).
+
+## Python
+
+After building, run from the repository root on Linux or WSL:
+
+```bash
+PYTHONPATH=python python3 - <<'PYTHON'
+from rattlecv import detect
+# Half-open x1, y1, x2, y2, class ID, confidence. All fields are u16.
+rows = [(0, 0, 4, 4, 0, 70), (0, 0, 4, 4, 0, 90), (5, 5, 7, 7, 1, 80)]
+print(detect(rows, minimum=70, p=1, q=2))  # [1, 2]
+PYTHON
+```
+
+The [batch interface](python/rattlecv.py) returns original indices in descending score order. Ties preserve input order. Confidence uses an inclusive cutoff. Only same-class overlaps strictly above p/q suppress a box. The lower-level `nms` function expects sorted input.
+
+[Stable sort proof](sort/proofs/Lib.antt) · [CLI](cli/src/main.rt) · [Differential tests](python/test_pipeline.py) · [SoccerNet experiments](benchmarks/README.md)
 
 ## Rattle 零基础中文教程
 
