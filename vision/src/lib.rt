@@ -1,0 +1,287 @@
+#![targets("x86_64-linux")]
+
+// ============================================================
+// 1. Image Resize & Fixed-Point Bilinear Interpolation
+// ============================================================
+
+#[total]
+pub fn nearest_index(dst_idx: usize, src_len: usize, dst_len: usize) -> usize
+    requires { (dst_idx < dst_len) × (0 < src_len) × (src_len ≤ 65535) × (dst_len ≤ 65535) }
+    ensures { (result ≡ (dst_idx * src_len) / dst_len) × (result < src_len) }
+{
+    let num = dst_idx * src_len;
+    let idx = num / dst_len;
+    prove! { idx < src_len };
+    idx
+}
+
+#[total]
+pub fn resize_nearest_gray(
+    src: &[u8],
+    sw: usize,
+    sh: usize,
+    dst: &mut [u8],
+    dw: usize,
+    dh: usize,
+)
+    requires {
+        (0 < sw) × (0 < sh) × (0 < dw) × (0 < dh)
+        × (sw ≤ 4096) × (sh ≤ 4096) × (dw ≤ 4096) × (dh ≤ 4096)
+        × (length src.now ≡ sw * sh)
+        × (length dst.old ≡ dw * dh)
+    }
+    ensures { length dst.new ≡ dw * dh }
+{
+    let mut y: usize = 0;
+    while y < dh {
+        let sy = nearest_index(y, sh, dh);
+        let mut x: usize = 0;
+        while x < dw {
+            let sx = nearest_index(x, sw, dw);
+            let s_idx = sy * sw + sx;
+            let d_idx = y * dw + x;
+            prove! { s_idx < sw * sh × d_idx < dw * dh };
+            dst[d_idx] = src[s_idx];
+            x += 1;
+        }
+        y += 1;
+    }
+}
+
+// Q8 fixed-point bilinear interpolation: fx, fy in [0, 256].
+#[total]
+pub fn bilinear_q8(p00: u8, p01: u8, p10: u8, p11: u8, fx: u16, fy: u16) -> u8
+    requires { (fx ≤ 256) × (fy ≤ 256) }
+    ensures { result ≤ 255 }
+{
+    let wx1 = fx as u64;
+    let wx0 = 256 - wx1;
+    let wy1 = fy as u64;
+    let wy0 = 256 - wy1;
+    let top = wx0 * (p00 as u64) + wx1 * (p01 as u64);
+    let bot = wx0 * (p10 as u64) + wx1 * (p11 as u64);
+    prove! { top ≤ 65280 × bot ≤ 65280 };
+    let val = (wy0 * top + wy1 * bot + 32768) / 65536;
+    prove! { val ≤ 255 };
+    val as u8
+}
+
+// ============================================================
+// 2. Image Convolution & Filtering (3x3 Box Blur & i16 Kernel)
+// ============================================================
+
+#[total]
+pub fn box_blur_3x3_pixel(src: &[u8], w: usize, h: usize, x: usize, y: usize) -> u8
+    requires {
+        (3 ≤ w) × (3 ≤ h) × (w ≤ 4096) × (h ≤ 4096)
+        × (length src.now ≡ w * h)
+        × (0 < x) × (x + 1 < w)
+        × (0 < y) × (y + 1 < h)
+    }
+    ensures { result ≤ 255 }
+{
+    let r0 = (y - 1) * w;
+    let r1 = y * w;
+    let r2 = (y + 1) * w;
+    prove! { r0 + x + 1 < w * h × r1 + x + 1 < w * h × r2 + x + 1 < w * h };
+    let sum: u32 =
+        (src[r0 + x - 1] as u32) + (src[r0 + x] as u32) + (src[r0 + x + 1] as u32)
+      + (src[r1 + x - 1] as u32) + (src[r1 + x] as u32) + (src[r1 + x + 1] as u32)
+      + (src[r2 + x - 1] as u32) + (src[r2 + x] as u32) + (src[r2 + x + 1] as u32);
+    (sum / 9) as u8
+}
+
+#[total]
+fn mul_u8_i16(p: u8, w: i16) -> i32
+    ensures { (pos 0 -ℤ pos 8355840 ≤ℤ result) × (result ≤ℤ pos 8355840) }
+{
+    (p as i32) * (w as i32)
+}
+
+#[total]
+pub fn conv3x3_pixel_i32(
+    src: &[u8],
+    w: usize,
+    h: usize,
+    x: usize,
+    y: usize,
+    k: &[i16; 9],
+) -> i32
+    requires {
+        (3 ≤ w) × (3 ≤ h) × (w ≤ 4096) × (h ≤ 4096)
+        × (length src.now ≡ w * h)
+        × (0 < x) × (x + 1 < w)
+        × (0 < y) × (y + 1 < h)
+    }
+{
+    let r0 = (y - 1) * w;
+    let r1 = y * w;
+    let r2 = (y + 1) * w;
+    prove! { r0 + x + 1 < w * h × r1 + x + 1 < w * h × r2 + x + 1 < w * h };
+    let t0 = mul_u8_i16(src[r0 + x - 1], k[0]);
+    let t1 = mul_u8_i16(src[r0 + x], k[1]);
+    let t2 = mul_u8_i16(src[r0 + x + 1], k[2]);
+    let t3 = mul_u8_i16(src[r1 + x - 1], k[3]);
+    let t4 = mul_u8_i16(src[r1 + x], k[4]);
+    let t5 = mul_u8_i16(src[r1 + x + 1], k[5]);
+    let t6 = mul_u8_i16(src[r2 + x - 1], k[6]);
+    let t7 = mul_u8_i16(src[r2 + x], k[7]);
+    let t8 = mul_u8_i16(src[r2 + x + 1], k[8]);
+    t0 + t1 + t2 + t3 + t4 + t5 + t6 + t7 + t8
+}
+
+// ============================================================
+// 3. Matrix Operations (Transpose & Overflow-Free MatMul)
+// ============================================================
+
+#[total]
+pub fn mat_transpose_u16(src: &[u16], rows: usize, cols: usize, dst: &mut [u16])
+    requires {
+        (rows ≤ 4096) × (cols ≤ 4096)
+        × (length src.now ≡ rows * cols)
+        × (length dst.old ≡ rows * cols)
+    }
+    ensures { length dst.new ≡ rows * cols }
+{
+    let mut r: usize = 0;
+    while r < rows {
+        let mut c: usize = 0;
+        while c < cols {
+            let s_idx = r * cols + c;
+            let d_idx = c * rows + r;
+            prove! { s_idx < rows * cols × d_idx < rows * cols };
+            dst[d_idx] = src[s_idx];
+            c += 1;
+        }
+        r += 1;
+    }
+}
+
+#[total]
+pub fn mat_mul_u16(a: &[u16], b: &[u16], m: usize, k: usize, n: usize, out: &mut [u64])
+    requires {
+        (m ≤ 256) × (k ≤ 256) × (n ≤ 256)
+        × (length a.now ≡ m * k)
+        × (length b.now ≡ k * n)
+        × (length out.old ≡ m * n)
+    }
+    ensures { length out.new ≡ m * n }
+{
+    let mut i: usize = 0;
+    while i < m {
+        let mut j: usize = 0;
+        while j < n {
+            let mut acc: u64 = 0;
+            let mut t: usize = 0;
+            while t < k {
+                let a_idx = i * k + t;
+                let b_idx = t * n + j;
+                prove! { a_idx < m * k × b_idx < k * n };
+                let prod = (a[a_idx] as u64) * (b[b_idx] as u64);
+                acc += prod;
+                t += 1;
+            }
+            let o_idx = i * n + j;
+            prove! { o_idx < m * n };
+            out[o_idx] = acc;
+            j += 1;
+        }
+        i += 1;
+    }
+}
+
+// ============================================================
+// 4. Pinhole Camera Projection & 3D Vector Geometry
+// ============================================================
+
+#[derive(Drop)]
+pub struct PinholeCamera {
+    pub fx: u32,
+    pub fy: u32,
+    pub cx: i32,
+    pub cy: i32,
+    ghost valid: { (0 < fx) × (fx ≤ 1000000) × (0 < fy) × (fy ≤ 1000000) },
+}
+
+#[total]
+fn project_axis(coord: i32, focal: u32, center: i32, z: i32) -> i64
+    requires { (pos 0 <ℤ z) × (focal ≤ 1000000) }
+{
+    ((coord as i64) * (focal as i64)) / (z as i64) + (center as i64)
+}
+
+// Projects 3D point (x, y, z) with z > 0 into image plane:
+//   u = (x * fx) / z + cx,  v = (y * fy) / z + cy
+#[total]
+pub fn project_pinhole(cam: &PinholeCamera, x: i32, y: i32, z: i32) -> (i64, i64)
+    requires { pos 0 <ℤ z }
+{
+    (project_axis(x, cam.fx, cam.cx, z), project_axis(y, cam.fy, cam.cy, z))
+}
+
+#[total]
+fn mul_i32_i128(a: i32, b: i32) -> i128
+    ensures { (pos 0 -ℤ pos 4611686018427387904 ≤ℤ result) × (result ≤ℤ pos 4611686018427387904) }
+{
+    (a as i128) * (b as i128)
+}
+
+#[total]
+pub fn dot3_i32(ax: i32, ay: i32, az: i32, bx: i32, by: i32, bz: i32) -> i128 {
+    mul_i32_i128(ax, bx) + mul_i32_i128(ay, by) + mul_i32_i128(az, bz)
+}
+
+#[total]
+pub fn cross3_i32(ax: i32, ay: i32, az: i32, bx: i32, by: i32, bz: i32) -> (i128, i128, i128) {
+    let cx = mul_i32_i128(ay, bz) - mul_i32_i128(az, by);
+    let cy = mul_i32_i128(az, bx) - mul_i32_i128(ax, bz);
+    let cz = mul_i32_i128(ax, by) - mul_i32_i128(ay, bx);
+    (cx, cy, cz)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn test_resize_and_bilinear() {
+        let src: [u8; 4] = [10, 20, 30, 40];
+        let mut dst: [u8; 16] = [0; 16];
+        resize_nearest_gray(&src, 2, 2, &mut dst, 4, 4);
+        assert!(dst[0] == 10 && dst[3] == 20 && dst[12] == 30 && dst[15] == 40);
+        // Midpoint bilinear of [0, 100, 100, 200] at (128, 128) = 100
+        assert!(bilinear_q8(0, 100, 100, 200, 128, 128) == 100);
+        assert!(bilinear_q8(255, 255, 255, 255, 128, 128) == 255);
+    }
+
+    #[test]
+    fn test_conv_and_blur() {
+        let img: [u8; 9] = [10, 20, 30, 40, 50, 60, 70, 80, 90];
+        assert!(box_blur_3x3_pixel(&img, 3, 3, 1, 1) == 50);
+        let sobel_x: [i16; 9] = [-1, 0, 1, -2, 0, 2, -1, 0, 1];
+        // (-10+30) + (-80+120) + (-70+90) = 20 + 40 + 20 = 80
+        assert!(conv3x3_pixel_i32(&img, 3, 3, 1, 1, &sobel_x) == 80);
+    }
+
+    #[test]
+    fn test_matrix_and_camera() {
+        let a: [u16; 6] = [1, 2, 3, 4, 5, 6]; // 2x3
+        let mut at: [u16; 6] = [0; 6];       // 3x2
+        mat_transpose_u16(&a, 2, 3, &mut at);
+        assert!(at[0] == 1 && at[1] == 4 && at[2] == 2 && at[5] == 6);
+
+        let b: [u16; 6] = [7, 8, 9, 10, 11, 12]; // 3x2
+        let mut c: [u64; 4] = [0; 4];            // 2x2
+        mat_mul_u16(&a, &b, 2, 3, 2, &mut c);
+        // [1*7+2*9+3*11=58, 1*8+2*10+3*12=64, 4*7+5*9+6*11=139, 4*8+5*10+6*12=154]
+        assert!(c[0] == 58 && c[1] == 64 && c[2] == 139 && c[3] == 154);
+
+        let cam = PinholeCamera { fx: 500, fy: 500, cx: 320, cy: 240 };
+        let (u, v) = project_pinhole(&cam, 10, -20, 5);
+        assert!(u == 1320 && v == -1760);
+
+        assert!(dot3_i32(1, 2, 3, 4, -5, 6) == 12);
+        let (cx, cy, cz) = cross3_i32(1, 0, 0, 0, 1, 0);
+        assert!(cx == 0 && cy == 0 && cz == 1);
+    }
+}

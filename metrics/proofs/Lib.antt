@@ -1,0 +1,53 @@
+from RattleGenerated.Prelude use ThisTarget
+mod proofs ⦃this_target : ThisTarget⦄ where
+pub from Rattle.core.specs.Lemmas.Auto use auto as default_tactic
+use Rattle.metrics.crate.needs as needs
+from Prim.Native.Nat use ℕ, ◌*◌, ◌+◌, ◌<◌, ◌≤◌
+
+mul_le : (a A b B : ℕ) → a ≤ A → b ≤ B → a * b ≤ A * B
+mul_le a A b B ha hb = grind
+
+pub giou_shifted_ratio-returns {𝓁} : needs.giou_shifted_ratio-returns-goal {𝓁}
+giou_shifted_ratio-returns known =
+    let h1 = mul_le known.i128.result 8589672450 known.c128.result 4294836225 omega omega in
+    let h2 = mul_le known.u128v.result 8589672450 known.u128v.result 8589672450 omega omega in
+    let h3 = mul_le known.u128v.result 8589672450 known.c128.result 4294836225 omega omega in
+    (grind, omega, omega)
+
+pub diou_above-overflow_add-lhs {𝓁} : needs.diou_above-overflow_add-lhs-goal {𝓁}
+diou_above-overflow_add-lhs known =
+    let h1 = mul_le known.i128.result 8589672450 known.c2.result 34358689800 omega omega in
+    let h2 = mul_le known.u128v.result 8589672450 known.c2.result 34358689800 omega omega in
+    omega
+
+pub diou_above-overflow_mul-lhs {𝓁} : needs.diou_above-overflow_mul-lhs-goal {𝓁}
+diou_above-overflow_mul-lhs known =
+    let h1 = mul_le known.i128.result 8589672450 known.c2.result 34358689800 omega omega in
+    let h2 = mul_le known.u128v.result 8589672450 known.c2.result 34358689800 omega omega in
+    let h3 = mul_le (known.ic.result + known.uc.result) 600000000000000000000 known.args.q 65535 (omega (h1, h2)) omega in
+    omega h3
+
+pub diou_above-overflow_mul-rhs {𝓁} : needs.diou_above-overflow_mul-rhs-goal {𝓁}
+diou_above-overflow_mul-rhs known =
+    let h1 = mul_le known.u128v.result 8589672450 known.c2.result 34358689800 omega omega in
+    let h2 = mul_le known.uc.result 300000000000000000000 known.args.p 131070 (omega h1) omega in
+    omega h2
+
+pub diou_above-overflow_mul-rhs-2 {𝓁} : needs.diou_above-overflow_mul-rhs-2-goal {𝓁}
+diou_above-overflow_mul-rhs-2 known =
+    let h1 = mul_le known.u128v.result 8589672450 known.rho2.result 34358689800 omega omega in
+    let h2 = mul_le known.ur.result 300000000000000000000 known.args.q 65535 (omega h1) omega in
+    omega h2
+
+pub diou_above-overflow_add-rhs {𝓁} : needs.diou_above-overflow_add-rhs-goal {𝓁}
+diou_above-overflow_add-rhs known =
+    let h1 = mul_le known.u128v.result 8589672450 known.c2.result 34358689800 omega omega in
+    let h2 = mul_le known.u128v.result 8589672450 known.rho2.result 34358689800 omega omega in
+    let h3 = mul_le known.uc.result 300000000000000000000 known.args.p 131070 (omega h1) omega in
+    let h4 = mul_le known.ur.result 300000000000000000000 known.args.q 65535 (omega h2) omega in
+    omega (h3, h4)
+
+pub adaptive_classify-overflow_mul-i_hi-else-i_lo-u_hi {𝓁} : needs.adaptive_classify-overflow_mul-i_hi-else-i_lo-u_hi-goal {𝓁}
+adaptive_classify-overflow_mul-i_hi-else-i_lo-u_hi known =
+    let h = mul_le known.i_hi.result 18446744073709551615 known.q128.result 65535 omega omega in
+    omega h

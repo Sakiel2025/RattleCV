@@ -1,0 +1,16 @@
+load("@rattle//bazel:rules.bzl", "rattle_library", "rattle_test")
+
+rattle_library(
+    name = "metrics",
+    visibility = ["//visibility:public"],
+    deps = [
+        "//rattlecv",
+        "@rattle//library/std",
+    ],
+)
+
+rattle_test(
+    name = "suite",
+    size = "small",
+    crate = ":metrics",
+)

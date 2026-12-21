@@ -14,7 +14,7 @@ if [[ -n ${RATTLECV_CACHE:-} ]]; then
     cache=$(cd "$RATTLECV_CACHE" && pwd)
     opts+=("--repository_cache=$cache/repos" "--disk_cache=$cache/actions")
 fi
-bazel test "${opts[@]}" --nocache_test_results --test_output=all //rattlecv:suite //sort:suite //cli:cvpipe
+bazel test "${opts[@]}" --nocache_test_results --test_output=all //rattlecv:suite //sort:suite //metrics:suite //vision:suite //tracker:suite //cli:cvpipe
 
 # Optional negative controls. Each build must fail at the intended proof goal.
 if [[ ${1:-} == --negative ]]; then

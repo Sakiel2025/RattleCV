@@ -1,0 +1,32 @@
+from RattleGenerated.Prelude use ThisTarget
+mod invariants ⦃this_target : ThisTarget⦄ where
+from Rattle.vision.crate.given use resize_nearest_gray-given, mat_transpose_u16-given, mat_mul_u16-given
+from Prim.Native.Nat use ℕ, ◌*◌, ◌-◌, ◌≤◌
+from native.List use length
+from std.Path use ◌≡◌
+
+abbrev pub resize_nearest_gray {𝓁} : resize_nearest_gray-given {𝓁, _}
+resize_nearest_gray = record {
+    loop-y = λ now. (now.y ≤ now.dh) × (length now.dst.old ≡ now.dw * now.dh);
+    loop-y-measure = λ now. now.dh - now.y;
+    loop-x = λ now. (now.x ≤ now.dw) × (length now.dst.old ≡ now.dw * now.dh);
+    loop-x-measure = λ now. now.dw - now.x;
+}
+
+abbrev pub mat_transpose_u16 {𝓁} : mat_transpose_u16-given {𝓁, _}
+mat_transpose_u16 = record {
+    loop-r = λ now. (now.r ≤ now.rows) × (length now.dst.old ≡ now.rows * now.cols);
+    loop-r-measure = λ now. now.rows - now.r;
+    loop-c = λ now. (now.c ≤ now.cols) × (length now.dst.old ≡ now.rows * now.cols);
+    loop-c-measure = λ now. now.cols - now.c;
+}
+
+abbrev pub mat_mul_u16 {𝓁} : mat_mul_u16-given {𝓁, _}
+mat_mul_u16 = record {
+    loop-i = λ now. (now.i ≤ now.m) × (length now.out.old ≡ now.m * now.n);
+    loop-i-measure = λ now. now.m - now.i;
+    loop-j = λ now. (now.j ≤ now.n) × (length now.out.old ≡ now.m * now.n);
+    loop-j-measure = λ now. now.n - now.j;
+    loop-t = λ now. (now.t ≤ now.k) × (now.acc ≤ now.t * 4294836225);
+    loop-t-measure = λ now. now.k - now.t;
+}

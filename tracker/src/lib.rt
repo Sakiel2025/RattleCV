@@ -1,0 +1,128 @@
+use rattlecv::{Detection, ratio};
+ghost { from native.List use get_or };
+
+// Exact inclusive IoU check: IoU(a, b) >= p/q and same class.
+#[total]
+pub fn can_match(a: &Detection, b: &Detection, p: u16, q: u16) -> bool
+    requires { (0 < q) × (p ≤ q) }
+    ensures { result ≡ specs.eligible a.now b.now p q }
+{
+    if a.class_id != b.class_id {
+        return false;
+    }
+    let (i, u) = ratio(&a.rect, &b.rect);
+    i * (q as u64) >= u * (p as u64)
+}
+
+// Finds the best unused previous track index < prev.len() for curr[ci],
+// or returns prev.len() if none is eligible.
+#[total]
+fn best_match(
+    prev: &[Detection],
+    curr: &[Detection],
+    used: &[bool],
+    ci: usize,
+    p: u16,
+    q: u16,
+) -> usize
+    requires {
+        (ci < length curr.now)
+        × (length prev.now ≡ length used.now)
+        × (0 < q) × (p ≤ q)
+    }
+    ensures {
+        (result ≤ length prev.now)
+        × (result < length prev.now →
+            (get_or used.now result false ≡ false)
+            × (specs.match_ok prev.now curr.now result ci p q ≡ true))
+    }
+{
+    let n = prev.len();
+    let mut best_j: usize = n;
+    let mut best_i: u64 = 0;
+    let mut best_u: u64 = 1;
+    let mut j: usize = 0;
+    while j < n {
+        if !used[j] && can_match(&prev[j], &curr[ci], p, q) {
+            let (iv, uv) = ratio(&prev[j].rect, &curr[ci].rect);
+            if best_j == n || (iv as u128) * (best_u as u128) > (best_i as u128) * (uv as u128) {
+                best_j = j;
+                best_i = iv;
+                best_u = uv;
+            }
+        }
+        j += 1;
+    }
+    best_j
+}
+
+// Greedy one-to-one frame association:
+// Clears `used`, then assigns each curr[i] to at most one unused prev[j]
+// of the same class with IoU >= p/q, or `prev.len()` if unmatched.
+#[total]
+pub fn associate_greedy(
+    prev: &[Detection],
+    curr: &[Detection],
+    used: &mut [bool],
+    assign: &mut [usize],
+    p: u16,
+    q: u16,
+)
+    requires {
+        (length prev.now ≡ length used.old)
+        × (length curr.now ≡ length assign.old)
+        × (0 < q) × (p ≤ q)
+    }
+    ensures {
+        (length used.new ≡ length prev.now)
+        × (length assign.new ≡ length curr.now)
+        × specs.Sound prev.now curr.now used.new assign.new p q (length curr.now)
+        × specs.Unique assign.new (length prev.now) (length curr.now)
+    }
+{
+    let n = prev.len();
+    let m = curr.len();
+    let mut k: usize = 0;
+    while k < n {
+        used[k] = false;
+        k += 1;
+    }
+    let mut i: usize = 0;
+    while i < m {
+        let j = best_match(prev, curr, used, i, p, q);
+        if j < n {
+            used[j] = true;
+        }
+        assign[i] = j;
+        i += 1;
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use rattlecv::Rect;
+
+    #[test]
+    fn test_associate_greedy() {
+        let prev = [
+            Detection { rect: Rect { x1: 0, y1: 0, x2: 10, y2: 10 }, class_id: 0, score: 100 },
+            Detection { rect: Rect { x1: 20, y1: 20, x2: 30, y2: 30 }, class_id: 0, score: 90 },
+        ];
+        let curr = [
+            // Overlaps prev[1] tightly
+            Detection { rect: Rect { x1: 21, y1: 20, x2: 31, y2: 30 }, class_id: 0, score: 95 },
+            // Overlaps prev[0] tightly
+            Detection { rect: Rect { x1: 1, y1: 0, x2: 11, y2: 10 }, class_id: 0, score: 85 },
+            // Same box as prev[0], but prev[0] is already taken -> must be unmatched (2)
+            Detection { rect: Rect { x1: 0, y1: 0, x2: 10, y2: 10 }, class_id: 0, score: 80 },
+            // Wrong class -> unmatched (2)
+            Detection { rect: Rect { x1: 20, y1: 20, x2: 30, y2: 30 }, class_id: 1, score: 75 },
+        ];
+        let mut used: [bool; 2] = [true, true];
+        let mut assign: [usize; 4] = [0; 4];
+        associate_greedy(&prev, &curr, &mut used, &mut assign, 3, 10);
+        assert!(assign[0] == 1 && assign[1] == 0 && assign[2] == 2 && assign[3] == 2);
+        assert!(used[0] && used[1]);
+    }
+}

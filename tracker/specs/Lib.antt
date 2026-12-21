@@ -1,0 +1,37 @@
+from Rattle.rattlecv.types use Detection
+from Prim.Native.Nat use ℕ, min, max, ◌*◌, ◌+◌, ◌-◌, ◌<◌, ◌≤◌
+from std.List use List
+from std.Bool use Bool, true, false, ◌&&◌
+from native.Bool use eqb, leb
+from native.List use get_elem?, get_or, length
+from std.Option use none, some
+from std.Path use ◌≡◌
+
+abbrev pub eligible : Detection → Detection → ℕ → ℕ → Bool
+eligible a b p q =
+    let x = a.rect in
+    let y = b.rect in
+    let i = (min x.x2 y.x2 - max x.x1 y.x1) * (min x.y2 y.y2 - max x.y1 y.y1) in
+    let u = (x.x2 - x.x1) * (x.y2 - x.y1) + (y.x2 - y.x1) * (y.y2 - y.y1) - i in
+    eqb a.class_id b.class_id && leb (u * p) (i * q)
+
+abbrev pub match_ok : List Detection → List Detection → ℕ → ℕ → ℕ → ℕ → Bool
+match_ok prev curr j i p q = elim (get_elem? prev j) [
+    none ↦ false | some a ↦ elim (get_elem? curr i) [ none ↦ false | some b ↦ eligible a b p q ] ]
+
+-- Every assigned index in [0, end) is either unmatched (= length prev)
+-- or is a valid track index < length prev that is marked used and satisfies class + IoU >= p/q.
+abbrev pub Sound : List Detection → List Detection → List Bool → List ℕ → ℕ → ℕ → ℕ → Type 0
+Sound prev curr used assign p q end =
+    (i : ℕ) → i < end →
+    let j = get_or assign i (length prev) in
+    (j ≤ length prev)
+    × (j < length prev → (get_or used j false ≡ true) × (match_ok prev curr j i p q ≡ true))
+
+-- Injectivity: no two detections in [0, end) share the same matched track index.
+abbrev pub Unique : List ℕ → ℕ → ℕ → Type 0
+Unique assign n_prev end =
+    (a b : ℕ) → a < b → b < end →
+    let ja = get_or assign a n_prev in
+    let jb = get_or assign b n_prev in
+    ja < n_prev → ja ≡ jb → ⊥

@@ -61,6 +61,9 @@ A frame counts as different if any retained index or its position changes. The [
 | Directory | Contents |
 | --- | --- |
 | [rattlecv/](rattlecv/) | Rectangle geometry, exact IoU and class-aware NMS |
+| [metrics/](metrics/) | Verified GIoU, DIoU, linear Soft-NMS and adaptive NMS interval classifier |
+| [vision/](vision/) | Verified image resize, Q8 bilinear interpolation, 3×3 filtering/convolution, matrix ops and pinhole 3D projection |
+| [tracker/](tracker/) | Verified one-to-one greedy IoU frame association (soundness and uniqueness) |
 | [sort/](sort/) | Stable index sorting and confidence cutoff |
 | [pipeline/](pipeline/) | End-to-end contract from typed detections to retained input indices |
 | [native/](native/) | Linux C transport for a persistent Rattle process |

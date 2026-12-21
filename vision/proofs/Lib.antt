@@ -1,0 +1,14 @@
+from RattleGenerated.Prelude use ThisTarget
+mod proofs ⦃this_target : ThisTarget⦄ where
+pub from Rattle.core.specs.Lemmas.Auto use auto as default_tactic
+use Rattle.vision.crate.needs as needs
+from Prim.Native.Nat use ℕ, ◌*◌, ◌≤◌
+
+mul_le : (a A b B : ℕ) → a ≤ A → b ≤ B → a * b ≤ A * B
+mul_le a A b B ha hb = grind
+
+pub bilinear_q8-prove-2 {𝓁} : needs.bilinear_q8-prove-2-goal {𝓁}
+bilinear_q8-prove-2 known =
+    let h1 = mul_le known.wy0.result known.wy0.result known.top.result 65280 omega omega in
+    let h2 = mul_le known.wy1.result known.wy1.result known.bot.result 65280 omega omega in
+    omega (h1, h2)

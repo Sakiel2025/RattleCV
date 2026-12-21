@@ -1,0 +1,32 @@
+from RattleGenerated.Prelude use ThisTarget
+mod invariants ⦃this_target : ThisTarget⦄ where
+from Rattle.tracker.crate.given use best_match-given, associate_greedy-given
+from Rattle.tracker.specs use Sound, Unique, match_ok
+from Prim.Native.Nat use ℕ, ◌-◌, ◌<◌, ◌≤◌
+from native.List use length, get_or
+from std.Bool use true, false
+from std.Path use ◌≡◌
+
+abbrev pub best_match {𝓁} : best_match-given {𝓁, _}
+best_match = record {
+    loop-j = λ now.
+        (now.j ≤ now.n)
+        × (now.best_j ≤ now.n)
+        × (now.best_j < now.n →
+            (get_or now.used.now now.best_j false ≡ false)
+            × (match_ok now.prev.now now.curr.now now.best_j now.ci now.p now.q ≡ true));
+    loop-j-measure = λ now. now.n - now.j;
+}
+
+abbrev pub associate_greedy {𝓁} : associate_greedy-given {𝓁, _}
+associate_greedy = record {
+    loop-k = λ now. (now.k ≤ now.n) × (length now.used.old ≡ now.n);
+    loop-k-measure = λ now. now.n - now.k;
+    loop-i = λ now.
+        (now.i ≤ now.m)
+        × (length now.used.old ≡ now.n)
+        × (length now.assign.old ≡ now.m)
+        × Sound now.prev.now now.curr.now now.used.old now.assign.old now.p now.q now.i
+        × Unique now.assign.old now.n now.i;
+    loop-i-measure = λ now. now.m - now.i;
+}

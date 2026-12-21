@@ -1,0 +1,103 @@
+from RattleGenerated.Prelude use ThisTarget
+mod proofs ⦃this_target : ThisTarget⦄ where
+pub from Rattle.core.specs.Lemmas.Auto use auto as default_tactic
+use Rattle.tracker.crate.needs as needs
+from native.List use get_elem?-eq-get_or, get_or-set-ne, get_or-set_same, length-set, get_or, set, length
+from std.Bool use Bool, true, false
+from std.Logic use inl, inr, ◌⊎◌
+from std.Path use ◌≡◌, refl, sym
+from Prim.Native.Nat use ℕ, ◌+◌, ◌<◌, ◌≤◌
+from Rattle.tracker.specs use Sound, Unique, match_ok
+from Rattle.rattlecv.types use Detection
+from std.List use List
+
+pub best_match-loop-j-preserved {𝓁} : needs.best_match-loop-j-preserved-goal {𝓁}
+best_match-loop-j-preserved known =
+    (omega,
+     elim known.after-if-not-used.branch [ inl way ↦ grind_qf | inr way ↦ omega ],
+     λ lt. elim known.after-if-not-used.branch [
+         inl way ↦ grind (get_elem?-eq-get_or {A = Bool} _ false)
+       | inr way ↦
+           let old = known.loop-j.invariant.2 omega in
+           (grind, grind) ])
+
+step_sound_matched :
+    (prev curr : List Detection) (used : List Bool) (assign : List ℕ) (p q i j : ℕ)
+    → i < length assign → j < length prev → length used ≡ length prev
+    → Sound prev curr used assign p q i
+    → match_ok prev curr j i p q ≡ true
+    → Sound prev curr (set used j true) (set assign i j) p q (i + 1)
+step_sound_matched prev curr used assign p q i j hi hj hlen prev_s ok k hk =
+    let split : (k < i) ⊎ (k ≡ i) = omega in
+    elim split [
+        inl earlier ↦
+          let old = prev_s k earlier in
+          (grind get_or-set-ne,
+           λ lt.
+             let (was_used, was_ok) = old.1 (grind get_or-set-ne) in
+             let eq_or_ne : (get_or assign k (length prev) ≡ j) ⊎ (get_or assign k (length prev) < j) ⊎ (j < get_or assign k (length prev)) = omega in
+             (elim eq_or_ne [
+                  inl eq ↦ grind (get_or-set-ne, get_or-set_same)
+                | inr ne ↦ grind get_or-set-ne ],
+              grind get_or-set-ne))
+      | inr same ↦
+          (grind get_or-set_same,
+           λ _. (grind (get_or-set_same), grind get_or-set_same)) ]
+
+step_sound_unmatched :
+    (prev curr : List Detection) (used : List Bool) (assign : List ℕ) (p q i : ℕ)
+    → i < length assign
+    → Sound prev curr used assign p q i
+    → Sound prev curr used (set assign i (length prev)) p q (i + 1)
+step_sound_unmatched prev curr used assign p q i hi prev_s k hk =
+    let split : (k < i) ⊎ (k ≡ i) = omega in
+    elim split [
+        inl earlier ↦
+          let old = prev_s k earlier in
+          (grind get_or-set-ne,
+           λ lt. let (was_used, was_ok) = old.1 (grind get_or-set-ne) in
+                 (grind get_or-set-ne, grind get_or-set-ne))
+      | inr same ↦
+          (grind get_or-set_same, λ lt. grind get_or-set_same) ]
+
+step_unique :
+    (prev curr : List Detection) (used : List Bool) (assign : List ℕ) (p q i j : ℕ)
+    → i < length assign
+    → Sound prev curr used assign p q i
+    → Unique assign (length prev) i
+    → (j < length prev → get_or used j false ≡ false)
+    → Unique (set assign i j) (length prev) (i + 1)
+step_unique prev curr used assign p q i j hi prev_s prev_u unused a b hab hb lt_a eq_ab =
+    let split : (b < i) ⊎ (b ≡ i) = omega in
+    elim split [
+        inl earlier ↦ prev_u a b hab earlier (grind get_or-set-ne) (grind get_or-set-ne)
+      | inr same ↦
+          let old = prev_s a omega in
+          let ja_lt : get_or assign a (length prev) < length prev = grind get_or-set-ne in
+          let (was_used, _) = old.1 ja_lt in
+          let ja_eq_j : get_or assign a (length prev) ≡ j = grind (get_or-set-ne, get_or-set_same) in
+          let j_unused : get_or used j false ≡ false = unused (omega) in
+          grind ]
+
+pub associate_greedy-loop-i-preserved {𝓁} : needs.associate_greedy-loop-i-preserved-goal {𝓁}
+associate_greedy-loop-i-preserved known =
+    elim known.if-j-n.branch [
+        inl way ↦
+          (omega,
+           grind length-set,
+           grind length-set,
+           rw (known.i.is, way.used-is) (step_sound_matched known.args.prev.now known.args.curr.now known.loop-i.used known.loop-i.assign known.args.p known.args.q known.loop-i.i known.best_match-j.result
+             omega omega omega known.loop-i.invariant.3 (known.best_match-j.ensures.value.1 omega).1),
+           rw (known.i.is, known.len-n.ensures.value) (step_unique known.args.prev.now known.args.curr.now known.loop-i.used known.loop-i.assign known.args.p known.args.q known.loop-i.i known.best_match-j.result
+             omega known.loop-i.invariant.3 (rw (sym known.len-n.ensures.value) known.loop-i.invariant.4)
+             (λ lt. (known.best_match-j.ensures.value.1 lt).0)))
+      | inr way ↦
+          let hjeq : known.best_match-j.result ≡ length known.args.prev.now = omega in
+          (omega,
+           omega,
+           grind length-set,
+           rw (known.i.is, way.used-is, hjeq)
+             (step_sound_unmatched known.args.prev.now known.args.curr.now known.loop-i.used known.loop-i.assign known.args.p known.args.q known.loop-i.i omega known.loop-i.invariant.3),
+           rw (known.i.is, known.len-n.ensures.value) (step_unique known.args.prev.now known.args.curr.now known.loop-i.used known.loop-i.assign known.args.p known.args.q known.loop-i.i known.best_match-j.result
+             omega known.loop-i.invariant.3 (rw (sym known.len-n.ensures.value) known.loop-i.invariant.4)
+             (λ lt. (known.best_match-j.ensures.value.1 lt).0))) ]

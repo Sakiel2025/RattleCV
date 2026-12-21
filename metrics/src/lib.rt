@@ -1,0 +1,267 @@
+use rattlecv::{Detection, Rect, above, ratio};
+
+// ============================================================
+// 1. GIoU (Generalized IoU) — exact integer arithmetic
+//    GIoU = I/U - (C - U)/C = (I*C + U*U)/(U*C) - 1
+//    Shifted GIoU + 1 = (I*C + U*U) / (U*C) in (0, 2]
+// ============================================================
+
+#[total]
+pub fn enclosing_span(l: u16, r: u16, s: u16, t: u16) -> u64
+    requires { (l < r) × (s < t) }
+    ensures {
+        (result ≡ max r t - min l s)
+        × (r - l ≤ result)
+        × (t - s ≤ result)
+        × (0 < result)
+        × (result ≤ 65535)
+    }
+{
+    let lo = if l < s { l } else { s };
+    let hi = if r > t { r } else { t };
+    (hi - lo) as u64
+}
+
+#[total]
+pub fn enclosing_area(a: &Rect, b: &Rect) -> u64
+    ensures {
+        (result ≡ (max a.now.x2 b.now.x2 - min a.now.x1 b.now.x1) * (max a.now.y2 b.now.y2 - min a.now.y1 b.now.y1))
+        × (0 < result)
+        × (result ≤ 4294836225)
+    }
+{
+    let w = enclosing_span(a.x1, a.x2, b.x1, b.x2);
+    let h = enclosing_span(a.y1, a.y2, b.y1, b.y2);
+    w * h
+}
+
+#[total]
+pub fn giou_shifted_ratio(a: &Rect, b: &Rect) -> (u128, u128)
+    ensures {
+        (0 < result.1)
+        × (result.0 ≤ 120000000000000000000)
+        × (result.1 ≤ 40000000000000000000)
+    }
+{
+    let (i, u) = ratio(a, b);
+    let c = enclosing_area(a, b);
+    let i128 = i as u128;
+    let u128v = u as u128;
+    let c128 = c as u128;
+    (i128 * c128 + u128v * u128v, u128v * c128)
+}
+
+// Tests GIoU > (p/q - 1), i.e., (GIoU + 1) > p/q where p/q in [0, 2].
+#[total]
+pub fn giou_above(a: &Rect, b: &Rect, p: u32, q: u16) -> bool
+    requires { (0 < q) × (p ≤ 2 * q) }
+{
+    let (num, den) = giou_shifted_ratio(a, b);
+    num * (q as u128) > den * (p as u128)
+}
+
+// ============================================================
+// 2. DIoU (Distance IoU) — exact integer arithmetic
+//    4*rho^2 = ((x1+x2) - (x1'+x2'))^2 + ((y1+y2) - (y1'+y2'))^2
+//    4*c^2   = 4 * (ew^2 + eh^2)
+//    Shifted DIoU + 1 = I/U + (4*c^2 - 4*rho^2)/(4*c^2) in (0, 2]
+// ============================================================
+
+#[total]
+fn abs_diff_u64(a: u64, b: u64) -> u64
+    ensures { (result ≤ a + b) × (a ≤ b → result ≡ b - a) × (b ≤ a → result ≡ a - b) }
+{
+    if a > b { a - b } else { b - a }
+}
+
+#[total]
+pub fn center_dist_sq_4(a: &Rect, b: &Rect) -> u64
+    ensures { result ≤ 34358689800 }
+{
+    let cxa = (a.x1 as u64) + (a.x2 as u64);
+    let cxb = (b.x1 as u64) + (b.x2 as u64);
+    let cya = (a.y1 as u64) + (a.y2 as u64);
+    let cyb = (b.y1 as u64) + (b.y2 as u64);
+    let dx = abs_diff_u64(cxa, cxb);
+    let dy = abs_diff_u64(cya, cyb);
+    prove! { dx ≤ 131070 × dy ≤ 131070 };
+    dx * dx + dy * dy
+}
+
+#[total]
+pub fn diag_sq_4(a: &Rect, b: &Rect) -> u64
+    ensures { (0 < result) × (result ≤ 34358689800) }
+{
+    let ew = enclosing_span(a.x1, a.x2, b.x1, b.x2);
+    let eh = enclosing_span(a.y1, a.y2, b.y1, b.y2);
+    4 * (ew * ew + eh * eh)
+}
+
+// Tests DIoU > (p/q - 1), i.e., (I/U + 1 - rho^2/c^2) > p/q where p/q in [0, 2].
+// Rewritten without subtraction underflow:
+//   (I * c2_4 + U * c2_4) * q > (U * c2_4) * p + (U * rho2_4) * q
+#[total]
+pub fn diou_above(a: &Rect, b: &Rect, p: u32, q: u16) -> bool
+    requires { (0 < q) × (p ≤ 2 * q) }
+{
+    let (i, u) = ratio(a, b);
+    let rho2 = center_dist_sq_4(a, b) as u128;
+    let c2 = diag_sq_4(a, b) as u128;
+    let i128 = i as u128;
+    let u128v = u as u128;
+    let ic = i128 * c2;
+    let uc = u128v * c2;
+    let ur = u128v * rho2;
+    let lhs = (ic + uc) * (q as u128);
+    let rhs = uc * (p as u128) + ur * (q as u128);
+    lhs > rhs
+}
+
+// ============================================================
+// 3. Linear Soft-NMS — exact integer monotone score decay
+// ============================================================
+
+#[total]
+pub fn soft_nms_decay(score: u16, i: u64, u: u64) -> u16
+    requires { (0 < u) × (i ≤ u) × (u ≤ 8589672450) }
+    ensures { result ≤ score }
+{
+    let decayed = ((score as u64) * (u - i)) / u;
+    prove! { decayed ≤ score };
+    decayed as u16
+}
+
+#[total]
+pub fn soft_nms_score(kept: &Detection, cand: &Detection, p: u16, q: u16) -> u16
+    requires { (0 < q) × (p ≤ q) }
+    ensures { result ≤ cand.now.score }
+{
+    if kept.class_id == cand.class_id && above(&kept.rect, &cand.rect, p, q) {
+        let (i, u) = ratio(&kept.rect, &cand.rect);
+        soft_nms_decay(cand.score, i, u)
+    } else {
+        cand.score
+    }
+}
+
+// ============================================================
+// 4. Adaptive Precision NMS — verified conservative interval kernel
+//    Matches docs/quantization.md for u16 grid coordinates.
+// ============================================================
+
+#[derive(Drop)]
+pub enum AdaptiveVerdict {
+    Suppress,
+    Keep,
+    Refine,
+}
+
+#[total]
+fn inter_span_bounds(l1: u16, r1: u16, l2: u16, r2: u16) -> (u64, u64)
+    ensures { (result.0 ≤ result.1) × (result.1 ≤ 65536) }
+{
+    let lo = (if l1 > l2 { l1 } else { l2 }) as u64;
+    let hi = (if r1 < r2 { r1 } else { r2 }) as u64;
+    let d_lo = if lo + 1 < hi { hi - lo - 1 } else { 0 };
+    let d_hi = if lo < hi + 1 { hi + 1 - lo } else { 0 };
+    (d_lo, d_hi)
+}
+
+#[total]
+pub fn adaptive_classify(a: &Rect, b: &Rect, p: u16, q: u16) -> AdaptiveVerdict
+    requires { (0 < q) × (p ≤ q) }
+{
+    if p == q {
+        return AdaptiveVerdict::Keep;
+    }
+    let aw = (a.x2 - a.x1) as u64;
+    let ah = (a.y2 - a.y1) as u64;
+    let bw = (b.x2 - b.x1) as u64;
+    let bh = (b.y2 - b.y1) as u64;
+
+    let a_lo = (aw - 1) * (ah - 1);
+    let a_hi = (aw + 1) * (ah + 1);
+    let b_lo = (bw - 1) * (bh - 1);
+    let b_hi = (bw + 1) * (bh + 1);
+
+    let (ix_lo, ix_hi) = inter_span_bounds(a.x1, a.x2, b.x1, b.x2);
+    let (iy_lo, iy_hi) = inter_span_bounds(a.y1, a.y2, b.y1, b.y2);
+
+    let i_lo = ix_lo * iy_lo;
+    let i_hi = ix_hi * iy_hi;
+
+    let ab_lo = a_lo + b_lo;
+    let diff_lo = if ab_lo > i_hi { ab_lo - i_hi } else { 0 };
+    let max_ab = if a_lo > b_lo { a_lo } else { b_lo };
+    let u_lo = if max_ab > diff_lo { max_ab } else { diff_lo };
+
+    // Ensure u_hi = a_hi + b_hi - i_lo never underflows:
+    // i_lo <= min(a_lo, b_lo) <= a_hi + b_hi is true geometrically,
+    // and we guard explicitly for trivial overflow-freedom.
+    let ab_hi = a_hi + b_hi;
+    let u_hi = if ab_hi > i_lo { ab_hi - i_lo } else { 0 };
+
+    let q128 = q as u128;
+    let p128 = p as u128;
+
+    if (i_lo as u128) * q128 > (u_hi as u128) * p128 {
+        AdaptiveVerdict::Suppress
+    } else if (i_hi as u128) * q128 <= (u_lo as u128) * p128 {
+        AdaptiveVerdict::Keep
+    } else {
+        AdaptiveVerdict::Refine
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn test_giou_and_diou() {
+        let a = Rect { x1: 0, y1: 0, x2: 4, y2: 4 };
+        let b = Rect { x1: 2, y1: 0, x2: 6, y2: 4 };
+        // Identical boxes: GIoU = 1 => GIoU + 1 = 2 > 1.5 (3/2)
+        assert!(giou_above(&a, &a, 3, 2));
+        assert!(!giou_above(&a, &a, 2, 1));
+        // Overlapping boxes: I=8, U=24, C=24 => GIoU = 1/3 => GIoU+1 = 4/3
+        assert!(giou_above(&a, &b, 1, 1));
+        assert!(!giou_above(&a, &b, 4, 3));
+        // DIoU: identical boxes => DIoU = 1 => DIoU+1 = 2 > 3/2
+        assert!(diou_above(&a, &a, 3, 2));
+        assert!(!diou_above(&a, &a, 2, 1));
+        // Disjoint far boxes have DIoU < 0 => DIoU + 1 < 1
+        let far = Rect { x1: 100, y1: 100, x2: 104, y2: 104 };
+        assert!(!diou_above(&a, &far, 1, 1));
+    }
+
+    #[test]
+    fn test_soft_nms_and_adaptive() {
+        let a = Rect { x1: 0, y1: 0, x2: 4, y2: 4 };
+        let b = Rect { x1: 2, y1: 0, x2: 6, y2: 4 };
+        let d1 = Detection { rect: Rect { x1: 0, y1: 0, x2: 4, y2: 4 }, class_id: 0, score: 1000 };
+        let d2 = Detection { rect: Rect { x1: 2, y1: 0, x2: 6, y2: 4 }, class_id: 0, score: 900 };
+        // IoU = 1/3 > 1/4 => decayed = 900 * (24 - 8) / 24 = 600
+        assert!(soft_nms_score(&d1, &d2, 1, 4) == 600);
+        // IoU = 1/3 not > 1/3 => unchanged
+        assert!(soft_nms_score(&d1, &d2, 1, 3) == 900);
+
+        // Large identical boxes => clearly Suppress at threshold 1/2
+        let big1 = Rect { x1: 0, y1: 0, x2: 100, y2: 100 };
+        let big2 = Rect { x1: 0, y1: 0, x2: 100, y2: 100 };
+        let v1 = adaptive_classify(&big1, &big2, 1, 2);
+        let is_sup = match v1 { AdaptiveVerdict::Suppress => true, _ => false };
+        assert!(is_sup);
+
+        // Far apart boxes => clearly Keep at threshold 1/2
+        let far = Rect { x1: 500, y1: 500, x2: 600, y2: 600 };
+        let v2 = adaptive_classify(&big1, &far, 1, 2);
+        let is_keep = match v2 { AdaptiveVerdict::Keep => true, _ => false };
+        assert!(is_keep);
+
+        // Exact boundary boxes (IoU = 1/3 at threshold 1/3) => Refine
+        let v3 = adaptive_classify(&a, &b, 1, 3);
+        let is_ref = match v3 { AdaptiveVerdict::Refine => true, _ => false };
+        assert!(is_ref);
+    }
+}

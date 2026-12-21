@@ -1,0 +1,37 @@
+[build-system]
+requires = ["setuptools>=68", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "rattlecv"
+version = "0.1.0"
+description = "Formally verified object detection post-processing and CV primitives in Rattle"
+readme = "README.md"
+license = { file = "LICENSE" }
+requires-python = ">=3.9"
+authors = [
+    { name = "Sakiel2025" },
+]
+keywords = ["computer-vision", "formal-verification", "rattle", "nms", "iou"]
+classifiers = [
+    "Development Status :: 3 - Alpha",
+    "Intended Audience :: Developers",
+    "Intended Audience :: Science/Research",
+    "License :: OSI Approved :: Apache Software License",
+    "Operating System :: POSIX :: Linux",
+    "Programming Language :: Python :: 3",
+    "Topic :: Scientific/Engineering :: Image Recognition",
+]
+dependencies = []
+
+[project.optional-dependencies]
+adaptive = ["numpy>=1.24", "numba>=0.58"]
+dev = ["pytest>=7.0"]
+
+[project.urls]
+Homepage = "https://github.com/Sakiel2025/RattleCV"
+Repository = "https://github.com/Sakiel2025/RattleCV"
+
+[tool.setuptools]
+package-dir = { "" = "python" }
+py-modules = ["rattlecv", "adaptive", "native_worker"]
