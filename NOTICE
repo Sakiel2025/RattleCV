@@ -1,0 +1,11 @@
+RattleCV
+Copyright 2026 Sakiel2025
+
+This product is licensed under the Apache License, Version 2.0 (see LICENSE).
+
+Prebuilt Linux x86-64 binaries (`cvpipe`, `cvextra`) included in binary wheel
+distributions are compiled using the Rattle toolchain and standard library:
+  https://github.com/anthropics/rattle (Apache License 2.0, Copyright 2026 Anthropic PBC)
+
+RattleCV is an independent community project and is not affiliated with or
+endorsed by Anthropic.

@@ -17,11 +17,15 @@ class Frame(NamedTuple):
 def command():
     binary = os.environ.get("RATTLECV_BIN")
     if binary is None:
-        root = Path(__file__).resolve().parents[2]
-        if os.name == "nt":
-            binary = "/mnt/" + root.drive[0].lower() + root.as_posix()[2:] + "/bazel-bin/cli/cvpipe"
+        bundled = Path(__file__).resolve().parent / "_bin" / "cvpipe"
+        if os.name != "nt" and bundled.is_file():
+            binary = str(bundled)
         else:
-            binary = str(root / "bazel-bin/cli/cvpipe")
+            root = Path(__file__).resolve().parents[2]
+            if os.name == "nt":
+                binary = "/mnt/" + root.drive[0].lower() + root.as_posix()[2:] + "/bazel-bin/cli/cvpipe"
+            else:
+                binary = str(root / "bazel-bin/cli/cvpipe")
     if os.name == "nt":
         return ["wsl.exe", "-d", os.environ.get("RATTLECV_WSL", "Ubuntu-24.04"), "--exec", binary]
     return [binary]

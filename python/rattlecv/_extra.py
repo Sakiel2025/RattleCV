@@ -15,6 +15,9 @@ def _cmd() -> List[str]:
     custom = os.environ.get("RATTLECV_EXTRA_BIN")
     if custom:
         return [custom]
+    bundled = Path(__file__).resolve().parent / "_bin" / "cvextra"
+    if os.name != "nt" and bundled.is_file():
+        return [str(bundled)]
     if os.name == "nt":
         distro = os.environ.get("RATTLECV_WSL", "Ubuntu-24.04")
         drive = ROOT.drive.rstrip(":").lower()

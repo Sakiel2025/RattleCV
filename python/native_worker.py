@@ -1,5 +1,6 @@
 """Linux x86-64 persistent worker. Each instance supports one request at a time."""
 import ctypes as c
+import os
 from pathlib import Path
 import socket
 import subprocess
@@ -7,10 +8,21 @@ import threading
 from rattlecv import command, encode
 
 
+def _lib_path():
+    custom = os.environ.get("RATTLECV_LIB")
+    if custom:
+        return custom
+    import rattlecv
+    bundled = Path(rattlecv.__file__).resolve().parent / "_bin" / "librcv.so"
+    if bundled.is_file():
+        return str(bundled)
+    return str(Path(__file__).resolve().parents[1] / "build/librcv.so")
+
+
 class Worker:
     def __init__(self):
         self.lock = threading.RLock()
-        lib = c.CDLL(str(Path(__file__).resolve().parents[1]/"build/librcv.so"))
+        lib = c.CDLL(_lib_path())
         self.exchange = lib.rcv_exchange
         self.exchange.argtypes = [c.c_int,c.c_char_p,c.c_size_t,c.POINTER(c.c_uint16),c.c_size_t]
         self.exchange.restype = c.c_int

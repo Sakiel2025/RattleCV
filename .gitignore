@@ -8,3 +8,4 @@ __pycache__/
 *.pt
 /dist/
 *.egg-info/
+/python/rattlecv/_bin/

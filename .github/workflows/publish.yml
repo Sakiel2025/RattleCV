@@ -1,0 +1,52 @@
+name: Publish to PyPI
+
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  id-token: write
+
+jobs:
+  build-and-publish:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+
+      - name: Install pinned Rattle compiler and Bazelisk
+        run: bash scripts/setup-ci.sh
+
+      - name: Build verified binaries and C bridge
+        run: |
+          bash scripts/verify.sh
+          bash native/build.sh
+
+      - name: Build sdist and manylinux x86-64 wheel
+        run: |
+          python3 -m venv .build-venv
+          . .build-venv/bin/activate
+          pip install --upgrade pip build wheel twine
+          bash scripts/build-wheel.sh
+
+      - name: Smoke-test installed wheel outside repository
+        run: |
+          python3 -m venv /tmp/rattlecv-smoke
+          /tmp/rattlecv-smoke/bin/pip install dist/rattlecv-*-manylinux_2_28_x86_64.whl
+          cd /tmp
+          /tmp/rattlecv-smoke/bin/python - <<'PY'
+          import rattlecv
+          assert rattlecv.detect([(0,0,4,4,0,70), (0,0,4,4,0,90)], minimum=70, p=1, q=2) == [1]
+          assert rattlecv.giou_above((0,0,4,4), (0,0,4,4), 3, 2) is True
+          assert rattlecv.bilinear_q8(0, 100, 100, 200, 128, 128) == 100
+          with rattlecv.Worker() as w:
+              assert w.detect(rattlecv.Frame([(0,0,32,32,0,65535)])) == [0]
+          print("Wheel smoke test PASSED:", rattlecv.__version__)
+          PY
+
+      - name: Publish to PyPI (Trusted Publishing)
+        uses: pypa/gh-action-pypi-publish@release/v1
