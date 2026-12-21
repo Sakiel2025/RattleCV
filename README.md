@@ -62,8 +62,8 @@ A frame counts as different if any retained index or its position changes. The [
 | --- | --- |
 | [rattlecv/](rattlecv/) | Rectangle geometry, exact IoU and class-aware NMS |
 | [metrics/](metrics/) | Verified GIoU, DIoU, linear Soft-NMS and adaptive NMS interval classifier |
-| [vision/](vision/) | Verified image resize, Q8 bilinear interpolation, 3×3 filtering/convolution, matrix ops and pinhole 3D projection |
-| [tracker/](tracker/) | Verified one-to-one greedy IoU frame association (soundness and uniqueness) |
+| [vision/](vision/) | Verified whole-image resize/bilinear/blur/conv, BT.601 RGB-to-gray, box clipping, letterbox unmap, matrix ops and 3D pinhole projection |
+| [tracker/](tracker/) | Verified one-to-one greedy IoU association and fixed-point Kalman filter (`Kalman1D` / `KalmanBox`) |
 | [sort/](sort/) | Stable index sorting and confidence cutoff |
 | [pipeline/](pipeline/) | End-to-end contract from typed detections to retained input indices |
 | [native/](native/) | Linux C transport for a persistent Rattle process |
@@ -85,7 +85,7 @@ export RATTLE_ROOT=/path/to/rattle/rattle
 bash scripts/verify.sh --negative
 ```
 
-RattleCV is an independent Bazel module. The script checks all six libraries and both CLIs, runs fourteen Rattle tests across five suites and checks fifteen deliberate errors. Only the negative controls use temporary source copies. See [verification notes](docs/verification.en.md).
+RattleCV is an independent Bazel module. The script checks all six libraries and both CLIs, runs sixteen Rattle tests across five suites and checks seventeen deliberate errors. Only the negative controls use temporary source copies. See [verification notes](docs/verification.en.md).
 
 ## Python
 

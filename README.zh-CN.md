@@ -62,8 +62,8 @@
 | --- | --- |
 | [几何与抑制](rattlecv/) | 矩形运算、精确交并比与同类非极大值抑制 |
 | [扩展度量与软抑制](metrics/) | 已验证的 GIoU、DIoU、线性 Soft-NMS 与自适应精度区间判定核 |
-| [图像、矩阵与三维投影](vision/) | 已验证的图像缩放、Q8 双线性插值、3×3 滤波/卷积、矩阵转置/乘法与针孔投影 |
-| [目标跟踪关联](tracker/) | 已验证的一对一贪心 IoU 帧间关联（合法性、唯一性与终止性） |
+| [图像、预处理与三维投影](vision/) | 已验证的整图缩放/双线性/滤波/卷积、BT.601 灰度、框裁剪、Letterbox 逆映射、矩阵与针孔投影 |
+| [目标跟踪与卡尔曼滤波](tracker/) | 已验证的一对一贪心 IoU 关联与定点卡尔曼滤波器（`Kalman1D` / `KalmanBox`） |
 | [排序](sort/) | 稳定下标排序与置信度截断 |
 | [流水线](pipeline/) | 从合法检测记录到保留下标的完整契约 |
 | [原生接口](native/) | 通过 C 接口与 Linux 上的常驻进程通信 |
@@ -85,7 +85,7 @@ export RATTLE_ROOT=/path/to/rattle/rattle
 bash scripts/verify.sh --negative
 ```
 
-RattleCV 是独立的 Bazel 模块。脚本检查六个库及两个命令行程序，运行五个测试套共十四项 Rattle 测试并确认十五个故意改错的版本会被拒绝。只有反例会使用临时源码副本。详见[验证说明](docs/verification.md)。
+RattleCV 是独立的 Bazel 模块。脚本检查六个库及两个命令行程序，运行五个测试套共十六项 Rattle 测试并确认十七个故意改错的版本会被拒绝。只有反例会使用临时源码副本。详见[验证说明](docs/verification.md)。
 
 ## 调用示例
 

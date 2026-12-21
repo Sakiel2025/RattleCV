@@ -1,5 +1,6 @@
 #![targets("x86_64-linux")]
 ghost { from RattleIntegers.Integer use ◌/ℤ◌ };
+use rattlecv::Rect;
 
 // ============================================================
 // 1. Image Resize & Fixed-Point Bilinear Interpolation
@@ -70,6 +71,141 @@ pub fn bilinear_q8(p00: u8, p01: u8, p10: u8, p11: u8, fx: u16, fy: u16) -> u8
     val as u8
 }
 
+#[total]
+fn bilinear_coord(dst_idx: usize, src_len: usize, dst_len: usize) -> (usize, usize, u16)
+    requires { (dst_idx < dst_len) × (0 < src_len) × (src_len ≤ 4096) × (dst_len ≤ 4096) }
+    ensures { (result.0 < src_len) × (result.1 < src_len) × (result.2 ≤ 256) }
+{
+    let q8 = (dst_idx * src_len * 256) / dst_len;
+    let i0_raw = q8 / 256;
+    let i0 = if i0_raw < src_len { i0_raw } else { src_len - 1 };
+    let i1 = if i0 + 1 < src_len { i0 + 1 } else { i0 };
+    let frac = (q8 % 256) as u16;
+    (i0, i1, frac)
+}
+
+// Whole-image Q8 fixed-point bilinear resize (clamps right/bottom edge to avoid OOB).
+#[total]
+pub fn resize_bilinear_gray(
+    src: &[u8],
+    sw: usize,
+    sh: usize,
+    dst: &mut [u8],
+    dw: usize,
+    dh: usize,
+)
+    requires {
+        (0 < sw) × (0 < sh) × (0 < dw) × (0 < dh)
+        × (sw ≤ 4096) × (sh ≤ 4096) × (dw ≤ 4096) × (dh ≤ 4096)
+        × (length src.now ≡ sw * sh)
+        × (length dst.old ≡ dw * dh)
+    }
+    ensures { length dst.new ≡ dw * dh }
+{
+    let mut y: usize = 0;
+    while y < dh {
+        let (y0, y1, fy) = bilinear_coord(y, sh, dh);
+        let mut x: usize = 0;
+        while x < dw {
+            let (x0, x1, fx) = bilinear_coord(x, sw, dw);
+            let i00 = y0 * sw + x0;
+            let i01 = y0 * sw + x1;
+            let i10 = y1 * sw + x0;
+            let i11 = y1 * sw + x1;
+            let d_idx = y * dw + x;
+            prove! { i00 < sw * sh × i01 < sw * sh × i10 < sw * sh × i11 < sw * sh × d_idx < dw * dh };
+            dst[d_idx] = bilinear_q8(src[i00], src[i01], src[i10], src[i11], fx, fy);
+            x += 1;
+        }
+        y += 1;
+    }
+}
+
+// ============================================================
+// 1b. Color Conversion (BT.601 Fixed-Point RGB -> Grayscale)
+//     Y = (77*R + 150*G + 29*B + 128) / 256
+// ============================================================
+
+#[total]
+pub fn rgb_to_gray_pixel(r: u8, g: u8, b: u8) -> u8
+    ensures { (result ≡ (77 * r + 150 * g + 29 * b + 128) / 256) × (result ≤ 255) }
+{
+    let y = (77 * (r as u32) + 150 * (g as u32) + 29 * (b as u32) + 128) / 256;
+    y as u8
+}
+
+#[total]
+pub fn rgb_to_gray_image(rgb: &[u8], n_pixels: usize, gray: &mut [u8])
+    requires { (n_pixels ≤ 16777216) × (length rgb.now ≡ 3 * n_pixels) × (length gray.old ≡ n_pixels) }
+    ensures { length gray.new ≡ n_pixels }
+{
+    let mut i: usize = 0;
+    while i < n_pixels {
+        let base = 3 * i;
+        prove! { base + 2 < 3 * n_pixels };
+        gray[i] = rgb_to_gray_pixel(rgb[base], rgb[base + 1], rgb[base + 2]);
+        i += 1;
+    }
+}
+
+// ============================================================
+// 1c. YOLO Preprocessing: Safe Box Clipping & Letterbox Unmap
+// ============================================================
+
+#[total]
+pub fn clip_rect(r: &Rect, img_w: u16, img_h: u16) -> Option<Rect>
+    ensures {
+        elim result [
+            Some c ↦ (c.x1 ≡ r.now.x1) × (c.y1 ≡ r.now.y1) × (c.x2 ≤ img_w) × (c.y2 ≤ img_h)
+          | None ↦ (img_w ≤ r.now.x1) ⊎ (img_h ≤ r.now.y1)
+        ]
+    }
+{
+    let x2 = if r.x2 < img_w { r.x2 } else { img_w };
+    let y2 = if r.y2 < img_h { r.y2 } else { img_h };
+    Rect::try_new(r.x1, r.y1, x2, y2)
+}
+
+#[total]
+pub fn letterbox_unmap_coord(coord: u16, pad: u16, orig_len: u16, scaled_len: u16) -> u16
+    requires { 0 < scaled_len }
+    ensures { result ≤ orig_len }
+{
+    if coord <= pad {
+        return 0;
+    }
+    let shifted = (coord - pad) as u64;
+    let mapped = (shifted * (orig_len as u64)) / (scaled_len as u64);
+    let cap = orig_len as u64;
+    let clamped = if mapped < cap { mapped } else { cap };
+    clamped as u16
+}
+
+#[total]
+pub fn letterbox_unmap_rect(
+    r: &Rect,
+    pad_x: u16,
+    pad_y: u16,
+    scaled_w: u16,
+    scaled_h: u16,
+    orig_w: u16,
+    orig_h: u16,
+) -> Option<Rect>
+    requires { (0 < scaled_w) × (0 < scaled_h) }
+    ensures {
+        elim result [
+            Some c ↦ (c.x2 ≤ orig_w) × (c.y2 ≤ orig_h)
+          | None ↦ ⊤
+        ]
+    }
+{
+    let x1 = letterbox_unmap_coord(r.x1, pad_x, orig_w, scaled_w);
+    let y1 = letterbox_unmap_coord(r.y1, pad_y, orig_h, scaled_h);
+    let x2 = letterbox_unmap_coord(r.x2, pad_x, orig_w, scaled_w);
+    let y2 = letterbox_unmap_coord(r.y2, pad_y, orig_h, scaled_h);
+    Rect::try_new(x1, y1, x2, y2)
+}
+
 // ============================================================
 // 2. Image Convolution & Filtering (3x3 Box Blur & i16 Kernel)
 // ============================================================
@@ -132,6 +268,60 @@ pub fn conv3x3_pixel_i32(
     let t7 = mul_u8_i16(src[r2 + x], k[7]);
     let t8 = mul_u8_i16(src[r2 + x + 1], k[8]);
     t0 + t1 + t2 + t3 + t4 + t5 + t6 + t7 + t8
+}
+
+// Whole-image 3x3 box blur (interior pixels averaged, border copied from src).
+#[total]
+pub fn box_blur_3x3_image(src: &[u8], w: usize, h: usize, dst: &mut [u8])
+    requires {
+        (3 ≤ w) × (3 ≤ h) × (w ≤ 4096) × (h ≤ 4096)
+        × (length src.now ≡ w * h)
+        × (length dst.old ≡ w * h)
+    }
+    ensures { length dst.new ≡ w * h }
+{
+    let mut y: usize = 0;
+    while y < h {
+        let mut x: usize = 0;
+        while x < w {
+            let idx = y * w + x;
+            prove! { idx < w * h };
+            if y > 0 && y + 1 < h && x > 0 && x + 1 < w {
+                dst[idx] = box_blur_3x3_pixel(src, w, h, x, y);
+            } else {
+                dst[idx] = src[idx];
+            }
+            x += 1;
+        }
+        y += 1;
+    }
+}
+
+// Whole-image 3x3 integer convolution (interior convolved, border zeroed).
+#[total]
+pub fn conv3x3_image_i32(src: &[u8], w: usize, h: usize, k: &[i16; 9], dst: &mut [i32])
+    requires {
+        (3 ≤ w) × (3 ≤ h) × (w ≤ 4096) × (h ≤ 4096)
+        × (length src.now ≡ w * h)
+        × (length dst.old ≡ w * h)
+    }
+    ensures { length dst.new ≡ w * h }
+{
+    let mut y: usize = 0;
+    while y < h {
+        let mut x: usize = 0;
+        while x < w {
+            let idx = y * w + x;
+            prove! { idx < w * h };
+            if y > 0 && y + 1 < h && x > 0 && x + 1 < w {
+                dst[idx] = conv3x3_pixel_i32(src, w, h, x, y, k);
+            } else {
+                dst[idx] = 0;
+            }
+            x += 1;
+        }
+        y += 1;
+    }
 }
 
 // ============================================================
@@ -300,5 +490,41 @@ mod tests {
         assert!(dot3_i32(1, 2, 3, 4, -5, 6) == 12);
         let (cx, cy, cz) = cross3_i32(1, 0, 0, 0, 1, 0);
         assert!(cx == 0 && cy == 0 && cz == 1);
+    }
+
+    #[test]
+    fn test_whole_image_and_yolo_ops() {
+        // Whole-image bilinear resize 2x2 -> 4x4
+        let src: [u8; 4] = [0, 100, 100, 200];
+        let mut dst: [u8; 16] = [0; 16];
+        resize_bilinear_gray(&src, 2, 2, &mut dst, 4, 4);
+        assert!(dst[0] == 0 && dst[15] == 200);
+
+        // BT.601 RGB -> Gray
+        let rgb: [u8; 6] = [255, 255, 255, 0, 0, 0];
+        let mut gray: [u8; 2] = [0; 2];
+        rgb_to_gray_image(&rgb, 2, &mut gray);
+        assert!(gray[0] == 255 && gray[1] == 0);
+
+        // Whole-image 3x3 blur & conv
+        let img: [u8; 9] = [10, 20, 30, 40, 50, 60, 70, 80, 90];
+        let mut blurred: [u8; 9] = [0; 9];
+        box_blur_3x3_image(&img, 3, 3, &mut blurred);
+        assert!(blurred[0] == 10 && blurred[4] == 50 && blurred[8] == 90);
+        let sobel_x: [i16; 9] = [-1, 0, 1, -2, 0, 2, -1, 0, 1];
+        let mut conv: [i32; 9] = [0; 9];
+        conv3x3_image_i32(&img, 3, 3, &sobel_x, &mut conv);
+        assert!(conv[0] == 0 && conv[4] == 80 && conv[8] == 0);
+
+        // Clip rect & Letterbox unmap
+        let r = Rect { x1: 10, y1: 20, x2: 120, y2: 200 };
+        let clipped = clip_rect(&r, 100, 100);
+        let ok_clip = match clipped { Some(c) => c.x1 == 10 && c.y1 == 20 && c.x2 == 100 && c.y2 == 100, None => false };
+        assert!(ok_clip);
+        // Network box [10, 20, 110, 120] with pad (10, 20), scaled (200, 200) -> orig (400, 400): [0, 0, 200, 200]
+        let net_box = Rect { x1: 10, y1: 20, x2: 110, y2: 120 };
+        let orig = letterbox_unmap_rect(&net_box, 10, 20, 200, 200, 400, 400);
+        let ok_lb = match orig { Some(c) => c.x1 == 0 && c.y1 == 0 && c.x2 == 200 && c.y2 == 200, None => false };
+        assert!(ok_lb);
     }
 }

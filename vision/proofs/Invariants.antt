@@ -1,6 +1,6 @@
 from RattleGenerated.Prelude use ThisTarget
 mod invariants ⦃this_target : ThisTarget⦄ where
-from Rattle.vision.crate.given use resize_nearest_gray-given, mat_transpose_u16-given, mat_mul_u16-given
+from Rattle.vision.crate.given use resize_nearest_gray-given, resize_bilinear_gray-given, rgb_to_gray_image-given, box_blur_3x3_image-given, conv3x3_image_i32-given, mat_transpose_u16-given, mat_mul_u16-given
 from Prim.Native.Nat use ℕ, ◌*◌, ◌-◌, ◌≤◌
 from native.List use length
 from std.Path use ◌≡◌
@@ -11,6 +11,36 @@ resize_nearest_gray = record {
     loop-y-measure = λ now. now.dh - now.y;
     loop-x = λ now. (now.x ≤ now.dw) × (length now.dst.old ≡ now.dw * now.dh);
     loop-x-measure = λ now. now.dw - now.x;
+}
+
+abbrev pub resize_bilinear_gray {𝓁} : resize_bilinear_gray-given {𝓁, _}
+resize_bilinear_gray = record {
+    loop-y = λ now. (now.y ≤ now.dh) × (length now.dst.old ≡ now.dw * now.dh);
+    loop-y-measure = λ now. now.dh - now.y;
+    loop-x = λ now. (now.x ≤ now.dw) × (length now.dst.old ≡ now.dw * now.dh);
+    loop-x-measure = λ now. now.dw - now.x;
+}
+
+abbrev pub rgb_to_gray_image {𝓁} : rgb_to_gray_image-given {𝓁, _}
+rgb_to_gray_image = record {
+    loop-i = λ now. (now.i ≤ now.n_pixels) × (length now.gray.old ≡ now.n_pixels);
+    loop-i-measure = λ now. now.n_pixels - now.i;
+}
+
+abbrev pub box_blur_3x3_image {𝓁} : box_blur_3x3_image-given {𝓁, _}
+box_blur_3x3_image = record {
+    loop-y = λ now. (now.y ≤ now.h) × (length now.dst.old ≡ now.w * now.h);
+    loop-y-measure = λ now. now.h - now.y;
+    loop-x = λ now. (now.x ≤ now.w) × (length now.dst.old ≡ now.w * now.h);
+    loop-x-measure = λ now. now.w - now.x;
+}
+
+abbrev pub conv3x3_image_i32 {𝓁} : conv3x3_image_i32-given {𝓁, _}
+conv3x3_image_i32 = record {
+    loop-y = λ now. (now.y ≤ now.h) × (length now.dst.old ≡ now.w * now.h);
+    loop-y-measure = λ now. now.h - now.y;
+    loop-x = λ now. (now.x ≤ now.w) × (length now.dst.old ≡ now.w * now.h);
+    loop-x-measure = λ now. now.w - now.x;
 }
 
 abbrev pub mat_transpose_u16 {𝓁} : mat_transpose_u16-given {𝓁, _}

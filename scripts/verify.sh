@@ -45,5 +45,7 @@ if [[ ${1:-} == --negative ]]; then
     reject inclusive_giou 's/num \* (q as u128) > den \* (p as u128)/num * (q as u128) >= den * (p as u128)/' 'goal returns' metrics metrics
     reject wrong_soft_nms 's/(score as u64) \* (u - i)/(score as u64) * u/' 'goal returns' metrics metrics
     reject wrong_bilinear 's/wx0 \* (p00 as u64) + wx1 \* (p01 as u64)/wx0 * (p00 as u64)/' 'goal returns' vision vision
+    reject wrong_rgb_gray 's/77 \* (r as u32) + 150/77 * (r as u32) + 100/' 'goal returns' vision vision
     reject duplicate_track 's/used\[j\] = true;/used[j] = false;/' 'expected type|grind|omega' tracker tracker
+    reject kalman_var_grow 's/if raw > 0 { raw } else { 1 }/var_p + 1/' 'goal returns|overflow' tracker tracker
 fi

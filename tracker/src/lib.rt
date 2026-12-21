@@ -1,4 +1,4 @@
-use rattlecv::{Detection, ratio};
+use rattlecv::{Detection, Rect, ratio};
 ghost { from native.List use get_or };
 
 // Exact inclusive IoU check: IoU(a, b) >= p/q and same class.
@@ -98,6 +98,162 @@ pub fn associate_greedy(
     }
 }
 
+// ============================================================
+// Verified Q8 Fixed-Point Constant-Velocity Kalman Filter
+// Proves: zero division-by-zero, gain in [0, 1], positive variance,
+// and monotone non-increasing position uncertainty on update.
+// ============================================================
+
+#[total]
+fn clamp_i64(v: i64, lo: i64, hi: i64) -> i64
+    requires { lo ≤ℤ hi }
+    ensures { (lo ≤ℤ result) × (result ≤ℤ hi) }
+{
+    if v < lo { lo } else if v > hi { hi } else { v }
+}
+
+#[total]
+fn clamp_u64(v: u64, hi: u64) -> u64
+    ensures { (result ≡ min v hi) × (result ≤ v) × (result ≤ hi) × (0 < v → 0 < hi → 0 < result) }
+{
+    if v > hi { hi } else { v }
+}
+
+#[total]
+pub fn kalman_gain_q16(var_p: u64, r_meas: u32) -> u64
+    requires { (0 < var_p) × (var_p ≤ 100000000) × (0 < r_meas) × (r_meas ≤ 100000000) }
+    ensures { (result ≡ (var_p * 65536) / (var_p + r_meas)) × (result ≤ 65536) }
+{
+    let s = var_p + (r_meas as u64);
+    let k = (var_p * 65536) / s;
+    prove! { k ≤ 65536 };
+    k
+}
+
+#[total]
+pub fn kalman_var_update(var_p: u64, r_meas: u32) -> u64
+    requires { (0 < var_p) × (var_p ≤ 100000000) × (0 < r_meas) × (r_meas ≤ 100000000) }
+    ensures { (0 < result) × (result ≤ var_p) × (result ≤ 100000000) }
+{
+    let s = var_p + (r_meas as u64);
+    let raw = (var_p * (r_meas as u64)) / s;
+    prove! { raw ≤ var_p };
+    if raw > 0 { raw } else { 1 }
+}
+
+#[derive(Drop)]
+pub struct Kalman1D {
+    pub loc: i64,
+    pub vel: i64,
+    pub var_p: u64,
+    pub var_v: u64,
+    ghost valid: {
+        (pos 0 -ℤ pos 100000000 ≤ℤ loc) × (loc ≤ℤ pos 100000000)
+        × (pos 0 -ℤ pos 1000000 ≤ℤ vel) × (vel ≤ℤ pos 1000000)
+        × (0 < var_p) × (var_p ≤ 100000000)
+        × (0 < var_v) × (var_v ≤ 100000000)
+    },
+}
+
+impl Kalman1D {
+    #[total]
+    pub fn new(loc_q8: i64, init_var_p: u64, init_var_v: u64) -> Kalman1D
+        requires { (0 < init_var_p) × (init_var_p ≤ 100000000) × (0 < init_var_v) × (init_var_v ≤ 100000000) }
+    {
+        Kalman1D {
+            loc: clamp_i64(loc_q8, -100000000, 100000000),
+            vel: 0,
+            var_p: init_var_p,
+            var_v: init_var_v,
+        }
+    }
+
+    #[total]
+    pub fn predict(&self, dt_q8: u16, q_pos: u32, q_vel: u32) -> Kalman1D
+        requires { (q_pos ≤ 10000000) × (q_vel ≤ 10000000) }
+        ensures { self.now.var_p ≤ result.var_p }
+    {
+        let step = (self.vel * (dt_q8 as i64)) / 256;
+        let loc_next = clamp_i64(self.loc + step, -100000000, 100000000);
+        let vp_next = clamp_u64(self.var_p + self.var_v + (q_pos as u64), 100000000);
+        let vv_next = clamp_u64(self.var_v + (q_vel as u64), 100000000);
+        Kalman1D { loc: loc_next, vel: self.vel, var_p: vp_next, var_v: vv_next }
+    }
+
+    #[total]
+    pub fn update(&self, meas_q8: i64, r_meas: u32) -> Kalman1D
+        requires {
+            (pos 0 -ℤ pos 100000000 ≤ℤ meas_q8) × (meas_q8 ≤ℤ pos 100000000)
+            × (0 < r_meas) × (r_meas ≤ 100000000)
+        }
+        ensures { (0 < result.var_p) × (result.var_p ≤ self.now.var_p) }
+    {
+        let k = kalman_gain_q16(self.var_p, r_meas) as i64;
+        let innov = meas_q8 - self.loc;
+        let dp = (innov * k) / 65536;
+        let dv = (innov * k) / 131072;
+        let loc_next = clamp_i64(self.loc + dp, -100000000, 100000000);
+        let vel_next = clamp_i64(self.vel + dv, -1000000, 1000000);
+        let vp_next = kalman_var_update(self.var_p, r_meas);
+        Kalman1D { loc: loc_next, vel: vel_next, var_p: vp_next, var_v: self.var_v }
+    }
+}
+
+#[derive(Drop)]
+pub struct KalmanBox {
+    pub x1: Kalman1D,
+    pub y1: Kalman1D,
+    pub x2: Kalman1D,
+    pub y2: Kalman1D,
+}
+
+impl KalmanBox {
+    #[total]
+    pub fn from_rect(r: &Rect, init_var_p: u64, init_var_v: u64) -> KalmanBox
+        requires { (0 < init_var_p) × (init_var_p ≤ 100000000) × (0 < init_var_v) × (init_var_v ≤ 100000000) }
+    {
+        KalmanBox {
+            x1: Kalman1D::new((r.x1 as i64) * 256, init_var_p, init_var_v),
+            y1: Kalman1D::new((r.y1 as i64) * 256, init_var_p, init_var_v),
+            x2: Kalman1D::new((r.x2 as i64) * 256, init_var_p, init_var_v),
+            y2: Kalman1D::new((r.y2 as i64) * 256, init_var_p, init_var_v),
+        }
+    }
+
+    #[total]
+    pub fn predict(&self, dt_q8: u16, q_pos: u32, q_vel: u32) -> KalmanBox
+        requires { (q_pos ≤ 10000000) × (q_vel ≤ 10000000) }
+    {
+        KalmanBox {
+            x1: self.x1.predict(dt_q8, q_pos, q_vel),
+            y1: self.y1.predict(dt_q8, q_pos, q_vel),
+            x2: self.x2.predict(dt_q8, q_pos, q_vel),
+            y2: self.y2.predict(dt_q8, q_pos, q_vel),
+        }
+    }
+
+    #[total]
+    pub fn update(&self, r: &Rect, r_meas: u32) -> KalmanBox
+        requires { (0 < r_meas) × (r_meas ≤ 100000000) }
+    {
+        KalmanBox {
+            x1: self.x1.update((r.x1 as i64) * 256, r_meas),
+            y1: self.y1.update((r.y1 as i64) * 256, r_meas),
+            x2: self.x2.update((r.x2 as i64) * 256, r_meas),
+            y2: self.y2.update((r.y2 as i64) * 256, r_meas),
+        }
+    }
+
+    #[total]
+    pub fn to_rect(&self) -> Option<Rect> {
+        let x1 = clamp_i64(self.x1.loc / 256, 0, 65535) as u16;
+        let y1 = clamp_i64(self.y1.loc / 256, 0, 65535) as u16;
+        let x2 = clamp_i64(self.x2.loc / 256, 0, 65535) as u16;
+        let y2 = clamp_i64(self.y2.loc / 256, 0, 65535) as u16;
+        Rect::try_new(x1, y1, x2, y2)
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -124,5 +280,21 @@ mod tests {
         associate_greedy(&prev, &curr, &mut used, &mut assign, 3, 10);
         assert!(assign[0] == 1 && assign[1] == 0 && assign[2] == 2 && assign[3] == 2);
         assert!(used[0] && used[1]);
+    }
+
+    #[test]
+    fn test_kalman_box() {
+        let r0 = Rect { x1: 10, y1: 20, x2: 50, y2: 60 };
+        let r1 = Rect { x1: 20, y1: 20, x2: 60, y2: 60 };
+        let kf0 = KalmanBox::from_rect(&r0, 1000, 100);
+        let kf1_pred = kf0.predict(256, 50, 10);
+        assert!(kf1_pred.x1.var_p >= kf0.x1.var_p);
+        let kf1 = kf1_pred.update(&r1, 500);
+        // Variance shrinks after measurement update and position moves toward r1
+        assert!(kf1.x1.var_p <= kf1_pred.x1.var_p);
+        assert!(kf1.x1.loc > kf0.x1.loc && kf1.x1.vel > 0);
+        let out = kf1.to_rect();
+        let valid_rect = match out { Some(c) => c.x1 > 10 && c.x1 <= 20, None => false };
+        assert!(valid_rect);
     }
 }
