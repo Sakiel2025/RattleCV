@@ -1,0 +1,13 @@
+load("@rattle//bazel:rules.bzl", "rattle_library", "rattle_test")
+
+rattle_library(
+    name = "rattlecv",
+    visibility = ["//visibility:public"],
+    deps = ["@rattle//library/std"],
+)
+
+rattle_test(
+    name = "suite",
+    size = "small",
+    crate = ":rattlecv",
+)

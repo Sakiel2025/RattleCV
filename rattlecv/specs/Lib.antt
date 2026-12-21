@@ -1,0 +1,37 @@
+from Rattle.rattlecv.types use Detection
+from Prim.Native.Nat use ℕ, min, max, ◌*◌, ◌+◌, ◌-◌, ◌<◌, ◌≤◌
+from std.List use List
+from std.Bool use Bool, true, false, ◌&&◌
+from native.Bool use eqb, ltb
+from native.List use get_elem?, get_or
+from std.Option use none, some
+from std.Path use ◌≡◌
+
+abbrev pub clash : Detection → Detection → ℕ → ℕ → Bool
+clash a b p q =
+    let x = a.rect in
+    let y = b.rect in
+    let i = (min x.x2 y.x2 - max x.x1 y.x1) * (min x.y2 y.y2 - max x.y1 y.y1) in
+    let u = (x.x2 - x.x1) * (x.y2 - x.y1) + (y.x2 - y.x1) * (y.y2 - y.y1) - i in
+    eqb a.class_id b.class_id && ltb (u * p) (i * q)
+
+abbrev pub hit : List Detection → ℕ → ℕ → ℕ → ℕ → Bool
+hit xs j i p q = elim (get_elem? xs j) [
+    none ↦ false | some a ↦ elim (get_elem? xs i) [ none ↦ false | some b ↦ clash a b p q ] ]
+
+abbrev pub Clear : List Detection → List Bool → ℕ → ℕ → ℕ → ℕ → Type 0
+Clear xs keep i p q end =
+    (j : ℕ) → j < end → get_or keep j false ≡ true → hit xs j i p q ≡ false
+
+abbrev pub Decision : List Detection → List Bool → ℕ → ℕ → ℕ → Bool → Type 0
+Decision xs keep i p q v =
+    (v ≡ true → Clear xs keep i p q i)
+    × (v ≡ false → (j : ℕ) × (j < i) × (get_or keep j false ≡ true) × (hit xs j i p q ≡ true))
+
+abbrev pub Prefix : List Detection → List Bool → ℕ → ℕ → ℕ → Type 0
+Prefix xs keep p q end = (i : ℕ) → i < end → Decision xs keep i p q (get_or keep i false)
+
+abbrev pub Ordered : List Detection → ℕ → Type 0
+Ordered xs end =
+    (k : ℕ) → 0 < k → k < end → (a b : Detection)
+    → get_elem? xs (k - 1) ≡ some a → get_elem? xs k ≡ some b → b.score ≤ a.score

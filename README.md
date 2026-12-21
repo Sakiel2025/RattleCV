@@ -1,6 +1,19 @@
 # RattleCV
 
-Computer vision primitives for Rattle, starting with bounding boxes, IoU and non-maximum suppression. Formal verification is planned.
+Computer vision primitives in Rattle with checked contracts for half-open bounding boxes, exact IoU comparisons and class-aware greedy non-maximum suppression.
+
+[Implementation](rattlecv/src/lib.rt) · [Specifications](rattlecv/specs/Lib.antt) · [Proofs](rattlecv/proofs/Lib.antt) · [Tests](rattlecv/src/tests.rt) · [验证指南](docs/verification.md)
+
+## Verification
+
+Use the inner `rattle/` directory of [Rattle 3237c1496](https://github.com/anthropics/rattle/tree/3237c1496bb7566637d2bacf51c67d8c984d4e56) with a matching compiler at `build/rattle` and Bazelisk on PATH as `bazel`.
+
+```bash
+export RATTLE_ROOT=/path/to/rattle/rattle
+bash scripts/verify.sh --negative
+```
+
+This checks the library proofs, runs seven tests and checks eight deliberate errors in temporary copies. NMS takes detections in descending score order, preserves input order for ties and suppresses only when IoU strictly exceeds the threshold. See [verification notes](docs/verification.md) for preconditions and limitations.
 
 ## Rattle 零基础中文教程
 

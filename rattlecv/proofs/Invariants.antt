@@ -1,0 +1,18 @@
+from RattleGenerated.Prelude use ThisTarget
+mod invariants ⦃this_target : ThisTarget⦄ where
+from Prim.Native.Nat use ◌-◌, ◌≤◌
+from Rattle.rattlecv.crate.given use accepted-given, nms-given
+from native.List use length
+from std.Path use ◌≡◌
+from Rattle.rattlecv.specs use Clear, Prefix, Ordered
+
+abbrev pub accepted {𝓁} : accepted-given {𝓁, _}
+accepted = record {
+  loop-j = λ now. (now.j ≤ now.i) × Clear now.xs.now now.keep.now now.i now.p now.q now.j;
+  loop-j-measure = λ now. now.i - now.j;
+}
+abbrev pub nms {𝓁} : nms-given {𝓁, _}
+nms = record {
+  loop-i = λ now. (length now.keep.old ≡ length now.xs.now) × (now.keep.new ≡ now.args.keep.new) × Prefix now.xs.now now.keep.old now.p now.q now.i × Ordered now.xs.now now.i;
+  loop-i-measure = λ now. length now.xs - now.i;
+}

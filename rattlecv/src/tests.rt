@@ -1,0 +1,70 @@
+use super::*;
+
+fn check(ok: bool) {
+    if !ok { abort(); }
+}
+
+fn det(l: u16, r: u16, class_id: u16, score: u16) -> Detection
+    requires { l < r }
+{
+    Detection { rect: Rect { x1: l, y1: 0, x2: r, y2: 4 }, class_id, score }
+}
+
+#[test]
+fn chain() {
+    let xs = [det(0,4,1,9),det(2,6,1,8),det(4,8,1,7)];
+    let mut m = [false,true,false];
+    check(nms(&xs, &mut m, 1, 4));
+    check(m[0] && !m[1] && m[2]);
+}
+
+#[test]
+fn stable_ties_and_classes() {
+    let xs = [det(0,4,1,8),det(0,4,1,8),det(0,4,2,8)];
+    let mut m = [false;3];
+    check(nms(&xs, &mut m, 0, 1));
+    check(m[0] && !m[1] && m[2]);
+}
+
+#[test]
+fn exact_threshold() {
+    let xs = [det(0,4,1,9),det(2,6,1,8)];
+    let mut m = [false;2];
+    check(nms(&xs, &mut m, 1, 3));
+    check(m[0] && m[1]);
+    check(nms(&xs, &mut m, 1, 4));
+    check(m[0] && !m[1]);
+}
+
+#[test]
+fn unsorted() {
+    let xs = [det(0,4,1,4),det(0,4,1,5)];
+    let mut m = [true;2];
+    check(!nms(&xs, &mut m, 1, 2));
+}
+
+#[test]
+fn empty() {
+    let xs: [Detection; 0] = [];
+    let mut m: [bool; 0] = [];
+    check(nms(&xs, &mut m, 1, 2));
+}
+
+#[test]
+fn extremes() {
+    let a = Rect { x1:0,y1:0,x2:65535,y2:65535 };
+    let (i,u) = ratio(&a,&a);
+    check(i == 4294836225 && u == i);
+    check(!above(&a,&a,65535,65535));
+    check(above(&a,&a,65534,65535));
+    check(boundary());
+}
+
+#[test]
+fn separated_axes() {
+    let a = Rect { x1:0,y1:2,x2:6,y2:4 };
+    let b = Rect { x1:1,y1:7,x2:5,y2:9 };
+    check(intersection(&a,&b) == 0);
+    check(ratio_laws(&a,&b));
+    check(symmetric(&a,&b) && identical(&a));
+}

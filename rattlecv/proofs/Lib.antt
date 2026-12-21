@@ -1,0 +1,47 @@
+from RattleGenerated.Prelude use ThisTarget
+mod proofs ⦃this_target : ThisTarget⦄ where
+pub from Rattle.core.specs.Lemmas.Auto use auto as default_tactic
+use Rattle.rattlecv.crate.needs as needs
+from native.List use get_elem?-eq-get_or, get_or-set-ne, get_or-set_same, length-set, get_or, set, length, get_elem?
+from std.Bool use true, false, Bool
+from std.Logic use inl, inr, ◌⊎◌
+from std.Path use ◌≡◌, refl
+from Prim.Native.Nat use ℕ, ◌<◌, ◌+◌
+from Rattle.rattlecv.specs use Clear, Decision, Prefix, hit, clash
+from Rattle.rattlecv.types use Detection
+from std.List use List
+from std.Option use some
+
+pub accepted-returns-then-blocks {𝓁} : needs.accepted-returns-then-blocks-goal {𝓁}
+accepted-returns-then-blocks known =
+    (λ h. grind_qf, λ _. (known.loop-j.j, known.loop-j-test.is,
+      grind (get_elem?-eq-get_or {A = Bool} _ false),
+      grind_qf))
+
+pub accepted-loop-j-preserved {𝓁} : needs.accepted-loop-j-preserved-goal {𝓁}
+accepted-loop-j-preserved known =
+    (omega, λ k before kept. elim known.not-then-keep.branch [
+        inl way ↦ grind (get_elem?-eq-get_or {A = Bool} _ false)
+      | inr way ↦ grind (get_elem?-eq-get_or {A = Bool} _ false) ])
+
+extend : (xs : List Detection) (keep : List Bool) (p q n : ℕ) (v : Bool)
+    → n < length keep → Prefix xs keep p q n → Decision xs keep n p q v
+    → Prefix xs (set keep n v) p q (n + 1)
+extend xs keep p q n v bound prev next i smaller =
+    let split : (i < n) ⊎ (i ≡ n) = omega in
+    elim split [
+        inl earlier ↦
+          let old = prev i earlier in
+          (λ yes j before kept. grind get_or-set-ne,
+           λ no. let (j, before, kept, bad) = old.1 (grind get_or-set-ne) in
+               (j, before, grind get_or-set-ne, bad))
+      | inr same ↦
+          (λ yes j before kept. grind (get_or-set-ne, get_or-set_same),
+           λ no. let (j, before, kept, bad) = next.1 (grind get_or-set_same) in
+               (j, omega, grind get_or-set-ne, grind_qf)) ]
+
+pub nms-loop-i-preserved {𝓁} : needs.nms-loop-i-preserved-goal {𝓁}
+nms-loop-i-preserved known =
+    (grind length-set, refl,
+     rw (known.i.is) (extend _ _ _ _ _ _ omega known.loop-i.invariant.2 known.accepted-value.ensures.value),
+     λ k pos bound a b ha hb. elim known.not-then-i-gt0.branch [ inl way ↦ grind_qf | inr way ↦ grind known.loop-i.invariant.3 ])

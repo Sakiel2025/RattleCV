@@ -1,0 +1,36 @@
+# 验证 RattleCV
+
+## 环境与复现
+
+在支持 AVX2 的 x86-64 Linux 上，按 [Rattle 构建说明](https://github.com/anthropics/rattle/blob/3237c1496bb7566637d2bacf51c67d8c984d4e56/rattle/README.md) 准备完整源码、可执行的 `build/rattle`、GCC 和以 `bazel` 命名的 Bazelisk。本项目使用上游的 Bazel 工作区。将下面路径换成上游仓库内层的 `rattle/`，然后在 RattleCV 根目录执行：
+
+```bash
+export RATTLE_ROOT=/path/to/rattle/rattle
+bash scripts/verify.sh
+bash scripts/verify.sh --negative
+```
+
+两条命令均执行证明检查和七项运行时测试。第二条额外运行八个反例，单独运行它即可完成全部检查。脚本将包复制到上游工作区下的临时目录，退出时清理，因此该目录必须可写。首次运行需要网络获取依赖。默认 Bazel 并行任务数为 2，可通过 `JOBS` 调整。测试结果缓存关闭，构建缓存可复用。
+
+本次验证环境为 Ubuntu 24.04 (WSL2)、Bazel 9.3.1 和 [Rattle 3237c1496](https://github.com/anthropics/rattle/tree/3237c1496bb7566637d2bacf51c67d8c984d4e56)。使用[社区预编译器](https://github.com/CS21B043/rattle-bench/releases/tag/rattle-3237c1496)，解压后的编译器 SHA-256 为 `f33002fbf311d44a0c1d4df229dbcbed5bdb06e401a992fb12f615fdc35747e0`。本仓库不分发编译器。证明的适用范围受[上游信任模型](https://github.com/anthropics/rattle/blob/3237c1496bb7566637d2bacf51c67d8c984d4e56/rattle/docs/THREAT_MODEL.md)限制。
+
+## 接口与契约
+
+1. `Rect::try_new` 只接受严格有序的 u16 端点。矩形采用半开区间。构造成功时四个坐标保持不变。
+2. `area` 和 `intersection` 使用 u64 运算。交集面积不超过任一输入面积，边缘接触的交集为零。
+3. `ratio` 返回未约分的 (交集面积, 并集面积)。分母严格为正。`above` 以交叉乘法比较 IoU 与 p/q，相等时返回假。调用者须证明 0 ≤ p ≤ q 且 q > 0，两个参数均为 u16。
+4. `nms` 要求输入和输出切片等长，阈值满足上述前提。分数与类别均为 u16。函数按输入次序处理，分数必须非递增，同分时位置靠前者优先。乱序返回 false，此时掩码可能已部分写入，必须弃用。按原下标读取成功结果中为真的位置即可得到保留框。
+
+## 证明如何对应代码
+
+[规格](../rattlecv/specs/Lib.antt)中的 Decision 同时约束保留和抑制。保留框不能与更早保留的同类框发生超过阈值的重叠。每个被抑制框必须能找到一个更早保留的同类框，其 IoU 严格超过阈值。只证明第一条会允许删除全部检测框。
+
+[循环不变量](../rattlecv/proofs/Invariants.antt)中的 Clear 描述内层已扫描范围，Prefix 描述外层已完成决策的前缀。两个终止度量分别是 i−j 和 n−i。[手写证明](../rattlecv/proofs/Lib.antt)中的 extend 证明写入一个新决策后，此前位置的决策仍成立。成功返回当且仅当输入满足分数顺序要求。
+
+例如三个同类框的水平区间依次为 [0,4)、[2,6)、[4,8)，纵向相同，分数依次为 9、8、7。阈值取 1/4 时，第二个框被第一个抑制，不能再抑制第三个框。预期掩码为 `[true, false, true]`。见[运行时测试](../rattlecv/src/tests.rt)。
+
+## 反例与边界
+
+[验证脚本](../scripts/verify.sh)逐次只修改临时副本，检查退出码和诊断。八个反例覆盖零宽构造、错误面积公式、无符号下溢、阈值误用大于等于、忽略类别、拒绝同分、循环停滞和掩码取反。最后一项触发手写证明类型不匹配。诊断格式随工具链变化时需重新核对。
+
+验证不覆盖检测器精度、浮点到整数的量化、输入排序实现或运行速度。教程保留了最初的学习过程，第八章的设计示例与当前实现有差异，复现以本页为准。

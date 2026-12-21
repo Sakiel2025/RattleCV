@@ -1,0 +1,166 @@
+#[derive(Drop)]
+pub struct Rect {
+    pub x1: u16,
+    pub y1: u16,
+    pub x2: u16,
+    pub y2: u16,
+    ghost valid: { x1 < x2 × y1 < y2 },
+}
+
+impl Rect {
+    #[total]
+    pub fn try_new(x1: u16, y1: u16, x2: u16, y2: u16) -> Option<Rect>
+        ensures {
+            elim result [
+                Some r ↦ (r.x1 ≡ x1) × (r.y1 ≡ y1) × (r.x2 ≡ x2) × (r.y2 ≡ y2)
+              | None ↦ (x2 ≤ x1) ⊎ (y2 ≤ y1)
+            ]
+        }
+    {
+        if x1 < x2 && y1 < y2 {
+            Some(Rect { x1, y1, x2, y2 })
+        } else {
+            None
+        }
+    }
+
+    #[total]
+    pub fn area(&self) -> u64
+        ensures {
+            (result ≡ (self.now.x2 - self.now.x1) * (self.now.y2 - self.now.y1)) × (0 < result) × (result ≤ 4294836225)
+        }
+    {
+        // 因为有 ghost valid，证明器已知 x1 < x2 且 y1 < y2，减法不溢出！
+        // 先扩宽为 u64 再相乘，乘法也绝不溢出！
+        let w: u64 = (self.x2 - self.x1) as u64;
+        let h: u64 = (self.y2 - self.y1) as u64;
+        w * h
+    }
+}
+
+#[total]
+pub fn span(l: u16, r: u16, s: u16, t: u16) -> u64
+    requires { (l < r) × (s < t) }
+    ensures { (result ≡ min r t - max l s) × (result ≤ r - l) × (result ≤ t - s) × (result ≤ 65535) }
+{
+    let lo = if l > s { l } else { s };
+    let hi = if r < t { r } else { t };
+    if lo < hi { (hi - lo) as u64 } else { 0 }
+}
+
+#[total]
+pub fn intersection(a: &Rect, b: &Rect) -> u64
+    ensures {
+        (result ≡ ((min a.now.x2 b.now.x2 - max a.now.x1 b.now.x1) * (min a.now.y2 b.now.y2 - max a.now.y1 b.now.y1))) × (result ≤ ((a.now.x2 - a.now.x1) * (a.now.y2 - a.now.y1))) × (result ≤ ((b.now.x2 - b.now.x1) * (b.now.y2 - b.now.y1))) × (result ≤ 4294836225)
+    }
+{
+    let w = span(a.x1, a.x2, b.x1, b.x2);
+    let h = span(a.y1, a.y2, b.y1, b.y2);
+    w * h
+}
+
+#[total]
+pub fn symmetric(a: &Rect, b: &Rect) -> bool
+    ensures { result ≡ true }
+{
+    intersection(a,b) == intersection(b,a)
+}
+
+#[total]
+pub fn identical(a: &Rect) -> bool
+    ensures { result ≡ true }
+{
+    intersection(a,a) == a.area()
+}
+
+#[total]
+pub fn ratio(a: &Rect, b: &Rect) -> (u64,u64)
+    ensures {
+        (result.0 ≡ ((min a.now.x2 b.now.x2 - max a.now.x1 b.now.x1) * (min a.now.y2 b.now.y2 - max a.now.y1 b.now.y1))) × (result.1 ≡ (((a.now.x2 - a.now.x1) * (a.now.y2 - a.now.y1)) + ((b.now.x2 - b.now.x1) * (b.now.y2 - b.now.y1)) - ((min a.now.x2 b.now.x2 - max a.now.x1 b.now.x1) * (min a.now.y2 b.now.y2 - max a.now.y1 b.now.y1))))
+        × (0 < result.1) × (result.0 ≤ result.1) × (result.1 ≤ 8589672450)
+    }
+{
+    let i = intersection(a,b);
+    (i, a.area() + b.area() - i)
+}
+
+#[total]
+pub fn above(a: &Rect, b: &Rect, p: u16, q: u16) -> bool
+    requires { (0 < q) × (p ≤ q) }
+    ensures { result ≡ ltb ((((a.now.x2 - a.now.x1) * (a.now.y2 - a.now.y1)) + ((b.now.x2 - b.now.x1) * (b.now.y2 - b.now.y1)) - ((min a.now.x2 b.now.x2 - max a.now.x1 b.now.x1) * (min a.now.y2 b.now.y2 - max a.now.y1 b.now.y1))) * p) (((min a.now.x2 b.now.x2 - max a.now.x1 b.now.x1) * (min a.now.y2 b.now.y2 - max a.now.y1 b.now.y1)) * q) }
+{
+    let (i,u) = ratio(a,b);
+    i * (q as u64) > u * (p as u64)
+}
+
+#[total]
+pub fn ratio_laws(a: &Rect, b: &Rect) -> bool
+    ensures { result ≡ true }
+{
+    let (i,u) = ratio(a,b);
+    let (j,v) = ratio(b,a);
+    let (x,y) = ratio(a,a);
+    i == j && u == v && x == y
+}
+
+#[cfg(test)]
+#[total]
+fn boundary() -> bool
+    ensures { result ≡ true }
+{
+    let a = Rect { x1:0,y1:0,x2:4,y2:4 };
+    let b = Rect { x1:2,y1:0,x2:6,y2:4 };
+    let c = Rect { x1:4,y1:0,x2:8,y2:4 };
+    !above(&a,&b,1,3) && above(&a,&b,1,4) && !above(&a,&c,0,1)
+}
+
+#[derive(Drop)]
+pub struct Detection {
+    pub rect: Rect,
+    pub class_id: u16,
+    pub score: u16,
+}
+
+#[total]
+pub fn blocks(a: &Detection, b: &Detection, p: u16, q: u16) -> bool
+    requires { (0 < q) × (p ≤ q) }
+    ensures { result ≡ specs.clash a.now b.now p q }
+{
+    a.class_id == b.class_id && above(&a.rect, &b.rect, p, q)
+}
+
+#[total]
+fn accepted(xs: &[Detection], keep: &[bool], i: usize, p: u16, q: u16) -> bool
+    requires { (i < length xs.now) × (length xs.now ≡ length keep.now) × (0 < q) × (p ≤ q) }
+    ensures { specs.Decision xs.now keep.now i p q result }
+{
+    let mut j = 0;
+    while j < i {
+        if keep[j] && blocks(&xs[j], &xs[i], p, q) { return false; }
+        j += 1;
+    }
+    true
+}
+
+// Returns false for unsorted scores. Ignore the mask on failure.
+#[total]
+pub fn nms(xs: &[Detection], keep: &mut [bool], p: u16, q: u16) -> bool
+    requires { (length xs.now ≡ length keep.old) × (0 < q) × (p ≤ q) }
+    ensures {
+        (result ≡ true → specs.Prefix xs.now keep.new p q (length xs.now))
+        × (result ≡ true → specs.Ordered xs.now (length xs.now))
+        × (specs.Ordered xs.now (length xs.now) → result ≡ true)
+    }
+{
+    let mut i = 0;
+    while i < xs.len() {
+        if i > 0 && xs[i-1].score < xs[i].score { return false; }
+        let value = accepted(xs, keep, i, p, q);
+        keep[i] = value;
+        i += 1;
+    }
+    true
+}
+
+#[cfg(test)]
+mod tests;
