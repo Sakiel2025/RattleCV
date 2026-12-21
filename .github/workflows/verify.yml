@@ -1,5 +1,10 @@
 name: Verify RattleCV
-on: [push, pull_request, workflow_dispatch]
+on:
+  push:
+    paths-ignore: ['**/*.md']
+  pull_request:
+    paths-ignore: ['**/*.md']
+  workflow_dispatch:
 permissions:
   contents: read
 jobs:
@@ -12,7 +17,18 @@ jobs:
           persist-credentials: false
       - name: Install pinned compiler and Bazelisk
         run: bash scripts/setup-ci.sh
+      - name: Cache Bazel dependencies and build outputs
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        env:
+          TOOLCHAIN: ${{ hashFiles('.bazelversion', '.bazelrc', 'MODULE.bazel', 'MODULE.bazel.lock', 'scripts/setup-ci.sh') }}
+        with:
+          path: ${{ runner.temp }}/rattlecv-bazel
+          key: bazel-v1-ubuntu24-${{ runner.arch }}-${{ env.TOOLCHAIN }}-${{ hashFiles('**/*.rt', '**/*.antt', '**/BUILD.bazel', '**/*.bzl') }}
+          restore-keys: |
+            bazel-v1-ubuntu24-${{ runner.arch }}-${{ env.TOOLCHAIN }}-
       - name: Check contracts, tests and negative controls
+        env:
+          RATTLECV_CACHE: ${{ runner.temp }}/rattlecv-bazel
         run: bash scripts/verify.sh --negative
       - name: Test native stream
         run: |

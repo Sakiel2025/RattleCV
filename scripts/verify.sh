@@ -9,6 +9,11 @@ root=$(cd "${RATTLE_ROOT:?Set RATTLE_ROOT to the inner rattle directory}" && pwd
     exit 1
 }
 opts=("--override_module=rattle=$root" "--jobs=${JOBS:-2}")
+if [[ -n ${RATTLECV_CACHE:-} ]]; then
+    mkdir -p "$RATTLECV_CACHE"
+    cache=$(cd "$RATTLECV_CACHE" && pwd)
+    opts+=("--repository_cache=$cache/repos" "--disk_cache=$cache/actions")
+fi
 bazel test "${opts[@]}" --nocache_test_results --test_output=all //rattlecv:suite //sort:suite //cli:cvpipe
 
 # Optional negative controls. Each build must fail at the intended proof goal.
