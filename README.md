@@ -1,11 +1,18 @@
-# RattleCV
+<div align="center">
+  <img src="https://raw.githubusercontent.com/Sakiel2025/RattleCV/main/docs/assets/rattlecv-shrimp.png" alt="RattleCV" width="140" />
+  <h1>RattleCV</h1>
+  <p><strong>See it. Box it. Prove it.</strong></p>
+  <p>
+    <kbd><strong>🌐 English</strong></kbd> &nbsp; <a href="README.zh-CN.md"><kbd>简体中文</kbd></a>
+  </p>
+  <p>
+    <a href="https://github.com/Sakiel2025/RattleCV/actions/workflows/verify.yml"><img src="https://github.com/Sakiel2025/RattleCV/actions/workflows/verify.yml/badge.svg?branch=main" alt="Verify RattleCV" /></a>
+    <a href="https://pypi.org/project/rattlecv/"><img src="https://img.shields.io/pypi/v/rattlecv?include_prereleases&label=PyPI" alt="PyPI" /></a>
+  </p>
+</div>
 
 > **Supported platform: Linux x86-64 (AMD64) with AVX2 only.** The PyPI wheel requires glibc 2.28 or later and Python 3.9+.
 > On Windows, install and run RattleCV inside a compatible WSL2 Linux distribution using its Python and pip. Native Windows, macOS and ARM64 are unsupported. The source distribution does not include the Rattle executables.
-
-<kbd><strong>🌐 English</strong></kbd> &nbsp; [<kbd>简体中文</kbd>](README.zh-CN.md)
-
-[![Verify RattleCV](https://github.com/Sakiel2025/RattleCV/actions/workflows/verify.yml/badge.svg?branch=main)](https://github.com/Sakiel2025/RattleCV/actions/workflows/verify.yml) [![PyPI](https://img.shields.io/pypi/v/rattlecv?include_prereleases&label=PyPI)](https://pypi.org/project/rattlecv/)
 
 **Verified object detection post-processing in Rattle.** Given candidate boxes, class IDs and confidence scores, RattleCV returns the original indices of the detections that survive filtering and class-aware non-maximum suppression (NMS).
 

@@ -1,11 +1,18 @@
-# RattleCV
+<div align="center">
+  <img src="https://raw.githubusercontent.com/Sakiel2025/RattleCV/main/docs/assets/rattlecv-shrimp.png" alt="RattleCV" width="140" />
+  <h1>RattleCV</h1>
+  <p><strong>See it. Box it. Prove it.</strong></p>
+  <p>
+    <a href="README.md"><kbd>🌐 English</kbd></a> &nbsp; <kbd><strong>简体中文</strong></kbd>
+  </p>
+  <p>
+    <a href="https://github.com/Sakiel2025/RattleCV/actions/workflows/verify.yml"><img src="https://github.com/Sakiel2025/RattleCV/actions/workflows/verify.yml/badge.svg?branch=main" alt="验证 RattleCV" /></a>
+    <a href="https://pypi.org/project/rattlecv/"><img src="https://img.shields.io/pypi/v/rattlecv?include_prereleases&label=PyPI" alt="PyPI" /></a>
+  </p>
+</div>
 
 > **仅支持具备 AVX2 指令集的 Linux x86-64（AMD64）环境。** PyPI 预编译包要求 glibc 2.28 及以上、Python 3.9 及以上。
 > Windows 用户请在符合上述要求的 WSL2 Linux 发行版内使用 Linux 的 Python 和 pip 安装、运行。暂不支持原生 Windows、macOS 或 ARM64。源码包不含 Rattle 可执行文件。
-
-[<kbd>🌐 English</kbd>](README.md) &nbsp; <kbd><strong>简体中文</strong></kbd>
-
-[![验证 RattleCV](https://github.com/Sakiel2025/RattleCV/actions/workflows/verify.yml/badge.svg?branch=main)](https://github.com/Sakiel2025/RattleCV/actions/workflows/verify.yml) [![PyPI](https://img.shields.io/pypi/v/rattlecv?include_prereleases&label=PyPI)](https://pypi.org/project/rattlecv/)
 
 **用 Rattle 和 AnTT 验证目标检测后处理。** 输入候选框坐标、类别和置信度，RattleCV 会返回通过置信度过滤和同类非极大值抑制（NMS）的原始下标。项目还研究了坐标量化何时会改变抑制结果，并提供八章中文教程。
 
