@@ -11,6 +11,11 @@
 
 [快速开始](#构建与验证) · [调用示例](#调用示例) · [证明范围](#证明范围) · [实验结果](#跟踪实验) · [中文教程](docs/tutorial/README.md) · [验证指南](docs/verification.md)
 
+```bash
+pip install --pre rattlecv          # 仅限 Linux x86-64 (AVX2)，glibc >= 2.28
+pip install --pre "rattlecv[numpy]" # 含 NumPy NMS 与形式化验证整图 Resize
+```
+
 ## 证明范围
 
 ```text

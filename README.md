@@ -11,6 +11,11 @@
 
 [Quick start](#verification) · [Python](#python) · [Proofs](#what-is-verified) · [Results](#soccernet-experiments) · [Tutorial](docs/tutorial/en/README.md) · [Verification guide](docs/verification.en.md)
 
+```bash
+pip install --pre rattlecv          # Linux x86-64 (AVX2), glibc >= 2.28
+pip install --pre "rattlecv[numpy]" # With NumPy NMS & verified whole-image resize
+```
+
 ## What is verified?
 
 ```text
