@@ -5,7 +5,7 @@
 
 <kbd><strong>🌐 English</strong></kbd> &nbsp; [<kbd>简体中文</kbd>](README.zh-CN.md)
 
-[![Verify RattleCV](https://github.com/Sakiel2025/RattleCV/actions/workflows/verify.yml/badge.svg?branch=main)](https://github.com/Sakiel2025/RattleCV/actions/workflows/verify.yml) [![PyPI](https://img.shields.io/pypi/v/rattlecv?label=PyPI&cacheSeconds=300)](https://pypi.org/project/rattlecv/)
+[![Verify RattleCV](https://github.com/Sakiel2025/RattleCV/actions/workflows/verify.yml/badge.svg?branch=main)](https://github.com/Sakiel2025/RattleCV/actions/workflows/verify.yml) [![PyPI](https://img.shields.io/pypi/v/rattlecv?include_prereleases&label=PyPI)](https://pypi.org/project/rattlecv/)
 
 **Verified object detection post-processing in Rattle.** Given candidate boxes, class IDs and confidence scores, RattleCV returns the original indices of the detections that survive filtering and class-aware non-maximum suppression (NMS).
 
@@ -114,6 +114,15 @@ image = np.array([[0, 255]], dtype=np.uint8)
 assert cv.resize(image, (4, 1), "bilinear").tolist() == [[0, 128, 255, 255]]
 assert cv.resize(image, (4, 1), "nearest").tolist() == [[0, 0, 255, 255]]
 ```
+
+Single-threaded CPU NMS benchmark on 196 SoccerNet frames (32,707 candidates, 3,000 kept, exact index/order match across all methods; see [full NMS & Resize CPU benchmarks](benchmarks/opencv-cpu.md)):
+
+| Per-frame call path | 196-frame median (ms) | Notes |
+| --- | ---: | --- |
+| OpenCV (pre-converted `xywh` list) | 5.51 | Fastest when input is already an `xywh` list |
+| **RattleCV `Worker` (NumPy `xyxy`, 0.2.0a1)** | **7.44** | **2.56× faster than legacy `Worker`** |
+| OpenCV (NumPy `xyxy` → `xywh` list) | 8.20 | Starting from the same NumPy `xyxy` array |
+| RattleCV `Worker` (legacy row list) | 19.04 | Previous tuple-list interface |
 
 ### PyPI installation
 

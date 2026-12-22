@@ -5,7 +5,7 @@
 
 [<kbd>🌐 English</kbd>](README.md) &nbsp; <kbd><strong>简体中文</strong></kbd>
 
-[![验证 RattleCV](https://github.com/Sakiel2025/RattleCV/actions/workflows/verify.yml/badge.svg?branch=main)](https://github.com/Sakiel2025/RattleCV/actions/workflows/verify.yml) [![PyPI](https://img.shields.io/pypi/v/rattlecv?label=PyPI&cacheSeconds=300)](https://pypi.org/project/rattlecv/)
+[![验证 RattleCV](https://github.com/Sakiel2025/RattleCV/actions/workflows/verify.yml/badge.svg?branch=main)](https://github.com/Sakiel2025/RattleCV/actions/workflows/verify.yml) [![PyPI](https://img.shields.io/pypi/v/rattlecv?include_prereleases&label=PyPI)](https://pypi.org/project/rattlecv/)
 
 **用 Rattle 和 AnTT 验证目标检测后处理。** 输入候选框坐标、类别和置信度，RattleCV 会返回通过置信度过滤和同类非极大值抑制（NMS）的原始下标。项目还研究了坐标量化何时会改变抑制结果，并提供八章中文教程。
 
@@ -114,6 +114,15 @@ image = np.array([[0, 255]], dtype=np.uint8)
 assert cv.resize(image, (4, 1), "bilinear").tolist() == [[0, 128, 255, 255]]
 assert cv.resize(image, (4, 1), "nearest").tolist() == [[0, 0, 255, 255]]
 ```
+
+196 帧 SoccerNet 真实候选框单线程 CPU NMS 对比（共 32,707 个候选框、保留 3,000 个，所有路径逐帧索引与顺序完全一致；完整 NMS 与整图 Resize 评测见 [CPU 对照实验](benchmarks/opencv-cpu.md)）：
+
+| 逐帧调用路径 | 196 帧中位数（ms） | 说明 |
+| --- | ---: | --- |
+| OpenCV（预先准备 `xywh` 列表） | 5.51 | 已有 `xywh` 列表时最快 |
+| **RattleCV `Worker`（NumPy `xyxy`，0.2.0a1）** | **7.44** | **较旧版 `Worker` 提速约 2.56×** |
+| OpenCV（NumPy `xyxy` → `xywh` 列表） | 8.20 | 从相同 NumPy `xyxy` 数组出发 |
+| RattleCV `Worker`（旧版行列表） | 19.04 | 原有 Python 元组列表接口 |
 
 ### PyPI 安装
 
