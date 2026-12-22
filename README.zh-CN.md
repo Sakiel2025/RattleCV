@@ -5,7 +5,7 @@
 
 [<kbd>🌐 English</kbd>](README.md) &nbsp; <kbd><strong>简体中文</strong></kbd>
 
-[![验证 RattleCV](https://github.com/Sakiel2025/RattleCV/actions/workflows/verify.yml/badge.svg?branch=main)](https://github.com/Sakiel2025/RattleCV/actions/workflows/verify.yml) [![PyPI](https://img.shields.io/pypi/v/rattlecv)](https://pypi.org/project/rattlecv/)
+[![验证 RattleCV](https://github.com/Sakiel2025/RattleCV/actions/workflows/verify.yml/badge.svg?branch=main)](https://github.com/Sakiel2025/RattleCV/actions/workflows/verify.yml) [![PyPI](https://img.shields.io/pypi/v/rattlecv?label=PyPI&cacheSeconds=300)](https://pypi.org/project/rattlecv/)
 
 **用 Rattle 和 AnTT 验证目标检测后处理。** 输入候选框坐标、类别和置信度，RattleCV 会返回通过置信度过滤和同类非极大值抑制（NMS）的原始下标。项目还研究了坐标量化何时会改变抑制结果，并提供八章中文教程。
 

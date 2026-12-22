@@ -5,7 +5,7 @@
 
 <kbd><strong>🌐 English</strong></kbd> &nbsp; [<kbd>简体中文</kbd>](README.zh-CN.md)
 
-[![Verify RattleCV](https://github.com/Sakiel2025/RattleCV/actions/workflows/verify.yml/badge.svg?branch=main)](https://github.com/Sakiel2025/RattleCV/actions/workflows/verify.yml) [![PyPI](https://img.shields.io/pypi/v/rattlecv)](https://pypi.org/project/rattlecv/)
+[![Verify RattleCV](https://github.com/Sakiel2025/RattleCV/actions/workflows/verify.yml/badge.svg?branch=main)](https://github.com/Sakiel2025/RattleCV/actions/workflows/verify.yml) [![PyPI](https://img.shields.io/pypi/v/rattlecv?label=PyPI&cacheSeconds=300)](https://pypi.org/project/rattlecv/)
 
 **Verified object detection post-processing in Rattle.** Given candidate boxes, class IDs and confidence scores, RattleCV returns the original indices of the detections that survive filtering and class-aware non-maximum suppression (NMS).
 
