@@ -4,8 +4,8 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "rattlecv"
-version = "0.1.0a2"
-description = "Formally verified object detection post-processing and CV primitives in Rattle"
+version = "0.1.0a3"
+description = "Formally verified object detection post-processing and CV primitives in Rattle for Linux x86-64 only (AVX2 required)"
 readme = "README.md"
 license = "Apache-2.0"
 license-files = ["LICENSE", "NOTICE"]

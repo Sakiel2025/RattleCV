@@ -1,5 +1,8 @@
 # RattleCV
 
+> **Supported platform: Linux x86-64 (AMD64) with AVX2 only.** The PyPI wheel requires glibc 2.28 or later and Python 3.9+.
+> On Windows, install and run RattleCV inside a compatible WSL2 Linux distribution using its Python and pip. Native Windows, macOS and ARM64 are unsupported. The source distribution does not include the Rattle executables.
+
 <kbd><strong>🌐 English</strong></kbd> &nbsp; [<kbd>简体中文</kbd>](README.zh-CN.md)
 
 [![Verify RattleCV](https://github.com/Sakiel2025/RattleCV/actions/workflows/verify.yml/badge.svg?branch=main)](https://github.com/Sakiel2025/RattleCV/actions/workflows/verify.yml) [![PyPI](https://img.shields.io/pypi/v/rattlecv)](https://pypi.org/project/rattlecv/)
@@ -92,12 +95,12 @@ RattleCV is an independent Bazel module. The script checks all six libraries and
 Install the alpha Python package from [PyPI](https://pypi.org/project/rattlecv/). The `manylinux_2_28_x86_64` wheel (`0.1.0a2+`) bundles the prebuilt verified Linux x86-64 binaries (`cvpipe`, `cvextra`, `librcv.so`) so x86-64 Linux (AVX2) users can run `rattlecv.detect`, `rattlecv.giou_above`, `rattlecv.associate_greedy` and `rattlecv.Worker` out of the box without Bazel:
 
 ```bash
-pip install --pre rattlecv
+python3 -m pip install --pre --only-binary=rattlecv rattlecv
 # Optional: NumPy + Numba for adaptive precision NMS
-pip install --pre "rattlecv[adaptive]"
+python3 -m pip install --pre --only-binary=rattlecv "rattlecv[adaptive]"
 ```
 
-On Linux or WSL (from PyPI or after building locally from the repository root):
+On Linux x86-64, including compatible WSL2 environments (from PyPI or after building locally from the repository root):
 
 ```bash
 PYTHONPATH=python python3 - <<'PYTHON'

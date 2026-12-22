@@ -1,5 +1,8 @@
 # RattleCV
 
+> **仅支持具备 AVX2 指令集的 Linux x86-64（AMD64）环境。** PyPI 预编译包要求 glibc 2.28 及以上、Python 3.9 及以上。
+> Windows 用户请在符合上述要求的 WSL2 Linux 发行版内使用 Linux 的 Python 和 pip 安装、运行。暂不支持原生 Windows、macOS 或 ARM64。源码包不含 Rattle 可执行文件。
+
 [<kbd>🌐 English</kbd>](README.md) &nbsp; <kbd><strong>简体中文</strong></kbd>
 
 [![验证 RattleCV](https://github.com/Sakiel2025/RattleCV/actions/workflows/verify.yml/badge.svg?branch=main)](https://github.com/Sakiel2025/RattleCV/actions/workflows/verify.yml) [![PyPI](https://img.shields.io/pypi/v/rattlecv)](https://pypi.org/project/rattlecv/)
@@ -92,12 +95,12 @@ RattleCV 是独立的 Bazel 模块。脚本检查六个库及两个命令行程�
 可从 [PyPI](https://pypi.org/project/rattlecv/) 安装预发布版 Python 包。`0.1.0a2+` 的 `manylinux_2_28_x86_64` Wheel 已内置预编译的已验证 Linux x86-64 二进制（`cvpipe`、`cvextra`、`librcv.so`），x86-64 Linux（AVX2）用户无需安装 Bazel 即可直接调用 `rattlecv.detect`、`rattlecv.giou_above`、`rattlecv.associate_greedy` 与 `rattlecv.Worker`：
 
 ```bash
-pip install --pre rattlecv
+python3 -m pip install --pre --only-binary=rattlecv rattlecv
 # 可选：安装 NumPy 与 Numba 以启用自适应精度 NMS
-pip install --pre "rattlecv[adaptive]"
+python3 -m pip install --pre --only-binary=rattlecv "rattlecv[adaptive]"
 ```
 
-在 Linux 或 WSL 中（通过 PyPI 安装或本地构建后）可直接运行：
+在 Linux x86-64 环境中（包括符合要求的 WSL2 环境，通过 PyPI 安装或本地构建后）可直接运行：
 
 ```bash
 PYTHONPATH=python python3 - <<'PYTHON'
