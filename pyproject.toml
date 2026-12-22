@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "rattlecv"
-version = "0.1.0a3"
+version = "0.2.0a1"
 description = "Formally verified object detection post-processing and CV primitives in Rattle for Linux x86-64 only (AVX2 required)"
 readme = "README.md"
 license = "Apache-2.0"
@@ -25,6 +25,7 @@ classifiers = [
 dependencies = []
 
 [project.optional-dependencies]
+numpy = ["numpy>=1.24"]
 adaptive = ["numpy>=1.24", "numba>=0.58"]
 dev = ["pytest>=7.0"]
 

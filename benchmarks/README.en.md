@@ -2,7 +2,7 @@
 
 <kbd><strong>🌐 English</strong></kbd> &nbsp; [<kbd>简体中文</kbd>](README.md) · [Project home](../README.md)
 
-[Full-sequence tracking and streaming latency](tracking.en.md)
+[Full-sequence tracking and streaming latency](tracking.en.md) · [OpenCV CPU NMS benchmark](opencv-cpu.md)
 
 We sampled frames 1, 151, 301 and 451 from each of 49 SoccerNet Tracking test sequences, for 196 frames. A local two-class YOLOv8m model produced pre-NMS detections for people and balls. Images were resized to 960 × 544. We mapped boxes back to the original image, clipped them and retained the highest-scoring class at confidence ≥ 0.05. The sample contained 32,004 person candidates and 703 ball candidates. This study evaluates post-processing consistency without using labels to score the detector.
 

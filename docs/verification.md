@@ -12,7 +12,7 @@ bash scripts/verify.sh
 bash scripts/verify.sh --negative
 ```
 
-两条命令均执行证明检查和十六项运行时测试（覆盖五个测试套及两个命令行程序）。第二条额外运行十七个反例，单独运行它即可完成全部检查。反例只在本仓库的临时包中运行，退出时清理。首次运行需要网络获取依赖。默认 Bazel 并行任务数为 2，可通过 `JOBS` 调整。测试结果缓存关闭，构建缓存可复用。
+两条命令均执行证明检查和十六项运行时测试（覆盖五个测试套及两个命令行程序）。第二条额外运行十九个反例，单独运行它即可完成全部检查。反例只在本仓库的临时包中运行，退出时清理。首次运行需要网络获取依赖。默认 Bazel 并行任务数为 2，可通过 `JOBS` 调整。测试结果缓存关闭，构建缓存可复用。
 
 本次验证环境为 Ubuntu 24.04 (WSL2)、Bazel 9.3.1 和 [Rattle 3237c1496](https://github.com/anthropics/rattle/tree/3237c1496bb7566637d2bacf51c67d8c984d4e56)。使用[社区预编译器](https://github.com/CS21B043/rattle-bench/releases/tag/rattle-3237c1496)，解压后的编译器 SHA-256 为 `f33002fbf311d44a0c1d4df229dbcbed5bdb06e401a992fb12f615fdc35747e0`。本仓库不分发编译器。证明的适用范围受[上游信任模型](https://github.com/anthropics/rattle/blob/3237c1496bb7566637d2bacf51c67d8c984d4e56/rattle/docs/THREAT_MODEL.md)限制。
 
@@ -55,3 +55,11 @@ bash scripts/verify.sh --negative
 ## 反例与边界
 
 [验证脚本](../scripts/verify.sh)检查构建退出码和诊断，覆盖零宽构造、错误面积公式、无符号下溢、错误 IoU 等号、忽略类别、拒绝同分、循环停滞、掩码取反、破坏稳定性、排除恰好达标的分数、将输出下标替换为零、错误 GIoU 等号、错误 Soft-NMS 降分、错误双线性权重、错误 RGB 灰度权重、重复分配同一跟踪轨迹及卡尔曼方差更新增大。诊断格式依赖工具链版本。检查不保证目标检测精度、量化误差界或机器运行速度。教程是早期学习记录，复现以本页为准。
+
+## Resize 的证明边界
+
+单通道输入与输出均按行排列，宽高各为 1 至 4096。对目标坐标 i、源长度 S 和目标长度 D，最近邻取 floor(iS/D)。双线性先计算 t = floor(256iS/D)，左邻点为 floor(t/256)，右邻点为左邻点加一并截断到 S−1，余数 t mod 256 为右邻点的权重。两轴加权后统一加 32768 再整除 65536。此处没有 OpenCV INTER_LINEAR 的半像素偏移。
+
+[像素规格](../vision/specs/Lib.antt)中的 Pixels 对输出前缀内的所有坐标量化。[循环不变量](../vision/proofs/Invariants.antt)记录此前已写入的像素，[归纳证明](../vision/proofs/Lib.antt)说明每次写入保留先前像素并增加一个符合规格的像素。退出时前缀覆盖整个目标平面。将最近邻固定读取首像素、交换双线性上方的两个采样点都会使验证失败。
+
+Python 层把 HW 或 HWC 的 uint8 图像拆为单通道平面，每个平面经 cvextra 的 7 或 8 号操作传输。通道拆合、进程通信和 NumPy 封装不在证明内。构建后运行 python3 python/test_resize.py 和 python3 python/test_numpy.py 检查这些边界，需要 NumPy。

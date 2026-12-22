@@ -88,9 +88,34 @@ export RATTLE_ROOT=/path/to/rattle/rattle
 bash scripts/verify.sh --negative
 ```
 
-RattleCV is an independent Bazel module. The script checks all six libraries and both CLIs, runs sixteen Rattle tests across five suites and checks seventeen deliberate errors. Only the negative controls use temporary source copies. See [verification notes](docs/verification.en.md).
+RattleCV is an independent Bazel module. The script checks all six libraries and both CLIs, runs sixteen Rattle tests across five suites and checks nineteen deliberate errors. Only the negative controls use temporary source copies. See [verification notes](docs/verification.en.md).
 
 ## Python
+
+### NumPy and whole-image resize (0.2.0a1)
+
+Install with `python3 -m pip install --upgrade --pre --only-binary=rattlecv "rattlecv[numpy]"` (NumPy >=1.24). [CPU benchmark](benchmarks/opencv-cpu.md) · [Pixel specification](vision/specs/Lib.antt)
+
+`nms` consumes integer xyxy boxes, scores and optional class IDs in [0,65535]. A persistent Worker avoids starting a process per frame. Keep the scores in their original integer scale. Floating-point inputs are rejected to avoid silent rounding.
+
+`resize` accepts uint8 HW or HWC arrays (1, 3 or 4 channels). Source and destination dimensions are 1–4096. The Rattle proof specifies each output pixel of a single plane for nearest or top-left Q8 bilinear sampling. The Python split/merge and binary I/O are tested separately. OpenCV INTER_LINEAR uses a different pixel origin.
+
+```python
+import numpy as np
+import rattlecv as cv
+
+boxes = np.array([[0, 0, 4, 4], [0, 0, 4, 4], [5, 5, 7, 7]], dtype=np.uint16)
+scores = np.array([70, 90, 80], dtype=np.uint16)
+with cv.Worker() as worker:
+    keep = cv.nms(boxes, scores, minimum=70, p=1, q=2, worker=worker)
+assert keep.tolist() == [1, 2]
+
+image = np.array([[0, 255]], dtype=np.uint8)
+assert cv.resize(image, (4, 1), "bilinear").tolist() == [[0, 128, 255, 255]]
+assert cv.resize(image, (4, 1), "nearest").tolist() == [[0, 0, 255, 255]]
+```
+
+### PyPI installation
 
 Install the alpha Python package from [PyPI](https://pypi.org/project/rattlecv/). The `manylinux_2_28_x86_64` wheel (`0.1.0a2+`) bundles the prebuilt verified Linux x86-64 binaries (`cvpipe`, `cvextra`, `librcv.so`) so x86-64 Linux (AVX2) users can run `rattlecv.detect`, `rattlecv.giou_above`, `rattlecv.associate_greedy` and `rattlecv.Worker` out of the box without Bazel:
 

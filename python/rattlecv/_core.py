@@ -38,12 +38,17 @@ def _word(x):
     return x
 
 
+def _threshold(p, q):
+    p, q = _word(p), _word(q)
+    if not q or p > q:
+        raise ValueError("threshold must satisfy 0 <= p <= q and q > 0")
+    return p, q
+
+
 def encode(frames):
     buf = bytearray(struct.pack("<H", _word(len(frames))))
     for rows, minimum, p, q in frames:
-        p, q = _word(p), _word(q)
-        if not q or p > q:
-            raise ValueError("threshold must satisfy 0 <= p <= q and q > 0")
+        p, q = _threshold(p, q)
         buf.extend(struct.pack("<4H", _word(len(rows)), _word(minimum), p, q))
         for row in rows:
             x1, y1, x2, y2, label, score = map(_word, row)
@@ -53,17 +58,22 @@ def encode(frames):
     return bytes(buf)
 
 
+def _run_packet(packet, timeout=120):
+    proc = subprocess.run(command(), input=packet, capture_output=True, timeout=timeout)
+    if proc.returncode:
+        raise RuntimeError(f"cvpipe returned {proc.returncode}: {proc.stderr[:300]!r}")
+    return proc.stdout
+
+
 def run_batch(frames, timeout=120):
     """Return original indices per frame, sorted by score with stable ties."""
     frames = list(frames)
     if len(frames) > 65535:
         return [out for start in range(0, len(frames), 65535)
                 for out in run_batch(frames[start:start+65535], timeout)]
-    proc = subprocess.run(command(), input=encode(frames), capture_output=True, timeout=timeout)
-    if proc.returncode:
-        raise RuntimeError(f"cvpipe returned {proc.returncode}: {proc.stderr[:300]!r}")
+    output = _run_packet(encode(frames), timeout)
     result, one = [], []
-    for (i,) in struct.iter_unpack("<H", proc.stdout):
+    for (i,) in struct.iter_unpack("<H", output):
         if i == 65535:
             result.append(one)
             one = []

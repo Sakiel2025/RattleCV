@@ -4,20 +4,30 @@ from Rattle.vision.crate.given use resize_nearest_gray-given, resize_bilinear_gr
 from Prim.Native.Nat use ℕ, ◌*◌, ◌-◌, ◌≤◌
 from native.List use length
 from std.Path use ◌≡◌
+from Prim.Native.Nat use ◌+◌
+from Rattle.vision.specs use Pixels, nearest, linear
 
 abbrev pub resize_nearest_gray {𝓁} : resize_nearest_gray-given {𝓁, _}
 resize_nearest_gray = record {
-    loop-y = λ now. (now.y ≤ now.dh) × (length now.dst.old ≡ now.dw * now.dh);
+    loop-y = λ now. (now.y ≤ now.dh) × (length now.dst.old ≡ now.dw * now.dh)
+        × (now.dst.new ≡ now.args.dst.new)
+        × Pixels now.dst.old now.dw (now.y * now.dw) (nearest now.src.now now.sw now.sh now.dw now.dh);
     loop-y-measure = λ now. now.dh - now.y;
-    loop-x = λ now. (now.x ≤ now.dw) × (length now.dst.old ≡ now.dw * now.dh);
+    loop-x = λ now. (now.x ≤ now.dw) × (length now.dst.old ≡ now.dw * now.dh)
+        × (now.dst.new ≡ now.args.dst.new)
+        × Pixels now.dst.old now.dw (now.y * now.dw + now.x) (nearest now.src.now now.sw now.sh now.dw now.dh);
     loop-x-measure = λ now. now.dw - now.x;
 }
 
 abbrev pub resize_bilinear_gray {𝓁} : resize_bilinear_gray-given {𝓁, _}
 resize_bilinear_gray = record {
-    loop-y = λ now. (now.y ≤ now.dh) × (length now.dst.old ≡ now.dw * now.dh);
+    loop-y = λ now. (now.y ≤ now.dh) × (length now.dst.old ≡ now.dw * now.dh)
+        × (now.dst.new ≡ now.args.dst.new)
+        × Pixels now.dst.old now.dw (now.y * now.dw) (linear now.src.now now.sw now.sh now.dw now.dh);
     loop-y-measure = λ now. now.dh - now.y;
-    loop-x = λ now. (now.x ≤ now.dw) × (length now.dst.old ≡ now.dw * now.dh);
+    loop-x = λ now. (now.x ≤ now.dw) × (length now.dst.old ≡ now.dw * now.dh)
+        × (now.dst.new ≡ now.args.dst.new)
+        × Pixels now.dst.old now.dw (now.y * now.dw + now.x) (linear now.src.now now.sw now.sh now.dw now.dh);
     loop-x-measure = λ now. now.dw - now.x;
 }
 

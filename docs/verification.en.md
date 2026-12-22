@@ -12,7 +12,7 @@ bash scripts/verify.sh
 bash scripts/verify.sh --negative
 ```
 
-Both commands check proofs and run sixteen runtime tests across five suites plus both CLI binaries. The second also checks seventeen deliberate errors, so it suffices by itself. Mutations are confined to temporary packages cleaned up on exit. The first build downloads dependencies. Set `JOBS` to change the default parallelism of two. Build outputs can be reused, while runtime test results are never taken from cache.
+Both commands check proofs and run sixteen runtime tests across five suites plus both CLI binaries. The second also checks nineteen deliberate errors, so it suffices by itself. Mutations are confined to temporary packages cleaned up on exit. The first build downloads dependencies. Set `JOBS` to change the default parallelism of two. Build outputs can be reused, while runtime test results are never taken from cache.
 
 The recorded environment used Ubuntu 24.04 on WSL2, Bazel 9.3.1 and [Rattle 3237c1496](https://github.com/anthropics/rattle/tree/3237c1496bb7566637d2bacf51c67d8c984d4e56). The [third-party compiler](https://github.com/CS21B043/rattle-bench/releases/tag/rattle-3237c1496) has extracted SHA-256 `f33002fbf311d44a0c1d4df229dbcbed5bdb06e401a992fb12f615fdc35747e0`. It is distributed separately. Read the [upstream trust model](https://github.com/anthropics/rattle/blob/3237c1496bb7566637d2bacf51c67d8c984d4e56/rattle/docs/THREAT_MODEL.md) before interpreting a successful build.
 
@@ -55,3 +55,11 @@ Each frame holds up to 65,535 candidates. Invalid fields, degenerate boxes and i
 ## Negative controls
 
 The [verification script](../scripts/verify.sh) checks the build exit code and intended diagnostic for zero width, wrong area, subtraction underflow, inclusive IoU comparison, ignored class, rejected ties, stalled loops, inverted masks, unstable sorting, exclusion at the score cutoff, replacing an output index by zero, inclusive GIoU comparison, missing Soft-NMS decay, dropped bilinear weight, wrong RGB-to-gray weight, duplicate track assignment and growing Kalman update variance. Diagnostic wording depends on the toolchain. These checks make no claim about detector accuracy, floating-point error or speed.
+
+## Resize proof boundary
+
+Each grayscale plane is row-major with dimensions in 1..4096. For destination index i and lengths S and D, nearest samples floor(iS/D). Bilinear computes t = floor(256iS/D), takes floor(t/256) and its successor clamped at S−1, and weights the latter by t mod 256. The kernel adds 32768 and divides by 65536 once after combining both axes. This origin differs from the half-pixel convention of OpenCV INTER_LINEAR.
+
+[Pixels](../vision/specs/Lib.antt) quantifies over every coordinate in the written prefix. The [loop invariants](../vision/proofs/Invariants.antt) track this prefix. The [inductive proof](../vision/proofs/Lib.antt) preserves earlier pixels while extending it by one correct value, covering the full output at loop exit. Negative controls substitute the first source pixel for nearest and swap the two upper neighbors for bilinear.
+
+Python splits uint8 HW or HWC images into planes and sends one cvextra operation per plane (7 or 8). The proof excludes channel packing, process I/O and the NumPy adapters. After building, run python3 python/test_resize.py and python3 python/test_numpy.py with NumPy installed to check these boundaries.

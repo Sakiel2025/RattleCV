@@ -1,5 +1,7 @@
 """Unified Python entry point for RattleCV verified computer vision kernels."""
 
+from ._numpy import nms
+from ._resize import resize
 from ._core import Frame, command, detect, encode, run_batch
 from ._extra import (
     adaptive_classify,
@@ -10,10 +12,12 @@ from ._extra import (
     soft_nms_score,
 )
 
-__version__ = "0.1.0a3"
+__version__ = "0.2.0a1"
 
 __all__ = [
     "__version__",
+    "nms",
+    "resize",
     "Frame",
     "command",
     "encode",

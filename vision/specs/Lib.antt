@@ -1,0 +1,37 @@
+from Prim.Native.Nat use ℕ, min, ◌*◌, ◌+◌, ◌-◌, ◌/◌, ◌%◌, ◌<◌
+from std.List use List
+from native.List use get_or
+from std.Path use ◌≡◌
+
+-- Every destination coordinate in the first n row-major bytes has its specified value.
+abbrev pub Pixels : List ℕ → ℕ → ℕ → (ℕ → ℕ → ℕ) → Type 0
+Pixels dst w n sample =
+    (x y : ℕ) → x < w → y * w + x < n → get_or dst (y * w + x) 0 ≡ sample x y
+
+abbrev pub nearest : List ℕ → ℕ → ℕ → ℕ → ℕ → ℕ → ℕ → ℕ
+nearest src sw sh dw dh x y = get_or src ((y * sh / dh) * sw + (x * sw / dw)) 0
+
+-- Top-left aligned Q8 coordinates. Border pixels replicate at the final sample.
+abbrev pub fixed : ℕ → ℕ → ℕ → ℕ
+fixed i s d = i * s * 256 / d
+
+abbrev pub low : ℕ → ℕ → ℕ → ℕ
+low i s d = min (fixed i s d / 256) (s - 1)
+
+abbrev pub high : ℕ → ℕ → ℕ → ℕ
+high i s d = min (low i s d + 1) (s - 1)
+
+abbrev pub frac : ℕ → ℕ → ℕ → ℕ
+frac i s d = fixed i s d % 256
+
+abbrev pub linear : List ℕ → ℕ → ℕ → ℕ → ℕ → ℕ → ℕ → ℕ
+linear src sw sh dw dh x y =
+    let x0 = low x sw dw in
+    let x1 = high x sw dw in
+    let y0 = low y sh dh in
+    let y1 = high y sh dh in
+    let fx = frac x sw dw in
+    let fy = frac y sh dh in
+    let top = (256 - fx) * get_or src (y0 * sw + x0) 0 + fx * get_or src (y0 * sw + x1) 0 in
+    let bot = (256 - fx) * get_or src (y1 * sw + x0) 0 + fx * get_or src (y1 * sw + x1) 0 in
+    ((256 - fy) * top + fy * bot + 32768) / 65536

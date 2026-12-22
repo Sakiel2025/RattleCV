@@ -88,9 +88,34 @@ export RATTLE_ROOT=/path/to/rattle/rattle
 bash scripts/verify.sh --negative
 ```
 
-RattleCV 是独立的 Bazel 模块。脚本检查六个库及两个命令行程序，运行五个测试套共十六项 Rattle 测试并确认十七个故意改错的版本会被拒绝。只有反例会使用临时源码副本。详见[验证说明](docs/verification.md)。
+RattleCV 是独立的 Bazel 模块。脚本检查六个库及两个命令行程序，运行五个测试套共十六项 Rattle 测试并确认十九个故意改错的版本会被拒绝。只有反例会使用临时源码副本。详见[验证说明](docs/verification.md)。
 
 ## 调用示例
+
+### NumPy 接口与整图缩放（0.2.0a1）
+
+使用 `python3 -m pip install --upgrade --pre --only-binary=rattlecv "rattlecv[numpy]"` 安装或升级，需 NumPy >=1.24。[CPU 对照实验](benchmarks/opencv-cpu.md) · [逐像素规格](vision/specs/Lib.antt)
+
+`nms` 接收半开区间 xyxy 框、分数和可选类别，均为 0–65535 的整数。视频逐帧调用时复用 Worker，避免每帧启动进程。浮点输入会被拒绝，以免隐式取整改变结果。
+
+`resize` 接受 uint8 灰度图或 HWC 数组（1、3、4 通道），原图和目标图各边均为 1–4096。Rattle 证明覆盖每个单通道平面的所有输出像素，支持最近邻和左上角对齐的 Q8 双线性插值。Python 通道拆合与二进制传输另用测试检查。OpenCV 的 INTER_LINEAR 使用不同的像素坐标原点。
+
+```python
+import numpy as np
+import rattlecv as cv
+
+boxes = np.array([[0, 0, 4, 4], [0, 0, 4, 4], [5, 5, 7, 7]], dtype=np.uint16)
+scores = np.array([70, 90, 80], dtype=np.uint16)
+with cv.Worker() as worker:
+    keep = cv.nms(boxes, scores, minimum=70, p=1, q=2, worker=worker)
+assert keep.tolist() == [1, 2]
+
+image = np.array([[0, 255]], dtype=np.uint8)
+assert cv.resize(image, (4, 1), "bilinear").tolist() == [[0, 128, 255, 255]]
+assert cv.resize(image, (4, 1), "nearest").tolist() == [[0, 0, 255, 255]]
+```
+
+### PyPI 安装
 
 可从 [PyPI](https://pypi.org/project/rattlecv/) 安装预发布版 Python 包。`0.1.0a2+` 的 `manylinux_2_28_x86_64` Wheel 已内置预编译的已验证 Linux x86-64 二进制（`cvpipe`、`cvextra`、`librcv.so`），x86-64 Linux（AVX2）用户无需安装 Bazel 即可直接调用 `rattlecv.detect`、`rattlecv.giou_above`、`rattlecv.associate_greedy` 与 `rattlecv.Worker`：
 

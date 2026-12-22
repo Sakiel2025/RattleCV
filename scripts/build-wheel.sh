@@ -20,10 +20,12 @@ rm -rf "$bin_dir"
 python3 -m build --sdist --outdir dist
 
 # 2. Ensure verified binaries and C bridge exist
-if [[ ! -x bazel-bin/cli/cvpipe || ! -x bazel-bin/extra_cli/cvextra ]]; then
-    root="${RATTLE_ROOT:?Set RATTLE_ROOT to build cvpipe and cvextra}"
-    bazel build "--override_module=rattle=$root" //cli:cvpipe //extra_cli:cvextra
+# Incremental Bazel builds also refresh an older cvextra without resize support.
+opts=()
+if [[ -n ${RATTLE_ROOT:-} ]]; then
+    opts+=("--override_module=rattle=$RATTLE_ROOT")
 fi
+bazel build "${opts[@]}" //cli:cvpipe //extra_cli:cvextra
 if [[ ! -f build/librcv.so ]]; then
     bash native/build.sh
 fi

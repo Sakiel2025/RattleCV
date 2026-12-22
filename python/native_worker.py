@@ -36,15 +36,24 @@ class Worker:
 
     def detect(self, frame):
         packet = encode([frame])
-        result = (c.c_uint16 * (len(frame.rows)+1))()
+        result, count = self._exchange(packet, len(frame.rows))
+        return result[:count]
+
+    def _exchange(self, packet, n):
+        # The NumPy encoder owns a writable byte view for this entire call.
+        # Pass its address to the bridge without materializing Python bytes.
+        data = packet
+        if isinstance(packet, memoryview):
+            data = c.cast(c.byref(c.c_char.from_buffer(packet)), c.c_char_p)
+        result = (c.c_uint16 * (n+1))()
         with self.lock:
             if self.sock.fileno()<0:
                 raise RuntimeError("worker closed")
-            count = self.exchange(self.sock.fileno(),packet,len(packet),result,len(result))
+            count = self.exchange(self.sock.fileno(),data,len(packet),result,len(result))
             if count < 0:
                 self.close()
                 raise OSError(-count,"cvpipe exchange failed")
-            return result[:count]
+            return result, count
 
     def close(self):
         with self.lock:

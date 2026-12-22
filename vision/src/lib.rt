@@ -32,7 +32,10 @@ pub fn resize_nearest_gray(
         × (length src.now ≡ sw * sh)
         × (length dst.old ≡ dw * dh)
     }
-    ensures { length dst.new ≡ dw * dh }
+    ensures {
+        (length dst.new ≡ dw * dh)
+        × specs.Pixels dst.new dw (dw * dh) (specs.nearest src.now sw sh dw dh)
+    }
 {
     let mut y: usize = 0;
     while y < dh {
@@ -74,7 +77,12 @@ pub fn bilinear_q8(p00: u8, p01: u8, p10: u8, p11: u8, fx: u16, fy: u16) -> u8
 #[total]
 fn bilinear_coord(dst_idx: usize, src_len: usize, dst_len: usize) -> (usize, usize, u16)
     requires { (dst_idx < dst_len) × (0 < src_len) × (src_len ≤ 4096) × (dst_len ≤ 4096) }
-    ensures { (result.0 < src_len) × (result.1 < src_len) × (result.2 ≤ 256) }
+    ensures {
+        (result.0 < src_len) × (result.1 < src_len) × (result.2 ≤ 256)
+        × (result.0 ≡ specs.low dst_idx src_len dst_len)
+        × (result.1 ≡ specs.high dst_idx src_len dst_len)
+        × (result.2 ≡ specs.frac dst_idx src_len dst_len)
+    }
 {
     let q8 = (dst_idx * src_len * 256) / dst_len;
     let i0_raw = q8 / 256;
@@ -100,7 +108,10 @@ pub fn resize_bilinear_gray(
         × (length src.now ≡ sw * sh)
         × (length dst.old ≡ dw * dh)
     }
-    ensures { length dst.new ≡ dw * dh }
+    ensures {
+        (length dst.new ≡ dw * dh)
+        × specs.Pixels dst.new dw (dw * dh) (specs.linear src.now sw sh dw dh)
+    }
 {
     let mut y: usize = 0;
     while y < dh {

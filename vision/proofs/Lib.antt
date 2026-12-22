@@ -4,6 +4,13 @@ pub from Rattle.core.specs.Lemmas.Auto use auto as default_tactic
 use Rattle.vision.crate.needs as needs
 from Prim.Native.Nat use ℕ, ◌*◌, ◌≤◌
 
+from Prim.Native.Nat use ◌+◌, ◌<◌
+from native.List use get_elem?-eq-get_or, get_or-set-ne, get_or-set_same, length-set, length, set
+from std.List use List
+from std.Path use ◌≡◌, refl
+from std.Logic use inl, inr, ◌⊎◌
+from Rattle.vision.specs use Pixels
+
 mul_le : (a A b B : ℕ) → a ≤ A → b ≤ B → a * b ≤ A * B
 mul_le a A b B ha hb = grind
 
@@ -12,3 +19,45 @@ bilinear_q8-prove-2 known =
     let h1 = mul_le known.wy0.result known.wy0.result known.top.result 65280 omega omega in
     let h2 = mul_le known.wy1.result known.wy1.result known.bot.result 65280 omega omega in
     omega (h1, h2)
+
+-- Row-major indices identify a unique coordinate inside a row.
+unique_pixel : (w a b x y : ℕ) → a < w → x < w → b * w + a ≡ y * w + x → (a ≡ x) × (b ≡ y)
+unique_pixel w a b x y ha hx same =
+    let forward : b < y → (b + 1) * w ≤ y * w = λ h. grind in
+    let backward : y < b → (y + 1) * w ≤ b * w = λ h. grind in
+    grind (forward, backward)
+
+extend_pixels : (dst : List ℕ) (w x y d next v : ℕ) (sample : ℕ → ℕ → ℕ)
+    → x < w → d < length dst → d ≡ y * w + x → next ≡ x + 1
+    → Pixels dst w (y * w + x) sample → v ≡ sample x y
+    → Pixels (set dst d v) w (y * w + next) sample
+extend_pixels dst w x y d next v sample hw fits pos inc prev fresh a b ha before =
+    let cases : (b * w + a < d) ⊎ (b * w + a ≡ d) = omega in
+    elim cases [
+        inl earlier ↦ let old = prev a b ha omega in grind get_or-set-ne
+      | inr same ↦ let pair = unique_pixel w a b x y ha hw omega in grind get_or-set_same ]
+
+pub resize_nearest_gray-loop-x-preserved {𝓁} : needs.resize_nearest_gray-loop-x-preserved-goal {𝓁}
+resize_nearest_gray-loop-x-preserved h =
+    (omega, grind length-set, refl,
+     extend_pixels _ _ _ _ _ _ _ _ h.loop-x-test.is omega h.d_idx.is h.x.is h.loop-x.invariant.3
+         (grind (get_elem?-eq-get_or {A = ℕ} _ 0)))
+
+pub resize_bilinear_gray-loop-x-preserved {𝓁} : needs.resize_bilinear_gray-loop-x-preserved-goal {𝓁}
+resize_bilinear_gray-loop-x-preserved h =
+    (omega, grind length-set, refl,
+     extend_pixels _ _ _ _ _ _ _ _ h.loop-x-test.is omega h.d_idx.is h.x.is h.loop-x.invariant.3
+         (grind (get_elem?-eq-get_or {A = ℕ} _ 0)))
+
+index_bound : (x y w h i : ℕ) → x < w → y < h → i ≡ y * w + x → i < w * h
+index_bound x y w h i hx hy hi = grind
+
+pub resize_bilinear_gray-prove {𝓁} : needs.resize_bilinear_gray-prove-goal {𝓁}
+resize_bilinear_gray-prove h =
+    let hx = h.bilinear_coord-x0.ensures.value in
+    let hy = h.bilinear_coord-y0.ensures.value in
+    (index_bound _ _ _ _ _ hx.0 hy.0 h.i00.is,
+     index_bound _ _ _ _ _ hx.1 hy.0 h.i01.is,
+     index_bound _ _ _ _ _ hx.0 hy.1 h.i10.is,
+     index_bound _ _ _ _ _ hx.1 hy.1 h.i11.is,
+     index_bound _ _ _ _ _ h.loop-x-test.is h.loop-y-test.is h.d_idx.is)
