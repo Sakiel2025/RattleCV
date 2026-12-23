@@ -7,9 +7,9 @@
   </p>
   <p>
     <a href="https://github.com/Sakiel2025/RattleCV/actions/workflows/verify.yml"><img src="https://github.com/Sakiel2025/RattleCV/actions/workflows/verify.yml/badge.svg?branch=main" alt="验证 RattleCV" /></a>
-    <a href="https://pypi.org/project/rattlecv/"><img src="https://img.shields.io/pypi/v/rattlecv?include_prereleases&label=PyPI&cacheSeconds=300" alt="PyPI" /></a>
-    <a href="https://github.com/Sakiel2025/RattleCV/releases"><img src="https://img.shields.io/github/v/release/Sakiel2025/RattleCV?include_prereleases&label=Release&cacheSeconds=300" alt="GitHub Release" /></a>
-    <a href="LICENSE"><img src="https://img.shields.io/badge/License-Apache--2.0-blue" alt="License: Apache-2.0" /></a>
+    <a href="https://pypi.org/project/rattlecv/"><img src="https://img.shields.io/badge/PyPI-v0.3.0a1-blue" alt="PyPI" /></a>
+    <a href="https://github.com/Sakiel2025/RattleCV/releases/tag/v0.3.0a1"><img src="https://img.shields.io/badge/Release-v0.3.0a1-orange" alt="GitHub Release" /></a>
+    <a href="LICENSE"><img src="https://img.shields.io/badge/License-Apache--2.0-green" alt="License: Apache-2.0" /></a>
   </p>
 </div>
 
