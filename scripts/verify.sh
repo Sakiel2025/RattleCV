@@ -16,6 +16,35 @@ if [[ -n ${RATTLECV_CACHE:-} ]]; then
 fi
 bazel test "${opts[@]}" --nocache_test_results --test_output=all //rattlecv:suite //sort:suite //metrics:suite //vision:suite //tracker:suite //cli:cvpipe //extra_cli:cvextra
 
+# Verify Step 2 (MIR / AnTT .theorem) and Step 3 (x86 bytes / .verdict static-pie ELF) artifacts.
+for theorem in \
+    bazel-bin/rattlecv/rattlecv.theorem \
+    bazel-bin/sort/ranking.theorem \
+    bazel-bin/pipeline/pipeline.theorem \
+    bazel-bin/metrics/metrics.theorem \
+    bazel-bin/vision/vision.theorem \
+    bazel-bin/tracker/tracker.theorem \
+    bazel-bin/cli/cvpipe.theorem \
+    bazel-bin/extra_cli/cvextra.theorem; do
+    [[ -s "$theorem" ]] || {
+        echo "Missing or empty AnTT MIR theorem artifact: $theorem" >&2
+        exit 1
+    }
+done
+for pair in "cli/cvpipe" "extra_cli/cvextra"; do
+    bin="bazel-bin/$pair"
+    verdict="bazel-bin/$pair.verdict"
+    [[ -x "$bin" && -s "$verdict" ]] || {
+        echo "Missing verified executable or verdict artifact: $bin" >&2
+        exit 1
+    }
+    cmp -s "$bin" "$verdict" || {
+        echo "Published executable does not match verified verdict bytes: $bin" >&2
+        exit 1
+    }
+done
+echo "Verified MIR theorems and x86-64 verdict executables (cvpipe, cvextra)."
+
 # Optional negative controls. Each build must fail at the intended proof goal.
 if [[ ${1:-} == --negative ]]; then
     stage=$(mktemp -d rattlecv_check_XXXXXXXX)

@@ -48,6 +48,15 @@ pip install --pre "rattlecv[numpy]" # 含 NumPy NMS 与形式化验证 imgproc �
 
 整数内核直接比较 `交集面积 × q > 并集面积 × p`，避免浮点除法。机器证明覆盖合法检测记录到输出下标的过程。模型推理、坐标转换、二进制读写、C 通信和 Python 自适应算法在证明范围之外。
 
+### 四步验证覆盖（Contract → MIR → x86 bytes → x86 model）
+
+| 验证层级 | RattleCV 中的覆盖范围 | 复现与校验方式 |
+| --- | --- | --- |
+| **1. Contract** | `rattlecv`、`sort`、`pipeline`、`metrics`、`vision`、`tracker`、`cli`、`extra_cli` 各模块中的 `requires`、`ensures` 与 `#[total]` 契约 | `scripts/verify.sh` 构建时自动校验 |
+| **2. MIR** | AnTT 核验全部模块的 MIR 证明义务并生成各模块 `.theorem` 产物 | `scripts/verify.sh --negative`（含 19 项反向破坏测试） |
+| **3. x86 bytes** | `cli:cvpipe` 与 `extra_cli:cvextra` 为 `rattle_binary`（默认 `proved = True`，`o3 = True`，`whole_program = True`），经 Rattle 验证后端编译为纯静态 PIE x86-64 Linux ELF（`*.verdict`） | `scripts/verify.sh` 核验所有 `.theorem` 与字节一致的 `.verdict` 二进制 |
+| **4. x86 model** | 将验证后的静态 PIE 可执行文件 `cvpipe` 与 `cvextra` 直接放入 Rattle 形式化 x86-64 Linux 模型（`x86-run`）执行，并与原生及精确输出逐字节比对 | `scripts/verify-x86-model.sh`（在 GitHub Actions `ubuntu-24.04` / Linux ≥ 6.7 环境自动运行） |
+
 ## 自适应精度判定
 
 即使量化网格很细，极小检测框的交并比误差也可能接近 1。[误差上界推导](docs/quantization.md)给出一种根据舍入后的端点估计真实交并比区间 [L, H] 的方法。

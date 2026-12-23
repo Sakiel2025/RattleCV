@@ -12,6 +12,15 @@ bash scripts/verify.sh
 bash scripts/verify.sh --negative
 ```
 
+`scripts/verify.sh` 同时覆盖 **Contract**、**MIR**（校验所有模块经 AnTT 生成的 `.theorem` 产物）以及 **x86 bytes**（`cli:cvpipe` 与 `extra_cli:cvextra` 使用 `rattle_binary` 默认 `proved = True` 构建，校验发布的静态 PIE x86-64 Linux 二进制与 `.verdict` 产物逐字节一致）。若在 Linux ≥ 6.7 且安装了 Lean（`elan`/`lake`）的 x86-64 环境上，还可进一步运行 **x86 model** 验证：
+
+```bash
+export RATTLE_ROOT=/path/to/rattle/rattle
+bash scripts/verify-x86-model.sh
+```
+
+该脚本会在上游 `x86-model/x86-run` 中直接执行 `bazel-bin/cli/cvpipe` 与 `bazel-bin/extra_cli/cvextra`，并校验其输出与原生运行及精确参考实现逐字节一致（已在 `.github/workflows/verify.yml` 中配置自动运行）。
+
 两条命令均执行证明检查和十六项运行时测试（覆盖五个测试套及两个命令行程序）。第二条额外运行十九个反例，单独运行它即可完成全部检查。反例只在本仓库的临时包中运行，退出时清理。首次运行需要网络获取依赖。默认 Bazel 并行任务数为 2，可通过 `JOBS` 调整。测试结果缓存关闭，构建缓存可复用。
 
 本次验证环境为 Ubuntu 24.04 (WSL2)、Bazel 9.3.1 和 [Rattle 3237c1496](https://github.com/anthropics/rattle/tree/3237c1496bb7566637d2bacf51c67d8c984d4e56)。使用[社区预编译器](https://github.com/CS21B043/rattle-bench/releases/tag/rattle-3237c1496)，解压后的编译器 SHA-256 为 `f33002fbf311d44a0c1d4df229dbcbed5bdb06e401a992fb12f615fdc35747e0`。本仓库不分发编译器。证明的适用范围受[上游信任模型](https://github.com/anthropics/rattle/blob/3237c1496bb7566637d2bacf51c67d8c984d4e56/rattle/docs/THREAT_MODEL.md)限制。

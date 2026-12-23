@@ -48,6 +48,15 @@ The [Rattle implementation](pipeline/src/lib.rt) satisfies the [AnTT Output cont
 
 The integer kernel compares `intersection × q > union × p` without floating-point division. The proof starts with typed detections and ends with indices. It excludes model inference, coordinate conversion, binary I/O, the C transport and the adaptive Python implementation.
 
+### Proof reach (Contract → MIR → x86 bytes → x86 model)
+
+| Step | Scope in RattleCV | How it is checked |
+| --- | --- | --- |
+| **1. Contract** | `requires`, `ensures` and `#[total]` clauses across `rattlecv`, `sort`, `pipeline`, `metrics`, `vision`, `tracker`, `cli`, `extra_cli` | Checked on build via `scripts/verify.sh` |
+| **2. MIR** | AnTT verifies all MIR proof obligations and emits `.theorem` artifacts for every crate | `scripts/verify.sh --negative` (plus 19 negative-control mutations) |
+| **3. x86 bytes** | `cli:cvpipe` and `extra_cli:cvextra` are `rattle_binary` targets (`proved = True`, `o3 = True`, `whole_program = True`) compiled through Rattle's verified backend into static-PIE x86-64 Linux ELFs (`*.verdict`) | `scripts/verify.sh` verifies non-empty `.theorem` and byte-identical `.verdict` binaries |
+| **4. x86 model** | Executes the verified static-PIE `cvpipe` and `cvextra` binaries directly on Rattle's formal x86-64 Linux model (`x86-run`) and compares stdout byte-for-byte with native & exact outputs | `scripts/verify-x86-model.sh` (runs in CI on `ubuntu-24.04` with Linux ≥ 6.7) |
+
 ## Adaptive precision NMS
 
 Rounding the coordinates of tiny boxes can change IoU by almost 1, even with a fine grid. The [error analysis](docs/quantization.en.md) derives a conservative interval [L, H] for each pair from its rounded endpoints.

@@ -12,6 +12,15 @@ bash scripts/verify.sh
 bash scripts/verify.sh --negative
 ```
 
+`scripts/verify.sh` checks **Contract**, **MIR** (all crate `.theorem` files verified by AnTT) and **x86 bytes** (`cli:cvpipe` and `extra_cli:cvextra` built with `rattle_binary` default `proved = True`, verifying that published static-PIE x86-64 Linux binaries match their `.verdict` outputs byte-for-byte). To also run **x86 model** verification on a Linux ≥ 6.7 x86-64 host with Lean (`elan`/`lake`) installed:
+
+```bash
+export RATTLE_ROOT=/path/to/rattle/rattle
+bash scripts/verify-x86-model.sh
+```
+
+This executes `bazel-bin/cli/cvpipe` and `bazel-bin/extra_cli/cvextra` directly inside upstream `x86-model/x86-run` and asserts byte-for-byte agreement with native execution and exact references (also automated in `.github/workflows/verify.yml`).
+
 Both commands check proofs and run sixteen runtime tests across five suites plus both CLI binaries. The second also checks nineteen deliberate errors, so it suffices by itself. Mutations are confined to temporary packages cleaned up on exit. The first build downloads dependencies. Set `JOBS` to change the default parallelism of two. Build outputs can be reused, while runtime test results are never taken from cache.
 
 The recorded environment used Ubuntu 24.04 on WSL2, Bazel 9.3.1 and [Rattle 3237c1496](https://github.com/anthropics/rattle/tree/3237c1496bb7566637d2bacf51c67d8c984d4e56). The [third-party compiler](https://github.com/CS21B043/rattle-bench/releases/tag/rattle-3237c1496) has extracted SHA-256 `f33002fbf311d44a0c1d4df229dbcbed5bdb06e401a992fb12f615fdc35747e0`. It is distributed separately. Read the [upstream trust model](https://github.com/anthropics/rattle/blob/3237c1496bb7566637d2bacf51c67d8c984d4e56/rattle/docs/THREAT_MODEL.md) before interpreting a successful build.

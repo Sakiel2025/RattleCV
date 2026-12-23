@@ -45,3 +45,52 @@ jobs:
           python python/test_resize.py -v
           python python/test_pipeline.py -v
           python python/test_adaptive.py -v
+
+  verify-x86-model:
+    needs: verify
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Install pinned compiler and Bazelisk
+        run: bash scripts/setup-ci.sh
+      - name: Cache Bazel dependencies and build outputs
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        env:
+          TOOLCHAIN: ${{ hashFiles('.bazelversion', '.bazelrc', 'MODULE.bazel', 'MODULE.bazel.lock', 'scripts/setup-ci.sh') }}
+        with:
+          path: ${{ runner.temp }}/rattlecv-bazel
+          key: bazel-v1-ubuntu24-${{ runner.arch }}-${{ env.TOOLCHAIN }}-${{ hashFiles('**/*.rt', '**/*.antt', '**/BUILD.bazel', '**/*.bzl') }}
+          restore-keys: |
+            bazel-v1-ubuntu24-${{ runner.arch }}-${{ env.TOOLCHAIN }}-
+      - name: Build verified static x86-64 binaries
+        env:
+          RATTLECV_CACHE: ${{ runner.temp }}/rattlecv-bazel
+        run: |
+          bazel build --override_module=rattle="$RATTLE_ROOT" \
+            --repository_cache="$RATTLECV_CACHE/repos" \
+            --disk_cache="$RATTLECV_CACHE/actions" \
+            --jobs=2 //cli:cvpipe //extra_cli:cvextra
+      - name: Cache Lean and x86-run build
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.elan
+            ${{ runner.temp }}/upstream/x86-model/x86-run/.lake
+            ${{ runner.temp }}/upstream/x86-model/x86/.lake
+            ${{ runner.temp }}/upstream/x86-model/x86-user/.lake
+          key: x86-run-v1-ubuntu24-${{ runner.arch }}-${{ hashFiles('scripts/setup-ci.sh') }}
+      - name: Install Lean toolchain for x86-model
+        run: |
+          if ! command -v lake >/dev/null 2>&1; then
+            curl -fsSL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          fi
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+          export PATH="$HOME/.elan/bin:$PATH"
+          toolchain=$(cat "$RATTLE_ROOT/../x86-model/lean-toolchain")
+          elan toolchain install "$toolchain"
+          elan default "$toolchain"
+      - name: Execute verified binaries on Rattle x86-model
+        run: bash scripts/verify-x86-model.sh
