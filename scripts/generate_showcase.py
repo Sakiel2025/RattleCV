@@ -1,4 +1,5 @@
-"""Generate docs/assets/rattlecv-showcase.png from live Rattle cvextra outputs."""
+"""Run live Rattle O3 cvextra kernels and emit a self-contained HTML showcase page."""
+import base64
 from pathlib import Path
 import cv2
 import numpy as np
@@ -6,14 +7,20 @@ import rattlecv as cv
 
 ROOT = Path(__file__).resolve().parents[1]
 ASSETS = ROOT / "docs" / "assets"
-OUT_PATH = ASSETS / "rattlecv-showcase.png"
 
 
-def load_shrimp_rgb(size=180):
+def png_b64(bgr_or_gray):
+    ok, buf = cv2.imencode(".png", bgr_or_gray)
+    if not ok:
+        raise RuntimeError("PNG encode failed")
+    return "data:image/png;base64," + base64.b64encode(buf.tobytes()).decode("ascii")
+
+
+def load_shrimp_rgb(size=200):
     raw = cv2.imread(str(ASSETS / "rattlecv-shrimp.png"), cv2.IMREAD_UNCHANGED)
     if raw is None:
         raise FileNotFoundError("docs/assets/rattlecv-shrimp.png not found")
-    bg = np.full((raw.shape[0], raw.shape[1], 3), (246, 248, 250), dtype=np.float32)
+    bg = np.full((raw.shape[0], raw.shape[1], 3), (244, 246, 248), dtype=np.float32)
     if raw.shape[2] == 4:
         alpha = raw[:, :, 3:4].astype(np.float32) / 255.0
         rgb = raw[:, :, 2::-1].astype(np.float32)
@@ -22,42 +29,16 @@ def load_shrimp_rgb(size=180):
         comp = raw[:, :, 2::-1]
     h, w = comp.shape[:2]
     side = max(h, w)
-    sq = np.full((side, side, 3), (246, 248, 250), dtype=np.uint8)
+    sq = np.full((side, side, 3), (244, 246, 248), dtype=np.uint8)
     y0, x0 = (side - h) // 2, (side - w) // 2
     sq[y0 : y0 + h, x0 : x0 + w] = comp
     return cv2.resize(sq, (size, size), interpolation=cv2.INTER_AREA)
 
 
-def put_text(img, text, org, scale, color, thickness=2):
-    cv2.putText(img, text, org, cv2.FONT_HERSHEY_SIMPLEX, scale, color, thickness, cv2.LINE_AA)
-
-
-def to_bgr_tile(arr, size):
-    if arr.ndim == 2:
-        arr = np.stack([arr, arr, arr], axis=-1)
-    if arr.shape[:2] != (size, size):
-        arr = cv2.resize(arr, (size, size), interpolation=cv2.INTER_NEAREST)
-    return arr[:, :, ::-1]
-
-
 def main():
-    S = 2
-    W, H = 1440 * S, 820 * S
-    canvas = np.full((H, W, 3), 255, dtype=np.uint8)
-
-    INK = (40, 35, 31)          # #1F2328
-    MUTED = (106, 96, 87)       # #57606A
-    BORDER = (222, 215, 208)    # #D0D7DE
-    GRID = (238, 234, 230)
-    BLUE = (218, 105, 9)        # #0969DA (RattleCV)
-    GREEN = (61, 138, 26)       # #1A8A3D (0-drift / exact)
-    GRAY = (159, 149, 140)      # #8C959F (baseline)
-    SUB_BG = (250, 248, 246)    # #F6F8FA
-
-    # --- Live Rattle O3 execution ---
-    tile_px = 180
+    tile_px = 200
     shrimp = load_shrimp_rgb(tile_px)
-    shrimp_wide = shrimp[30:150, :, :]
+    shrimp_wide = shrimp[34:166, :, :]
 
     with cv.ExtraWorker() as ew:
         lb_img, _, _ = cv.letterbox(shrimp_wide, (tile_px, tile_px), color=114, worker=ew)
@@ -66,157 +47,405 @@ def main():
         otsu_t, otsu_bin = cv.otsu_threshold(gray, 255, worker=ew)
         dil = cv.dilate_3x3(shrimp, worker=ew)
         M_rot = cv2.getRotationMatrix2D((tile_px / 2.0, tile_px / 2.0), 22.0, 0.92)
-        aff = cv.warp_affine(shrimp, M_rot, (tile_px, tile_px), border_value=(246, 248, 250), worker=ew)
+        aff = cv.warp_affine(shrimp, M_rot, (tile_px, tile_px), border_value=(244, 246, 248), worker=ew)
         src_pts = np.float32([[0, 0], [tile_px - 1, 0], [tile_px - 1, tile_px - 1], [0, tile_px - 1]])
-        dst_pts = np.float32([[24, 14], [tile_px - 24, 24], [tile_px - 8, tile_px - 14], [8, tile_px - 24]])
+        dst_pts = np.float32([[26, 16], [tile_px - 26, 26], [tile_px - 8, tile_px - 16], [8, tile_px - 26]])
         H_mat = cv2.getPerspectiveTransform(src_pts, dst_pts)
-        persp = cv.warp_perspective(shrimp, H_mat, (tile_px, tile_px), border_value=(246, 248, 250), worker=ew)
+        persp = cv.warp_perspective(shrimp, H_mat, (tile_px, tile_px), border_value=(244, 246, 248), worker=ew)
+
+    logo_raw = (ASSETS / "rattlecv-shrimp.png").read_bytes()
+    logo_uri = "data:image/png;base64," + base64.b64encode(logo_raw).decode("ascii")
 
     tiles = [
-        ("input (RGB)", "", shrimp),
-        ("letterbox", "linear_opencv", lb_img),
-        ("rgb_to_gray", "AnTT ElemSpec", gray),
-        ("sobel_mag_3x3", "0-diff vs cv2", sobel),
-        (f"otsu (t={otsu_t})", "0-diff vs cv2", otsu_bin),
-        ("dilate_3x3", "0-diff vs cv2", dil),
-        ("warp_affine", "Q16 bilinear", aff),
-        ("warp_perspective", "Q16 homography", persp),
+        ("input", "RGB uint8", png_b64(shrimp[:, :, ::-1]), False),
+        ("letterbox", "linear_opencv", png_b64(lb_img[:, :, ::-1]), False),
+        ("rgb_to_gray", "ElemSpec proved", png_b64(gray), True),
+        ("sobel_mag_3x3", "0-diff vs OpenCV", png_b64(sobel), True),
+        (f"otsu (t={otsu_t})", "0-diff vs OpenCV", png_b64(otsu_bin), True),
+        ("dilate_3x3", "0-diff vs OpenCV", png_b64(dil[:, :, ::-1]), True),
+        ("warp_affine", "Q16 bilinear", png_b64(aff[:, :, ::-1]), False),
+        ("warp_perspective", "Q16 homography", png_b64(persp[:, :, ::-1]), False),
     ]
 
-    # --- Top section: 1x8 live Rattle imgproc filmstrip ---
-    put_text(canvas, "Verified CPU imgproc outputs (pure Rattle .rt kernels, O3 whole-program)", (40 * S, 46 * S), 0.62 * S, INK, 2 * S)
-    cv2.line(canvas, (40 * S, 60 * S), (W - 40 * S, 60 * S), BORDER, 1 * S)
-
-    tile_draw = 152 * S
-    gap = 20 * S
-    total_w = 8 * tile_draw + 7 * gap
-    x_start = (W - total_w) // 2
-    y_top = 82 * S
-
-    for i, (caption, sub, arr) in enumerate(tiles):
-        tx = x_start + i * (tile_draw + gap)
-        canvas[y_top : y_top + tile_draw, tx : tx + tile_draw] = to_bgr_tile(arr, tile_draw)
-        cv2.rectangle(canvas, (tx, y_top), (tx + tile_draw, y_top + tile_draw), BORDER, 1 * S)
-        (tw, _), _ = cv2.getTextSize(caption, cv2.FONT_HERSHEY_SIMPLEX, 0.44 * S, 1 * S)
-        put_text(canvas, caption, (tx + (tile_draw - tw) // 2, y_top + tile_draw + 22 * S), 0.44 * S, INK, 1 * S)
-        if sub:
-            (sw, _), _ = cv2.getTextSize(sub, cv2.FONT_HERSHEY_SIMPLEX, 0.36 * S, 1 * S)
-            col = GREEN if "0-diff" in sub or "AnTT" in sub else MUTED
-            put_text(canvas, sub, (tx + (tile_draw - sw) // 2, y_top + tile_draw + 42 * S), 0.36 * S, col, 1 * S)
-
-    # --- Middle section: Two quantitative wins (NMS speed + 0-drift exactness) ---
-    sec_y = 332 * S
-    put_text(canvas, "Quantitative advantages on real SoccerNet detection workloads (single CPU core)", (40 * S, sec_y), 0.62 * S, INK, 2 * S)
-    cv2.line(canvas, (40 * S, sec_y + 14 * S), (W - 40 * S, sec_y + 14 * S), BORDER, 1 * S)
-
-    lx = W - 340 * S
-    ly = sec_y - 12 * S
-    cv2.rectangle(canvas, (lx, ly), (lx + 16 * S, ly + 12 * S), BLUE, -1)
-    put_text(canvas, "RattleCV", (lx + 24 * S, ly + 11 * S), 0.46 * S, INK, 1 * S)
-    cv2.rectangle(canvas, (lx + 135 * S, ly), (lx + 151 * S, ly + 12 * S), GRAY, -1)
-    put_text(canvas, "Baseline / OpenCV", (lx + 159 * S, ly + 11 * S), 0.46 * S, INK, 1 * S)
-
-    def draw_bar_panel(x0, y0, pw, title, rows, max_v, xlabel):
-        put_text(canvas, title, (x0, y0), 0.52 * S, INK, 2 * S)
-        plot_x = x0 + 215 * S
-        plot_w = pw - 335 * S
-        plot_y0 = y0 + 24 * S
-        row_h = 54 * S
-        plot_y1 = plot_y0 + len(rows) * row_h
-
-        for frac in (0.0, 0.25, 0.5, 0.75, 1.0):
-            gx = plot_x + int(frac * plot_w)
-            cv2.line(canvas, (gx, plot_y0), (gx, plot_y1), BORDER if frac == 0 else GRID, 1 * S)
-            tick = f"{int(round(frac * max_v))}"
-            put_text(canvas, tick, (gx - 6 * S, plot_y1 + 20 * S), 0.38 * S, MUTED, 1 * S)
-
-        for idx, (label, val, col, val_text, bold) in enumerate(rows):
-            cy = plot_y0 + idx * row_h + 14 * S
-            put_text(canvas, label, (x0, cy + 18 * S), 0.44 * S, INK if bold else MUTED, 2 * S if bold else 1 * S)
-            bw = 0 if val == 0 else max(6 * S, int((val / max_v) * plot_w))
-            if bw > 0:
-                cv2.rectangle(canvas, (plot_x, cy), (plot_x + bw, cy + 24 * S), col, -1)
-            else:
-                cv2.rectangle(canvas, (plot_x, cy), (plot_x + 4 * S, cy + 24 * S), col, -1)
-            put_text(canvas, val_text, (plot_x + bw + 12 * S, cy + 18 * S), 0.43 * S, col if bold else MUTED, 2 * S if bold else 1 * S)
-
-        cv2.line(canvas, (plot_x, plot_y1), (plot_x + plot_w, plot_y1), BORDER, 1 * S)
-        put_text(canvas, xlabel, (plot_x, plot_y1 + 42 * S), 0.38 * S, MUTED, 1 * S)
-
-    # Left chart: Multi-class NMS from NumPy xyxy (RattleCV wins!)
-    nms_rows = [
-        ("RattleCV (NumPy xyxy)", 7.44, BLUE, "7.44 ms  (1.10x vs OpenCV list)", True),
-        ("OpenCV 5.1 (xyxy->list)", 8.20, GRAY, "8.20 ms", False),
-        ("OpenCV 5.1 (xywh array)", 20.14, GRAY, "20.14 ms  (2.71x slower)", False),
-    ]
-    draw_bar_panel(
-        40 * S,
-        sec_y + 52 * S,
-        660 * S,
-        "Multi-class NMS latency from NumPy xyxy (196 frames, 32,707 boxes)",
-        nms_rows,
-        22.0,
-        "median latency in ms (lower is better)",
+    tiles_html = "\n".join(
+        f'''<div class="tile">
+          <div class="tile-frame"><img src="{uri}" alt="{name}" /></div>
+          <div class="tile-name">{name}</div>
+          <div class="tile-tag {'accent' if accent else ''}">{tag}</div>
+        </div>'''
+        for name, tag, uri, accent in tiles
     )
 
-    # Right chart: Quantization / NMS Decision Drift across 36,750 frames (RattleCV = 0 drift!)
-    drift_rows = [
-        ("RattleCV Adaptive Exact", 0, GREEN, "0 / 36,750 frames  (0.0046% refine)", True),
-        ("1/32 px fixed grid", 33, GRAY, "33 drifted frames", False),
-        ("Integer px grid", 1119, GRAY, "1,119 drifted frames", False),
-    ]
-    draw_bar_panel(
-        740 * S,
-        sec_y + 52 * S,
-        660 * S,
-        "NMS decision drift vs float64 baseline (36,750 frames, 41.3M pairs)",
-        drift_rows,
-        1200.0,
-        "frames with altered kept indices or order (lower is better)",
-    )
+    html = f"""<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<style>
+  * {{ box-sizing: border-box; margin: 0; padding: 0; }}
+  html, body {{
+    width: 1440px;
+    height: 820px;
+    overflow: hidden;
+    background: #F8FAFC;
+    font-family: "Segoe UI", -apple-system, BlinkMacSystemFont, "Helvetica Neue", Arial, sans-serif;
+    color: #0F172A;
+    -webkit-font-smoothing: antialiased;
+  }}
+  .page {{
+    width: 1440px;
+    height: 820px;
+    padding: 28px 34px;
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+    background: radial-gradient(circle at 12% 0%, rgba(13, 148, 136, 0.06), transparent 42%), #F8FAFC;
+  }}
+  .header {{
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 18px 24px;
+    background: #FFFFFF;
+    border: 1px solid #E2E8F0;
+    border-radius: 14px;
+    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04), 0 6px 20px rgba(15, 23, 42, 0.03);
+  }}
+  .brand {{
+    display: flex;
+    align-items: center;
+    gap: 16px;
+  }}
+  .brand img {{
+    width: 48px;
+    height: 48px;
+    image-rendering: pixelated;
+  }}
+  .brand h1 {{
+    font-size: 26px;
+    font-weight: 700;
+    letter-spacing: -0.03em;
+    line-height: 1.1;
+    color: #0F172A;
+  }}
+  .brand p {{
+    font-size: 13.5px;
+    color: #475569;
+    margin-top: 3px;
+  }}
+  .kpis {{
+    display: flex;
+    align-items: center;
+    gap: 26px;
+  }}
+  .kpi {{
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    padding-left: 26px;
+    border-left: 1px solid #E2E8F0;
+  }}
+  .kpi:first-child {{ border-left: none; padding-left: 0; }}
+  .kpi-val {{
+    font-size: 21px;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    font-variant-numeric: tabular-nums;
+    color: #0D9488;
+    line-height: 1.15;
+  }}
+  .kpi-lbl {{
+    font-size: 11.5px;
+    color: #64748B;
+    margin-top: 2px;
+  }}
 
-    # --- Bottom 3-column factual capability strip ---
-    fy1, fy2 = H - 156 * S, H - 30 * S
-    col_w = (W - 80 * S - 32 * S) // 3
-    cards = [
-        (
-            "Formal Safety & Correctness",
-            [
-                "AnTT proofs: no OOB, overflow, or div-by-zero",
-                "#[total] termination + pixel/element specs",
-                "20/20 deliberate fault mutations rejected in CI",
-            ],
-        ),
-        (
-            "CPU Throughput & Zero-Copy",
-            [
-                "1080p->640x640 HWC3 resize: 4.83 ms (207 FPS)",
-                "720p->640x360 resize: 2.84 ms (0-diff vs cv2)",
-                "Persistent C bridge (librcv.so) + Rattle O3",
-            ],
-        ),
-        (
-            "End-to-End Vision Coverage",
-            [
-                "Preproc: letterbox, linear_opencv, area, warps",
-                "Filters: Sobel, Otsu, Gaussian, erode/dilate",
-                "Postproc: NMS, GIoU/DIoU, Soft-NMS, KalmanBox",
-            ],
-        ),
-    ]
-    for ci, (ctitle, lines) in enumerate(cards):
-        cx1 = 40 * S + ci * (col_w + 16 * S)
-        cx2 = cx1 + col_w
-        cv2.rectangle(canvas, (cx1, fy1), (cx2, fy2), SUB_BG, -1)
-        cv2.rectangle(canvas, (cx1, fy1), (cx2, fy2), BORDER, 1 * S)
-        cv2.rectangle(canvas, (cx1, fy1), (cx1 + 4 * S, fy2), BLUE, -1)
-        put_text(canvas, ctitle, (cx1 + 18 * S, fy1 + 28 * S), 0.48 * S, INK, 2 * S)
-        for li, line in enumerate(lines):
-            put_text(canvas, line, (cx1 + 18 * S, fy1 + (58 + li * 24) * S), 0.40 * S, MUTED, 1 * S)
+  .panel {{
+    background: #FFFFFF;
+    border: 1px solid #E2E8F0;
+    border-radius: 14px;
+    padding: 18px 22px 20px;
+    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04), 0 6px 20px rgba(15, 23, 42, 0.03);
+  }}
+  .panel-head {{
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    margin-bottom: 14px;
+  }}
+  .panel-title {{
+    font-size: 15px;
+    font-weight: 650;
+    letter-spacing: -0.01em;
+    color: #0F172A;
+  }}
+  .panel-sub {{
+    font-size: 12px;
+    color: #64748B;
+  }}
 
-    final = cv2.resize(canvas, (W // S, H // S), interpolation=cv2.INTER_AREA)
-    cv2.imwrite(str(OUT_PATH), final, [cv2.IMWRITE_PNG_COMPRESSION, 6])
-    print(f"Saved {OUT_PATH} ({final.shape[1]}x{final.shape[0]})")
+  .grid {{
+    display: grid;
+    grid-template-columns: repeat(8, 1fr);
+    gap: 14px;
+  }}
+  .tile {{
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+  }}
+  .tile-frame {{
+    width: 100%;
+    aspect-ratio: 1 / 1;
+    border-radius: 10px;
+    overflow: hidden;
+    border: 1px solid #E2E8F0;
+    background: #F4F6F8;
+  }}
+  .tile-frame img {{
+    width: 100%;
+    height: 100%;
+    display: block;
+    object-fit: cover;
+  }}
+  .tile-name {{
+    font-family: "Consolas", "Cascadia Mono", ui-monospace, monospace;
+    font-size: 12px;
+    font-weight: 600;
+    color: #1E293B;
+    margin-top: 8px;
+  }}
+  .tile-tag {{
+    font-size: 11px;
+    color: #64748B;
+    margin-top: 2px;
+  }}
+  .tile-tag.accent {{
+    color: #0F766E;
+    font-weight: 600;
+  }}
+
+  .bottom {{
+    display: grid;
+    grid-template-columns: 1fr 1fr 0.92fr;
+    gap: 18px;
+    flex: 1;
+  }}
+  .chart-card {{
+    background: #FFFFFF;
+    border: 1px solid #E2E8F0;
+    border-radius: 14px;
+    padding: 18px 22px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04), 0 6px 20px rgba(15, 23, 42, 0.03);
+  }}
+  .chart-title {{
+    font-size: 14.5px;
+    font-weight: 650;
+    color: #0F172A;
+    letter-spacing: -0.01em;
+  }}
+  .chart-meta {{
+    font-size: 11.5px;
+    color: #64748B;
+    margin-top: 3px;
+  }}
+  .bars {{
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    margin: 14px 0 8px;
+  }}
+  .bar-row {{
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+  }}
+  .bar-top {{
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    font-size: 12.5px;
+  }}
+  .bar-label {{ color: #475569; font-weight: 500; }}
+  .bar-label.win {{ color: #0F172A; font-weight: 650; }}
+  .bar-val {{ font-variant-numeric: tabular-nums; color: #64748B; font-size: 12px; }}
+  .bar-val.win {{ color: #0D9488; font-weight: 700; font-size: 12.5px; }}
+  .track {{
+    width: 100%;
+    height: 11px;
+    background: #F1F5F9;
+    border-radius: 6px;
+    overflow: hidden;
+  }}
+  .fill {{
+    height: 100%;
+    border-radius: 6px;
+    background: #CBD5E1;
+  }}
+  .fill.win {{
+    background: linear-gradient(90deg, #0D9488, #14B8A6);
+  }}
+  .chart-foot {{
+    font-size: 11px;
+    color: #94A3B8;
+  }}
+
+  .spec-list {{
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    margin-top: 12px;
+    flex: 1;
+    justify-content: center;
+  }}
+  .spec-item {{
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    padding-left: 12px;
+    border-left: 3px solid #0D9488;
+  }}
+  .spec-item h4 {{
+    font-size: 12.5px;
+    font-weight: 650;
+    color: #0F172A;
+  }}
+  .spec-item p {{
+    font-size: 11.5px;
+    color: #475569;
+    line-height: 1.4;
+  }}
+</style>
+</head>
+<body>
+<div class="page">
+  <div class="header">
+    <div class="brand">
+      <img src="{logo_uri}" alt="RattleCV" />
+      <div>
+        <h1>RattleCV</h1>
+        <p>Formally verified CPU computer vision in pure Rattle + AnTT</p>
+      </div>
+    </div>
+    <div class="kpis">
+      <div class="kpi">
+        <div class="kpi-val">0 / 36,750</div>
+        <div class="kpi-lbl">NMS frame drift vs float64</div>
+      </div>
+      <div class="kpi">
+        <div class="kpi-val">207 FPS</div>
+        <div class="kpi-lbl">1080p&rarr;640 HWC3 (1 core)</div>
+      </div>
+      <div class="kpi">
+        <div class="kpi-val">20 / 20</div>
+        <div class="kpi-lbl">Negative proof controls</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="panel">
+    <div class="panel-head">
+      <div class="panel-title">Live imgproc Outputs &mdash; Compiled Rattle O3 Kernels</div>
+      <div class="panel-sub">Zero OpenCV runtime dependency &middot; Static bounds, overflow &amp; termination proofs</div>
+    </div>
+    <div class="grid">
+      {tiles_html}
+    </div>
+  </div>
+
+  <div class="bottom">
+    <div class="chart-card">
+      <div>
+        <div class="chart-title">Multi-Class NMS from NumPy xyxy</div>
+        <div class="chart-meta">196 SoccerNet frames &middot; 32,707 boxes &middot; single CPU core</div>
+      </div>
+      <div class="bars">
+        <div class="bar-row">
+          <div class="bar-top">
+            <span class="bar-label win">RattleCV (Worker, NumPy xyxy)</span>
+            <span class="bar-val win">7.44 ms &middot; 1.10&times; faster</span>
+          </div>
+          <div class="track"><div class="fill win" style="width: 36.9%;"></div></div>
+        </div>
+        <div class="bar-row">
+          <div class="bar-top">
+            <span class="bar-label">OpenCV 5.1 (xyxy &rarr; xywh list)</span>
+            <span class="bar-val">8.20 ms</span>
+          </div>
+          <div class="track"><div class="fill" style="width: 40.7%;"></div></div>
+        </div>
+        <div class="bar-row">
+          <div class="bar-top">
+            <span class="bar-label">OpenCV 5.1 (xywh NumPy array)</span>
+            <span class="bar-val">20.14 ms &middot; 2.71&times; slower</span>
+          </div>
+          <div class="track"><div class="fill" style="width: 100%;"></div></div>
+        </div>
+      </div>
+      <div class="chart-foot">Lower is better &middot; exact index &amp; tie-order match across all methods</div>
+    </div>
+
+    <div class="chart-card">
+      <div>
+        <div class="chart-title">NMS Decision Drift vs Float64</div>
+        <div class="chart-meta">36,750 SoccerNet frames &middot; 41.3M box pairs evaluated</div>
+      </div>
+      <div class="bars">
+        <div class="bar-row">
+          <div class="bar-top">
+            <span class="bar-label win">RattleCV Adaptive Exact Rational</span>
+            <span class="bar-val win">0 frames &middot; 0.0046% refine</span>
+          </div>
+          <div class="track"><div class="fill win" style="width: 1.2%;"></div></div>
+        </div>
+        <div class="bar-row">
+          <div class="bar-top">
+            <span class="bar-label">Fixed 1/32 px quantization</span>
+            <span class="bar-val">33 drifted frames</span>
+          </div>
+          <div class="track"><div class="fill" style="width: 4.5%;"></div></div>
+        </div>
+        <div class="bar-row">
+          <div class="bar-top">
+            <span class="bar-label">Integer pixel quantization</span>
+            <span class="bar-val">1,119 drifted frames</span>
+          </div>
+          <div class="track"><div class="fill" style="width: 100%;"></div></div>
+        </div>
+      </div>
+      <div class="chart-foot">Lower is better &middot; exact integer cross-multiplication avoids float rounding</div>
+    </div>
+
+    <div class="chart-card">
+      <div>
+        <div class="chart-title">Why RattleCV</div>
+        <div class="chart-meta">End-to-end verified vision stack</div>
+      </div>
+      <div class="spec-list">
+        <div class="spec-item">
+          <h4>Machine-Checked Safety</h4>
+          <p>AnTT proves no OOB, overflow, div-by-zero, or infinite loops at compile time.</p>
+        </div>
+        <div class="spec-item">
+          <h4>OpenCV-Aligned Parity</h4>
+          <p>Byte-exact on Sobel, Otsu, erode, dilate, rotate &amp; 720p&rarr;360p resize (2.84 ms).</p>
+        </div>
+        <div class="spec-item">
+          <h4>Full Detection &amp; Tracking Loop</h4>
+          <p>Letterbox &rarr; NMS / GIoU / Soft-NMS &rarr; box unmap &rarr; fixed-point KalmanBox.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+</body>
+</html>
+"""
+    out_html = Path("/tmp/rattlecv-showcase.html")
+    out_html.write_text(html, encoding="utf-8")
+    print(f"Wrote {out_html}")
 
 
 if __name__ == "__main__":
