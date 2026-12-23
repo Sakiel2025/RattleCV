@@ -7,8 +7,8 @@
   </p>
   <p>
     <a href="https://github.com/Sakiel2025/RattleCV/actions/workflows/verify.yml"><img src="https://github.com/Sakiel2025/RattleCV/actions/workflows/verify.yml/badge.svg?branch=main" alt="验证 RattleCV" /></a>
-    <a href="https://pypi.org/project/rattlecv/"><img src="https://img.shields.io/badge/PyPI-v0.3.0a1-blue" alt="PyPI" /></a>
-    <a href="https://github.com/Sakiel2025/RattleCV/releases/tag/v0.3.0a1"><img src="https://img.shields.io/badge/Release-v0.3.0a1-orange" alt="GitHub Release" /></a>
+    <a href="https://pypi.org/project/rattlecv/"><img src="https://img.shields.io/badge/PyPI-v0.4.0a1-blue" alt="PyPI" /></a>
+    <a href="https://github.com/Sakiel2025/RattleCV/releases/tag/v0.4.0a1"><img src="https://img.shields.io/badge/Release-v0.4.0a1-orange" alt="GitHub Release" /></a>
     <a href="LICENSE"><img src="https://img.shields.io/badge/License-Apache--2.0-green" alt="License: Apache-2.0" /></a>
   </p>
 </div>
@@ -53,7 +53,7 @@ pip install --pre "rattlecv[numpy]" # 含 NumPy NMS 与形式化验证 imgproc �
 | 验证层级 | RattleCV 中的覆盖范围 | 复现与校验方式 |
 | --- | --- | --- |
 | **1. Contract** | `rattlecv`、`sort`、`pipeline`、`metrics`、`vision`、`tracker`、`cli`、`extra_cli` 各模块中的 `requires`、`ensures` 与 `#[total]` 契约 | `scripts/verify.sh` 构建时自动校验 |
-| **2. MIR** | AnTT 核验全部模块的 MIR 证明义务并生成各模块 `.theorem` 产物 | `scripts/verify.sh --negative`（含 19 项反向破坏测试） |
+| **2. MIR** | AnTT 核验全部模块的 MIR 证明义务并生成各模块 `.theorem` 产物 | `scripts/verify.sh --negative`（含 22 项反向破坏测试） |
 | **3. x86 bytes** | `cli:cvpipe` 与 `extra_cli:cvextra` 为 `rattle_binary`（默认 `proved = True`，`o3 = True`，`whole_program = True`），经 Rattle 验证后端编译为纯静态 PIE x86-64 Linux ELF（`*.verdict`） | `scripts/verify.sh` 核验所有 `.theorem` 与字节一致的 `.verdict` 二进制 |
 | **4. x86 model** | 将验证后的静态 PIE 可执行文件 `cvpipe` 与 `cvextra` 直接放入 Rattle 形式化 x86-64 Linux 模型（`x86-run`）执行，并与原生及精确输出逐字节比对 | `scripts/verify-x86-model.sh`（在 GitHub Actions `ubuntu-24.04` / Linux ≥ 6.7 环境自动运行） |
 
@@ -119,17 +119,17 @@ export RATTLE_ROOT=/path/to/rattle/rattle
 bash scripts/verify.sh --negative
 ```
 
-RattleCV 是独立的 Bazel 模块。脚本检查六个库及两个命令行程序（以 Rattle 官方 `o3 = True, whole_program = True` 构建并保留完整形式化证明），运行五个测试套共十七项 Rattle 测试并确认二十个故意改错的版本会被拒绝。只有反例会使用临时源码副本。详见[验证说明](docs/verification.md)。
+RattleCV 是独立的 Bazel 模块。脚本检查六个库及两个命令行程序（以 Rattle 官方 `o3 = True, whole_program = True` 构建并保留完整形式化证明），运行五个测试套共十八项 Rattle 测试并确认二十二个故意改错的版本会被拒绝。只有反例会使用临时源码副本。详见[验证说明](docs/verification.md)。
 
 ## 调用示例
 
-### NumPy 接口、常驻 `ExtraWorker` 与 `imgproc` 算子（0.3.0a1）
+### NumPy 接口、常驻 `ExtraWorker` 与 `imgproc` 算子（0.4.0a1）
 
 使用 `python3 -m pip install --upgrade --pre --only-binary=rattlecv "rattlecv[numpy]"` 安装或升级，需 NumPy >=1.24。[CPU 对照实验](benchmarks/opencv-cpu.md) · [OpenCV 对标优化路线图](docs/opencv-cpu-roadmap.md) · [逐像素规格](vision/specs/Lib.antt)
 
-`nms` 接收半开区间 xyxy 框、分数和可选类别，均为 0–65535 的整数。视频逐帧调用时复用 `Worker`，避免每帧启动进程。浮点输入会被拒绝，以免隐式取整改变结果。
+`nms` 接收半开区间 xyxy 框、分数和可选类别，均为 0–65535 的整数（另提供 `rect32_iou_above` 支持 32 位坐标 `u128` 精确交并比比较）。视频逐帧调用时复用 `Worker`，避免每帧启动进程。浮点输入会被拒绝，以免隐式取整改变结果。
 
-`resize` 与 `imgproc` 算子接受 uint8 灰度图或 HWC 数组（1、3、4 通道）。`resize` 支持 `nearest`、`bilinear`（左上角对齐）、`linear_opencv` / `bilinear_center`（半像素中心对齐）及 `area`（整数区域下采样）；`imgproc` 包含 `letterbox`、`copy_make_border`、`rgb_to_gray`、`swap_rb`、`flip`、`rotate`、`threshold_binary`、`otsu_threshold`、`gaussian_blur_3x3`、`erode_3x3`、`dilate_3x3`、`sobel_mag_3x3`、`box_blur_3x3`、`conv3x3_i32`、`warp_affine`、`warp_perspective`、`clip_rect`、`letterbox_unmap_rect` 与 `KalmanBox`。复用常驻 `ExtraWorker` 时，1920×1080×3 → 640×640×3 双线性缩放单核中位耗时为 4.83 ms（约 207 FPS）。
+`resize` 与 `imgproc` 算子接受最大 **8192×8192（8K）** 的 uint8 灰度图或 HWC 数组（1、3、4 通道），`threshold_binary` 同时支持 `uint16` 深度/HDR 图像。`resize` 支持 `nearest`（含原生 HWC3/HWC4 零拆合核）、`bilinear`（左上角对齐）、`linear_opencv` / `bilinear_center`（半像素中心对齐）、`area`（整数区域下采样）及 `cubic`（OpenCV `a = -0.75` 双三次插值）；`imgproc` 包含 `letterbox`、`copy_make_border`、`crop_roi`（带 stride 的多通道 `ImageLayout` 视图）、`rgb_to_gray`、`rgb_to_hsv`、`swap_rb`、`flip`、`rotate`、`threshold_binary`、`otsu_threshold`、`calc_hist`、`equalize_hist`、`gaussian_blur_3x3`、`erode_3x3`、`dilate_3x3`、`sobel_mag_3x3`、`canny`、`box_blur_3x3`、`conv3x3_i32`、`warp_affine`、`warp_perspective`、`undistort`（Q16 Brown-Conrady `k1/k2` 径向去畸变）、`clip_rect`、`letterbox_unmap_rect`、`rect32_iou_above` 与 `KalmanBox`。复用常驻 `ExtraWorker` 时，1920×1080×3 → 640×640×3 双线性缩放单核中位耗时为 4.83 ms（约 207 FPS）。
 
 ```python
 import numpy as np

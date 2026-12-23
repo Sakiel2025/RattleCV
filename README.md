@@ -7,8 +7,8 @@
   </p>
   <p>
     <a href="https://github.com/Sakiel2025/RattleCV/actions/workflows/verify.yml"><img src="https://github.com/Sakiel2025/RattleCV/actions/workflows/verify.yml/badge.svg?branch=main" alt="Verify RattleCV" /></a>
-    <a href="https://pypi.org/project/rattlecv/"><img src="https://img.shields.io/badge/PyPI-v0.3.0a1-blue" alt="PyPI" /></a>
-    <a href="https://github.com/Sakiel2025/RattleCV/releases/tag/v0.3.0a1"><img src="https://img.shields.io/badge/Release-v0.3.0a1-orange" alt="GitHub Release" /></a>
+    <a href="https://pypi.org/project/rattlecv/"><img src="https://img.shields.io/badge/PyPI-v0.4.0a1-blue" alt="PyPI" /></a>
+    <a href="https://github.com/Sakiel2025/RattleCV/releases/tag/v0.4.0a1"><img src="https://img.shields.io/badge/Release-v0.4.0a1-orange" alt="GitHub Release" /></a>
     <a href="LICENSE"><img src="https://img.shields.io/badge/License-Apache--2.0-green" alt="License: Apache-2.0" /></a>
   </p>
 </div>
@@ -53,7 +53,7 @@ The integer kernel compares `intersection × q > union × p` without floating-po
 | Step | Scope in RattleCV | How it is checked |
 | --- | --- | --- |
 | **1. Contract** | `requires`, `ensures` and `#[total]` clauses across `rattlecv`, `sort`, `pipeline`, `metrics`, `vision`, `tracker`, `cli`, `extra_cli` | Checked on build via `scripts/verify.sh` |
-| **2. MIR** | AnTT verifies all MIR proof obligations and emits `.theorem` artifacts for every crate | `scripts/verify.sh --negative` (plus 19 negative-control mutations) |
+| **2. MIR** | AnTT verifies all MIR proof obligations and emits `.theorem` artifacts for every crate | `scripts/verify.sh --negative` (plus 22 negative-control mutations) |
 | **3. x86 bytes** | `cli:cvpipe` and `extra_cli:cvextra` are `rattle_binary` targets (`proved = True`, `o3 = True`, `whole_program = True`) compiled through Rattle's verified backend into static-PIE x86-64 Linux ELFs (`*.verdict`) | `scripts/verify.sh` verifies non-empty `.theorem` and byte-identical `.verdict` binaries |
 | **4. x86 model** | Executes the verified static-PIE `cvpipe` and `cvextra` binaries directly on Rattle's formal x86-64 Linux model (`x86-run`) and compares stdout byte-for-byte with native & exact outputs | `scripts/verify-x86-model.sh` (runs in CI on `ubuntu-24.04` with Linux ≥ 6.7) |
 
@@ -119,17 +119,17 @@ export RATTLE_ROOT=/path/to/rattle/rattle
 bash scripts/verify.sh --negative
 ```
 
-RattleCV is an independent Bazel module. The script checks all six libraries and both CLIs (built with Rattle `o3 = True, whole_program = True` while preserving full formal verdicts), runs seventeen Rattle tests across five suites and checks twenty deliberate errors. Only the negative controls use temporary source copies. See [verification notes](docs/verification.en.md).
+RattleCV is an independent Bazel module. The script checks all six libraries and both CLIs (built with Rattle `o3 = True, whole_program = True` while preserving full formal verdicts), runs eighteen Rattle tests across five suites and checks twenty-two deliberate errors. Only the negative controls use temporary source copies. See [verification notes](docs/verification.en.md).
 
 ## Python
 
-### NumPy, persistent `ExtraWorker` and verified `imgproc` (0.3.0a1)
+### NumPy, persistent `ExtraWorker` and verified `imgproc` (0.4.0a1)
 
 Install with `python3 -m pip install --upgrade --pre --only-binary=rattlecv "rattlecv[numpy]"` (NumPy >=1.24). [CPU benchmark](benchmarks/opencv-cpu.md) · [OpenCV CPU roadmap](docs/opencv-cpu-roadmap.md) · [Pixel specification](vision/specs/Lib.antt)
 
-`nms` consumes integer xyxy boxes, scores and optional class IDs in [0,65535]. A persistent `Worker` avoids starting a process per frame. Keep the scores in their original integer scale. Floating-point inputs are rejected to avoid silent rounding.
+`nms` consumes integer xyxy boxes, scores and optional class IDs in [0,65535] (and `rect32_iou_above` supports 32-bit coordinates via `u128` exact arithmetic). A persistent `Worker` avoids starting a process per frame. Keep the scores in their original integer scale. Floating-point inputs are rejected to avoid silent rounding.
 
-`resize` and the `imgproc` functions accept uint8 HW or HWC arrays (1, 3 or 4 channels). `resize` supports `nearest`, `bilinear` (top-left), `linear_opencv` / `bilinear_center` (half-pixel center-aligned), and `area` (integer box downsampling). Additional operators include `letterbox`, `copy_make_border`, `rgb_to_gray`, `swap_rb`, `flip`, `rotate`, `threshold_binary`, `otsu_threshold`, `gaussian_blur_3x3`, `erode_3x3`, `dilate_3x3`, `sobel_mag_3x3`, `box_blur_3x3`, `conv3x3_i32`, `warp_affine`, `warp_perspective`, `clip_rect`, `letterbox_unmap_rect` and `KalmanBox`. With a persistent `ExtraWorker`, single-core 1920×1080×3 → 640×640×3 bilinear resize runs in 4.83 ms (~207 FPS).
+`resize` and the `imgproc` functions accept uint8 HW or HWC arrays (1, 3 or 4 channels) up to **8192×8192 (8K)**, with `threshold_binary` also supporting `uint16` depth/HDR images. `resize` supports `nearest` (with native zero-split HWC3 & HWC4 kernels), `bilinear` (top-left), `linear_opencv` / `bilinear_center` (half-pixel center-aligned), `area` (integer box downsampling), and `cubic` (OpenCV `a = -0.75` bicubic). Additional verified operators include `letterbox`, `copy_make_border`, `crop_roi` (strided multi-channel `ImageLayout` view), `rgb_to_gray`, `rgb_to_hsv`, `swap_rb`, `flip`, `rotate`, `threshold_binary`, `otsu_threshold`, `calc_hist`, `equalize_hist`, `gaussian_blur_3x3`, `erode_3x3`, `dilate_3x3`, `sobel_mag_3x3`, `canny`, `box_blur_3x3`, `conv3x3_i32`, `warp_affine`, `warp_perspective`, `undistort` (Q16 Brown-Conrady `k1/k2`), `clip_rect`, `letterbox_unmap_rect`, `rect32_iou_above` and `KalmanBox`. With a persistent `ExtraWorker`, single-core 1920×1080×3 → 640×640×3 bilinear resize runs in 4.83 ms (~207 FPS).
 
 ```python
 import numpy as np
