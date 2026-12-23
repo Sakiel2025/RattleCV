@@ -116,7 +116,7 @@ RattleCV 是独立的 Bazel 模块。脚本检查六个库及两个命令行程�
 
 `nms` 接收半开区间 xyxy 框、分数和可选类别，均为 0–65535 的整数。视频逐帧调用时复用 `Worker`，避免每帧启动进程。浮点输入会被拒绝，以免隐式取整改变结果。
 
-`resize` 与全套已验证 `imgproc` 算子接受 uint8 灰度图或 HWC 数组（1、3、4 通道），支持 `nearest`、`bilinear`（左上角对齐）、`linear_opencv` / `bilinear_center`（对齐 OpenCV `INTER_LINEAR` 半像素中心坐标）及 `area`（抗锯齿整数下采样），并新增 `letterbox`、`copy_make_border`、`rgb_to_gray`、`swap_rb`、`flip`、`rotate`、`threshold_binary`、`otsu_threshold`、`gaussian_blur_3x3`、`erode_3x3`、`dilate_3x3`、`sobel_mag_3x3`、`box_blur_3x3`、`conv3x3_i32`、`warp_affine`、`warp_perspective`、`clip_rect`、`letterbox_unmap_rect` 与 `KalmanBox`。搭配常驻 `ExtraWorker`（零拷贝原生 HWC3 + x 轴查表 + Rattle `O3`），1080p→640×640 三通道双线性缩放在单核 CPU 上达到 **4.83 ms（>200 FPS）**。
+`resize` 与 `imgproc` 算子接受 uint8 灰度图或 HWC 数组（1、3、4 通道）。`resize` 支持 `nearest`、`bilinear`（左上角对齐）、`linear_opencv` / `bilinear_center`（半像素中心对齐）及 `area`（整数区域下采样）；`imgproc` 包含 `letterbox`、`copy_make_border`、`rgb_to_gray`、`swap_rb`、`flip`、`rotate`、`threshold_binary`、`otsu_threshold`、`gaussian_blur_3x3`、`erode_3x3`、`dilate_3x3`、`sobel_mag_3x3`、`box_blur_3x3`、`conv3x3_i32`、`warp_affine`、`warp_perspective`、`clip_rect`、`letterbox_unmap_rect` 与 `KalmanBox`。复用常驻 `ExtraWorker` 时，1920×1080×3 → 640×640×3 双线性缩放单核中位耗时为 4.83 ms（约 207 FPS）。
 
 ```python
 import numpy as np
