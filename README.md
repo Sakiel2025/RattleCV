@@ -22,8 +22,12 @@
 
 ```bash
 pip install --pre rattlecv          # Linux x86-64 (AVX2), glibc >= 2.28
-pip install --pre "rattlecv[numpy]" # With NumPy NMS & verified whole-image resize
+pip install --pre "rattlecv[numpy]" # With NumPy NMS & verified imgproc suite
 ```
+
+<p align="center">
+  <img src="https://raw.githubusercontent.com/Sakiel2025/RattleCV/main/docs/assets/rattlecv-showcase.png" alt="RattleCV Live Verified imgproc & CPU Speedup Showcase" width="100%" />
+</p>
 
 ## What is verified?
 

@@ -22,8 +22,12 @@
 
 ```bash
 pip install --pre rattlecv          # 仅限 Linux x86-64 (AVX2)，glibc >= 2.28
-pip install --pre "rattlecv[numpy]" # 含 NumPy NMS 与形式化验证整图 Resize
+pip install --pre "rattlecv[numpy]" # 含 NumPy NMS 与形式化验证 imgproc 视觉算子套件
 ```
+
+<p align="center">
+  <img src="https://raw.githubusercontent.com/Sakiel2025/RattleCV/main/docs/assets/rattlecv-showcase.png" alt="RattleCV 纯 Rattle 实跑视觉算子与单核 CPU 性能演进总览" width="100%" />
+</p>
 
 ## 证明范围
 
