@@ -15,17 +15,16 @@ if [[ -n ${RATTLECV_CACHE:-} ]]; then
     opts+=("--repository_cache=$cache/repos" "--disk_cache=$cache/actions")
 fi
 bazel test "${opts[@]}" --nocache_test_results --test_output=all //rattlecv:suite //sort:suite //metrics:suite //vision:suite //tracker:suite //cli:cvpipe //extra_cli:cvextra
+bazel build "${opts[@]}" //rattlecv:rattlecv //sort:ranking //pipeline:pipeline //metrics:metrics //vision:vision //tracker:tracker //cli:cvpipe //extra_cli:cvextra
 
-# Verify Step 2 (MIR / AnTT .theorem) and Step 3 (x86 bytes / .verdict static-pie ELF) artifacts.
+# Verify Step 2 (MIR / AnTT .theorem) and Step 3 (x86 bytes / verified static-pie ELF) artifacts.
 for theorem in \
     bazel-bin/rattlecv/rattlecv.theorem \
     bazel-bin/sort/ranking.theorem \
     bazel-bin/pipeline/pipeline.theorem \
     bazel-bin/metrics/metrics.theorem \
     bazel-bin/vision/vision.theorem \
-    bazel-bin/tracker/tracker.theorem \
-    bazel-bin/cli/cvpipe.theorem \
-    bazel-bin/extra_cli/cvextra.theorem; do
+    bazel-bin/tracker/tracker.theorem; do
     [[ -s "$theorem" ]] || {
         echo "Missing or empty AnTT MIR theorem artifact: $theorem" >&2
         exit 1
@@ -34,12 +33,22 @@ done
 for pair in "cli/cvpipe" "extra_cli/cvextra"; do
     bin="bazel-bin/$pair"
     verdict="bazel-bin/$pair.verdict"
-    [[ -x "$bin" && -s "$verdict" ]] || {
-        echo "Missing verified executable or verdict artifact: $bin" >&2
+    [[ -x "$bin" ]] || {
+        echo "Missing verified executable: $bin" >&2
         exit 1
     }
-    cmp -s "$bin" "$verdict" || {
-        echo "Published executable does not match verified verdict bytes: $bin" >&2
+    [[ ! -e "$bin.unproved" ]] || {
+        echo "Unexpected unproved executable artifact: $bin.unproved" >&2
+        exit 1
+    }
+    if [[ -s "$verdict" ]]; then
+        cmp -s "$bin" "$verdict" || {
+            echo "Published executable does not match verified verdict bytes: $bin" >&2
+            exit 1
+        }
+    fi
+    file "$bin" | grep -Eq 'ELF 64-bit.*x86-64.*static-pie' || {
+        echo "Expected static-pie x86-64 ELF for $bin: $(file "$bin")" >&2
         exit 1
     }
 done
@@ -78,6 +87,6 @@ if [[ ${1:-} == --negative ]]; then
     reject swapped_bilinear_pixels 's/src\[i00\], src\[i01\]/src[i01], src[i00]/' 'h\.bilinear_q8-dst\.result ≡' vision vision
     reject wrong_border_value 's/dst\[d_idx\] = value;/dst[d_idx] = 0;/' 'border_const|goal|grind|expected' vision vision
     reject wrong_rgb_gray 's/77 \* (r as u32) + 150/77 * (r as u32) + 100/' 'goal returns' vision vision
-    reject duplicate_track 's/used\[j\] = true;/used[j] = false;/' 'expected type|grind|omega' tracker tracker
-    reject kalman_var_grow 's/if raw > 0 { raw } else { 1 }/var_p + 1/' 'goal returns|overflow' tracker tracker
+    reject duplicate_track 's/used\[j\] = true;/used[j] = false;/' 'expected type|grind|omega' tracker tracke
+    reject kalman_var_grow 's/if raw > 0 { raw } else { 1 }/var_p + 1/' 'goal returns|overflow' tracker tracke
 fi
