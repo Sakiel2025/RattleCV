@@ -71,6 +71,10 @@ pip install --pre "rattlecv[numpy]" # 含 NumPy NMS 与形式化验证 imgproc �
 
 ## 跟踪实验
 
+<p align="center">
+  <img src="https://raw.githubusercontent.com/Sakiel2025/RattleCV/main/docs/assets/rattlecv-pipeline.gif" alt="SoccerNet SNMOT-116 实拍：整像素 NMS 与自适应精确 NMS 对比" width="100%" />
+</p>
+
 **自适应方法在 36,750 帧上返回的有序下标全部与双精度基线一致。** 在 41,284,030 次实际框对比较中，只有 1,899 次（约 0.00460%）需要精确复算。
 
 实验使用 SoccerNet 的 49 段序列，每段连续 750 帧，共 5,232,408 个抑制前候选框。各组共享分数、类别和严格大于 0.3 的交并比判定规则，仅改变抑制阶段的坐标精度。跟踪阶段始终使用入选框的原始坐标。

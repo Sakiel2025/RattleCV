@@ -71,6 +71,10 @@ The [Python implementation](python/adaptive.py) refines only ambiguous compariso
 
 ## SoccerNet experiments
 
+<p align="center">
+  <img src="https://raw.githubusercontent.com/Sakiel2025/RattleCV/main/docs/assets/rattlecv-pipeline.gif" alt="Integer-Pixel vs Adaptive Exact NMS on real SoccerNet SNMOT-116" width="100%" />
+</p>
+
 **The adaptive method matched the ordered FP64 output on all 36,750 frames.** Only 1,899 of 41,284,030 comparisons (0.00460%) required exact refinement.
 
 The paired experiment used 5,232,408 pre-NMS candidates from 49 sequences, with 750 consecutive frames each. All variants used the same scores, class labels and strict IoU threshold of 0.3. Only the coordinates used for NMS changed. Tracking used the original coordinates of the selected detections.
