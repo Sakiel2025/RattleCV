@@ -1,4 +1,4 @@
-"""Run live Rattle O3 cvextra kernels and emit a self-contained HTML showcase page."""
+"""Run live Rattle O3 cvextra kernels and emit an open editorial SVG/HTML showcase."""
 import base64
 from pathlib import Path
 import cv2
@@ -16,11 +16,11 @@ def png_b64(bgr_or_gray):
     return "data:image/png;base64," + base64.b64encode(buf.tobytes()).decode("ascii")
 
 
-def load_shrimp_rgb(size=200):
+def load_shrimp_rgb(size=220):
     raw = cv2.imread(str(ASSETS / "rattlecv-shrimp.png"), cv2.IMREAD_UNCHANGED)
     if raw is None:
         raise FileNotFoundError("docs/assets/rattlecv-shrimp.png not found")
-    bg = np.full((raw.shape[0], raw.shape[1], 3), (244, 246, 248), dtype=np.float32)
+    bg = np.full((raw.shape[0], raw.shape[1], 3), (245, 243, 238), dtype=np.float32)
     if raw.shape[2] == 4:
         alpha = raw[:, :, 3:4].astype(np.float32) / 255.0
         rgb = raw[:, :, 2::-1].astype(np.float32)
@@ -29,51 +29,51 @@ def load_shrimp_rgb(size=200):
         comp = raw[:, :, 2::-1]
     h, w = comp.shape[:2]
     side = max(h, w)
-    sq = np.full((side, side, 3), (244, 246, 248), dtype=np.uint8)
+    sq = np.full((side, side, 3), (245, 243, 238), dtype=np.uint8)
     y0, x0 = (side - h) // 2, (side - w) // 2
     sq[y0 : y0 + h, x0 : x0 + w] = comp
     return cv2.resize(sq, (size, size), interpolation=cv2.INTER_AREA)
 
 
 def main():
-    tile_px = 200
+    tile_px = 220
     shrimp = load_shrimp_rgb(tile_px)
-    shrimp_wide = shrimp[34:166, :, :]
+    shrimp_wide = shrimp[36:184, :, :]
 
     with cv.ExtraWorker() as ew:
         lb_img, _, _ = cv.letterbox(shrimp_wide, (tile_px, tile_px), color=114, worker=ew)
         gray = cv.rgb_to_gray(shrimp, worker=ew)
         sobel = cv.sobel_mag_3x3(gray, worker=ew)
         otsu_t, otsu_bin = cv.otsu_threshold(gray, 255, worker=ew)
-        dil = cv.dilate_3x3(shrimp, worker=ew)
-        M_rot = cv2.getRotationMatrix2D((tile_px / 2.0, tile_px / 2.0), 22.0, 0.92)
-        aff = cv.warp_affine(shrimp, M_rot, (tile_px, tile_px), border_value=(244, 246, 248), worker=ew)
         src_pts = np.float32([[0, 0], [tile_px - 1, 0], [tile_px - 1, tile_px - 1], [0, tile_px - 1]])
-        dst_pts = np.float32([[26, 16], [tile_px - 26, 26], [tile_px - 8, tile_px - 16], [8, tile_px - 26]])
+        dst_pts = np.float32([[28, 18], [tile_px - 28, 28], [tile_px - 10, tile_px - 18], [10, tile_px - 28]])
         H_mat = cv2.getPerspectiveTransform(src_pts, dst_pts)
-        persp = cv.warp_perspective(shrimp, H_mat, (tile_px, tile_px), border_value=(244, 246, 248), worker=ew)
+        persp = cv.warp_perspective(shrimp, H_mat, (tile_px, tile_px), border_value=(245, 243, 238), worker=ew)
 
     logo_raw = (ASSETS / "rattlecv-shrimp.png").read_bytes()
     logo_uri = "data:image/png;base64," + base64.b64encode(logo_raw).decode("ascii")
 
     tiles = [
-        ("input", "RGB uint8", png_b64(shrimp[:, :, ::-1]), False),
-        ("letterbox", "linear_opencv", png_b64(lb_img[:, :, ::-1]), False),
-        ("rgb_to_gray", "ElemSpec proved", png_b64(gray), True),
-        ("sobel_mag_3x3", "0-diff vs OpenCV", png_b64(sobel), True),
-        (f"otsu (t={otsu_t})", "0-diff vs OpenCV", png_b64(otsu_bin), True),
-        ("dilate_3x3", "0-diff vs OpenCV", png_b64(dil[:, :, ::-1]), True),
-        ("warp_affine", "Q16 bilinear", png_b64(aff[:, :, ::-1]), False),
-        ("warp_perspective", "Q16 homography", png_b64(persp[:, :, ::-1]), False),
+        ("01", "input", "RGB uint8", png_b64(shrimp[:, :, ::-1]), False),
+        ("02", "letterbox", "linear_opencv", png_b64(lb_img[:, :, ::-1]), False),
+        ("03", "rgb_to_gray", "AnTT proved", png_b64(gray), True),
+        ("04", "sobel_mag_3x3", "0-diff vs cv2", png_b64(sobel), True),
+        ("05", f"otsu (t={otsu_t})", "0-diff vs cv2", png_b64(otsu_bin), True),
+        ("06", "warp_perspective", "Q16 homography", png_b64(persp[:, :, ::-1]), False),
     ]
 
     tiles_html = "\n".join(
-        f'''<div class="tile">
-          <div class="tile-frame"><img src="{uri}" alt="{name}" /></div>
-          <div class="tile-name">{name}</div>
-          <div class="tile-tag {'accent' if accent else ''}">{tag}</div>
+        f'''<div class="shot">
+          <div class="shot-idx">{idx}</div>
+          <div class="shot-frame">
+            <span class="c tl"></span><span class="c tr"></span>
+            <span class="c bl"></span><span class="c br"></span>
+            <img src="{uri}" alt="{name}" />
+          </div>
+          <div class="shot-name">{name}</div>
+          <div class="shot-tag {'accent' if accent else ''}">{tag}</div>
         </div>'''
-        for name, tag, uri, accent in tiles
+        for idx, name, tag, uri, accent in tiles
     )
 
     html = f"""<!doctype html>
@@ -84,357 +84,382 @@ def main():
   * {{ box-sizing: border-box; margin: 0; padding: 0; }}
   html, body {{
     width: 1440px;
-    height: 820px;
+    height: 860px;
     overflow: hidden;
-    background: #F8FAFC;
+    background: #F7F6F2;
     font-family: "Segoe UI", -apple-system, BlinkMacSystemFont, "Helvetica Neue", Arial, sans-serif;
-    color: #0F172A;
+    color: #18181B;
     -webkit-font-smoothing: antialiased;
   }}
-  .page {{
+  .poster {{
+    position: relative;
     width: 1440px;
-    height: 820px;
-    padding: 28px 34px;
+    height: 860px;
+    padding: 40px 52px 36px;
     display: flex;
     flex-direction: column;
-    gap: 20px;
-    background: radial-gradient(circle at 12% 0%, rgba(13, 148, 136, 0.06), transparent 42%), #F8FAFC;
-  }}
-  .header {{
-    display: flex;
-    align-items: center;
     justify-content: space-between;
-    padding: 18px 24px;
-    background: #FFFFFF;
-    border: 1px solid #E2E8F0;
-    border-radius: 14px;
-    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04), 0 6px 20px rgba(15, 23, 42, 0.03);
+  }}
+  /* Subtle architectural blueprint & optical reticle SVG background */
+  .bg-ornament {{
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    z-index: 0;
+  }}
+  .content {{
+    position: relative;
+    z-index: 1;
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    justify-content: space-between;
+  }}
+
+  /* Top open editorial masthead (NO card box) */
+  .masthead {{
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    padding-bottom: 22px;
+    border-bottom: 2px solid #18181B;
   }}
   .brand {{
     display: flex;
     align-items: center;
-    gap: 16px;
+    gap: 20px;
   }}
-  .brand img {{
-    width: 48px;
-    height: 48px;
+  .logo-reticle {{
+    position: relative;
+    width: 72px;
+    height: 72px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }}
+  .logo-reticle img {{
+    width: 58px;
+    height: 58px;
     image-rendering: pixelated;
   }}
   .brand h1 {{
-    font-size: 26px;
+    font-size: 44px;
+    font-weight: 800;
+    letter-spacing: -0.035em;
+    line-height: 1.0;
+    color: #18181B;
+  }}
+  .brand .tagline {{
+    font-size: 18px;
+    color: #52525B;
+    margin-top: 6px;
+    font-weight: 500;
+  }}
+  .brand .tagline b {{
+    color: #0F766E;
     font-weight: 700;
-    letter-spacing: -0.03em;
-    line-height: 1.1;
-    color: #0F172A;
   }}
-  .brand p {{
-    font-size: 13.5px;
-    color: #475569;
-    margin-top: 3px;
-  }}
-  .kpis {{
+
+  .stats {{
     display: flex;
-    align-items: center;
-    gap: 26px;
+    align-items: flex-end;
+    gap: 38px;
   }}
-  .kpi {{
+  .stat {{
     display: flex;
     flex-direction: column;
     align-items: flex-end;
-    padding-left: 26px;
-    border-left: 1px solid #E2E8F0;
   }}
-  .kpi:first-child {{ border-left: none; padding-left: 0; }}
-  .kpi-val {{
-    font-size: 21px;
-    font-weight: 700;
-    letter-spacing: -0.02em;
+  .stat-num {{
+    font-size: 34px;
+    font-weight: 800;
+    letter-spacing: -0.03em;
+    line-height: 1.0;
     font-variant-numeric: tabular-nums;
-    color: #0D9488;
-    line-height: 1.15;
+    color: #0F766E;
   }}
-  .kpi-lbl {{
-    font-size: 11.5px;
-    color: #64748B;
-    margin-top: 2px;
+  .stat-num.warm {{ color: #C2410C; }}
+  .stat-lbl {{
+    font-size: 15px;
+    color: #52525B;
+    margin-top: 5px;
+    font-weight: 500;
   }}
 
-  .panel {{
-    background: #FFFFFF;
-    border: 1px solid #E2E8F0;
-    border-radius: 14px;
-    padding: 18px 22px 20px;
-    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04), 0 6px 20px rgba(15, 23, 42, 0.03);
+  /* Middle live Rattle filmstrip (open, viewfinder corner ticks, large images) */
+  .gallery-sec {{
+    padding: 4px 0;
   }}
-  .panel-head {{
+  .sec-bar {{
     display: flex;
     align-items: baseline;
     justify-content: space-between;
-    margin-bottom: 14px;
+    margin-bottom: 16px;
   }}
-  .panel-title {{
+  .sec-title {{
+    font-size: 20px;
+    font-weight: 700;
+    letter-spacing: -0.015em;
+    color: #18181B;
+  }}
+  .sec-note {{
     font-size: 15px;
-    font-weight: 650;
-    letter-spacing: -0.01em;
-    color: #0F172A;
+    color: #52525B;
   }}
-  .panel-sub {{
-    font-size: 12px;
-    color: #64748B;
-  }}
-
-  .grid {{
+  .strip {{
     display: grid;
-    grid-template-columns: repeat(8, 1fr);
-    gap: 14px;
+    grid-template-columns: repeat(6, 1fr);
+    gap: 22px;
   }}
-  .tile {{
+  .shot {{
+    position: relative;
     display: flex;
     flex-direction: column;
-    align-items: center;
+    align-items: flex-start;
   }}
-  .tile-frame {{
+  .shot-idx {{
+    font-family: "Consolas", "Cascadia Mono", monospace;
+    font-size: 13px;
+    font-weight: 700;
+    color: #0F766E;
+    margin-bottom: 5px;
+    letter-spacing: 0.06em;
+  }}
+  .shot-frame {{
+    position: relative;
     width: 100%;
     aspect-ratio: 1 / 1;
-    border-radius: 10px;
-    overflow: hidden;
-    border: 1px solid #E2E8F0;
-    background: #F4F6F8;
+    background: #F5F3EE;
+    padding: 6px;
   }}
-  .tile-frame img {{
+  .shot-frame img {{
     width: 100%;
     height: 100%;
     display: block;
     object-fit: cover;
   }}
-  .tile-name {{
-    font-family: "Consolas", "Cascadia Mono", ui-monospace, monospace;
-    font-size: 12px;
-    font-weight: 600;
-    color: #1E293B;
-    margin-top: 8px;
+  /* Optical bounding-box corner brackets */
+  .shot-frame .c {{
+    position: absolute;
+    width: 12px;
+    height: 12px;
+    border-color: #18181B;
+    border-style: solid;
+    pointer-events: none;
   }}
-  .tile-tag {{
-    font-size: 11px;
-    color: #64748B;
+  .c.tl {{ top: 0; left: 0; border-width: 2px 0 0 2px; }}
+  .c.tr {{ top: 0; right: 0; border-width: 2px 2px 0 0; }}
+  .c.bl {{ bottom: 0; left: 0; border-width: 0 0 2px 2px; }}
+  .c.br {{ bottom: 0; right: 0; border-width: 0 2px 2px 0; }}
+
+  .shot-name {{
+    font-family: "Consolas", "Cascadia Mono", monospace;
+    font-size: 16px;
+    font-weight: 700;
+    color: #18181B;
+    margin-top: 10px;
+  }}
+  .shot-tag {{
+    font-size: 14.5px;
+    color: #52525B;
     margin-top: 2px;
   }}
-  .tile-tag.accent {{
+  .shot-tag.accent {{
     color: #0F766E;
-    font-weight: 600;
+    font-weight: 650;
   }}
 
-  .bottom {{
+  /* Bottom open two-column comparison (NO boxed cards, editorial divider) */
+  .compare {{
     display: grid;
-    grid-template-columns: 1fr 1fr 0.92fr;
-    gap: 18px;
-    flex: 1;
+    grid-template-columns: 1fr 1fr;
+    gap: 56px;
+    padding-top: 22px;
+    border-top: 1.5px solid #D4D4D8;
   }}
-  .chart-card {{
-    background: #FFFFFF;
-    border: 1px solid #E2E8F0;
-    border-radius: 14px;
-    padding: 18px 22px;
-    display: flex;
-    flex-direction: column;
-    justify-content: space-between;
-    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04), 0 6px 20px rgba(15, 23, 42, 0.03);
-  }}
-  .chart-title {{
-    font-size: 14.5px;
-    font-weight: 650;
-    color: #0F172A;
-    letter-spacing: -0.01em;
-  }}
-  .chart-meta {{
-    font-size: 11.5px;
-    color: #64748B;
-    margin-top: 3px;
-  }}
-  .bars {{
+  .col {{
     display: flex;
     flex-direction: column;
     gap: 14px;
-    margin: 14px 0 8px;
   }}
-  .bar-row {{
-    display: flex;
-    flex-direction: column;
-    gap: 5px;
-  }}
-  .bar-top {{
+  .col-head {{
     display: flex;
     justify-content: space-between;
     align-items: baseline;
-    font-size: 12.5px;
   }}
-  .bar-label {{ color: #475569; font-weight: 500; }}
-  .bar-label.win {{ color: #0F172A; font-weight: 650; }}
-  .bar-val {{ font-variant-numeric: tabular-nums; color: #64748B; font-size: 12px; }}
-  .bar-val.win {{ color: #0D9488; font-weight: 700; font-size: 12.5px; }}
-  .track {{
+  .col-title {{
+    font-size: 20px;
+    font-weight: 700;
+    letter-spacing: -0.015em;
+    color: #18181B;
+  }}
+  .col-sub {{
+    font-size: 14.5px;
+    color: #52525B;
+  }}
+  .bar-group {{
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    margin-top: 4px;
+  }}
+  .b-row {{
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }}
+  .b-meta {{
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    font-size: 16px;
+  }}
+  .b-name {{ color: #52525B; font-weight: 500; }}
+  .b-name.win {{ color: #18181B; font-weight: 700; }}
+  .b-val {{ font-variant-numeric: tabular-nums; color: #52525B; font-weight: 600; }}
+  .b-val.win {{ color: #0F766E; font-weight: 800; }}
+  .b-track {{
     width: 100%;
-    height: 11px;
-    background: #F1F5F9;
-    border-radius: 6px;
-    overflow: hidden;
+    height: 14px;
+    background: #E7E5E0;
+    position: relative;
   }}
-  .fill {{
+  .b-fill {{
     height: 100%;
-    border-radius: 6px;
-    background: #CBD5E1;
+    background: #A1A1AA;
   }}
-  .fill.win {{
-    background: linear-gradient(90deg, #0D9488, #14B8A6);
-  }}
-  .chart-foot {{
-    font-size: 11px;
-    color: #94A3B8;
-  }}
-
-  .spec-list {{
-    display: flex;
-    flex-direction: column;
-    gap: 12px;
-    margin-top: 12px;
-    flex: 1;
-    justify-content: center;
-  }}
-  .spec-item {{
-    display: flex;
-    flex-direction: column;
-    gap: 2px;
-    padding-left: 12px;
-    border-left: 3px solid #0D9488;
-  }}
-  .spec-item h4 {{
-    font-size: 12.5px;
-    font-weight: 650;
-    color: #0F172A;
-  }}
-  .spec-item p {{
-    font-size: 11.5px;
-    color: #475569;
-    line-height: 1.4;
+  .b-fill.win {{
+    background: #0F766E;
   }}
 </style>
 </head>
 <body>
-<div class="page">
-  <div class="header">
-    <div class="brand">
-      <img src="{logo_uri}" alt="RattleCV" />
-      <div>
-        <h1>RattleCV</h1>
-        <p>Formally verified CPU computer vision in pure Rattle + AnTT</p>
-      </div>
-    </div>
-    <div class="kpis">
-      <div class="kpi">
-        <div class="kpi-val">0 / 36,750</div>
-        <div class="kpi-lbl">NMS frame drift vs float64</div>
-      </div>
-      <div class="kpi">
-        <div class="kpi-val">207 FPS</div>
-        <div class="kpi-lbl">1080p&rarr;640 HWC3 (1 core)</div>
-      </div>
-      <div class="kpi">
-        <div class="kpi-val">20 / 20</div>
-        <div class="kpi-lbl">Negative proof controls</div>
-      </div>
-    </div>
-  </div>
+<div class="poster">
+  <!-- Decorative geometric drafting grid, corner registration marks & proof watermark -->
+  <svg class="bg-ornament" width="1440" height="860" viewBox="0 0 1440 860" xmlns="http://www.w3.org/2000/svg">
+    <defs>
+      <pattern id="dotgrid" width="24" height="24" patternUnits="userSpaceOnUse">
+        <circle cx="2" cy="2" r="1" fill="#D6D3CB" />
+      </pattern>
+      <pattern id="diag" width="12" height="12" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+        <line x1="0" y1="0" x2="0" y2="12" stroke="#0F766E" stroke-opacity="0.06" stroke-width="2" />
+      </pattern>
+    </defs>
+    <rect width="1440" height="860" fill="url(#dotgrid)" />
+    <!-- Subtle diagonal hatch band behind masthead right -->
+    <rect x="920" y="0" width="520" height="145" fill="url(#diag)" />
+    <!-- Optical registration crosshairs in outer corners -->
+    <g stroke="#0F766E" stroke-width="1.5" opacity="0.45">
+      <line x1="18" y1="26" x2="34" y2="26" /><line x1="26" y1="18" x2="26" y2="34" />
+      <line x1="1406" y1="26" x2="1422" y2="26" /><line x1="1414" y1="18" x2="1414" y2="34" />
+      <line x1="18" y1="834" x2="34" y2="834" /><line x1="26" y1="826" x2="26" y2="842" />
+      <line x1="1406" y1="834" x2="1422" y2="834" /><line x1="1414" y1="826" x2="1414" y2="842" />
+    </g>
+    <!-- Subtle geometric proof circle & bounding box motif behind masthead -->
+    <g fill="none" stroke="#0F766E" stroke-opacity="0.12" stroke-width="1.5">
+      <circle cx="1360" cy="72" r="56" stroke-dasharray="4 4" />
+      <circle cx="1360" cy="72" r="34" />
+      <rect x="44" y="32" width="84" height="84" stroke-dasharray="6 4" />
+    </g>
+    <!-- Bottom accent bar -->
+    <rect x="0" y="852" width="1440" height="8" fill="#0F766E" />
+  </svg>
 
-  <div class="panel">
-    <div class="panel-head">
-      <div class="panel-title">Live imgproc Outputs &mdash; Compiled Rattle O3 Kernels</div>
-      <div class="panel-sub">Zero OpenCV runtime dependency &middot; Static bounds, overflow &amp; termination proofs</div>
-    </div>
-    <div class="grid">
-      {tiles_html}
-    </div>
-  </div>
-
-  <div class="bottom">
-    <div class="chart-card">
-      <div>
-        <div class="chart-title">Multi-Class NMS from NumPy xyxy</div>
-        <div class="chart-meta">196 SoccerNet frames &middot; 32,707 boxes &middot; single CPU core</div>
-      </div>
-      <div class="bars">
-        <div class="bar-row">
-          <div class="bar-top">
-            <span class="bar-label win">RattleCV (Worker, NumPy xyxy)</span>
-            <span class="bar-val win">7.44 ms &middot; 1.10&times; faster</span>
-          </div>
-          <div class="track"><div class="fill win" style="width: 36.9%;"></div></div>
+  <div class="content">
+    <div class="masthead">
+      <div class="brand">
+        <div class="logo-reticle">
+          <img src="{logo_uri}" alt="RattleCV" />
         </div>
-        <div class="bar-row">
-          <div class="bar-top">
-            <span class="bar-label">OpenCV 5.1 (xyxy &rarr; xywh list)</span>
-            <span class="bar-val">8.20 ms</span>
-          </div>
-          <div class="track"><div class="fill" style="width: 40.7%;"></div></div>
-        </div>
-        <div class="bar-row">
-          <div class="bar-top">
-            <span class="bar-label">OpenCV 5.1 (xywh NumPy array)</span>
-            <span class="bar-val">20.14 ms &middot; 2.71&times; slower</span>
-          </div>
-          <div class="track"><div class="fill" style="width: 100%;"></div></div>
+        <div>
+          <h1>RattleCV</h1>
+          <div class="tagline"><b>See it. Box it. Prove it.</b> &mdash; Machine-checked CPU vision in pure Rattle &amp; AnTT</div>
         </div>
       </div>
-      <div class="chart-foot">Lower is better &middot; exact index &amp; tie-order match across all methods</div>
+      <div class="stats">
+        <div class="stat">
+          <div class="stat-num">0 / 36,750</div>
+          <div class="stat-lbl">NMS frame drift</div>
+        </div>
+        <div class="stat">
+          <div class="stat-num">207 FPS</div>
+          <div class="stat-lbl">1080p&rarr;640 HWC3</div>
+        </div>
+        <div class="stat">
+          <div class="stat-num warm">20 / 20</div>
+          <div class="stat-lbl">Fault proofs caught</div>
+        </div>
+      </div>
     </div>
 
-    <div class="chart-card">
-      <div>
-        <div class="chart-title">NMS Decision Drift vs Float64</div>
-        <div class="chart-meta">36,750 SoccerNet frames &middot; 41.3M box pairs evaluated</div>
+    <div class="gallery-sec">
+      <div class="sec-bar">
+        <div class="sec-title">Live Verified imgproc Outputs (Compiled Rattle O3 Binary)</div>
+        <div class="sec-note">Zero OpenCV runtime dependency &middot; Static bounds, overflow &amp; termination proofs</div>
       </div>
-      <div class="bars">
-        <div class="bar-row">
-          <div class="bar-top">
-            <span class="bar-label win">RattleCV Adaptive Exact Rational</span>
-            <span class="bar-val win">0 frames &middot; 0.0046% refine</span>
-          </div>
-          <div class="track"><div class="fill win" style="width: 1.2%;"></div></div>
-        </div>
-        <div class="bar-row">
-          <div class="bar-top">
-            <span class="bar-label">Fixed 1/32 px quantization</span>
-            <span class="bar-val">33 drifted frames</span>
-          </div>
-          <div class="track"><div class="fill" style="width: 4.5%;"></div></div>
-        </div>
-        <div class="bar-row">
-          <div class="bar-top">
-            <span class="bar-label">Integer pixel quantization</span>
-            <span class="bar-val">1,119 drifted frames</span>
-          </div>
-          <div class="track"><div class="fill" style="width: 100%;"></div></div>
-        </div>
+      <div class="strip">
+        {tiles_html}
       </div>
-      <div class="chart-foot">Lower is better &middot; exact integer cross-multiplication avoids float rounding</div>
     </div>
 
-    <div class="chart-card">
-      <div>
-        <div class="chart-title">Why RattleCV</div>
-        <div class="chart-meta">End-to-end verified vision stack</div>
+    <div class="compare">
+      <div class="col">
+        <div class="col-head">
+          <div class="col-title">Multi-Class NMS (NumPy xyxy)</div>
+          <div class="col-sub">196 frames &middot; 32,707 boxes &middot; 1 core</div>
+        </div>
+        <div class="bar-group">
+          <div class="b-row">
+            <div class="b-meta">
+              <span class="b-name win">RattleCV (Worker, NumPy xyxy)</span>
+              <span class="b-val win">7.44 ms &middot; 1.10&times; faster</span>
+            </div>
+            <div class="b-track"><div class="b-fill win" style="width: 36.9%;"></div></div>
+          </div>
+          <div class="b-row">
+            <div class="b-meta">
+              <span class="b-name">OpenCV 5.1 (xyxy &rarr; xywh list)</span>
+              <span class="b-val">8.20 ms</span>
+            </div>
+            <div class="b-track"><div class="b-fill" style="width: 40.7%;"></div></div>
+          </div>
+          <div class="b-row">
+            <div class="b-meta">
+              <span class="b-name">OpenCV 5.1 (xywh NumPy array)</span>
+              <span class="b-val">20.14 ms &middot; 2.71&times; slower</span>
+            </div>
+            <div class="b-track"><div class="b-fill" style="width: 100%;"></div></div>
+          </div>
+        </div>
       </div>
-      <div class="spec-list">
-        <div class="spec-item">
-          <h4>Machine-Checked Safety</h4>
-          <p>AnTT proves no OOB, overflow, div-by-zero, or infinite loops at compile time.</p>
+
+      <div class="col">
+        <div class="col-head">
+          <div class="col-title">NMS Drift vs Float64 Baseline</div>
+          <div class="col-sub">36,750 frames &middot; 41.3M box pairs</div>
         </div>
-        <div class="spec-item">
-          <h4>OpenCV-Aligned Parity</h4>
-          <p>Byte-exact on Sobel, Otsu, erode, dilate, rotate &amp; 720p&rarr;360p resize (2.84 ms).</p>
-        </div>
-        <div class="spec-item">
-          <h4>Full Detection &amp; Tracking Loop</h4>
-          <p>Letterbox &rarr; NMS / GIoU / Soft-NMS &rarr; box unmap &rarr; fixed-point KalmanBox.</p>
+        <div class="bar-group">
+          <div class="b-row">
+            <div class="b-meta">
+              <span class="b-name win">RattleCV Adaptive Exact Rational</span>
+              <span class="b-val win">0 frames &middot; 0.0046% refine</span>
+            </div>
+            <div class="b-track"><div class="b-fill win" style="width: 1.4%;"></div></div>
+          </div>
+          <div class="b-row">
+            <div class="b-meta">
+              <span class="b-name">Fixed 1/32 px quantization</span>
+              <span class="b-val">33 drifted frames</span>
+            </div>
+            <div class="b-track"><div class="b-fill" style="width: 5.0%;"></div></div>
+          </div>
+          <div class="b-row">
+            <div class="b-meta">
+              <span class="b-name">Integer pixel quantization</span>
+              <span class="b-val">1,119 drifted frames</span>
+            </div>
+            <div class="b-track"><div class="b-fill" style="width: 100%;"></div></div>
+          </div>
         </div>
       </div>
     </div>
