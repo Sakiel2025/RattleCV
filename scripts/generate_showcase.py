@@ -1,6 +1,5 @@
 """Generate docs/assets/rattlecv-showcase.png live from verified Rattle O3 kernels."""
 from pathlib import Path
-import math
 import cv2
 import numpy as np
 import rattlecv as cv
@@ -14,7 +13,6 @@ def load_shrimp_rgb(size=240):
     raw = cv2.imread(str(ASSETS / "rattlecv-shrimp.png"), cv2.IMREAD_UNCHANGED)
     if raw is None:
         raise FileNotFoundError("docs/assets/rattlecv-shrimp.png not found")
-    # Composite RGBA onto dark slate background (#1B222C) so pixel shrimp pops cleanly
     bg = np.full((raw.shape[0], raw.shape[1], 3), (27, 34, 44), dtype=np.float32)
     if raw.shape[2] == 4:
         alpha = raw[:, :, 3:4].astype(np.float32) / 255.0
@@ -22,7 +20,6 @@ def load_shrimp_rgb(size=240):
         comp = np.clip(rgb * alpha + bg * (1.0 - alpha), 0, 255).astype(np.uint8)
     else:
         comp = raw[:, :, 2::-1]
-    # Trim transparent/background margin slightly and pad to square
     h, w = comp.shape[:2]
     side = max(h, w)
     sq = np.full((side, side, 3), (27, 34, 44), dtype=np.uint8)
@@ -60,18 +57,17 @@ def to_bgr_tile(arr, size):
         arr = np.stack([arr, arr, arr], axis=-1)
     if arr.shape[:2] != (size, size):
         arr = cv2.resize(arr, (size, size), interpolation=cv2.INTER_NEAREST)
-    return arr[:, :, ::-1]  # RGB -> BGR for OpenCV canvas
+    return arr[:, :, ::-1]
 
 
 def main():
-    # Render at 2x resolution then downsample for crisp Retina anti-aliasing
     S = 2
     W, H = 1520 * S, 940 * S
-    canvas = np.full((H, W, 3), (23, 17, 13), dtype=np.uint8)  # #0D1117 in BGR
+    canvas = np.full((H, W, 3), (23, 17, 13), dtype=np.uint8)  # #0D1117 BGR
 
-    # Palette (BGR)
-    CARD_BG = (34, 27, 22)      # #161B22
-    CARD_BORDER = (61, 54, 48)  # #30363D
+    CARD_BG = (34, 27, 22)
+    INNER_BG = (26, 20, 16)
+    CARD_BORDER = (61, 54, 48)
     TEXT_PRI = (245, 240, 236)
     TEXT_SEC = (176, 160, 148)
     CYAN = (255, 166, 88)       # #58A6FF
@@ -79,28 +75,27 @@ def main():
     CORAL = (102, 129, 247)     # #F78166
     AMBER = (60, 180, 235)      # #EBB43C
     PURPLE = (247, 150, 188)    # #BC96F7
+    GRAY_BAR = (145, 138, 132)
 
     # --- Header ---
     draw_rounded_rect(canvas, (28 * S, 22 * S), (W - 28 * S, 98 * S), CARD_BG, 14 * S, -1)
     draw_rounded_rect(canvas, (28 * S, 22 * S), (W - 28 * S, 98 * S), CARD_BORDER, 14 * S, 1 * S)
-    put_text(canvas, "RattleCV v0.3.0a1", (52 * S, 62 * S), 1.05 * S, TEXT_PRI, 2 * S)
-    put_text(canvas, "Pure Rattle + AnTT Machine-Checked CPU Vision Suite", (368 * S, 62 * S), 0.72 * S, TEXT_SEC, 2 * S)
-    put_text(canvas, "All outputs below computed LIVE by compiled Rattle O3 binary (cvextra)", (52 * S, 86 * S), 0.46 * S, CYAN, 1 * S)
+    put_text(canvas, "RattleCV", (52 * S, 62 * S), 1.15 * S, TEXT_PRI, 2 * S)
+    put_text(canvas, "Formally Verified CPU Computer Vision Suite (Pure Rattle + AnTT)", (246 * S, 62 * S), 0.70 * S, TEXT_SEC, 2 * S)
+    put_text(canvas, "See it. Box it. Prove it.  |  Live outputs rendered by compiled Rattle O3 binary", (52 * S, 86 * S), 0.45 * S, CYAN, 1 * S)
 
-    # Top-right pills
     pills = [
-        ("Rattle O3 Proved", GREEN, 1088 * S, 1252 * S),
-        ("20/20 Neg Proofs", CYAN, 1264 * S, 1432 * S),
+        ("AnTT Machine-Checked", GREEN, 1054 * S, 1262 * S),
+        ("20/20 Neg Proofs", CYAN, 1274 * S, 1446 * S),
     ]
     for label, col, px1, px2 in pills:
         draw_rounded_rect(canvas, (px1, 42 * S), (px2, 76 * S), (42, 35, 28), 16 * S, -1)
         draw_rounded_rect(canvas, (px1, 42 * S), (px2, 76 * S), col, 16 * S, 1 * S)
-        put_text(canvas, label, (px1 + 14 * S, 64 * S), 0.48 * S, col, 1 * S)
+        put_text(canvas, label, (px1 + 14 * S, 64 * S), 0.46 * S, col, 1 * S)
 
     # --- Live Rattle O3 imgproc execution ---
     tile_px = 180
     shrimp = load_shrimp_rgb(tile_px)
-    # Create a 16:9 crop to showcase real letterbox padding clearly
     shrimp_wide = shrimp[30:150, :, :]
 
     with cv.ExtraWorker() as ew:
@@ -127,7 +122,7 @@ def main():
         ("warp_perspective", "Q16 3x3 Homography", persp, PURPLE),
     ]
 
-    # Section 1 container
+    # --- Section 1: Live Verified imgproc Gallery ---
     draw_rounded_rect(canvas, (28 * S, 114 * S), (W - 28 * S, 620 * S), CARD_BG, 14 * S, -1)
     draw_rounded_rect(canvas, (28 * S, 114 * S), (W - 28 * S, 620 * S), CARD_BORDER, 14 * S, 1 * S)
     put_text(canvas, "1. Live Verified Rattle imgproc Kernels (Pure .rt + AnTT)", (52 * S, 148 * S), 0.66 * S, TEXT_PRI, 2 * S)
@@ -142,71 +137,92 @@ def main():
         r, c = divmod(idx, cols)
         cx = start_x + c * (card_w + gap_x)
         cy = start_y + r * (card_h + gap_y)
-        draw_rounded_rect(canvas, (cx, cy), (cx + card_w, cy + card_h), (26, 20, 16), 10 * S, -1)
+        draw_rounded_rect(canvas, (cx, cy), (cx + card_w, cy + card_h), INNER_BG, 10 * S, -1)
         draw_rounded_rect(canvas, (cx, cy), (cx + card_w, cy + card_h), CARD_BORDER, 10 * S, 1 * S)
 
-        # Left image tile
         bgr_tile = to_bgr_tile(arr, img_draw)
         ix, iy = cx + 14 * S, cy + (card_h - img_draw) // 2
         canvas[iy : iy + img_draw, ix : ix + img_draw] = bgr_tile
         cv2.rectangle(canvas, (ix, iy), (ix + img_draw, iy + img_draw), CARD_BORDER, 1 * S)
 
-        # Right metadata
         tx = ix + img_draw + 14 * S
         put_text(canvas, title, (tx, cy + 72 * S), 0.50 * S, TEXT_PRI, 2 * S)
-        # Split subtitle cleanly if needed
         parts = sub.split(" | ")
         for pi, part in enumerate(parts):
             col = accent if pi == len(parts) - 1 else TEXT_SEC
             put_text(canvas, part, (tx, cy + (104 + pi * 26) * S), 0.42 * S, col, 1 * S)
-        # Verified badge dot
         cv2.circle(canvas, (tx + 6 * S, cy + 166 * S), 5 * S, GREEN, -1, cv2.LINE_AA)
         put_text(canvas, "#[total] Verified", (tx + 18 * S, cy + 171 * S), 0.39 * S, GREEN, 1 * S)
 
-    # --- Section 2: Single-Core CPU Resize Speedup Progression ---
+    # --- Section 2: RattleCV vs OpenCV 5.1 Head-to-Head ---
     draw_rounded_rect(canvas, (28 * S, 638 * S), (W - 28 * S, H - 24 * S), CARD_BG, 14 * S, -1)
     draw_rounded_rect(canvas, (28 * S, 638 * S), (W - 28 * S, H - 24 * S), CARD_BORDER, 14 * S, 1 * S)
-    put_text(canvas, "2. Single-Core CPU Optimization Progression (1920x1080x3 -> 640x640x3 linear_opencv)", (52 * S, 674 * S), 0.64 * S, TEXT_PRI, 2 * S)
+    put_text(canvas, "2. RattleCV vs OpenCV 5.1 — Single-Core CPU Performance & Formal Guarantees", (52 * S, 672 * S), 0.64 * S, TEXT_PRI, 2 * S)
 
-    bars = [
-        ("v0.2.0a1 Single-Shot Spawn", 32.185, CORAL, "1.0x baseline"),
-        ("Round 1: Persistent ExtraWorker", 11.372, AMBER, "2.8x faster"),
-        ("Round 2: Zero-Copy HWC3 + LUT (dev)", 6.804, CYAN, "4.7x faster"),
-        ("Round 3: Rattle O3 Whole-Program", 4.830, GREEN, "6.7x faster (>200 FPS)"),
-        ("OpenCV 5.1 Single-Thread (AVX2)", 0.612, (160, 160, 160), "reference (SIMD)"),
+    # Sub-panel A: Multi-Class NMS (196 SoccerNet frames, NumPy xyxy)
+    ax1, ay1, ax2, ay2 = 52 * S, 690 * S, 512 * S, H - 42 * S
+    draw_rounded_rect(canvas, (ax1, ay1), (ax2, ay2), INNER_BG, 10 * S, -1)
+    draw_rounded_rect(canvas, (ax1, ay1), (ax2, ay2), CARD_BORDER, 10 * S, 1 * S)
+    put_text(canvas, "Multi-Class NMS (196 frames, 32.7k boxes)", (ax1 + 16 * S, ay1 + 30 * S), 0.48 * S, CYAN, 2 * S)
+    nms_bars = [
+        ("RattleCV (NumPy xyxy)", 7.44, GREEN, "7.44 ms  (Faster!)"),
+        ("OpenCV 5.1 (NumPy xyxy)", 8.20, GRAY_BAR, "8.20 ms"),
+        ("OpenCV 5.1 (xywh array)", 20.14, CORAL, "20.14 ms"),
+        ("OpenCV 5.1 (pre-built list)", 5.51, AMBER, "5.51 ms"),
     ]
+    for i, (lbl, ms, col, val_s) in enumerate(nms_bars):
+        by = ay1 + (52 + i * 38) * S
+        put_text(canvas, lbl, (ax1 + 16 * S, by + 10 * S), 0.40 * S, TEXT_PRI if i == 0 else TEXT_SEC, 2 * S if i == 0 else 1 * S)
+        bx0 = ax1 + 16 * S
+        bw_max = 260 * S
+        bw = max(6 * S, int((ms / 22.0) * bw_max))
+        draw_rounded_rect(canvas, (bx0, by + 16 * S), (bx0 + bw_max, by + 28 * S), (36, 30, 25), 4 * S, -1)
+        draw_rounded_rect(canvas, (bx0, by + 16 * S), (bx0 + bw, by + 28 * S), col, 4 * S, -1)
+        put_text(canvas, val_s, (bx0 + bw_max + 12 * S, by + 26 * S), 0.40 * S, col if i == 0 else TEXT_PRI, 2 * S if i == 0 else 1 * S)
 
-    bar_x0 = 395 * S
-    max_bar_w = 520 * S
-    max_val = 34.0
-    row_y0 = 700 * S
-    row_step = 42 * S
-
-    for i, (label, ms, col, tag) in enumerate(bars):
-        ry = row_y0 + i * row_step
-        put_text(canvas, label, (52 * S, ry + 22 * S), 0.49 * S, TEXT_PRI if i == 3 else TEXT_SEC, 2 * S if i == 3 else 1 * S)
-        bw = max(8 * S, int((ms / max_val) * max_bar_w))
-        draw_rounded_rect(canvas, (bar_x0, ry + 4 * S), (bar_x0 + max_bar_w, ry + 28 * S), (28, 22, 18), 6 * S, -1)
-        draw_rounded_rect(canvas, (bar_x0, ry + 4 * S), (bar_x0 + bw, ry + 28 * S), col, 6 * S, -1)
-        put_text(canvas, f"{ms:.2f} ms  ({tag})", (bar_x0 + bw + 14 * S, ry + 22 * S), 0.46 * S, col if i == 3 else TEXT_PRI, 2 * S if i == 3 else 1 * S)
-
-    # Right-side KPI summary card
-    kx1, ky1, kx2, ky2 = 1150 * S, 692 * S, W - 52 * S, H - 44 * S
-    draw_rounded_rect(canvas, (kx1, ky1), (kx2, ky2), (26, 20, 16), 12 * S, -1)
-    draw_rounded_rect(canvas, (kx1, ky1), (kx2, ky2), CARD_BORDER, 12 * S, 1 * S)
-    put_text(canvas, "Key Verified Benchmarks", (kx1 + 18 * S, ky1 + 32 * S), 0.54 * S, CYAN, 2 * S)
-    kpis = [
-        ("1080p -> 640x640", "4.83 ms  (207 FPS)", GREEN),
-        ("720p -> 640x360", "2.84 ms  (0-diff vs cv2)", GREEN),
-        ("240p -> 640x480", "0.60 ms  (21.3x speedup)", CYAN),
-        ("NMS (196 frames)", "7.44 ms  (vs cv2 8.20 ms)", PURPLE),
+    # Sub-panel B: Whole-Image Resize (Single-Core CPU)
+    bx1, by1, bx2, by2 = 532 * S, 690 * S, 1002 * S, H - 42 * S
+    draw_rounded_rect(canvas, (bx1, by1), (bx2, by2), INNER_BG, 10 * S, -1)
+    draw_rounded_rect(canvas, (bx1, by1), (bx2, by2), CARD_BORDER, 10 * S, 1 * S)
+    put_text(canvas, "Whole-Image Resize (1 CPU Core, HWC3)", (bx1 + 16 * S, by1 + 30 * S), 0.48 * S, CYAN, 2 * S)
+    rz_bars = [
+        ("RattleCV 1080p->640x640", 4.83, GREEN, "4.83 ms  (207 FPS)"),
+        ("OpenCV 5.1 1080p->640x640", 0.61, GRAY_BAR, "0.61 ms  (AVX2)"),
+        ("RattleCV 720p->640x360", 2.84, CYAN, "2.84 ms  (0-diff)"),
+        ("OpenCV 5.1 720p->640x360", 0.24, GRAY_BAR, "0.24 ms  (AVX2)"),
     ]
-    for ki, (k_lbl, k_val, k_col) in enumerate(kpis):
-        ky = ky1 + (66 + ki * 38) * S
-        put_text(canvas, k_lbl, (kx1 + 18 * S, ky), 0.42 * S, TEXT_SEC, 1 * S)
-        put_text(canvas, k_val, (kx1 + 18 * S, ky + 18 * S), 0.45 * S, k_col, 2 * S)
+    for i, (lbl, ms, col, val_s) in enumerate(rz_bars):
+        by = by1 + (52 + i * 38) * S
+        put_text(canvas, lbl, (bx1 + 16 * S, by + 10 * S), 0.40 * S, TEXT_PRI if i in (0, 2) else TEXT_SEC, 2 * S if i == 0 else 1 * S)
+        bar_x = bx1 + 16 * S
+        bw_max = 260 * S
+        bw = max(6 * S, int((ms / 5.2) * bw_max))
+        draw_rounded_rect(canvas, (bar_x, by + 16 * S), (bar_x + bw_max, by + 28 * S), (36, 30, 25), 4 * S, -1)
+        draw_rounded_rect(canvas, (bar_x, by + 16 * S), (bar_x + bw, by + 28 * S), col, 4 * S, -1)
+        put_text(canvas, val_s, (bar_x + bw_max + 12 * S, by + 26 * S), 0.40 * S, col if i in (0, 2) else TEXT_PRI, 2 * S if i == 0 else 1 * S)
 
-    # Downsample 2x -> 1x with INTER_AREA for ultra-crisp anti-aliased final PNG
+    # Sub-panel C: Formal Verification vs OpenCV C++
+    cx1, cy1, cx2, cy2 = 1022 * S, 690 * S, W - 52 * S, H - 42 * S
+    draw_rounded_rect(canvas, (cx1, cy1), (cx2, cy2), INNER_BG, 10 * S, -1)
+    draw_rounded_rect(canvas, (cx1, cy1), (cx2, cy2), CARD_BORDER, 10 * S, 1 * S)
+    put_text(canvas, "Formal Guarantees vs OpenCV C++", (cx1 + 16 * S, cy1 + 30 * S), 0.48 * S, PURPLE, 2 * S)
+    put_text(canvas, "Property", (cx1 + 16 * S, cy1 + 58 * S), 0.39 * S, TEXT_SEC, 1 * S)
+    put_text(canvas, "RattleCV", (cx1 + 215 * S, cy1 + 58 * S), 0.39 * S, GREEN, 2 * S)
+    put_text(canvas, "OpenCV", (cx1 + 345 * S, cy1 + 58 * S), 0.39 * S, TEXT_SEC, 1 * S)
+    cv2.line(canvas, (cx1 + 16 * S, cy1 + 66 * S), (cx2 - 16 * S, cy1 + 66 * S), CARD_BORDER, 1 * S)
+
+    rows = [
+        ("Memory / OOB / Overflow", "AnTT Proved", "Unproved"),
+        ("Exact Rational IoU/NMS", "0/36,750 diff", "Float32"),
+        ("Loop Termination", "#[total] Proved", "Unproved"),
+        ("Pixel-Exact Parity Ops", "5 ops 0-diff", "Reference"),
+    ]
+    for ri, (prop, r_val, cv_val) in enumerate(rows):
+        ry = cy1 + (92 + ri * 30) * S
+        put_text(canvas, prop, (cx1 + 16 * S, ry), 0.40 * S, TEXT_PRI, 1 * S)
+        put_text(canvas, r_val, (cx1 + 215 * S, ry), 0.40 * S, GREEN, 2 * S)
+        put_text(canvas, cv_val, (cx1 + 345 * S, ry), 0.40 * S, TEXT_SEC, 1 * S)
+
     final = cv2.resize(canvas, (W // S, H // S), interpolation=cv2.INTER_AREA)
     cv2.imwrite(str(OUT_PATH), final, [cv2.IMWRITE_PNG_COMPRESSION, 6])
     print(f"Saved {OUT_PATH} ({final.shape[1]}x{final.shape[0]})")
