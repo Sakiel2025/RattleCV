@@ -90,14 +90,25 @@ decoded = decode_frames(cvpipe_out, len(frames))
 assert decoded == expected, f"cvpipe unexpected decoded output: {decoded} != {expected}"
 print("x86-model passed: cvpipe matched native and exact outputs on 4 frames.")
 
-# 2. Verify cvextra (GIoU, DIoU, Soft-NMS, Adaptive) on x86-model.
+# 2. Verify cvextra (GIoU, DIoU, Soft-NMS, Adaptive + v0.4 op 33-42 vision/geometry ops) on x86-model.
 extra_payload = (
     struct.pack("<H4H4HHHH", 1, 0, 0, 4, 4, 2, 0, 6, 4, 1, 0, 4)
     + struct.pack("<H4H4HHHH", 2, 0, 0, 4, 4, 2, 0, 6, 4, 1, 0, 4)
     + struct.pack("<H6H6HHH", 3, 0, 0, 4, 4, 1, 90, 2, 0, 6, 4, 1, 80, 1, 4)
     + struct.pack("<H4H4HHH", 4, 0, 0, 10, 10, 0, 0, 10, 10, 1, 2)
+    + struct.pack("<5H", 33, 2, 2, 2, 2) + bytes([123, 123, 123, 123])
+    + struct.pack("<3H", 34, 1, 1) + bytes([255, 0, 0])
+    + struct.pack("<3H", 35, 2, 2) + bytes([10, 10, 200, 200])
+    + struct.pack("<3H", 36, 2, 2) + bytes([10, 10, 200, 200])
+    + struct.pack("<5H", 37, 3, 3, 50, 150) + bytes([0, 0, 255, 0, 0, 255, 0, 0, 255])
+    + struct.pack("<3H6iH", 38, 3, 3, 65536, 65536, 65536, 65536, 0, 0, 0) + bytes([0, 50, 100, 20, 70, 120, 40, 90, 140])
+    + struct.pack("<9H", 39, 2, 2, 3, 1, 1, 0, 1, 2) + bytes([10, 20, 99, 30, 40, 99])
+    + struct.pack("<5H", 40, 1, 1, 1, 1) + bytes([11, 22, 33, 44])
+    + struct.pack("<5H2H", 41, 2, 1, 1000, 65535, 500, 2000)
+    + struct.pack("<H8I2H", 42, 100000, 100000, 100100, 100100, 100050, 100000, 100150, 100100, 1, 4)
     + struct.pack("<H", 0)
 )
-run_and_compare("cvextra", cvextra, extra_payload)
-print("x86-model passed: cvextra matched native output on GIoU/DIoU/Soft-NMS/Adaptive.")
+extra_out = run_and_compare("cvextra", cvextra, extra_payload)
+assert extra_out[-5:] == struct.pack("<2HB", 0, 65535, 1), f"unexpected tail output: {extra_out[-5:]!r}"
+print("x86-model passed: cvextra matched native output on GIoU/DIoU/Soft-NMS/Adaptive and op 33-42.")
 PY
