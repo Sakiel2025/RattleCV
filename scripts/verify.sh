@@ -17,14 +17,14 @@ fi
 bazel test "${opts[@]}" --nocache_test_results --test_output=all //rattlecv:suite //sort:suite //metrics:suite //vision:suite //tracker:suite //cli:cvpipe //extra_cli:cvextra
 bazel build "${opts[@]}" //rattlecv:rattlecv //sort:ranking //pipeline:pipeline //metrics:metrics //vision:vision //tracker:tracker //cli:cvpipe //extra_cli:cvextra
 
-# Verify Step 2 (MIR / AnTT .theorem) and Step 3 (x86 bytes / verified static-pie ELF) artifacts.
+# Verify Step 2 (MIR / AnTT type-checked .typing theorem) and Step 3 (x86 bytes / verified static-pie ELF) artifacts.
 for theorem in \
-    bazel-bin/rattlecv/rattlecv.theorem \
-    bazel-bin/sort/ranking.theorem \
-    bazel-bin/pipeline/pipeline.theorem \
-    bazel-bin/metrics/metrics.theorem \
-    bazel-bin/vision/vision.theorem \
-    bazel-bin/tracker/tracker.theorem; do
+    bazel-bin/rattlecv/rattlecv.typing \
+    bazel-bin/sort/ranking.typing \
+    bazel-bin/pipeline/pipeline.typing \
+    bazel-bin/metrics/metrics.typing \
+    bazel-bin/vision/vision.typing \
+    bazel-bin/tracker/tracker.typing; do
     [[ -s "$theorem" ]] || {
         echo "Missing or empty AnTT MIR theorem artifact: $theorem" >&2
         exit 1
