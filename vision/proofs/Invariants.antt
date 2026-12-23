@@ -1,11 +1,11 @@
 from RattleGenerated.Prelude use ThisTarget
 mod invariants ⦃this_target : ThisTarget⦄ where
-from Rattle.vision.crate.given use resize_nearest_gray-given, resize_bilinear_gray-given, rgb_to_gray_image-given, box_blur_3x3_image-given, conv3x3_image_i32-given, mat_transpose_u16-given, mat_mul_u16-given
+from Rattle.vision.crate.given use resize_nearest_gray-given, resize_bilinear_gray-given, resize_bilinear_center_gray-given, fill_nearest_lut-given, fill_bilinear_center_lut-given, resize_nearest_hwc3-given, resize_bilinear_center_hwc3-given, resize_bilinear_center_gray_lut-given, resize_area_gray-given, rgb_to_gray_image-given, swap_rb_image-given, copy_make_border_constant_gray-given, flip_h_gray-given, flip_v_gray-given, threshold_binary_gray-given, gaussian_blur_3x3_gray-given, erode_3x3_gray-given, dilate_3x3_gray-given, rotate_90_cw_gray-given, rotate_90_ccw_gray-given, rotate_180_gray-given, warp_affine_bilinear_gray-given, sobel_mag_3x3_gray-given, otsu_threshold_value-given, warp_perspective_bilinear_gray-given, box_blur_3x3_image-given, conv3x3_image_i32-given, mat_transpose_u16-given, mat_mul_u16-given
 from Prim.Native.Nat use ℕ, ◌*◌, ◌-◌, ◌≤◌
 from native.List use length
 from std.Path use ◌≡◌
 from Prim.Native.Nat use ◌+◌
-from Rattle.vision.specs use Pixels, nearest, linear
+from Rattle.vision.specs use Pixels, ElemSpec, nearest, linear, linear_center, border_const, flip_h, flip_v, thresh_bin, bt601_gray
 
 abbrev pub resize_nearest_gray {𝓁} : resize_nearest_gray-given {𝓁, _}
 resize_nearest_gray = record {
@@ -31,10 +31,202 @@ resize_bilinear_gray = record {
     loop-x-measure = λ now. now.dw - now.x;
 }
 
+abbrev pub resize_bilinear_center_gray {𝓁} : resize_bilinear_center_gray-given {𝓁, _}
+resize_bilinear_center_gray = record {
+    loop-y = λ now. (now.y ≤ now.dh) × (length now.dst.old ≡ now.dw * now.dh)
+        × (now.dst.new ≡ now.args.dst.new)
+        × Pixels now.dst.old now.dw (now.y * now.dw) (linear_center now.src.now now.sw now.sh now.dw now.dh);
+    loop-y-measure = λ now. now.dh - now.y;
+    loop-x = λ now. (now.x ≤ now.dw) × (length now.dst.old ≡ now.dw * now.dh)
+        × (now.dst.new ≡ now.args.dst.new)
+        × Pixels now.dst.old now.dw (now.y * now.dw + now.x) (linear_center now.src.now now.sw now.sh now.dw now.dh);
+    loop-x-measure = λ now. now.dw - now.x;
+}
+
 abbrev pub rgb_to_gray_image {𝓁} : rgb_to_gray_image-given {𝓁, _}
 rgb_to_gray_image = record {
-    loop-i = λ now. (now.i ≤ now.n_pixels) × (length now.gray.old ≡ now.n_pixels);
+    loop-i = λ now. (now.i ≤ now.n_pixels) × (length now.gray.old ≡ now.n_pixels)
+        × (now.gray.new ≡ now.args.gray.new)
+        × ElemSpec now.gray.old now.i (bt601_gray now.rgb.now);
     loop-i-measure = λ now. now.n_pixels - now.i;
+}
+
+abbrev pub swap_rb_image {𝓁} : swap_rb_image-given {𝓁, _}
+swap_rb_image = record {
+    loop-i = λ now. (now.i ≤ now.n_pixels) × (length now.dst.old ≡ 3 * now.n_pixels);
+    loop-i-measure = λ now. now.n_pixels - now.i;
+}
+
+abbrev pub copy_make_border_constant_gray {𝓁} : copy_make_border_constant_gray-given {𝓁, _}
+copy_make_border_constant_gray = record {
+    loop-y = λ now. (now.y ≤ now.dh) × (length now.dst.old ≡ now.dw * now.dh)
+        × (now.dst.new ≡ now.args.dst.new)
+        × Pixels now.dst.old now.dw (now.y * now.dw) (border_const now.src.now now.sw now.sh now.top now.left now.value);
+    loop-y-measure = λ now. now.dh - now.y;
+    loop-x = λ now. (now.x ≤ now.dw) × (length now.dst.old ≡ now.dw * now.dh)
+        × (now.dst.new ≡ now.args.dst.new)
+        × Pixels now.dst.old now.dw (now.y * now.dw + now.x) (border_const now.src.now now.sw now.sh now.top now.left now.value);
+    loop-x-measure = λ now. now.dw - now.x;
+}
+
+abbrev pub flip_h_gray {𝓁} : flip_h_gray-given {𝓁, _}
+flip_h_gray = record {
+    loop-y = λ now. (now.y ≤ now.h) × (length now.dst.old ≡ now.w * now.h)
+        × (now.dst.new ≡ now.args.dst.new)
+        × Pixels now.dst.old now.w (now.y * now.w) (flip_h now.src.now now.w);
+    loop-y-measure = λ now. now.h - now.y;
+    loop-x = λ now. (now.x ≤ now.w) × (length now.dst.old ≡ now.w * now.h)
+        × (now.dst.new ≡ now.args.dst.new)
+        × Pixels now.dst.old now.w (now.y * now.w + now.x) (flip_h now.src.now now.w);
+    loop-x-measure = λ now. now.w - now.x;
+}
+
+abbrev pub flip_v_gray {𝓁} : flip_v_gray-given {𝓁, _}
+flip_v_gray = record {
+    loop-y = λ now. (now.y ≤ now.h) × (length now.dst.old ≡ now.w * now.h)
+        × (now.dst.new ≡ now.args.dst.new)
+        × Pixels now.dst.old now.w (now.y * now.w) (flip_v now.src.now now.w now.h);
+    loop-y-measure = λ now. now.h - now.y;
+    loop-x = λ now. (now.x ≤ now.w) × (length now.dst.old ≡ now.w * now.h)
+        × (now.dst.new ≡ now.args.dst.new)
+        × Pixels now.dst.old now.w (now.y * now.w + now.x) (flip_v now.src.now now.w now.h);
+    loop-x-measure = λ now. now.w - now.x;
+}
+
+abbrev pub threshold_binary_gray {𝓁} : threshold_binary_gray-given {𝓁, _}
+threshold_binary_gray = record {
+    loop-i = λ now. (now.i ≤ now.n) × (length now.dst.old ≡ now.n)
+        × (now.dst.new ≡ now.args.dst.new)
+        × ElemSpec now.dst.old now.i (thresh_bin now.src.now now.thresh now.maxval);
+    loop-i-measure = λ now. now.n - now.i;
+}
+
+abbrev pub fill_nearest_lut {𝓁} : fill_nearest_lut-given {𝓁, _}
+fill_nearest_lut = record {
+    loop-x = λ now. (now.x ≤ now.dw) × (length now.lut.old ≡ now.dw);
+    loop-x-measure = λ now. now.dw - now.x;
+}
+
+abbrev pub fill_bilinear_center_lut {𝓁} : fill_bilinear_center_lut-given {𝓁, _}
+fill_bilinear_center_lut = record {
+    loop-x = λ now. (now.x ≤ now.dw) × (length now.x0_lut.old ≡ now.dw) × (length now.x1_lut.old ≡ now.dw) × (length now.fx_lut.old ≡ now.dw);
+    loop-x-measure = λ now. now.dw - now.x;
+}
+
+abbrev pub resize_nearest_hwc3 {𝓁} : resize_nearest_hwc3-given {𝓁, _}
+resize_nearest_hwc3 = record {
+    loop-y = λ now. (now.y ≤ now.dh) × (length now.dst.old ≡ 3 * now.dw * now.dh);
+    loop-y-measure = λ now. now.dh - now.y;
+    loop-x = λ now. (now.x ≤ now.dw) × (length now.dst.old ≡ 3 * now.dw * now.dh);
+    loop-x-measure = λ now. now.dw - now.x;
+}
+
+abbrev pub resize_bilinear_center_hwc3 {𝓁} : resize_bilinear_center_hwc3-given {𝓁, _}
+resize_bilinear_center_hwc3 = record {
+    loop-y = λ now. (now.y ≤ now.dh) × (length now.dst.old ≡ 3 * now.dw * now.dh);
+    loop-y-measure = λ now. now.dh - now.y;
+    loop-x = λ now. (now.x ≤ now.dw) × (length now.dst.old ≡ 3 * now.dw * now.dh);
+    loop-x-measure = λ now. now.dw - now.x;
+}
+
+abbrev pub resize_bilinear_center_gray_lut {𝓁} : resize_bilinear_center_gray_lut-given {𝓁, _}
+resize_bilinear_center_gray_lut = record {
+    loop-y = λ now. (now.y ≤ now.dh) × (length now.dst.old ≡ now.dw * now.dh);
+    loop-y-measure = λ now. now.dh - now.y;
+    loop-x = λ now. (now.x ≤ now.dw) × (length now.dst.old ≡ now.dw * now.dh);
+    loop-x-measure = λ now. now.dw - now.x;
+}
+
+abbrev pub resize_area_gray {𝓁} : resize_area_gray-given {𝓁, _}
+resize_area_gray = record {
+    loop-y = λ now. (now.y ≤ now.dh) × (length now.dst.old ≡ now.dw * now.dh);
+    loop-y-measure = λ now. now.dh - now.y;
+    loop-x = λ now. (now.x ≤ now.dw) × (length now.dst.old ≡ now.dw * now.dh);
+    loop-x-measure = λ now. now.dw - now.x;
+    loop-sy = λ now. (now.sy ≤ now.sy1) × (now.cnt ≤ 16777216) × (now.sum ≤ now.cnt * 255);
+    loop-sy-measure = λ now. now.sy1 - now.sy;
+    loop-sx = λ now. (now.sx ≤ now.sx1) × (now.cnt ≤ 16777216) × (now.sum ≤ now.cnt * 255);
+    loop-sx-measure = λ now. now.sx1 - now.sx;
+}
+
+abbrev pub gaussian_blur_3x3_gray {𝓁} : gaussian_blur_3x3_gray-given {𝓁, _}
+gaussian_blur_3x3_gray = record {
+    loop-y = λ now. (now.y ≤ now.h) × (length now.dst.old ≡ now.w * now.h);
+    loop-y-measure = λ now. now.h - now.y;
+    loop-x = λ now. (now.x ≤ now.w) × (length now.dst.old ≡ now.w * now.h);
+    loop-x-measure = λ now. now.w - now.x;
+}
+
+abbrev pub erode_3x3_gray {𝓁} : erode_3x3_gray-given {𝓁, _}
+erode_3x3_gray = record {
+    loop-y = λ now. (now.y ≤ now.h) × (length now.dst.old ≡ now.w * now.h);
+    loop-y-measure = λ now. now.h - now.y;
+    loop-x = λ now. (now.x ≤ now.w) × (length now.dst.old ≡ now.w * now.h);
+    loop-x-measure = λ now. now.w - now.x;
+}
+
+abbrev pub dilate_3x3_gray {𝓁} : dilate_3x3_gray-given {𝓁, _}
+dilate_3x3_gray = record {
+    loop-y = λ now. (now.y ≤ now.h) × (length now.dst.old ≡ now.w * now.h);
+    loop-y-measure = λ now. now.h - now.y;
+    loop-x = λ now. (now.x ≤ now.w) × (length now.dst.old ≡ now.w * now.h);
+    loop-x-measure = λ now. now.w - now.x;
+}
+
+abbrev pub rotate_90_cw_gray {𝓁} : rotate_90_cw_gray-given {𝓁, _}
+rotate_90_cw_gray = record {
+    loop-y = λ now. (now.y ≤ now.h) × (length now.dst.old ≡ now.h * now.w);
+    loop-y-measure = λ now. now.h - now.y;
+    loop-x = λ now. (now.x ≤ now.w) × (length now.dst.old ≡ now.h * now.w);
+    loop-x-measure = λ now. now.w - now.x;
+}
+
+abbrev pub rotate_90_ccw_gray {𝓁} : rotate_90_ccw_gray-given {𝓁, _}
+rotate_90_ccw_gray = record {
+    loop-y = λ now. (now.y ≤ now.h) × (length now.dst.old ≡ now.h * now.w);
+    loop-y-measure = λ now. now.h - now.y;
+    loop-x = λ now. (now.x ≤ now.w) × (length now.dst.old ≡ now.h * now.w);
+    loop-x-measure = λ now. now.w - now.x;
+}
+
+abbrev pub rotate_180_gray {𝓁} : rotate_180_gray-given {𝓁, _}
+rotate_180_gray = record {
+    loop-y = λ now. (now.y ≤ now.h) × (length now.dst.old ≡ now.w * now.h);
+    loop-y-measure = λ now. now.h - now.y;
+    loop-x = λ now. (now.x ≤ now.w) × (length now.dst.old ≡ now.w * now.h);
+    loop-x-measure = λ now. now.w - now.x;
+}
+
+abbrev pub warp_affine_bilinear_gray {𝓁} : warp_affine_bilinear_gray-given {𝓁, _}
+warp_affine_bilinear_gray = record {
+    loop-y = λ now. (now.y ≤ now.dh) × (length now.dst.old ≡ now.dw * now.dh);
+    loop-y-measure = λ now. now.dh - now.y;
+    loop-x = λ now. (now.x ≤ now.dw) × (length now.dst.old ≡ now.dw * now.dh);
+    loop-x-measure = λ now. now.dw - now.x;
+}
+
+abbrev pub sobel_mag_3x3_gray {𝓁} : sobel_mag_3x3_gray-given {𝓁, _}
+sobel_mag_3x3_gray = record {
+    loop-y = λ now. (now.y ≤ now.h) × (length now.dst.old ≡ now.w * now.h);
+    loop-y-measure = λ now. now.h - now.y;
+    loop-x = λ now. (now.x ≤ now.w) × (length now.dst.old ≡ now.w * now.h);
+    loop-x-measure = λ now. now.w - now.x;
+}
+
+abbrev pub otsu_threshold_value {𝓁} : otsu_threshold_value-given {𝓁, _}
+otsu_threshold_value = record {
+    loop-i = λ now. (now.i ≤ now.n) × (now.total_sum ≤ now.i * 255);
+    loop-i-measure = λ now. now.n - now.i;
+    loop-t = λ now. (now.t ≤ 256) × (now.w_b ≤ now.n64) × (now.sum_b ≤ 4294967296);
+    loop-t-measure = λ now. 256 - now.t;
+}
+
+abbrev pub warp_perspective_bilinear_gray {𝓁} : warp_perspective_bilinear_gray-given {𝓁, _}
+warp_perspective_bilinear_gray = record {
+    loop-y = λ now. (now.y ≤ now.dh) × (length now.dst.old ≡ now.dw * now.dh);
+    loop-y-measure = λ now. now.dh - now.y;
+    loop-x = λ now. (now.x ≤ now.dw) × (length now.dst.old ≡ now.dw * now.dh);
+    loop-x-measure = λ now. now.dw - now.x;
 }
 
 abbrev pub box_blur_3x3_image {𝓁} : box_blur_3x3_image-given {𝓁, _}

@@ -2,12 +2,43 @@
 use std::io;
 use rattlecv::{Detection, Rect};
 use metrics::{AdaptiveVerdict, adaptive_classify, diou_above, giou_above, soft_nms_score};
-use tracker::associate_greedy;
-use vision::{bilinear_q8, resize_nearest_gray, resize_bilinear_gray};
+use tracker::{Kalman1D, KalmanBox, associate_greedy};
+use vision::{
+    bilinear_q8,
+    box_blur_3x3_image,
+    clip_rect,
+    conv3x3_image_i32,
+    copy_make_border_constant_gray,
+    dilate_3x3_gray,
+    erode_3x3_gray,
+    fill_bilinear_center_lut,
+    fill_nearest_lut,
+    flip_h_gray,
+    flip_v_gray,
+    gaussian_blur_3x3_gray,
+    letterbox_unmap_rect,
+    otsu_threshold_value,
+    resize_area_gray,
+    resize_bilinear_center_gray,
+    resize_bilinear_center_gray_lut,
+    resize_bilinear_center_hwc3,
+    resize_bilinear_gray,
+    resize_nearest_gray,
+    resize_nearest_hwc3,
+    rgb_to_gray_image,
+    rotate_180_gray,
+    rotate_90_ccw_gray,
+    rotate_90_cw_gray,
+    sobel_mag_3x3_gray,
+    swap_rb_image,
+    threshold_binary_gray,
+    warp_affine_bilinear_gray,
+    warp_perspective_bilinear_gray,
+};
 
 #[derive(Drop)]
 struct Input {
-    data: [u8; 8192],
+    data: [u8; 65536],
     pos: usize,
     size: usize,
 }
@@ -28,8 +59,65 @@ impl Input {
     }
 
     #[unconfined]
+    fn read_bytes(&mut self, n_bytes: usize) -> Option<Vec<u8>> {
+        let mut out = Vec::new();
+        let mut rem = n_bytes;
+        while rem > 0 {
+            if self.pos >= self.size {
+                let Ok(n) = io::read(0, &mut self.data) else { return None; };
+                if n == 0 { return None; }
+                self.size = n;
+                self.pos = 0;
+            }
+            let avail = self.size - self.pos;
+            let take = if avail < rem { avail } else { rem };
+            let mut k: usize = 0;
+            while k < take {
+                if self.pos + k >= self.data.len() { return None; }
+                out.push(self.data[self.pos + k]);
+                k += 1;
+            }
+            self.pos += take;
+            rem -= take;
+        }
+        if out.len() != n_bytes { return None; }
+        Some(out)
+    }
+
+    #[unconfined]
     fn word(&mut self) -> Option<u16> {
         Some(u16::from_le_bytes([self.byte()?, self.byte()?]))
+    }
+
+    #[unconfined]
+    fn i16_word(&mut self) -> Option<i16> {
+        Some(i16::from_le_bytes([self.byte()?, self.byte()?]))
+    }
+
+    #[unconfined]
+    fn i32_word(&mut self) -> Option<i32> {
+        Some(i32::from_le_bytes([self.byte()?, self.byte()?, self.byte()?, self.byte()?]))
+    }
+
+    #[unconfined]
+    fn u32_word(&mut self) -> Option<u32> {
+        Some(u32::from_le_bytes([self.byte()?, self.byte()?, self.byte()?, self.byte()?]))
+    }
+
+    #[unconfined]
+    fn i64_word(&mut self) -> Option<i64> {
+        Some(i64::from_le_bytes([
+            self.byte()?, self.byte()?, self.byte()?, self.byte()?,
+            self.byte()?, self.byte()?, self.byte()?, self.byte()?,
+        ]))
+    }
+
+    #[unconfined]
+    fn u64_word(&mut self) -> Option<u64> {
+        Some(u64::from_le_bytes([
+            self.byte()?, self.byte()?, self.byte()?, self.byte()?,
+            self.byte()?, self.byte()?, self.byte()?, self.byte()?,
+        ]))
     }
 
     #[unconfined]
@@ -65,30 +153,443 @@ fn write_u16(v: u16) -> Option<()> {
 }
 
 #[unconfined]
+fn alloc_zeros_u8(n: usize) -> Option<Vec<u8>> {
+    let mut buf = Vec::new();
+    for _ in 0..n {
+        buf.push(0u8);
+    }
+    if buf.len() != n { return None; }
+    Some(buf)
+}
+
+#[unconfined]
 fn handle(op: u16, input: &mut Input) -> Option<()> {
     // One planar uint8 image per request. Validate before allocating.
-    if op == 7 || op == 8 {
+    if op == 7 || op == 8 || op == 9 {
         let sw = input.word()? as usize;
         let sh = input.word()? as usize;
         let dw = input.word()? as usize;
         let dh = input.word()? as usize;
         if sw == 0 || sh == 0 || dw == 0 || dh == 0 { return None; }
         if sw > 4096 || sh > 4096 || dw > 4096 || dh > 4096 { return None; }
-        let mut src = Vec::new();
-        let mut dst = Vec::new();
-        for _ in 0..(sw * sh) {
-            src.push(input.byte()?);
-        }
-        for _ in 0..(dw * dh) {
-            dst.push(0u8);
-        }
+        let src = input.read_bytes(sw * sh)?;
+        let mut dst = alloc_zeros_u8(dw * dh)?;
         if src.len() != sw * sh || dst.len() != dw * dh { return None; }
         if op == 7 {
             resize_nearest_gray(src.as_slice(), sw, sh, dst.as_mut_slice(), dw, dh);
-        } else {
+        } else if op == 8 {
             resize_bilinear_gray(src.as_slice(), sw, sh, dst.as_mut_slice(), dw, dh);
+        } else {
+            resize_bilinear_center_gray(src.as_slice(), sw, sh, dst.as_mut_slice(), dw, dh);
         }
         let Ok(()) = io::write_all(1, dst.as_slice()) else { return None; };
+        return Some(());
+    }
+    // op 10: rgb_to_gray_image, op 11: swap_rb_image (interleaved 3-channel uint8)
+    if op == 10 || op == 11 {
+        let w = input.word()? as usize;
+        let h = input.word()? as usize;
+        if w == 0 || h == 0 || w > 4096 || h > 4096 { return None; }
+        let n_pixels = w * h;
+        if n_pixels > 16777216 { return None; }
+        let src = input.read_bytes(3 * n_pixels)?;
+        if src.len() != 3 * n_pixels { return None; }
+        if op == 10 {
+            let mut dst = alloc_zeros_u8(n_pixels)?;
+            if dst.len() != n_pixels { return None; }
+            rgb_to_gray_image(src.as_slice(), n_pixels, dst.as_mut_slice());
+            let Ok(()) = io::write_all(1, dst.as_slice()) else { return None; };
+        } else {
+            let mut dst = alloc_zeros_u8(3 * n_pixels)?;
+            if dst.len() != 3 * n_pixels { return None; }
+            swap_rb_image(src.as_slice(), n_pixels, dst.as_mut_slice());
+            let Ok(()) = io::write_all(1, dst.as_slice()) else { return None; };
+        }
+        return Some(());
+    }
+    // op 12: copy_make_border_constant_gray
+    if op == 12 {
+        let sw = input.word()? as usize;
+        let sh = input.word()? as usize;
+        let top = input.word()? as usize;
+        let bottom = input.word()? as usize;
+        let left = input.word()? as usize;
+        let right = input.word()? as usize;
+        let val = input.word()?;
+        if val > 255 || sw == 0 || sh == 0 { return None; }
+        if sw + left + right > 4096 || sh + top + bottom > 4096 { return None; }
+        let dw = sw + left + right;
+        let dh = sh + top + bottom;
+        let src = input.read_bytes(sw * sh)?;
+        let mut dst = alloc_zeros_u8(dw * dh)?;
+        if src.len() != sw * sh || dst.len() != dw * dh { return None; }
+        copy_make_border_constant_gray(src.as_slice(), sw, sh, top, bottom, left, right, val as u8, dst.as_mut_slice());
+        let Ok(()) = io::write_all(1, dst.as_slice()) else { return None; };
+        return Some(());
+    }
+    // op 13: flip_h_gray, op 14: flip_v_gray
+    if op == 13 || op == 14 {
+        let w = input.word()? as usize;
+        let h = input.word()? as usize;
+        if w == 0 || h == 0 || w > 4096 || h > 4096 { return None; }
+        let src = input.read_bytes(w * h)?;
+        let mut dst = alloc_zeros_u8(w * h)?;
+        if src.len() != w * h || dst.len() != w * h { return None; }
+        if op == 13 {
+            flip_h_gray(src.as_slice(), w, h, dst.as_mut_slice());
+        } else {
+            flip_v_gray(src.as_slice(), w, h, dst.as_mut_slice());
+        }
+        let Ok(()) = io::write_all(1, dst.as_slice()) else { return None; };
+        return Some(());
+    }
+    // op 15: threshold_binary_gray
+    if op == 15 {
+        let w = input.word()? as usize;
+        let h = input.word()? as usize;
+        let thresh = input.word()?;
+        let maxval = input.word()?;
+        if w == 0 || h == 0 || w > 4096 || h > 4096 || thresh > 255 || maxval > 255 { return None; }
+        let n = w * h;
+        let src = input.read_bytes(n)?;
+        let mut dst = alloc_zeros_u8(n)?;
+        if src.len() != n || dst.len() != n { return None; }
+        threshold_binary_gray(src.as_slice(), n, thresh as u8, maxval as u8, dst.as_mut_slice());
+        let Ok(()) = io::write_all(1, dst.as_slice()) else { return None; };
+        return Some(());
+    }
+    // op 16: box_blur_3x3_image
+    if op == 16 {
+        let w = input.word()? as usize;
+        let h = input.word()? as usize;
+        if w < 3 || h < 3 || w > 4096 || h > 4096 { return None; }
+        let src = input.read_bytes(w * h)?;
+        let mut dst = alloc_zeros_u8(w * h)?;
+        if src.len() != w * h || dst.len() != w * h { return None; }
+        box_blur_3x3_image(src.as_slice(), w, h, dst.as_mut_slice());
+        let Ok(()) = io::write_all(1, dst.as_slice()) else { return None; };
+        return Some(());
+    }
+    // op 17: conv3x3_image_i32
+    if op == 17 {
+        let w = input.word()? as usize;
+        let h = input.word()? as usize;
+        let k: [i16; 9] = [
+            input.i16_word()?, input.i16_word()?, input.i16_word()?,
+            input.i16_word()?, input.i16_word()?, input.i16_word()?,
+            input.i16_word()?, input.i16_word()?, input.i16_word()?,
+        ];
+        if w < 3 || h < 3 || w > 4096 || h > 4096 { return None; }
+        let src = input.read_bytes(w * h)?;
+        let mut dst = Vec::new();
+        for _ in 0..(w * h) {
+            dst.push(0i32);
+        }
+        if src.len() != w * h || dst.len() != w * h { return None; }
+        conv3x3_image_i32(src.as_slice(), w, h, &k, dst.as_mut_slice());
+        let mut out = Vec::new();
+        for i in 0..dst.len() {
+            if i >= dst.len() { return None; }
+            let b = dst[i].to_le_bytes();
+            out.push(b[0]);
+            out.push(b[1]);
+            out.push(b[2]);
+            out.push(b[3]);
+        }
+        let Ok(()) = io::write_all(1, out.as_slice()) else { return None; };
+        return Some(());
+    }
+    // op 18: resize_nearest_hwc3 (LUT-accelerated native 3-channel HWC)
+    if op == 18 {
+        let sw = input.word()? as usize;
+        let sh = input.word()? as usize;
+        let dw = input.word()? as usize;
+        let dh = input.word()? as usize;
+        if sw == 0 || sh == 0 || dw == 0 || dh == 0 || sw > 4096 || sh > 4096 || dw > 4096 || dh > 4096 { return None; }
+        let src = input.read_bytes(3 * sw * sh)?;
+        let mut dst = alloc_zeros_u8(3 * dw * dh)?;
+        let mut x_lut = Vec::new();
+        for _ in 0..dw { x_lut.push(0usize); }
+        if src.len() != 3 * sw * sh || dst.len() != 3 * dw * dh || x_lut.len() != dw { return None; }
+        fill_nearest_lut(sw, dw, x_lut.as_mut_slice());
+        resize_nearest_hwc3(src.as_slice(), sw, sh, dst.as_mut_slice(), dw, dh, x_lut.as_slice());
+        let Ok(()) = io::write_all(1, dst.as_slice()) else { return None; };
+        return Some(());
+    }
+    // op 19: resize_bilinear_center_hwc3 (LUT-accelerated native 3-channel HWC, OpenCV INTER_LINEAR)
+    if op == 19 {
+        let sw = input.word()? as usize;
+        let sh = input.word()? as usize;
+        let dw = input.word()? as usize;
+        let dh = input.word()? as usize;
+        if sw == 0 || sh == 0 || dw == 0 || dh == 0 || sw > 4096 || sh > 4096 || dw > 4096 || dh > 4096 { return None; }
+        let src = input.read_bytes(3 * sw * sh)?;
+        let mut dst = alloc_zeros_u8(3 * dw * dh)?;
+        let mut x0 = Vec::new();
+        let mut x1 = Vec::new();
+        let mut fx = Vec::new();
+        for _ in 0..dw { x0.push(0usize); x1.push(0usize); fx.push(0u16); }
+        if src.len() != 3 * sw * sh || dst.len() != 3 * dw * dh || x0.len() != dw || x1.len() != dw || fx.len() != dw { return None; }
+        fill_bilinear_center_lut(sw, dw, x0.as_mut_slice(), x1.as_mut_slice(), fx.as_mut_slice());
+        resize_bilinear_center_hwc3(src.as_slice(), sw, sh, dst.as_mut_slice(), dw, dh, x0.as_slice(), x1.as_slice(), fx.as_slice());
+        let Ok(()) = io::write_all(1, dst.as_slice()) else { return None; };
+        return Some(());
+    }
+    // op 20: resize_bilinear_center_gray_lut (LUT-accelerated grayscale, OpenCV INTER_LINEAR)
+    if op == 20 {
+        let sw = input.word()? as usize;
+        let sh = input.word()? as usize;
+        let dw = input.word()? as usize;
+        let dh = input.word()? as usize;
+        if sw == 0 || sh == 0 || dw == 0 || dh == 0 || sw > 4096 || sh > 4096 || dw > 4096 || dh > 4096 { return None; }
+        let src = input.read_bytes(sw * sh)?;
+        let mut dst = alloc_zeros_u8(dw * dh)?;
+        let mut x0 = Vec::new();
+        let mut x1 = Vec::new();
+        let mut fx = Vec::new();
+        for _ in 0..dw { x0.push(0usize); x1.push(0usize); fx.push(0u16); }
+        if src.len() != sw * sh || dst.len() != dw * dh || x0.len() != dw || x1.len() != dw || fx.len() != dw { return None; }
+        fill_bilinear_center_lut(sw, dw, x0.as_mut_slice(), x1.as_mut_slice(), fx.as_mut_slice());
+        resize_bilinear_center_gray_lut(src.as_slice(), sw, sh, dst.as_mut_slice(), dw, dh, x0.as_slice(), x1.as_slice(), fx.as_slice());
+        let Ok(()) = io::write_all(1, dst.as_slice()) else { return None; };
+        return Some(());
+    }
+    // op 21: resize_area_gray (INTER_AREA downsampling, dw <= sw && dh <= sh)
+    if op == 21 {
+        let sw = input.word()? as usize;
+        let sh = input.word()? as usize;
+        let dw = input.word()? as usize;
+        let dh = input.word()? as usize;
+        if dw == 0 || dh == 0 || dw > sw || dh > sh || sw > 4096 || sh > 4096 { return None; }
+        let src = input.read_bytes(sw * sh)?;
+        let mut dst = alloc_zeros_u8(dw * dh)?;
+        if src.len() != sw * sh || dst.len() != dw * dh { return None; }
+        resize_area_gray(src.as_slice(), sw, sh, dst.as_mut_slice(), dw, dh);
+        let Ok(()) = io::write_all(1, dst.as_slice()) else { return None; };
+        return Some(());
+    }
+    // op 22: gaussian_blur_3x3_gray, op 23: erode_3x3_gray, op 24: dilate_3x3_gray
+    if op == 22 || op == 23 || op == 24 {
+        let w = input.word()? as usize;
+        let h = input.word()? as usize;
+        if w == 0 || h == 0 || w > 4096 || h > 4096 { return None; }
+        let src = input.read_bytes(w * h)?;
+        let mut dst = alloc_zeros_u8(w * h)?;
+        if src.len() != w * h || dst.len() != w * h { return None; }
+        if op == 22 {
+            gaussian_blur_3x3_gray(src.as_slice(), w, h, dst.as_mut_slice());
+        } else if op == 23 {
+            erode_3x3_gray(src.as_slice(), w, h, dst.as_mut_slice());
+        } else {
+            dilate_3x3_gray(src.as_slice(), w, h, dst.as_mut_slice());
+        }
+        let Ok(()) = io::write_all(1, dst.as_slice()) else { return None; };
+        return Some(());
+    }
+    // op 25: rotate (code 0=90CW, 1=180, 2=90CCW)
+    if op == 25 {
+        let w = input.word()? as usize;
+        let h = input.word()? as usize;
+        let code = input.word()?;
+        if w == 0 || h == 0 || w > 4096 || h > 4096 || code > 2 { return None; }
+        let src = input.read_bytes(w * h)?;
+        let mut dst = alloc_zeros_u8(w * h)?;
+        if src.len() != w * h || dst.len() != w * h { return None; }
+        if code == 0 {
+            rotate_90_cw_gray(src.as_slice(), w, h, dst.as_mut_slice());
+        } else if code == 1 {
+            rotate_180_gray(src.as_slice(), w, h, dst.as_mut_slice());
+        } else {
+            rotate_90_ccw_gray(src.as_slice(), w, h, dst.as_mut_slice());
+        }
+        let Ok(()) = io::write_all(1, dst.as_slice()) else { return None; };
+        return Some(());
+    }
+    // op 26: warp_affine_bilinear_gray
+    if op == 26 {
+        let sw = input.word()? as usize;
+        let sh = input.word()? as usize;
+        let dw = input.word()? as usize;
+        let dh = input.word()? as usize;
+        let a = input.i32_word()?;
+        let b = input.i32_word()?;
+        let tx = input.i32_word()?;
+        let c = input.i32_word()?;
+        let d = input.i32_word()?;
+        let ty = input.i32_word()?;
+        let border = input.word()?;
+        if sw == 0 || sh == 0 || dw == 0 || dh == 0 || sw > 4096 || sh > 4096 || dw > 4096 || dh > 4096 || border > 255 {
+            return None;
+        }
+        let src = input.read_bytes(sw * sh)?;
+        let mut dst = alloc_zeros_u8(dw * dh)?;
+        if src.len() != sw * sh || dst.len() != dw * dh { return None; }
+        warp_affine_bilinear_gray(src.as_slice(), sw, sh, dst.as_mut_slice(), dw, dh, a, b, tx, c, d, ty, border as u8);
+        let Ok(()) = io::write_all(1, dst.as_slice()) else { return None; };
+        return Some(());
+    }
+    // op 27: sobel_mag_3x3_gray
+    if op == 27 {
+        let w = input.word()? as usize;
+        let h = input.word()? as usize;
+        if w == 0 || h == 0 || w > 4096 || h > 4096 { return None; }
+        let src = input.read_bytes(w * h)?;
+        let mut dst = alloc_zeros_u8(w * h)?;
+        if src.len() != w * h || dst.len() != w * h { return None; }
+        sobel_mag_3x3_gray(src.as_slice(), w, h, dst.as_mut_slice());
+        let Ok(()) = io::write_all(1, dst.as_slice()) else { return None; };
+        return Some(());
+    }
+    // op 28: otsu_threshold (returns 1-byte threshold followed by w*h binary bytes)
+    if op == 28 {
+        let w = input.word()? as usize;
+        let h = input.word()? as usize;
+        let maxval = input.word()?;
+        if w == 0 || h == 0 || w > 4096 || h > 4096 || maxval > 255 { return None; }
+        let n = w * h;
+        let src = input.read_bytes(n)?;
+        let mut dst = alloc_zeros_u8(n)?;
+        if src.len() != n || dst.len() != n { return None; }
+        let thresh = otsu_threshold_value(src.as_slice(), n);
+        threshold_binary_gray(src.as_slice(), n, thresh, maxval as u8, dst.as_mut_slice());
+        write_u8(thresh)?;
+        let Ok(()) = io::write_all(1, dst.as_slice()) else { return None; };
+        return Some(());
+    }
+    // op 29: warp_perspective_bilinear_gray
+    if op == 29 {
+        let sw = input.word()? as usize;
+        let sh = input.word()? as usize;
+        let dw = input.word()? as usize;
+        let dh = input.word()? as usize;
+        let h00 = input.i32_word()?;
+        let h01 = input.i32_word()?;
+        let h02 = input.i32_word()?;
+        let h10 = input.i32_word()?;
+        let h11 = input.i32_word()?;
+        let h12 = input.i32_word()?;
+        let h20 = input.i32_word()?;
+        let h21 = input.i32_word()?;
+        let h22 = input.i32_word()?;
+        let border = input.word()?;
+        if sw == 0 || sh == 0 || dw == 0 || dh == 0 || sw > 4096 || sh > 4096 || dw > 4096 || dh > 4096 || border > 255 {
+            return None;
+        }
+        let src = input.read_bytes(sw * sh)?;
+        let mut dst = alloc_zeros_u8(dw * dh)?;
+        if src.len() != sw * sh || dst.len() != dw * dh { return None; }
+        warp_perspective_bilinear_gray(
+            src.as_slice(), sw, sh, dst.as_mut_slice(), dw, dh,
+            h00, h01, h02, h10, h11, h12, h20, h21, h22, border as u8,
+        );
+        let Ok(()) = io::write_all(1, dst.as_slice()) else { return None; };
+        return Some(());
+    }
+    // op 30: clip_rect
+    if op == 30 {
+        let r = input.rect()?;
+        let img_w = input.word()?;
+        let img_h = input.word()?;
+        let mut out = [0u8; 9];
+        match clip_rect(&r, img_w, img_h) {
+            Some(c) => {
+                out[0] = 1;
+                let a = c.x1.to_le_bytes(); let b = c.y1.to_le_bytes();
+                let d = c.x2.to_le_bytes(); let e = c.y2.to_le_bytes();
+                out[1] = a[0]; out[2] = a[1]; out[3] = b[0]; out[4] = b[1];
+                out[5] = d[0]; out[6] = d[1]; out[7] = e[0]; out[8] = e[1];
+            }
+            None => {}
+        }
+        let Ok(()) = io::write_all(1, &out) else { return None; };
+        return Some(());
+    }
+    // op 31: letterbox_unmap_rect
+    if op == 31 {
+        let r = input.rect()?;
+        let pad_x = input.word()?;
+        let pad_y = input.word()?;
+        let scaled_w = input.word()?;
+        let scaled_h = input.word()?;
+        let orig_w = input.word()?;
+        let orig_h = input.word()?;
+        if scaled_w == 0 || scaled_h == 0 { return None; }
+        let mut out = [0u8; 9];
+        match letterbox_unmap_rect(&r, pad_x, pad_y, scaled_w, scaled_h, orig_w, orig_h) {
+            Some(c) => {
+                out[0] = 1;
+                let a = c.x1.to_le_bytes(); let b = c.y1.to_le_bytes();
+                let d = c.x2.to_le_bytes(); let e = c.y2.to_le_bytes();
+                out[1] = a[0]; out[2] = a[1]; out[3] = b[0]; out[4] = b[1];
+                out[5] = d[0]; out[6] = d[1]; out[7] = e[0]; out[8] = e[1];
+            }
+            None => {}
+        }
+        let Ok(()) = io::write_all(1, &out) else { return None; };
+        return Some(());
+    }
+    // op 32: kalman_box_step (predict + optional update)
+    if op == 32 {
+        let mut axes = Vec::new();
+        for _ in 0..4 {
+            let loc = input.i64_word()?;
+            let vel = input.i64_word()?;
+            let vp = input.u64_word()?;
+            let vv = input.u64_word()?;
+            if loc < -100000000 || loc > 100000000 || vel < -1000000 || vel > 1000000 { return None; }
+            if vp == 0 || vp > 100000000 || vv == 0 || vv > 100000000 { return None; }
+            axes.push(Kalman1D { loc, vel, var_p: vp, var_v: vv });
+        }
+        let dt_q8 = input.word()?;
+        let q_pos = input.u32_word()?;
+        let q_vel = input.u32_word()?;
+        let has_meas = input.word()?;
+        let mx1 = input.word()?;
+        let my1 = input.word()?;
+        let mx2 = input.word()?;
+        let my2 = input.word()?;
+        let r_meas = input.u32_word()?;
+        if q_pos > 10000000 || q_vel > 10000000 || axes.len() != 4 { return None; }
+        let k0 = Kalman1D { loc: axes[0].loc, vel: axes[0].vel, var_p: axes[0].var_p, var_v: axes[0].var_v };
+        let k1 = Kalman1D { loc: axes[1].loc, vel: axes[1].vel, var_p: axes[1].var_p, var_v: axes[1].var_v };
+        let k2 = Kalman1D { loc: axes[2].loc, vel: axes[2].vel, var_p: axes[2].var_p, var_v: axes[2].var_v };
+        let k3 = Kalman1D { loc: axes[3].loc, vel: axes[3].vel, var_p: axes[3].var_p, var_v: axes[3].var_v };
+        let kb = KalmanBox { x1: k0, y1: k1, x2: k2, y2: k3 };
+        let pred = kb.predict(dt_q8, q_pos, q_vel);
+        let next = if has_meas != 0 {
+            if r_meas == 0 || r_meas > 100000000 { return None; }
+            let mrect = Rect::try_new(mx1, my1, mx2, my2)?;
+            pred.update(&mrect, r_meas)
+        } else {
+            pred
+        };
+        let mut out = Vec::new();
+        let state = [
+            (next.x1.loc, next.x1.vel, next.x1.var_p, next.x1.var_v),
+            (next.y1.loc, next.y1.vel, next.y1.var_p, next.y1.var_v),
+            (next.x2.loc, next.x2.vel, next.x2.var_p, next.x2.var_v),
+            (next.y2.loc, next.y2.vel, next.y2.var_p, next.y2.var_v),
+        ];
+        for s in 0..4 {
+            let (l, v, vp, vv) = state[s];
+            for b in l.to_le_bytes() { out.push(b); }
+            for b in v.to_le_bytes() { out.push(b); }
+            for b in vp.to_le_bytes() { out.push(b); }
+            for b in vv.to_le_bytes() { out.push(b); }
+        }
+        match next.to_rect() {
+            Some(c) => {
+                out.push(1u8);
+                for b in c.x1.to_le_bytes() { out.push(b); }
+                for b in c.y1.to_le_bytes() { out.push(b); }
+                for b in c.x2.to_le_bytes() { out.push(b); }
+                for b in c.y2.to_le_bytes() { out.push(b); }
+            }
+            None => {
+                for _ in 0..9 { out.push(0u8); }
+            }
+        }
+        let Ok(()) = io::write_all(1, out.as_slice()) else { return None; };
         return Some(());
     }
     if op == 1 || op == 2 {
@@ -176,7 +677,7 @@ fn handle(op: u16, input: &mut Input) -> Option<()> {
 
 #[unconfined]
 fn main() -> u8 {
-    let mut input = Input { data: [0; 8192], pos: 0, size: 0 };
+    let mut input = Input { data: [0; 65536], pos: 0, size: 0 };
     loop {
         let Some(op) = input.word() else { return 0; };
         if op == 0 { return 0; }

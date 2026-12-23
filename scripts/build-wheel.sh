@@ -26,9 +26,7 @@ if [[ -n ${RATTLE_ROOT:-} ]]; then
     opts+=("--override_module=rattle=$RATTLE_ROOT")
 fi
 bazel build "${opts[@]}" //cli:cvpipe //extra_cli:cvextra
-if [[ ! -f build/librcv.so ]]; then
-    bash native/build.sh
-fi
+bash native/build.sh
 
 # 3. Stage binaries inside package and build wheel
 mkdir -p "$bin_dir"

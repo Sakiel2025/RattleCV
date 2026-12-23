@@ -1,4 +1,6 @@
-from Prim.Native.Nat use ℕ, min, ◌*◌, ◌+◌, ◌-◌, ◌/◌, ◌%◌, ◌<◌
+from Prim.Native.Nat use ℕ, min, ◌*◌, ◌+◌, ◌-◌, ◌/◌, ◌%◌, ◌<◌, ◌≤◌
+from std.Bool use cond, ◌&&◌
+from native.Bool use ltb, leb
 from std.List use List
 from native.List use get_or
 from std.Path use ◌≡◌
@@ -35,3 +37,52 @@ linear src sw sh dw dh x y =
     let top = (256 - fx) * get_or src (y0 * sw + x0) 0 + fx * get_or src (y0 * sw + x1) 0 in
     let bot = (256 - fx) * get_or src (y1 * sw + x0) 0 + fx * get_or src (y1 * sw + x1) 0 in
     ((256 - fy) * top + fy * bot + 32768) / 65536
+
+-- Half-pixel center-aligned Q8 coordinates (matches OpenCV INTER_LINEAR coordinate mapping):
+--   src_coord = (i + 0.5) * s / d - 0.5 = ((2*i + 1) * s - d) / (2 * d), clamped to [0, s - 1].
+abbrev pub center_q8 : ℕ → ℕ → ℕ → ℕ
+center_q8 i s d = (((2 * i + 1) * s - d) * 256) / (2 * d)
+
+abbrev pub center_low : ℕ → ℕ → ℕ → ℕ
+center_low i s d = min (center_q8 i s d / 256) (s - 1)
+
+abbrev pub center_high : ℕ → ℕ → ℕ → ℕ
+center_high i s d = min (center_low i s d + 1) (s - 1)
+
+abbrev pub center_frac : ℕ → ℕ → ℕ → ℕ
+center_frac i s d =
+    let q8 = center_q8 i s d in
+    cond (ltb (q8 / 256 + 1) s) (q8 % 256) 0
+
+abbrev pub linear_center : List ℕ → ℕ → ℕ → ℕ → ℕ → ℕ → ℕ → ℕ
+linear_center src sw sh dw dh x y =
+    let x0 = center_low x sw dw in
+    let x1 = center_high x sw dw in
+    let y0 = center_low y sh dh in
+    let y1 = center_high y sh dh in
+    let fx = center_frac x sw dw in
+    let fy = center_frac y sh dh in
+    let top = (256 - fx) * get_or src (y0 * sw + x0) 0 + fx * get_or src (y0 * sw + x1) 0 in
+    let bot = (256 - fx) * get_or src (y1 * sw + x0) 0 + fx * get_or src (y1 * sw + x1) 0 in
+    ((256 - fy) * top + fy * bot + 32768) / 65536
+
+abbrev pub border_const : List ℕ → ℕ → ℕ → ℕ → ℕ → ℕ → ℕ → ℕ → ℕ
+border_const src sw sh top left value x y =
+    let inside = leb left x && ltb x (left + sw) && leb top y && ltb y (top + sh) in
+    cond inside (get_or src ((y - top) * sw + (x - left)) 0) value
+
+abbrev pub flip_h : List ℕ → ℕ → ℕ → ℕ → ℕ
+flip_h src w x y = get_or src (y * w + (w - 1 - x)) 0
+
+abbrev pub flip_v : List ℕ → ℕ → ℕ → ℕ → ℕ → ℕ
+flip_v src w h x y = get_or src ((h - 1 - y) * w + x) 0
+
+abbrev pub thresh_bin : List ℕ → ℕ → ℕ → ℕ → ℕ
+thresh_bin src thresh maxval i = cond (ltb thresh (get_or src i 0)) maxval 0
+
+abbrev pub bt601_gray : List ℕ → ℕ → ℕ
+bt601_gray rgb i =
+    (77 * get_or rgb (3 * i) 0 + 150 * get_or rgb (3 * i + 1) 0 + 29 * get_or rgb (3 * i + 2) 0 + 128) / 256
+
+abbrev pub ElemSpec : List ℕ → ℕ → (ℕ → ℕ) → Type 0
+ElemSpec dst n f = (i : ℕ) → i < n → get_or dst i 0 ≡ f i

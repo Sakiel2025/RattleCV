@@ -4,14 +4,27 @@ import struct
 
 from ._extra import _run
 
+_INTERP_OPS = {
+    "nearest": 7,
+    "bilinear": 8,
+    "bilinear_center": 20,
+    "linear_opencv": 20,
+    "area": 21,
+}
 
-def resize(image, dsize, interpolation="bilinear"):
+
+def resize(image, dsize, interpolation="bilinear", *, worker=None):
     """Resize a uint8 HW or HWC array to (width, height), preserving channels.
 
     Each dimension must be 1..4096 and channels must be 1, 3 or 4.
-    Nearest uses floor(dst * source_size / dest_size). Bilinear uses the
-    same origin with Q8 fractions rounded down and clamped edge neighbors.
-    This differs from OpenCV's half-pixel INTER_LINEAR convention.
+    Supported interpolation modes:
+      - ``"nearest"``: floor(dst * src / dst_len), matches OpenCV INTER_NEAREST.
+      - ``"bilinear"``: top-left aligned Q8 bilinear interpolation.
+      - ``"bilinear_center"`` / ``"linear_opencv"``: half-pixel center-aligned
+        Q8 bilinear interpolation matching OpenCV INTER_LINEAR coordinate origin.
+      - ``"area"``: anti-aliased integer box-averaging downsampling (dw <= sw, dh <= sh).
+
+    Pass a persistent :class:`ExtraWorker` via ``worker`` for zero-copy HWC3 / LUT acceleration.
     """
     try:
         import numpy as np
@@ -30,14 +43,39 @@ def resize(image, dsize, interpolation="bilinear"):
     dw, dh = operator.index(dw), operator.index(dh)
     if not all(1 <= x <= 4096 for x in (sw, sh, dw, dh)):
         raise ValueError("source and destination dimensions must be in [1, 4096]")
-    if interpolation not in ("nearest", "bilinear"):
-        raise ValueError("interpolation must be 'nearest' or 'bilinear'")
-    op = 7 if interpolation == "nearest" else 8
+    op = _INTERP_OPS.get(interpolation)
+    if op is None:
+        raise ValueError("interpolation must be 'nearest', 'bilinear', 'bilinear_center', 'linear_opencv', or 'area'")
+    if op == 21 and (dw > sw or dh > sh):
+        raise ValueError("area interpolation requires dw <= sw and dh <= sh")
+
+    # Fast zero-copy native HWC3 path (LUT-accelerated, no Python channel split/merge)
+    if worker is not None and src.ndim == 3 and src.shape[2] == 3 and interpolation in ("nearest", "bilinear_center", "linear_opencv"):
+        hwc_op = 18 if interpolation == "nearest" else 19
+        src_c = np.ascontiguousarray(src)
+        header = struct.pack("<5H", hwc_op, sw, sh, dw, dh)
+        out = np.empty((dh, dw, 3), dtype=np.uint8)
+        worker.exchange_hdr_into(header, src_c, out)
+        return out
+
+    # Fast zero-copy grayscale path
+    if worker is not None and src.ndim == 2:
+        src_c = np.ascontiguousarray(src)
+        header = struct.pack("<5H", op, sw, sh, dw, dh)
+        out = np.empty((dh, dw), dtype=np.uint8)
+        worker.exchange_hdr_into(header, src_c, out)
+        return out
+
     header = struct.pack("<5H", op, sw, sh, dw, dh)
     planes = src[None] if src.ndim == 2 else np.moveaxis(src, 2, 0)
-    # One process per image, including all color planes.
-    raw = _run(b"".join(header + plane.tobytes() for plane in planes))
-    if len(raw) != len(planes) * dw * dh:
+    payload = b"".join(header + plane.tobytes() for plane in planes)
+    out_bytes = len(planes) * dw * dh
+    if worker is not None:
+        out_planes = np.empty((len(planes), dh, dw), dtype=np.uint8)
+        worker.exchange_into(payload, out_planes)
+        return out_planes[0] if src.ndim == 2 else np.ascontiguousarray(np.moveaxis(out_planes, 0, 2))
+    raw = _run(payload)
+    if len(raw) != out_bytes:
         raise RuntimeError("incorrect cvextra resize response size")
     out = np.frombuffer(raw, dtype=np.uint8).reshape(len(planes), dh, dw)
     return (out[0] if src.ndim == 2 else np.moveaxis(out, 0, 2)).copy(order="C")

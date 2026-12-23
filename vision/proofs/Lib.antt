@@ -2,14 +2,14 @@ from RattleGenerated.Prelude use ThisTarget
 mod proofs ⦃this_target : ThisTarget⦄ where
 pub from Rattle.core.specs.Lemmas.Auto use auto as default_tactic
 use Rattle.vision.crate.needs as needs
-from Prim.Native.Nat use ℕ, ◌*◌, ◌≤◌
+from Prim.Native.Nat use ℕ, ◌*◌, ◌≤◌, ◌-◌
 
 from Prim.Native.Nat use ◌+◌, ◌<◌
 from native.List use get_elem?-eq-get_or, get_or-set-ne, get_or-set_same, length-set, length, set
 from std.List use List
 from std.Path use ◌≡◌, refl
 from std.Logic use inl, inr, ◌⊎◌
-from Rattle.vision.specs use Pixels
+from Rattle.vision.specs use Pixels, ElemSpec
 
 mul_le : (a A b B : ℕ) → a ≤ A → b ≤ B → a * b ≤ A * B
 mul_le a A b B ha hb = grind
@@ -46,7 +46,7 @@ resize_nearest_gray-loop-x-preserved h =
 pub resize_bilinear_gray-loop-x-preserved {𝓁} : needs.resize_bilinear_gray-loop-x-preserved-goal {𝓁}
 resize_bilinear_gray-loop-x-preserved h =
     (omega, grind length-set, refl,
-     extend_pixels _ _ _ _ _ _ _ _ h.loop-x-test.is omega h.d_idx.is h.x.is h.loop-x.invariant.3
+     extend_pixels _ _ _ _ _ _ _ _ h.loop-x-test.is omega (grind (h.d_idx.is, h.drow.is)) h.x.is h.loop-x.invariant.3
          (grind (get_elem?-eq-get_or {A = ℕ} _ 0)))
 
 index_bound : (x y w h i : ℕ) → x < w → y < h → i ≡ y * w + x → i < w * h
@@ -56,8 +56,98 @@ pub resize_bilinear_gray-prove {𝓁} : needs.resize_bilinear_gray-prove-goal {�
 resize_bilinear_gray-prove h =
     let hx = h.bilinear_coord-x0.ensures.value in
     let hy = h.bilinear_coord-y0.ensures.value in
-    (index_bound _ _ _ _ _ hx.0 hy.0 h.i00.is,
-     index_bound _ _ _ _ _ hx.1 hy.0 h.i01.is,
-     index_bound _ _ _ _ _ hx.0 hy.1 h.i10.is,
-     index_bound _ _ _ _ _ hx.1 hy.1 h.i11.is,
-     index_bound _ _ _ _ _ h.loop-x-test.is h.loop-y-test.is h.d_idx.is)
+    (index_bound _ _ _ _ _ hx.0 hy.0 (grind (h.i00.is, h.row0.is)),
+     index_bound _ _ _ _ _ hx.1 hy.0 (grind (h.i01.is, h.row0.is)),
+     index_bound _ _ _ _ _ hx.0 hy.1 (grind (h.i10.is, h.row1.is)),
+     index_bound _ _ _ _ _ hx.1 hy.1 (grind (h.i11.is, h.row1.is)),
+     index_bound _ _ _ _ _ h.loop-x-test.is h.loop-y-test.is (grind (h.d_idx.is, h.drow.is)))
+
+pub resize_bilinear_center_gray-loop-x-preserved {𝓁} : needs.resize_bilinear_center_gray-loop-x-preserved-goal {𝓁}
+resize_bilinear_center_gray-loop-x-preserved h =
+    (omega, grind length-set, refl,
+     extend_pixels _ _ _ _ _ _ _ _ h.loop-x-test.is omega (grind (h.d_idx.is, h.drow.is)) h.x.is h.loop-x.invariant.3
+         (grind (get_elem?-eq-get_or {A = ℕ} _ 0)))
+
+pub resize_bilinear_center_gray-prove {𝓁} : needs.resize_bilinear_center_gray-prove-goal {𝓁}
+resize_bilinear_center_gray-prove h =
+    let hx = h.bilinear_center_coord-x0.ensures.value in
+    let hy = h.bilinear_center_coord-y0.ensures.value in
+    (index_bound _ _ _ _ _ hx.0 hy.0 (grind (h.i00.is, h.row0.is)),
+     index_bound _ _ _ _ _ hx.1 hy.0 (grind (h.i01.is, h.row0.is)),
+     index_bound _ _ _ _ _ hx.0 hy.1 (grind (h.i10.is, h.row1.is)),
+     index_bound _ _ _ _ _ hx.1 hy.1 (grind (h.i11.is, h.row1.is)),
+     index_bound _ _ _ _ _ h.loop-x-test.is h.loop-y-test.is (grind (h.d_idx.is, h.drow.is)))
+
+pub copy_make_border_constant_gray-prove {𝓁} : needs.copy_make_border_constant_gray-prove-goal {𝓁}
+copy_make_border_constant_gray-prove h =
+    index_bound _ _ _ _ _ h.loop-x-test.is h.loop-y-test.is (grind (h.d_idx.is, h.drow.is))
+
+pub copy_make_border_constant_gray-prove-then-y-top {𝓁} : needs.copy_make_border_constant_gray-prove-then-y-top-goal {𝓁}
+copy_make_border_constant_gray-prove-then-y-top h =
+    let hx : h.loop-x.x - h.args.left < h.args.sw = omega in
+    let hy : h.loop-y.y - h.args.top < h.args.sh = omega in
+    index_bound _ _ _ _ _ hx hy h.s_idx.is
+
+pub copy_make_border_constant_gray-loop-x-preserved {𝓁} : needs.copy_make_border_constant_gray-loop-x-preserved-goal {𝓁}
+copy_make_border_constant_gray-loop-x-preserved h =
+    let hd : h.d_idx.result < length h.loop-x.dst = omega in
+    elim h.after-if-x-left.branch [
+        inl way ↦
+            let px = extend_pixels h.loop-x.dst h.dw.result h.loop-x.x h.loop-y.y h.d_idx.result h.x.result way.element-src.value _ h.loop-x-test.is hd (grind (h.d_idx.is, h.drow.is)) h.x.is h.loop-x.invariant.3 (grind (get_elem?-eq-get_or {A = ℕ} _ 0)) in
+            (omega, grind (h.after-if-x-left.dst-keeps_length), refl, grind (way.dst-is, px))
+      | inr way ↦
+            let px = extend_pixels h.loop-x.dst h.dw.result h.loop-x.x h.loop-y.y h.d_idx.result h.x.result h.args.value _ h.loop-x-test.is hd (grind (h.d_idx.is, h.drow.is)) h.x.is h.loop-x.invariant.3
+                (elim way.not-then-x-left.branch [
+                    inl _ ↦ grind
+                  | inr (inl _) ↦ grind
+                  | inr (inr (inl _)) ↦ grind
+                  | inr (inr (inr _)) ↦ grind
+                ]) in
+            (omega, grind (h.after-if-x-left.dst-keeps_length), refl, grind (way.dst-is, px))
+    ]
+
+pub flip_h_gray-loop-x-preserved {𝓁} : needs.flip_h_gray-loop-x-preserved-goal {𝓁}
+flip_h_gray-loop-x-preserved h =
+    (omega, grind length-set, refl,
+     extend_pixels _ _ _ _ _ _ _ _ h.loop-x-test.is omega (grind (h.d_idx.is, h.row.is)) h.x.is h.loop-x.invariant.3
+         (grind (get_elem?-eq-get_or {A = ℕ} _ 0)))
+
+pub flip_h_gray-prove {𝓁} : needs.flip_h_gray-prove-goal {𝓁}
+flip_h_gray-prove h =
+    let hx : h.args.w - 1 - h.loop-x.x < h.args.w = omega in
+    (index_bound _ _ _ _ _ hx h.loop-y-test.is (grind (h.s_idx.is, h.row.is)),
+     index_bound _ _ _ _ _ h.loop-x-test.is h.loop-y-test.is (grind (h.d_idx.is, h.row.is)))
+
+pub flip_v_gray-loop-x-preserved {𝓁} : needs.flip_v_gray-loop-x-preserved-goal {𝓁}
+flip_v_gray-loop-x-preserved h =
+    (omega, grind length-set, refl,
+     extend_pixels _ _ _ _ _ _ _ _ h.loop-x-test.is omega (grind (h.d_idx.is, h.drow.is)) h.x.is h.loop-x.invariant.3
+         (grind (get_elem?-eq-get_or {A = ℕ} _ 0)))
+
+pub flip_v_gray-prove {𝓁} : needs.flip_v_gray-prove-goal {𝓁}
+flip_v_gray-prove h =
+    let hy : h.args.h - 1 - h.loop-y.y < h.args.h = omega in
+    (index_bound _ _ _ _ _ h.loop-x-test.is hy (grind (h.s_idx.is, h.srow.is)),
+     index_bound _ _ _ _ _ h.loop-x-test.is h.loop-y-test.is (grind (h.d_idx.is, h.drow.is)))
+
+extend_elem : (dst : List ℕ) (i next v : ℕ) (f : ℕ → ℕ)
+    → i < length dst → next ≡ i + 1
+    → ElemSpec dst i f → v ≡ f i
+    → ElemSpec (set dst i v) next f
+extend_elem dst i next v f fits inc prev fresh k before =
+    let cases : (k < i) ⊎ (k ≡ i) = omega in
+    elim cases [
+        inl earlier ↦ let old = prev k earlier in grind get_or-set-ne
+      | inr same ↦ grind get_or-set_same ]
+
+pub rgb_to_gray_image-loop-i-preserved {𝓁} : needs.rgb_to_gray_image-loop-i-preserved-goal {𝓁}
+rgb_to_gray_image-loop-i-preserved h =
+    (omega, grind length-set, refl,
+     extend_elem _ _ _ _ _ omega h.i.is h.loop-i.invariant.3
+         (grind (get_elem?-eq-get_or {A = ℕ} _ 0)))
+
+pub threshold_binary_gray-loop-i-preserved {𝓁} : needs.threshold_binary_gray-loop-i-preserved-goal {𝓁}
+threshold_binary_gray-loop-i-preserved h =
+    (omega, grind length-set, refl,
+     extend_elem _ _ _ _ _ omega h.i.is h.loop-i.invariant.3
+         (grind (get_elem?-eq-get_or {A = ℕ} _ 0)))

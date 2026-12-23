@@ -2,5 +2,7 @@ load("@rattle//bazel:rules.bzl", "rattle_binary")
 
 rattle_binary(
     name = "cvpipe",
+    o3 = True,
+    whole_program = True,
     deps = ["//rattlecv:rattlecv", "//pipeline:pipeline", "@rattle//library/std"],
 )

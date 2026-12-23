@@ -100,17 +100,17 @@ export RATTLE_ROOT=/path/to/rattle/rattle
 bash scripts/verify.sh --negative
 ```
 
-RattleCV 是独立的 Bazel 模块。脚本检查六个库及两个命令行程序，运行五个测试套共十六项 Rattle 测试并确认十九个故意改错的版本会被拒绝。只有反例会使用临时源码副本。详见[验证说明](docs/verification.md)。
+RattleCV 是独立的 Bazel 模块。脚本检查六个库及两个命令行程序（以 Rattle 官方 `o3 = True, whole_program = True` 构建并保留完整形式化证明），运行五个测试套共十七项 Rattle 测试并确认二十个故意改错的版本会被拒绝。只有反例会使用临时源码副本。详见[验证说明](docs/verification.md)。
 
 ## 调用示例
 
-### NumPy 接口与整图缩放（0.2.0a1）
+### NumPy 接口、常驻 `ExtraWorker` 与 `imgproc` 算子（0.3.0a1）
 
-使用 `python3 -m pip install --upgrade --pre --only-binary=rattlecv "rattlecv[numpy]"` 安装或升级，需 NumPy >=1.24。[CPU 对照实验](benchmarks/opencv-cpu.md) · [逐像素规格](vision/specs/Lib.antt)
+使用 `python3 -m pip install --upgrade --pre --only-binary=rattlecv "rattlecv[numpy]"` 安装或升级，需 NumPy >=1.24。[CPU 对照实验](benchmarks/opencv-cpu.md) · [OpenCV 对标优化路线图](docs/opencv-cpu-roadmap.md) · [逐像素规格](vision/specs/Lib.antt)
 
-`nms` 接收半开区间 xyxy 框、分数和可选类别，均为 0–65535 的整数。视频逐帧调用时复用 Worker，避免每帧启动进程。浮点输入会被拒绝，以免隐式取整改变结果。
+`nms` 接收半开区间 xyxy 框、分数和可选类别，均为 0–65535 的整数。视频逐帧调用时复用 `Worker`，避免每帧启动进程。浮点输入会被拒绝，以免隐式取整改变结果。
 
-`resize` 接受 uint8 灰度图或 HWC 数组（1、3、4 通道），原图和目标图各边均为 1–4096。Rattle 证明覆盖每个单通道平面的所有输出像素，支持最近邻和左上角对齐的 Q8 双线性插值。Python 通道拆合与二进制传输另用测试检查。OpenCV 的 INTER_LINEAR 使用不同的像素坐标原点。
+`resize` 与全套已验证 `imgproc` 算子接受 uint8 灰度图或 HWC 数组（1、3、4 通道），支持 `nearest`、`bilinear`（左上角对齐）、`linear_opencv` / `bilinear_center`（对齐 OpenCV `INTER_LINEAR` 半像素中心坐标）及 `area`（抗锯齿整数下采样），并新增 `letterbox`、`copy_make_border`、`rgb_to_gray`、`swap_rb`、`flip`、`rotate`、`threshold_binary`、`otsu_threshold`、`gaussian_blur_3x3`、`erode_3x3`、`dilate_3x3`、`sobel_mag_3x3`、`box_blur_3x3`、`conv3x3_i32`、`warp_affine`、`warp_perspective`、`clip_rect`、`letterbox_unmap_rect` 与 `KalmanBox`。搭配常驻 `ExtraWorker`（零拷贝原生 HWC3 + x 轴查表 + Rattle `O3`），1080p→640×640 三通道双线性缩放在单核 CPU 上达到 **4.83 ms（>200 FPS）**。
 
 ```python
 import numpy as np
@@ -123,8 +123,10 @@ with cv.Worker() as worker:
 assert keep.tolist() == [1, 2]
 
 image = np.array([[0, 255]], dtype=np.uint8)
-assert cv.resize(image, (4, 1), "bilinear").tolist() == [[0, 128, 255, 255]]
-assert cv.resize(image, (4, 1), "nearest").tolist() == [[0, 0, 255, 255]]
+with cv.ExtraWorker() as ew:
+    assert cv.resize(image, (4, 1), "bilinear", worker=ew).tolist() == [[0, 128, 255, 255]]
+    assert cv.resize(image, (4, 1), "linear_opencv", worker=ew).tolist() == [[0, 64, 191, 255]]
+    assert cv.resize(image, (4, 1), "nearest", worker=ew).tolist() == [[0, 0, 255, 255]]
 ```
 
 196 帧 SoccerNet 真实候选框单线程 CPU NMS 对比（共 32,707 个候选框、保留 3,000 个，所有路径逐帧索引与顺序完全一致；完整 NMS 与整图 Resize 评测见 [CPU 对照实验](benchmarks/opencv-cpu.md)）：
