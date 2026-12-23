@@ -10,6 +10,8 @@ _INTERP_OPS = {
     "bilinear_center": 20,
     "linear_opencv": 20,
     "area": 21,
+    "cubic": 33,
+    "bicubic": 33,
 }
 
 
@@ -41,11 +43,11 @@ def resize(image, dsize, interpolation="bilinear", *, worker=None):
     if any(isinstance(x, (bool, np.bool_)) for x in (dw, dh)):
         raise TypeError("dimensions must be integers")
     dw, dh = operator.index(dw), operator.index(dh)
-    if not all(1 <= x <= 4096 for x in (sw, sh, dw, dh)):
-        raise ValueError("source and destination dimensions must be in [1, 4096]")
+    if not all(1 <= x <= 8192 for x in (sw, sh, dw, dh)):
+        raise ValueError("source and destination dimensions must be in [1, 8192]")
     op = _INTERP_OPS.get(interpolation)
     if op is None:
-        raise ValueError("interpolation must be 'nearest', 'bilinear', 'bilinear_center', 'linear_opencv', or 'area'")
+        raise ValueError("interpolation must be 'nearest', 'bilinear', 'bilinear_center', 'linear_opencv', 'area', or 'cubic'")
     if op == 21 and (dw > sw or dh > sh):
         raise ValueError("area interpolation requires dw <= sw and dh <= sh")
 
@@ -55,6 +57,14 @@ def resize(image, dsize, interpolation="bilinear", *, worker=None):
         src_c = np.ascontiguousarray(src)
         header = struct.pack("<5H", hwc_op, sw, sh, dw, dh)
         out = np.empty((dh, dw, 3), dtype=np.uint8)
+        worker.exchange_hdr_into(header, src_c, out)
+        return out
+
+    # Fast zero-copy native HWC4 nearest path (LUT-accelerated, no Python channel split/merge)
+    if worker is not None and src.ndim == 3 and src.shape[2] == 4 and interpolation == "nearest":
+        src_c = np.ascontiguousarray(src)
+        header = struct.pack("<5H", 40, sw, sh, dw, dh)
+        out = np.empty((dh, dw, 4), dtype=np.uint8)
         worker.exchange_hdr_into(header, src_c, out)
         return out
 

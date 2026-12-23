@@ -87,6 +87,8 @@ if [[ ${1:-} == --negative ]]; then
     reject swapped_bilinear_pixels 's/src\[i00\], src\[i01\]/src[i01], src[i00]/' 'h\.bilinear_q8-dst\.result ≡' vision vision
     reject wrong_border_value 's/dst\[d_idx\] = value;/dst[d_idx] = 0;/' 'border_const|goal|grind|expected' vision vision
     reject wrong_rgb_gray 's/77 \* (r as u32) + 150/77 * (r as u32) + 100/' 'goal returns' vision vision
+    reject wrong_swap_rb 's/dst\[base\] = src\[base + 2\];/dst[base] = src[base];/' 'SwapRB|swap_rb|goal|grind|expected' vision vision
+    reject wrong_box_blur 's/(sum \/ 9) as u8/(sum \/ 8) as u8/' 'box3x3_inner|goal returns|grind' vision vision
     reject duplicate_track 's/used\[j\] = true;/used[j] = false;/' 'expected type|grind|omega' tracker tracker
     reject kalman_var_grow 's/if raw > 0 { raw } else { 1 }/var_p + 1/' 'goal returns|overflow' tracker tracker
 fi

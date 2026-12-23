@@ -52,17 +52,17 @@ class ResizeTests(unittest.TestCase):
 
     def test_invalid(self):
         a = np.zeros((1,2), dtype=np.uint8)
-        for size in ((0,1), (1,4097), (-1,2), (1.5,2), (True,2)):
+        for size in ((0,1), (1,8193), (-1,2), (1.5,2), (True,2)):
             with self.assertRaises((ValueError, TypeError)):
                 resize(a, size)
         for bad in (a.astype(float), a[:0], a.ravel(), a[None, :, :]):
             with self.assertRaises((ValueError, TypeError)):
                 resize(bad, (1,1))
         with self.assertRaises(ValueError):
-            resize(a, (1,1), "cubic")
+            resize(a, (1,1), "lanczos")
 
     def test_truncated_or_oversized_wire_input(self):
-        for width in (0, 2, 4097):
+        for width in (0, 2, 8193):
             payload = struct.pack("<5H", 8, width, 1, 1, 1)
             p = subprocess.run(_cmd(), input=payload, capture_output=True, timeout=5)
             self.assertNotEqual(p.returncode, 0)

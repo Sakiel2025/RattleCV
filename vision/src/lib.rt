@@ -28,7 +28,7 @@ pub fn resize_nearest_gray(
 )
     requires {
         (0 < sw) × (0 < sh) × (0 < dw) × (0 < dh)
-        × (sw ≤ 4096) × (sh ≤ 4096) × (dw ≤ 4096) × (dh ≤ 4096)
+        × (sw ≤ 8192) × (sh ≤ 8192) × (dw ≤ 8192) × (dh ≤ 8192)
         × (length src.now ≡ sw * sh)
         × (length dst.old ≡ dw * dh)
     }
@@ -76,7 +76,7 @@ pub fn bilinear_q8(p00: u8, p01: u8, p10: u8, p11: u8, fx: u16, fy: u16) -> u8
 
 #[total]
 fn bilinear_coord(dst_idx: usize, src_len: usize, dst_len: usize) -> (usize, usize, u16)
-    requires { (dst_idx < dst_len) × (0 < src_len) × (src_len ≤ 4096) × (dst_len ≤ 4096) }
+    requires { (dst_idx < dst_len) × (0 < src_len) × (src_len ≤ 8192) × (dst_len ≤ 8192) }
     ensures {
         (result.0 < src_len) × (result.1 < src_len) × (result.2 ≤ 256)
         × (result.0 ≡ specs.low dst_idx src_len dst_len)
@@ -104,7 +104,7 @@ pub fn resize_bilinear_gray(
 )
     requires {
         (0 < sw) × (0 < sh) × (0 < dw) × (0 < dh)
-        × (sw ≤ 4096) × (sh ≤ 4096) × (dw ≤ 4096) × (dh ≤ 4096)
+        × (sw ≤ 8192) × (sh ≤ 8192) × (dw ≤ 8192) × (dh ≤ 8192)
         × (length src.now ≡ sw * sh)
         × (length dst.old ≡ dw * dh)
     }
@@ -139,7 +139,7 @@ pub fn resize_bilinear_gray(
 //   src_coord = (dst_idx + 0.5) * src_len / dst_len - 0.5, clamped to [0, src_len - 1].
 #[total]
 fn bilinear_center_coord(dst_idx: usize, src_len: usize, dst_len: usize) -> (usize, usize, u16)
-    requires { (dst_idx < dst_len) × (0 < src_len) × (src_len ≤ 4096) × (dst_len ≤ 4096) }
+    requires { (dst_idx < dst_len) × (0 < src_len) × (src_len ≤ 8192) × (dst_len ≤ 8192) }
     ensures {
         (result.0 < src_len) × (result.1 < src_len) × (result.2 ≤ 256)
         × (result.0 ≡ specs.center_low dst_idx src_len dst_len)
@@ -173,7 +173,7 @@ pub fn resize_bilinear_center_gray(
 )
     requires {
         (0 < sw) × (0 < sh) × (0 < dw) × (0 < dh)
-        × (sw ≤ 4096) × (sh ≤ 4096) × (dw ≤ 4096) × (dh ≤ 4096)
+        × (sw ≤ 8192) × (sh ≤ 8192) × (dw ≤ 8192) × (dh ≤ 8192)
         × (length src.now ≡ sw * sh)
         × (length dst.old ≡ dw * dh)
     }
@@ -210,7 +210,7 @@ pub fn resize_bilinear_center_gray(
 
 #[total]
 pub fn fill_nearest_lut(sw: usize, dw: usize, lut: &mut [usize])
-    requires { (0 < sw) × (0 < dw) × (sw ≤ 4096) × (dw ≤ 4096) × (length lut.old ≡ dw) }
+    requires { (0 < sw) × (0 < dw) × (sw ≤ 8192) × (dw ≤ 8192) × (length lut.old ≡ dw) }
     ensures { length lut.new ≡ dw }
 {
     let mut x: usize = 0;
@@ -229,7 +229,7 @@ pub fn fill_bilinear_center_lut(
     fx_lut: &mut [u16],
 )
     requires {
-        (0 < sw) × (0 < dw) × (sw ≤ 4096) × (dw ≤ 4096)
+        (0 < sw) × (0 < dw) × (sw ≤ 8192) × (dw ≤ 8192)
         × (length x0_lut.old ≡ dw) × (length x1_lut.old ≡ dw) × (length fx_lut.old ≡ dw)
     }
     ensures {
@@ -259,7 +259,7 @@ pub fn resize_nearest_hwc3(
 )
     requires {
         (0 < sw) × (0 < sh) × (0 < dw) × (0 < dh)
-        × (sw ≤ 4096) × (sh ≤ 4096) × (dw ≤ 4096) × (dh ≤ 4096)
+        × (sw ≤ 8192) × (sh ≤ 8192) × (dw ≤ 8192) × (dh ≤ 8192)
         × (length src.now ≡ 3 * sw * sh)
         × (length dst.old ≡ 3 * dw * dh)
         × (length x_lut.now ≡ dw)
@@ -302,7 +302,7 @@ pub fn resize_bilinear_center_hwc3(
 )
     requires {
         (0 < sw) × (0 < sh) × (0 < dw) × (0 < dh)
-        × (sw ≤ 4096) × (sh ≤ 4096) × (dw ≤ 4096) × (dh ≤ 4096)
+        × (sw ≤ 8192) × (sh ≤ 8192) × (dw ≤ 8192) × (dh ≤ 8192)
         × (length src.now ≡ 3 * sw * sh)
         × (length dst.old ≡ 3 * dw * dh)
         × (length x0_lut.now ≡ dw) × (length x1_lut.now ≡ dw) × (length fx_lut.now ≡ dw)
@@ -357,7 +357,7 @@ pub fn resize_bilinear_center_gray_lut(
 )
     requires {
         (0 < sw) × (0 < sh) × (0 < dw) × (0 < dh)
-        × (sw ≤ 4096) × (sh ≤ 4096) × (dw ≤ 4096) × (dh ≤ 4096)
+        × (sw ≤ 8192) × (sh ≤ 8192) × (dw ≤ 8192) × (dh ≤ 8192)
         × (length src.now ≡ sw * sh)
         × (length dst.old ≡ dw * dh)
         × (length x0_lut.now ≡ dw) × (length x1_lut.now ≡ dw) × (length fx_lut.now ≡ dw)
@@ -393,7 +393,7 @@ pub fn resize_bilinear_center_gray_lut(
 
 #[total]
 fn area_span(idx: usize, src_len: usize, dst_len: usize) -> (usize, usize)
-    requires { (idx < dst_len) × (0 < dst_len) × (dst_len ≤ src_len) × (src_len ≤ 4096) }
+    requires { (idx < dst_len) × (0 < dst_len) × (dst_len ≤ src_len) × (src_len ≤ 8192) }
     ensures { (result.0 < result.1) × (result.1 ≤ src_len) }
 {
     let s0 = (idx * src_len) / dst_len;
@@ -421,7 +421,7 @@ pub fn resize_area_gray(
 )
     requires {
         (0 < dw) × (0 < dh) × (dw ≤ sw) × (dh ≤ sh)
-        × (sw ≤ 4096) × (sh ≤ 4096)
+        × (sw ≤ 8192) × (sh ≤ 8192)
         × (length src.now ≡ sw * sh)
         × (length dst.old ≡ dw * dh)
     }
@@ -443,7 +443,7 @@ pub fn resize_area_gray(
                 while sx < sx1 {
                     let s_idx = srow + sx;
                     prove! { s_idx < sw * sh };
-                    if cnt < 16777216 {
+                    if cnt < 67108864 {
                         sum += src[s_idx] as u64;
                         cnt += 1;
                     }
@@ -481,7 +481,7 @@ pub fn rgb_to_gray_pixel(r: u8, g: u8, b: u8) -> u8
 
 #[total]
 pub fn rgb_to_gray_image(rgb: &[u8], n_pixels: usize, gray: &mut [u8])
-    requires { (n_pixels ≤ 16777216) × (length rgb.now ≡ 3 * n_pixels) × (length gray.old ≡ n_pixels) }
+    requires { (n_pixels ≤ 67108864) × (length rgb.now ≡ 3 * n_pixels) × (length gray.old ≡ n_pixels) }
     ensures { (length gray.new ≡ n_pixels) × specs.ElemSpec gray.new n_pixels (specs.bt601_gray rgb.now) }
 {
     let mut i: usize = 0;
@@ -496,8 +496,8 @@ pub fn rgb_to_gray_image(rgb: &[u8], n_pixels: usize, gray: &mut [u8])
 // Swap R and B channels in interleaved 3-channel RGB/BGR images.
 #[total]
 pub fn swap_rb_image(src: &[u8], n_pixels: usize, dst: &mut [u8])
-    requires { (n_pixels ≤ 16777216) × (length src.now ≡ 3 * n_pixels) × (length dst.old ≡ 3 * n_pixels) }
-    ensures { length dst.new ≡ 3 * n_pixels }
+    requires { (n_pixels ≤ 67108864) × (length src.now ≡ 3 * n_pixels) × (length dst.old ≡ 3 * n_pixels) }
+    ensures { (length dst.new ≡ 3 * n_pixels) × specs.SwapRB dst.new src.now n_pixels }
 {
     let mut i: usize = 0;
     while i < n_pixels {
@@ -525,7 +525,7 @@ pub fn copy_make_border_constant_gray(
 )
     requires {
         (0 < sw) × (0 < sh)
-        × (sw + left + right ≤ 4096) × (sh + top + bottom ≤ 4096)
+        × (sw + left + right ≤ 8192) × (sh + top + bottom ≤ 8192)
         × (length src.now ≡ sw * sh)
         × (length dst.old ≡ (sw + left + right) * (sh + top + bottom))
     }
@@ -561,7 +561,7 @@ pub fn copy_make_border_constant_gray(
 #[total]
 pub fn flip_h_gray(src: &[u8], w: usize, h: usize, dst: &mut [u8])
     requires {
-        (0 < w) × (0 < h) × (w ≤ 4096) × (h ≤ 4096)
+        (0 < w) × (0 < h) × (w ≤ 8192) × (h ≤ 8192)
         × (length src.now ≡ w * h)
         × (length dst.old ≡ w * h)
     }
@@ -589,7 +589,7 @@ pub fn flip_h_gray(src: &[u8], w: usize, h: usize, dst: &mut [u8])
 #[total]
 pub fn flip_v_gray(src: &[u8], w: usize, h: usize, dst: &mut [u8])
     requires {
-        (0 < w) × (0 < h) × (w ≤ 4096) × (h ≤ 4096)
+        (0 < w) × (0 < h) × (w ≤ 8192) × (h ≤ 8192)
         × (length src.now ≡ w * h)
         × (length dst.old ≡ w * h)
     }
@@ -617,7 +617,7 @@ pub fn flip_v_gray(src: &[u8], w: usize, h: usize, dst: &mut [u8])
 // Binary threshold matching OpenCV THRESH_BINARY: if src[i] > thresh { maxval } else { 0 }.
 #[total]
 pub fn threshold_binary_gray(src: &[u8], n: usize, thresh: u8, maxval: u8, dst: &mut [u8])
-    requires { (n ≤ 16777216) × (length src.now ≡ n) × (length dst.old ≡ n) }
+    requires { (n ≤ 67108864) × (length src.now ≡ n) × (length dst.old ≡ n) }
     ensures { (length dst.new ≡ n) × specs.ElemSpec dst.new n (specs.thresh_bin src.now thresh maxval) }
 {
     let mut i: usize = 0;
@@ -631,39 +631,55 @@ pub fn threshold_binary_gray(src: &[u8], n: usize, thresh: u8, maxval: u8, dst: 
 // 1d. OpenCV-aligned Gaussian 3x3, Morphology 3x3, Rotate & WarpAffine
 // ============================================================
 
+#[total]
+fn gaussian_3x3_at(src: &[u8], w: usize, h: usize, x: usize, y: usize) -> u8
+    requires {
+        (0 < w) × (0 < h) × (w ≤ 8192) × (h ≤ 8192)
+        × (length src.now ≡ w * h)
+        × (x < w) × (y < h)
+    }
+    ensures { result ≡ specs.gaussian_3x3 src.now w h x y }
+{
+    let ym = if y > 0 { y - 1 } else { 0 };
+    let yp = if y + 1 < h { y + 1 } else { h - 1 };
+    let xm = if x > 0 { x - 1 } else { 0 };
+    let xp = if x + 1 < w { x + 1 } else { w - 1 };
+    let r0 = ym * w;
+    let r1 = y * w;
+    let r2 = yp * w;
+    prove! {
+        r0 + xm < w * h × r0 + x < w * h × r0 + xp < w * h
+        × r1 + xm < w * h × r1 + x < w * h × r1 + xp < w * h
+        × r2 + xm < w * h × r2 + x < w * h × r2 + xp < w * h
+    };
+    let s: u32 =
+        (src[r0 + xm] as u32) + 2 * (src[r0 + x] as u32) + (src[r0 + xp] as u32)
+      + 2 * (src[r1 + xm] as u32) + 4 * (src[r1 + x] as u32) + 2 * (src[r1 + xp] as u32)
+      + (src[r2 + xm] as u32) + 2 * (src[r2 + x] as u32) + (src[r2 + xp] as u32);
+    ((s + 8) / 16) as u8
+}
+
 // 3x3 Gaussian blur [1,2,1; 2,4,2; 1,2,1] / 16 with BORDER_REPLICATE.
 #[total]
 pub fn gaussian_blur_3x3_gray(src: &[u8], w: usize, h: usize, dst: &mut [u8])
     requires {
-        (0 < w) × (0 < h) × (w ≤ 4096) × (h ≤ 4096)
+        (0 < w) × (0 < h) × (w ≤ 8192) × (h ≤ 8192)
         × (length src.now ≡ w * h)
         × (length dst.old ≡ w * h)
     }
-    ensures { length dst.new ≡ w * h }
+    ensures {
+        (length dst.new ≡ w * h)
+        × specs.Pixels dst.new w (w * h) (specs.gaussian_3x3 src.now w h)
+    }
 {
     let mut y: usize = 0;
     while y < h {
-        let ym = if y > 0 { y - 1 } else { 0 };
-        let yp = if y + 1 < h { y + 1 } else { h - 1 };
-        let r0 = ym * w;
-        let r1 = y * w;
-        let r2 = yp * w;
+        let drow = y * w;
         let mut x: usize = 0;
         while x < w {
-            let xm = if x > 0 { x - 1 } else { 0 };
-            let xp = if x + 1 < w { x + 1 } else { w - 1 };
-            let d_idx = r1 + x;
-            prove! {
-                r0 + xm < w * h × r0 + x < w * h × r0 + xp < w * h
-                × r1 + xm < w * h × r1 + x < w * h × r1 + xp < w * h
-                × r2 + xm < w * h × r2 + x < w * h × r2 + xp < w * h
-                × d_idx < w * h
-            };
-            let s: u32 =
-                (src[r0 + xm] as u32) + 2 * (src[r0 + x] as u32) + (src[r0 + xp] as u32)
-              + 2 * (src[r1 + xm] as u32) + 4 * (src[r1 + x] as u32) + 2 * (src[r1 + xp] as u32)
-              + (src[r2 + xm] as u32) + 2 * (src[r2 + x] as u32) + (src[r2 + xp] as u32);
-            dst[d_idx] = ((s + 8) / 16) as u8;
+            let d_idx = drow + x;
+            prove! { d_idx < w * h };
+            dst[d_idx] = gaussian_3x3_at(src, w, h, x, y);
             x += 1;
         }
         y += 1;
@@ -671,16 +687,20 @@ pub fn gaussian_blur_3x3_gray(src: &[u8], w: usize, h: usize, dst: &mut [u8])
 }
 
 #[total]
-fn min_u8(a: u8, b: u8) -> u8 { if a < b { a } else { b } }
+fn min_u8(a: u8, b: u8) -> u8
+    ensures { (result ≤ a) × (result ≤ b) }
+{ if a < b { a } else { b } }
 
 #[total]
-fn max_u8(a: u8, b: u8) -> u8 { if a > b { a } else { b } }
+fn max_u8(a: u8, b: u8) -> u8
+    ensures { (a ≤ result) × (b ≤ result) }
+{ if a > b { a } else { b } }
 
 // 3x3 Erosion (minimum filter) with BORDER_REPLICATE (matches cv2.erode 3x3).
 #[total]
 pub fn erode_3x3_gray(src: &[u8], w: usize, h: usize, dst: &mut [u8])
     requires {
-        (0 < w) × (0 < h) × (w ≤ 4096) × (h ≤ 4096)
+        (0 < w) × (0 < h) × (w ≤ 8192) × (h ≤ 8192)
         × (length src.now ≡ w * h)
         × (length dst.old ≡ w * h)
     }
@@ -718,7 +738,7 @@ pub fn erode_3x3_gray(src: &[u8], w: usize, h: usize, dst: &mut [u8])
 #[total]
 pub fn dilate_3x3_gray(src: &[u8], w: usize, h: usize, dst: &mut [u8])
     requires {
-        (0 < w) × (0 < h) × (w ≤ 4096) × (h ≤ 4096)
+        (0 < w) × (0 < h) × (w ≤ 8192) × (h ≤ 8192)
         × (length src.now ≡ w * h)
         × (length dst.old ≡ w * h)
     }
@@ -756,24 +776,27 @@ pub fn dilate_3x3_gray(src: &[u8], w: usize, h: usize, dst: &mut [u8])
 #[total]
 pub fn rotate_90_cw_gray(src: &[u8], w: usize, h: usize, dst: &mut [u8])
     requires {
-        (0 < w) × (0 < h) × (w ≤ 4096) × (h ≤ 4096)
+        (0 < w) × (0 < h) × (w ≤ 8192) × (h ≤ 8192)
         × (length src.now ≡ w * h)
         × (length dst.old ≡ h * w)
     }
-    ensures { length dst.new ≡ h * w }
+    ensures {
+        (length dst.new ≡ h * w)
+        × specs.Pixels dst.new h (w * h) (specs.rot90_cw src.now w h)
+    }
 {
-    let mut y: usize = 0;
-    while y < h {
-        let srow = y * w;
-        let mut x: usize = 0;
-        while x < w {
-            let s_idx = srow + x;
-            let d_idx = x * h + (h - 1 - y);
+    let mut dy: usize = 0;
+    while dy < w {
+        let drow = dy * h;
+        let mut dx: usize = 0;
+        while dx < h {
+            let s_idx = (h - 1 - dx) * w + dy;
+            let d_idx = drow + dx;
             prove! { s_idx < w * h × d_idx < h * w };
             dst[d_idx] = src[s_idx];
-            x += 1;
+            dx += 1;
         }
-        y += 1;
+        dy += 1;
     }
 }
 
@@ -781,24 +804,27 @@ pub fn rotate_90_cw_gray(src: &[u8], w: usize, h: usize, dst: &mut [u8])
 #[total]
 pub fn rotate_90_ccw_gray(src: &[u8], w: usize, h: usize, dst: &mut [u8])
     requires {
-        (0 < w) × (0 < h) × (w ≤ 4096) × (h ≤ 4096)
+        (0 < w) × (0 < h) × (w ≤ 8192) × (h ≤ 8192)
         × (length src.now ≡ w * h)
         × (length dst.old ≡ h * w)
     }
-    ensures { length dst.new ≡ h * w }
+    ensures {
+        (length dst.new ≡ h * w)
+        × specs.Pixels dst.new h (w * h) (specs.rot90_ccw src.now w h)
+    }
 {
-    let mut y: usize = 0;
-    while y < h {
-        let srow = y * w;
-        let mut x: usize = 0;
-        while x < w {
-            let s_idx = srow + x;
-            let d_idx = (w - 1 - x) * h + y;
+    let mut dy: usize = 0;
+    while dy < w {
+        let drow = dy * h;
+        let mut dx: usize = 0;
+        while dx < h {
+            let s_idx = dx * w + (w - 1 - dy);
+            let d_idx = drow + dx;
             prove! { s_idx < w * h × d_idx < h * w };
             dst[d_idx] = src[s_idx];
-            x += 1;
+            dx += 1;
         }
-        y += 1;
+        dy += 1;
     }
 }
 
@@ -806,11 +832,14 @@ pub fn rotate_90_ccw_gray(src: &[u8], w: usize, h: usize, dst: &mut [u8])
 #[total]
 pub fn rotate_180_gray(src: &[u8], w: usize, h: usize, dst: &mut [u8])
     requires {
-        (0 < w) × (0 < h) × (w ≤ 4096) × (h ≤ 4096)
+        (0 < w) × (0 < h) × (w ≤ 8192) × (h ≤ 8192)
         × (length src.now ≡ w * h)
         × (length dst.old ≡ w * h)
     }
-    ensures { length dst.new ≡ w * h }
+    ensures {
+        (length dst.new ≡ w * h)
+        × specs.Pixels dst.new w (w * h) (specs.rot180 src.now w h)
+    }
 {
     let mut y: usize = 0;
     while y < h {
@@ -849,7 +878,7 @@ pub fn warp_affine_bilinear_gray(
 )
     requires {
         (0 < sw) × (0 < sh) × (0 < dw) × (0 < dh)
-        × (sw ≤ 4096) × (sh ≤ 4096) × (dw ≤ 4096) × (dh ≤ 4096)
+        × (sw ≤ 8192) × (sh ≤ 8192) × (dw ≤ 8192) × (dh ≤ 8192)
         × (length src.now ≡ sw * sh)
         × (length dst.old ≡ dw * dh)
     }
@@ -908,7 +937,7 @@ fn abs_diff_u32(a: u32, b: u32) -> u32
 #[total]
 pub fn sobel_mag_3x3_gray(src: &[u8], w: usize, h: usize, dst: &mut [u8])
     requires {
-        (0 < w) × (0 < h) × (w ≤ 4096) × (h ≤ 4096)
+        (0 < w) × (0 < h) × (w ≤ 8192) × (h ≤ 8192)
         × (length src.now ≡ w * h)
         × (length dst.old ≡ w * h)
     }
@@ -953,14 +982,14 @@ pub fn sobel_mag_3x3_gray(src: &[u8], w: usize, h: usize, dst: &mut [u8])
 // Exact integer Otsu threshold selection (zero float, zero overflow in u128).
 #[total]
 pub fn otsu_threshold_value(src: &[u8], n: usize) -> u8
-    requires { (0 < n) × (n ≤ 16777216) × (length src.now ≡ n) }
+    requires { (0 < n) × (n ≤ 67108864) × (length src.now ≡ n) }
 {
     let mut hist: [u64; 256] = [0; 256];
     let mut total_sum: u64 = 0;
     let mut i: usize = 0;
     while i < n {
         let v = src[i] as usize;
-        if hist[v] < 16777216 {
+        if hist[v] < 67108864 {
             hist[v] += 1;
         }
         total_sum += v as u64;
@@ -974,11 +1003,11 @@ pub fn otsu_threshold_value(src: &[u8], n: usize) -> u8
     let mut t: usize = 0;
     while t < 256 {
         let h_raw = hist[t];
-        let h_t = if h_raw <= 16777216 { h_raw } else { 16777216 };
+        let h_t = if h_raw <= 67108864 { h_raw } else { 67108864 };
         if w_b + h_t <= n64 {
             w_b += h_t;
         }
-        if sum_b + (t as u64) * h_t <= 4294967296 {
+        if sum_b + (t as u64) * h_t <= 17179869184 {
             sum_b += (t as u64) * h_t;
         }
         if w_b > 0 && w_b < n64 {
@@ -987,7 +1016,7 @@ pub fn otsu_threshold_value(src: &[u8], n: usize) -> u8
             let rhs = (n64 as u128) * (sum_b as u128);
             let diff = if lhs > rhs { lhs - rhs } else { rhs - lhs };
             let den = (w_b as u128) * (w_f as u128);
-            if diff <= 100000000000000000 && den > 0 {
+            if diff <= 10000000000000000000 && den > 0 {
                 let score = (diff * diff) / den;
                 if score > best_score {
                     best_score = score;
@@ -1022,7 +1051,7 @@ pub fn warp_perspective_bilinear_gray(
 )
     requires {
         (0 < sw) × (0 < sh) × (0 < dw) × (0 < dh)
-        × (sw ≤ 4096) × (sh ≤ 4096) × (dw ≤ 4096) × (dh ≤ 4096)
+        × (sw ≤ 8192) × (sh ≤ 8192) × (dw ≤ 8192) × (dh ≤ 8192)
         × (length src.now ≡ sw * sh)
         × (length dst.old ≡ dw * dh)
     }
@@ -1143,12 +1172,12 @@ pub fn letterbox_unmap_rect(
 #[total]
 pub fn box_blur_3x3_pixel(src: &[u8], w: usize, h: usize, x: usize, y: usize) -> u8
     requires {
-        (3 ≤ w) × (3 ≤ h) × (w ≤ 4096) × (h ≤ 4096)
+        (3 ≤ w) × (3 ≤ h) × (w ≤ 8192) × (h ≤ 8192)
         × (length src.now ≡ w * h)
         × (0 < x) × (x + 1 < w)
         × (0 < y) × (y + 1 < h)
     }
-    ensures { result ≤ 255 }
+    ensures { (result ≡ specs.box3x3_inner src.now w x y) × (result ≤ 255) }
 {
     let r0 = (y - 1) * w;
     let r1 = y * w;
@@ -1163,7 +1192,7 @@ pub fn box_blur_3x3_pixel(src: &[u8], w: usize, h: usize, x: usize, y: usize) ->
 
 #[total]
 fn mul_u8_i16(p: u8, w: i16) -> i32
-    ensures { (pos 0 -ℤ pos 8355840 ≤ℤ result) × (result ≤ℤ pos 8355840) }
+    ensures { (result ≡ pos p *ℤ w) × (pos 0 -ℤ pos 8355840 ≤ℤ result) × (result ≤ℤ pos 8355840) }
 {
     (p as i32) * (w as i32)
 }
@@ -1178,11 +1207,12 @@ pub fn conv3x3_pixel_i32(
     k: &[i16; 9],
 ) -> i32
     requires {
-        (3 ≤ w) × (3 ≤ h) × (w ≤ 4096) × (h ≤ 4096)
+        (3 ≤ w) × (3 ≤ h) × (w ≤ 8192) × (h ≤ 8192)
         × (length src.now ≡ w * h)
         × (0 < x) × (x + 1 < w)
         × (0 < y) × (y + 1 < h)
     }
+    ensures { result ≡ specs.conv3x3_inner src.now k.now w x y }
 {
     let r0 = (y - 1) * w;
     let r1 = y * w;
@@ -1200,30 +1230,64 @@ pub fn conv3x3_pixel_i32(
     t0 + t1 + t2 + t3 + t4 + t5 + t6 + t7 + t8
 }
 
+#[total]
+fn box_blur_3x3_at(src: &[u8], w: usize, h: usize, x: usize, y: usize) -> u8
+    requires {
+        (3 ≤ w) × (3 ≤ h) × (w ≤ 8192) × (h ≤ 8192)
+        × (length src.now ≡ w * h)
+        × (x < w) × (y < h)
+    }
+    ensures { result ≡ specs.box_blur_3x3 src.now w h x y }
+{
+    if y > 0 && y + 1 < h && x > 0 && x + 1 < w {
+        box_blur_3x3_pixel(src, w, h, x, y)
+    } else {
+        let idx = y * w + x;
+        prove! { idx < w * h };
+        src[idx]
+    }
+}
+
 // Whole-image 3x3 box blur (interior pixels averaged, border copied from src).
 #[total]
 pub fn box_blur_3x3_image(src: &[u8], w: usize, h: usize, dst: &mut [u8])
     requires {
-        (3 ≤ w) × (3 ≤ h) × (w ≤ 4096) × (h ≤ 4096)
+        (3 ≤ w) × (3 ≤ h) × (w ≤ 8192) × (h ≤ 8192)
         × (length src.now ≡ w * h)
         × (length dst.old ≡ w * h)
     }
-    ensures { length dst.new ≡ w * h }
+    ensures {
+        (length dst.new ≡ w * h)
+        × specs.Pixels dst.new w (w * h) (specs.box_blur_3x3 src.now w h)
+    }
 {
     let mut y: usize = 0;
     while y < h {
+        let drow = y * w;
         let mut x: usize = 0;
         while x < w {
-            let idx = y * w + x;
+            let idx = drow + x;
             prove! { idx < w * h };
-            if y > 0 && y + 1 < h && x > 0 && x + 1 < w {
-                dst[idx] = box_blur_3x3_pixel(src, w, h, x, y);
-            } else {
-                dst[idx] = src[idx];
-            }
+            dst[idx] = box_blur_3x3_at(src, w, h, x, y);
             x += 1;
         }
         y += 1;
+    }
+}
+
+#[total]
+fn conv3x3_at_i32(src: &[u8], w: usize, h: usize, x: usize, y: usize, k: &[i16; 9]) -> i32
+    requires {
+        (3 ≤ w) × (3 ≤ h) × (w ≤ 8192) × (h ≤ 8192)
+        × (length src.now ≡ w * h)
+        × (x < w) × (y < h)
+    }
+    ensures { result ≡ specs.conv3x3_i32 src.now k.now w h x y }
+{
+    if y > 0 && y + 1 < h && x > 0 && x + 1 < w {
+        conv3x3_pixel_i32(src, w, h, x, y, k)
+    } else {
+        0
     }
 }
 
@@ -1231,23 +1295,23 @@ pub fn box_blur_3x3_image(src: &[u8], w: usize, h: usize, dst: &mut [u8])
 #[total]
 pub fn conv3x3_image_i32(src: &[u8], w: usize, h: usize, k: &[i16; 9], dst: &mut [i32])
     requires {
-        (3 ≤ w) × (3 ≤ h) × (w ≤ 4096) × (h ≤ 4096)
+        (3 ≤ w) × (3 ≤ h) × (w ≤ 8192) × (h ≤ 8192)
         × (length src.now ≡ w * h)
         × (length dst.old ≡ w * h)
     }
-    ensures { length dst.new ≡ w * h }
+    ensures {
+        (length dst.new ≡ w * h)
+        × specs.PixelsI32 dst.new w (w * h) (specs.conv3x3_i32 src.now k.now w h)
+    }
 {
     let mut y: usize = 0;
     while y < h {
+        let drow = y * w;
         let mut x: usize = 0;
         while x < w {
-            let idx = y * w + x;
+            let idx = drow + x;
             prove! { idx < w * h };
-            if y > 0 && y + 1 < h && x > 0 && x + 1 < w {
-                dst[idx] = conv3x3_pixel_i32(src, w, h, x, y, k);
-            } else {
-                dst[idx] = 0;
-            }
+            dst[idx] = conv3x3_at_i32(src, w, h, x, y, k);
             x += 1;
         }
         y += 1;
@@ -1261,7 +1325,7 @@ pub fn conv3x3_image_i32(src: &[u8], w: usize, h: usize, k: &[i16; 9], dst: &mut
 #[total]
 pub fn mat_transpose_u16(src: &[u16], rows: usize, cols: usize, dst: &mut [u16])
     requires {
-        (rows ≤ 4096) × (cols ≤ 4096)
+        (rows ≤ 8192) × (cols ≤ 8192)
         × (length src.now ≡ rows * cols)
         × (length dst.old ≡ rows * cols)
     }
@@ -1284,7 +1348,7 @@ pub fn mat_transpose_u16(src: &[u16], rows: usize, cols: usize, dst: &mut [u16])
 #[total]
 pub fn mat_mul_u16(a: &[u16], b: &[u16], m: usize, k: usize, n: usize, out: &mut [u64])
     requires {
-        (m ≤ 256) × (k ≤ 256) × (n ≤ 256)
+        (m ≤ 1024) × (k ≤ 1024) × (n ≤ 1024)
         × (length a.now ≡ m * k)
         × (length b.now ≡ k * n)
         × (length out.old ≡ m * n)
@@ -1374,6 +1438,788 @@ pub fn cross3_i32(ax: i32, ay: i32, az: i32, bx: i32, by: i32, bz: i32) -> (i128
     let cy = mul_i32_i128(az, bx) - mul_i32_i128(ax, bz);
     let cz = mul_i32_i128(ax, by) - mul_i32_i128(ay, bx);
     (cx, cy, cz)
+}
+
+// ============================================================
+// 5. 32-Bit Coordinate Geometry (8K+ / High-Precision Subpixel Rect32)
+// ============================================================
+
+#[derive(Drop)]
+pub struct Rect32 {
+    pub x1: u32,
+    pub y1: u32,
+    pub x2: u32,
+    pub y2: u32,
+    ghost valid: { (x1 < x2) × (y1 < y2) },
+}
+
+impl Rect32 {
+    #[total]
+    pub fn try_new(x1: u32, y1: u32, x2: u32, y2: u32) -> Option<Rect32>
+        ensures {
+            elim result [
+                Some r ↦ (r.x1 ≡ x1) × (r.y1 ≡ y1) × (r.x2 ≡ x2) × (r.y2 ≡ y2)
+              | None ↦ (x2 ≤ x1) ⊎ (y2 ≤ y1)
+            ]
+        }
+    {
+        if x1 < x2 && y1 < y2 {
+            Some(Rect32 { x1, y1, x2, y2 })
+        } else {
+            None
+        }
+    }
+
+    #[total]
+    pub fn area(&self) -> u64
+        ensures { (result ≡ (self.now.x2 - self.now.x1) * (self.now.y2 - self.now.y1)) × (0 < result) }
+    {
+        let w = (self.x2 - self.x1) as u64;
+        let h = (self.y2 - self.y1) as u64;
+        w * h
+    }
+}
+
+#[total]
+fn overlap_u32(a1: u32, a2: u32, b1: u32, b2: u32) -> u64
+    requires { (a1 < a2) × (b1 < b2) }
+    ensures { (result ≤ a2 - a1) × (result ≤ b2 - b1) }
+{
+    let lo = if a1 > b1 { a1 } else { b1 };
+    let hi = if a2 < b2 { a2 } else { b2 };
+    if lo < hi { (hi - lo) as u64 } else { 0 }
+}
+
+#[total]
+pub fn rect32_intersection_area(a: &Rect32, b: &Rect32) -> u64
+    ensures {
+        (result ≤ (a.now.x2 - a.now.x1) * (a.now.y2 - a.now.y1))
+        × (result ≤ (b.now.x2 - b.now.x1) * (b.now.y2 - b.now.y1))
+    }
+{
+    let ow = overlap_u32(a.x1, a.x2, b.x1, b.x2);
+    let oh = overlap_u32(a.y1, a.y2, b.y1, b.y2);
+    ow * oh
+}
+
+// Exact overflow-free u32-coordinate IoU comparison: inter / union > p / q, using u128.
+#[total]
+pub fn rect32_iou_above(a: &Rect32, b: &Rect32, p: u16, q: u16) -> bool
+    requires { (0 < q) × (p ≤ q) }
+{
+    let aa = a.area() as u128;
+    let ab = b.area() as u128;
+    let inter = rect32_intersection_area(a, b) as u128;
+    let union = aa + ab - inter;
+    inter * (q as u128) > union * (p as u128)
+}
+
+// ============================================================
+// 6. ImageLayout (Stride / ROI / Multi-Channel View), HWC4 & u16 Support
+// ============================================================
+
+#[derive(Drop)]
+pub struct ImageLayout {
+    pub width: usize,
+    pub height: usize,
+    pub stride: usize,
+    pub channels: usize,
+    ghost valid: {
+        (0 < width) × (0 < height) × (width ≤ 8192) × (height ≤ 8192)
+        × ((channels ≡ 1) ⊎ (channels ≡ 3) ⊎ (channels ≡ 4))
+        × (width * channels ≤ stride) × (stride ≤ 32768)
+    },
+}
+
+impl ImageLayout {
+    #[total]
+    pub fn try_new(width: usize, height: usize, stride: usize, channels: usize) -> Option<ImageLayout>
+        ensures {
+            elim result [
+                Some l ↦ (l.width ≡ width) × (l.height ≡ height) × (l.stride ≡ stride) × (l.channels ≡ channels)
+              | None ↦ ⊤
+            ]
+        }
+    {
+        if width == 0 || height == 0 || width > 8192 || height > 8192 {
+            return None;
+        }
+        if channels != 1 && channels != 3 && channels != 4 {
+            return None;
+        }
+        if stride < width * channels || stride > 32768 {
+            return None;
+        }
+        Some(ImageLayout { width, height, stride, channels })
+    }
+}
+
+// Verified strided multi-channel ROI copy into tightly-packed output buffer.
+#[total]
+pub fn copy_roi_u8(
+    src: &[u8],
+    layout: &ImageLayout,
+    rx: usize,
+    ry: usize,
+    rw: usize,
+    rh: usize,
+    dst: &mut [u8],
+)
+    requires {
+        (0 < rw) × (0 < rh)
+        × (rx + rw ≤ layout.now.width) × (ry + rh ≤ layout.now.height)
+        × (layout.now.height * layout.now.stride ≤ length src.now)
+        × (length dst.old ≡ rh * (rw * layout.now.channels))
+    }
+    ensures {
+        (length dst.new ≡ rh * (rw * layout.now.channels))
+        × specs.Pixels dst.new (rw * layout.now.channels) (rh * (rw * layout.now.channels))
+            (specs.roi_byte src.now layout.now.stride layout.now.channels rx ry)
+    }
+{
+    let ch = layout.channels;
+    let stride = layout.stride;
+    let row_bytes = rw * ch;
+    let rx_off = rx * ch;
+    let mut y: usize = 0;
+    while y < rh {
+        let srow = (ry + y) * stride + rx_off;
+        let drow = y * row_bytes;
+        let mut k: usize = 0;
+        while k < row_bytes {
+            let s_idx = srow + k;
+            let d_idx = drow + k;
+            prove! { s_idx < layout.now.height * stride × d_idx < rh * row_bytes };
+            dst[d_idx] = src[s_idx];
+            k += 1;
+        }
+        y += 1;
+    }
+}
+
+// Fast LUT-accelerated native 4-channel HWC (RGBA/BGRA) nearest resize.
+#[total]
+pub fn resize_nearest_hwc4(
+    src: &[u8],
+    sw: usize,
+    sh: usize,
+    dst: &mut [u8],
+    dw: usize,
+    dh: usize,
+    x_lut: &[usize],
+)
+    requires {
+        (0 < sw) × (0 < sh) × (0 < dw) × (0 < dh)
+        × (sw ≤ 8192) × (sh ≤ 8192) × (dw ≤ 8192) × (dh ≤ 8192)
+        × (length src.now ≡ 4 * sw * sh)
+        × (length dst.old ≡ 4 * dw * dh)
+        × (length x_lut.now ≡ dw)
+    }
+    ensures { length dst.new ≡ 4 * dw * dh }
+{
+    let mut y: usize = 0;
+    while y < dh {
+        let sy = nearest_index(y, sh, dh);
+        let srow = sy * sw;
+        let drow = y * dw;
+        let mut x: usize = 0;
+        while x < dw {
+            let sx_raw = x_lut[x];
+            let sx = if sx_raw < sw { sx_raw } else { sw - 1 };
+            let s_base = (srow + sx) * 4;
+            let d_base = (drow + x) * 4;
+            prove! { s_base + 3 < 4 * sw * sh × d_base + 3 < 4 * dw * dh };
+            dst[d_base] = src[s_base];
+            dst[d_base + 1] = src[s_base + 1];
+            dst[d_base + 2] = src[s_base + 2];
+            dst[d_base + 3] = src[s_base + 3];
+            x += 1;
+        }
+        y += 1;
+    }
+}
+
+// Verified 16-bit depth/HDR binary thresholding: dst[i] = maxval if src[i] > thresh else 0.
+#[total]
+pub fn threshold_binary_u16(src: &[u16], n: usize, thresh: u16, maxval: u16, dst: &mut [u16])
+    requires { (n ≤ 67108864) × (length src.now ≡ n) × (length dst.old ≡ n) }
+    ensures { (length dst.new ≡ n) × specs.ElemSpec dst.new n (specs.thresh_bin src.now thresh maxval) }
+{
+    let mut i: usize = 0;
+    while i < n {
+        dst[i] = if src[i] > thresh { maxval } else { 0 };
+        i += 1;
+    }
+}
+
+// ============================================================
+// 7. Advanced imgproc & calib3d: Bicubic, HSV, Hist/Equalize, Canny, Undistort
+// ============================================================
+
+#[total]
+fn cubic_w_side(a: i64, b: i64) -> i64
+    requires { (pos 0 ≤ℤ a) × (a ≤ℤ pos 256) × (pos 0 ≤ℤ b) × (b ≤ℤ pos 256) }
+    ensures { (pos 0 -ℤ pos 4096 ≤ℤ result) × (result ≤ℤ pos 4096) }
+{
+    let a128 = a as i128;
+    let b128 = b as i128;
+    let b2 = b128 * b128;
+    let raw = (-3 * a128 * b2) / 16384;
+    if raw < -4096 { -4096 } else if raw > 4096 { 4096 } else { raw as i64 }
+}
+
+#[total]
+fn cubic_w_main(t: i64) -> i64
+    requires { (pos 0 ≤ℤ t) × (t ≤ℤ pos 256) }
+    ensures { (pos 0 -ℤ pos 4096 ≤ℤ result) × (result ≤ℤ pos 4096) }
+{
+    let t128 = t as i128;
+    let t2 = t128 * t128;
+    let t3 = t2 * t128;
+    let raw = (67108864 - 2304 * t2 + 5 * t3) / 16384;
+    if raw < -4096 { -4096 } else if raw > 4096 { 4096 } else { raw as i64 }
+}
+
+#[total]
+fn cubic_weights_q12(t: i64) -> (i64, i64, i64, i64)
+    requires { (pos 0 ≤ℤ t) × (t ≤ℤ pos 256) }
+    ensures {
+        (pos 0 -ℤ pos 4096 ≤ℤ result.0) × (result.0 ≤ℤ pos 4096)
+        × (pos 0 -ℤ pos 4096 ≤ℤ result.1) × (result.1 ≤ℤ pos 4096)
+        × (pos 0 -ℤ pos 4096 ≤ℤ result.2) × (result.2 ≤ℤ pos 4096)
+        × (pos 0 -ℤ pos 4096 ≤ℤ result.3) × (result.3 ≤ℤ pos 4096)
+    }
+{
+    let u = 256 - t;
+    (cubic_w_side(t, u), cubic_w_main(t), cubic_w_main(u), cubic_w_side(u, t))
+}
+
+#[total]
+fn clamp_idx_i64(v: i64, len: usize) -> usize
+    requires { (0 < len) × (len ≤ 8192) }
+    ensures { result < len }
+{
+    if v <= 0 {
+        0
+    } else if v >= (len as i64) {
+        len - 1
+    } else {
+        v as usize
+    }
+}
+
+#[total]
+fn bicubic_coord(dst_idx: usize, src_len: usize, dst_len: usize) -> (usize, usize, usize, usize, i64)
+    requires { (dst_idx < dst_len) × (0 < src_len) × (src_len ≤ 8192) × (dst_len ≤ 8192) }
+    ensures {
+        (result.0 < src_len) × (result.1 < src_len) × (result.2 < src_len) × (result.3 < src_len)
+        × (pos 0 ≤ℤ result.4) × (result.4 ≤ℤ pos 256)
+    }
+{
+    let num = (2 * (dst_idx as i64) + 1) * (src_len as i64) - (dst_len as i64);
+    let q8 = (num * 256) / (2 * (dst_len as i64));
+    let base = if q8 >= 0 {
+        q8 / 256
+    } else {
+        (q8 - 255) / 256
+    };
+    let frac_raw = q8 - base * 256;
+    let frac = if frac_raw < 0 { 0 } else if frac_raw > 256 { 256 } else { frac_raw };
+    let i0 = clamp_idx_i64(base - 1, src_len);
+    let i1 = clamp_idx_i64(base, src_len);
+    let i2 = clamp_idx_i64(base + 1, src_len);
+    let i3 = clamp_idx_i64(base + 2, src_len);
+    (i0, i1, i2, i3, frac)
+}
+
+#[total]
+fn mul_cubic_i64(p: i64, w: i64) -> i64
+    requires {
+        (pos 0 -ℤ pos 5000000 ≤ℤ p) × (p ≤ℤ pos 5000000)
+        × (pos 0 -ℤ pos 4096 ≤ℤ w) × (w ≤ℤ pos 4096)
+    }
+    ensures { (pos 0 -ℤ pos 20480000000 ≤ℤ result) × (result ≤ℤ pos 20480000000) }
+{
+    p * w
+}
+
+#[total]
+fn cubic_dot4(p0: i64, p1: i64, p2: i64, p3: i64, w0: i64, w1: i64, w2: i64, w3: i64) -> i64
+    requires {
+        (pos 0 -ℤ pos 5000000 ≤ℤ p0) × (p0 ≤ℤ pos 5000000)
+        × (pos 0 -ℤ pos 5000000 ≤ℤ p1) × (p1 ≤ℤ pos 5000000)
+        × (pos 0 -ℤ pos 5000000 ≤ℤ p2) × (p2 ≤ℤ pos 5000000)
+        × (pos 0 -ℤ pos 5000000 ≤ℤ p3) × (p3 ≤ℤ pos 5000000)
+        × (pos 0 -ℤ pos 4096 ≤ℤ w0) × (w0 ≤ℤ pos 4096)
+        × (pos 0 -ℤ pos 4096 ≤ℤ w1) × (w1 ≤ℤ pos 4096)
+        × (pos 0 -ℤ pos 4096 ≤ℤ w2) × (w2 ≤ℤ pos 4096)
+        × (pos 0 -ℤ pos 4096 ≤ℤ w3) × (w3 ≤ℤ pos 4096)
+    }
+    ensures { (pos 0 -ℤ pos 81920000000 ≤ℤ result) × (result ≤ℤ pos 81920000000) }
+{
+    mul_cubic_i64(p0, w0) + mul_cubic_i64(p1, w1) + mul_cubic_i64(p2, w2) + mul_cubic_i64(p3, w3)
+}
+
+// Verified OpenCV-aligned INTER_CUBIC (a = -0.75) bicubic resize.
+#[total]
+pub fn resize_bicubic_gray(
+    src: &[u8],
+    sw: usize,
+    sh: usize,
+    dst: &mut [u8],
+    dw: usize,
+    dh: usize,
+)
+    requires {
+        (0 < sw) × (0 < sh) × (0 < dw) × (0 < dh)
+        × (sw ≤ 8192) × (sh ≤ 8192) × (dw ≤ 8192) × (dh ≤ 8192)
+        × (length src.now ≡ sw * sh)
+        × (length dst.old ≡ dw * dh)
+    }
+    ensures { length dst.new ≡ dw * dh }
+{
+    let mut y: usize = 0;
+    while y < dh {
+        let (y0, y1, y2, y3, fy) = bicubic_coord(y, sh, dh);
+        let (wy0, wy1, wy2, wy3) = cubic_weights_q12(fy);
+        let r0 = y0 * sw;
+        let r1 = y1 * sw;
+        let r2 = y2 * sw;
+        let r3 = y3 * sw;
+        let drow = y * dw;
+        let mut x: usize = 0;
+        while x < dw {
+            let (x0, x1, x2, x3, fx) = bicubic_coord(x, sw, dw);
+            let (wx0, wx1, wx2, wx3) = cubic_weights_q12(fx);
+            prove! {
+                r0 + x0 < sw * sh × r0 + x1 < sw * sh × r0 + x2 < sw * sh × r0 + x3 < sw * sh
+                × r1 + x0 < sw * sh × r1 + x1 < sw * sh × r1 + x2 < sw * sh × r1 + x3 < sw * sh
+                × r2 + x0 < sw * sh × r2 + x1 < sw * sh × r2 + x2 < sw * sh × r2 + x3 < sw * sh
+                × r3 + x0 < sw * sh × r3 + x1 < sw * sh × r3 + x2 < sw * sh × r3 + x3 < sw * sh
+                × drow + x < dw * dh
+            };
+            let v0 = cubic_dot4(src[r0 + x0] as i64, src[r0 + x1] as i64, src[r0 + x2] as i64, src[r0 + x3] as i64, wx0, wx1, wx2, wx3);
+            let v1 = cubic_dot4(src[r1 + x0] as i64, src[r1 + x1] as i64, src[r1 + x2] as i64, src[r1 + x3] as i64, wx0, wx1, wx2, wx3);
+            let v2 = cubic_dot4(src[r2 + x0] as i64, src[r2 + x1] as i64, src[r2 + x2] as i64, src[r2 + x3] as i64, wx0, wx1, wx2, wx3);
+            let v3 = cubic_dot4(src[r3 + x0] as i64, src[r3 + x1] as i64, src[r3 + x2] as i64, src[r3 + x3] as i64, wx0, wx1, wx2, wx3);
+            let c0 = if v0 < -5000000 { -5000000 } else if v0 > 5000000 { 5000000 } else { v0 };
+            let c1 = if v1 < -5000000 { -5000000 } else if v1 > 5000000 { 5000000 } else { v1 };
+            let c2 = if v2 < -5000000 { -5000000 } else if v2 > 5000000 { 5000000 } else { v2 };
+            let c3 = if v3 < -5000000 { -5000000 } else if v3 > 5000000 { 5000000 } else { v3 };
+            let acc = cubic_dot4(c0, c1, c2, c3, wy0, wy1, wy2, wy3);
+            let val = if acc >= 0 { (acc + 8388608) / 16777216 } else { 0 };
+            let out = if val > 255 { 255 } else { val };
+            dst[drow + x] = out as u8;
+            x += 1;
+        }
+        y += 1;
+    }
+}
+
+// Verified exact-integer RGB -> HSV (OpenCV 8-bit convention: H in [0, 179], S in [0, 255], V in [0, 255]).
+#[total]
+pub fn rgb_to_hsv_pixel(r: u8, g: u8, b: u8) -> (u8, u8, u8)
+    ensures { (result.0 ≤ 179) × (result.1 ≤ 255) × (result.2 ≤ 255) }
+{
+    let vmax = max_u8(max_u8(r, g), b);
+    let vmin = min_u8(min_u8(r, g), b);
+    let delta = (vmax - vmin) as i32;
+    let s: u8 = if vmax == 0 {
+        0
+    } else {
+        let sv = (255 * (delta as u32) + (vmax as u32) / 2) / (vmax as u32);
+        if sv > 255 { 255 } else { sv as u8 }
+    };
+    let h: u8 = if delta == 0 {
+        0
+    } else {
+        let ri = r as i32;
+        let gi = g as i32;
+        let bi = b as i32;
+        let h_raw = if vmax == r {
+            (30 * (gi - bi)) / delta
+        } else if vmax == g {
+            60 + (30 * (bi - ri)) / delta
+        } else {
+            120 + (30 * (ri - gi)) / delta
+        };
+        let h_wrap = if h_raw < 0 { h_raw + 180 } else if h_raw >= 180 { h_raw - 180 } else { h_raw };
+        if h_wrap < 0 { 0 } else if h_wrap > 179 { 179 } else { h_wrap as u8 }
+    };
+    (h, s, vmax)
+}
+
+#[total]
+pub fn rgb_to_hsv_image(rgb: &[u8], n_pixels: usize, hsv: &mut [u8])
+    requires { (n_pixels ≤ 67108864) × (length rgb.now ≡ 3 * n_pixels) × (length hsv.old ≡ 3 * n_pixels) }
+    ensures { length hsv.new ≡ 3 * n_pixels }
+{
+    let mut i: usize = 0;
+    while i < n_pixels {
+        let base = 3 * i;
+        prove! { base + 2 < 3 * n_pixels };
+        let (h, s, v) = rgb_to_hsv_pixel(rgb[base], rgb[base + 1], rgb[base + 2]);
+        hsv[base] = h;
+        hsv[base + 1] = s;
+        hsv[base + 2] = v;
+        i += 1;
+    }
+}
+
+// Verified 256-bin grayscale histogram.
+#[total]
+pub fn calc_hist_u8(src: &[u8], n: usize, hist: &mut [u32; 256])
+    requires { (n ≤ 67108864) × (length src.now ≡ n) }
+{
+    let mut b: usize = 0;
+    while b < 256 {
+        hist[b] = 0;
+        b += 1;
+    }
+    let mut i: usize = 0;
+    while i < n {
+        let v = src[i] as usize;
+        if hist[v] < 67108864 {
+            hist[v] += 1;
+        }
+        i += 1;
+    }
+}
+
+// Verified exact-integer histogram equalization (matches cv2.equalizeHist).
+#[total]
+pub fn equalize_hist_gray(src: &[u8], n: usize, dst: &mut [u8])
+    requires { (0 < n) × (n ≤ 67108864) × (length src.now ≡ n) × (length dst.old ≡ n) }
+    ensures { length dst.new ≡ n }
+{
+    let mut hist: [u32; 256] = [0; 256];
+    calc_hist_u8(src, n, &mut hist);
+    let mut first_nz: usize = 256;
+    let mut k: usize = 0;
+    while k < 256 {
+        if first_nz == 256 && hist[k] > 0 {
+            first_nz = k;
+        }
+        k += 1;
+    }
+    let mut lut: [u8; 256] = [0; 256];
+    if first_nz < 256 {
+        let cdf_min = hist[first_nz] as u64;
+        let total = n as u64;
+        if total <= cdf_min {
+            let mut j: usize = 0;
+            while j < 256 {
+                lut[j] = j as u8;
+                j += 1;
+            }
+        } else {
+            let den = total - cdf_min;
+            let mut cdf: u64 = 0;
+            let mut j: usize = 0;
+            while j < 256 {
+                let hj = if hist[j] <= 67108864 { hist[j] as u64 } else { 67108864 };
+                if cdf + hj <= total {
+                    cdf += hj;
+                } else {
+                    cdf = total;
+                }
+                if cdf > cdf_min {
+                    let mapped = ((cdf - cdf_min) * 255 + den / 2) / den;
+                    lut[j] = if mapped > 255 { 255 } else { mapped as u8 };
+                } else {
+                    lut[j] = 0;
+                }
+                j += 1;
+            }
+        }
+    }
+    let mut i: usize = 0;
+    while i < n {
+        let v = src[i] as usize;
+        dst[i] = lut[v];
+        i += 1;
+    }
+}
+
+// Verified Canny edge detector (3x3 Sobel L1 gradient + 4-dir NMS + double-threshold hysteresis).
+// Scratch buffers `mag` (u16) and `dir` (u8) keep the kernel allocation-free and #[total].
+#[total]
+pub fn canny_3x3_gray(
+    src: &[u8],
+    w: usize,
+    h: usize,
+    low_thresh: u16,
+    high_thresh: u16,
+    mag: &mut [u16],
+    dir: &mut [u8],
+    dst: &mut [u8],
+)
+    requires {
+        (0 < w) × (0 < h) × (w ≤ 8192) × (h ≤ 8192)
+        × (low_thresh ≤ high_thresh)
+        × (length src.now ≡ w * h)
+        × (length mag.old ≡ w * h)
+        × (length dir.old ≡ w * h)
+        × (length dst.old ≡ w * h)
+    }
+    ensures { length dst.new ≡ w * h }
+{
+    // Pass 1: 3x3 Sobel signed gradients -> L1 magnitude and 4-sector direction (0,1,2,3).
+    let mut y: usize = 0;
+    while y < h {
+        let ym = if y > 0 { y - 1 } else { 0 };
+        let yp = if y + 1 < h { y + 1 } else { h - 1 };
+        let r0 = ym * w;
+        let r1 = y * w;
+        let r2 = yp * w;
+        let mut x: usize = 0;
+        while x < w {
+            let xm = if x > 0 { x - 1 } else { 0 };
+            let xp = if x + 1 < w { x + 1 } else { w - 1 };
+            let idx = r1 + x;
+            prove! {
+                r0 + xm < w * h × r0 + x < w * h × r0 + xp < w * h
+                × r1 + xm < w * h × r1 + x < w * h × r1 + xp < w * h
+                × r2 + xm < w * h × r2 + x < w * h × r2 + xp < w * h
+                × idx < w * h
+            };
+            let p00 = src[r0 + xm] as i32;
+            let p01 = src[r0 + x] as i32;
+            let p02 = src[r0 + xp] as i32;
+            let p10 = src[r1 + xm] as i32;
+            let p12 = src[r1 + xp] as i32;
+            let p20 = src[r2 + xm] as i32;
+            let p21 = src[r2 + x] as i32;
+            let p22 = src[r2 + xp] as i32;
+            let gx = (p02 + 2 * p12 + p22) - (p00 + 2 * p10 + p20);
+            let gy = (p20 + 2 * p21 + p22) - (p00 + 2 * p01 + p02);
+            let ax = if gx < 0 { -gx } else { gx };
+            let ay = if gy < 0 { -gy } else { gy };
+            let m = ax + ay;
+            mag[idx] = if m > 65535 { 65535 } else { m as u16 };
+            // tan(22.5 deg) ~= 414 / 1000, tan(67.5 deg) ~= 2414 / 1000
+            let d: u8 = if ay * 1000 <= ax * 414 {
+                0 // horizontal edge normal (compare left/right)
+            } else if ay * 1000 >= ax * 2414 {
+                2 // vertical edge normal (compare up/down)
+            } else if (gx >= 0 && gy >= 0) || (gx < 0 && gy < 0) {
+                1 // 45-degree diagonal
+            } else {
+                3 // 135-degree diagonal
+            };
+            dir[idx] = d;
+            x += 1;
+        }
+        y += 1;
+    }
+
+    // Pass 2: Non-maximum suppression + double-threshold classification (255=strong, 1=weak, 0=none).
+    let mut y2: usize = 0;
+    while y2 < h {
+        let r1 = y2 * w;
+        let mut x2: usize = 0;
+        while x2 < w {
+            let idx = r1 + x2;
+            prove! { idx < w * h };
+            if y2 == 0 || y2 + 1 >= h || x2 == 0 || x2 + 1 >= w {
+                dst[idx] = 0;
+            } else {
+                let m = mag[idx];
+                let d = dir[idx];
+                let r0 = (y2 - 1) * w;
+                let r2 = (y2 + 1) * w;
+                prove! {
+                    r0 + x2 - 1 < w * h × r0 + x2 < w * h × r0 + x2 + 1 < w * h
+                    × r1 + x2 - 1 < w * h × r1 + x2 + 1 < w * h
+                    × r2 + x2 - 1 < w * h × r2 + x2 < w * h × r2 + x2 + 1 < w * h
+                };
+                let (n1, n2) = if d == 0 {
+                    (mag[r1 + x2 - 1], mag[r1 + x2 + 1])
+                } else if d == 2 {
+                    (mag[r0 + x2], mag[r2 + x2])
+                } else if d == 1 {
+                    (mag[r0 + x2 - 1], mag[r2 + x2 + 1])
+                } else {
+                    (mag[r0 + x2 + 1], mag[r2 + x2 - 1])
+                };
+                if m >= n1 && m >= n2 && m > low_thresh {
+                    dst[idx] = if m > high_thresh { 255 } else { 1 };
+                } else {
+                    dst[idx] = 0;
+                }
+            }
+            x2 += 1;
+        }
+        y2 += 1;
+    }
+
+    // Pass 3: Forward & backward 8-neighbor hysteresis propagation, then clear remaining weak edges.
+    let mut y3: usize = 1;
+    while y3 + 1 < h {
+        let r0 = (y3 - 1) * w;
+        let r1 = y3 * w;
+        let r2 = (y3 + 1) * w;
+        let mut x3: usize = 1;
+        while x3 + 1 < w {
+            let idx = r1 + x3;
+            prove! {
+                r0 + x3 - 1 < w * h × r0 + x3 < w * h × r0 + x3 + 1 < w * h
+                × r1 + x3 - 1 < w * h × idx < w * h × r1 + x3 + 1 < w * h
+                × r2 + x3 - 1 < w * h × r2 + x3 < w * h × r2 + x3 + 1 < w * h
+            };
+            if dst[idx] == 1 {
+                if dst[r0 + x3 - 1] == 255 || dst[r0 + x3] == 255 || dst[r0 + x3 + 1] == 255
+                    || dst[r1 + x3 - 1] == 255 || dst[r1 + x3 + 1] == 255
+                    || dst[r2 + x3 - 1] == 255 || dst[r2 + x3] == 255 || dst[r2 + x3 + 1] == 255
+                {
+                    dst[idx] = 255;
+                }
+            }
+            x3 += 1;
+        }
+        y3 += 1;
+    }
+    let mut y4: usize = h;
+    while y4 > 2 {
+        let yy = y4 - 2;
+        let r0 = (yy - 1) * w;
+        let r1 = yy * w;
+        let r2 = (yy + 1) * w;
+        let mut x4: usize = w;
+        while x4 > 2 {
+            let xx = x4 - 2;
+            let idx = r1 + xx;
+            prove! {
+                r0 + xx - 1 < w * h × r0 + xx < w * h × r0 + xx + 1 < w * h
+                × r1 + xx - 1 < w * h × idx < w * h × r1 + xx + 1 < w * h
+                × r2 + xx - 1 < w * h × r2 + xx < w * h × r2 + xx + 1 < w * h
+            };
+            if dst[idx] == 1 {
+                if dst[r0 + xx - 1] == 255 || dst[r0 + xx] == 255 || dst[r0 + xx + 1] == 255
+                    || dst[r1 + xx - 1] == 255 || dst[r1 + xx + 1] == 255
+                    || dst[r2 + xx - 1] == 255 || dst[r2 + xx] == 255 || dst[r2 + xx + 1] == 255
+                {
+                    dst[idx] = 255;
+                }
+            }
+            x4 -= 1;
+        }
+        y4 -= 1;
+    }
+    let mut f: usize = 0;
+    let total = w * h;
+    while f < total {
+        if dst[f] == 1 {
+            dst[f] = 0;
+        }
+        f += 1;
+    }
+}
+
+#[total]
+fn sample_bilinear_q16(src: &[u8], w: usize, h: usize, sx_q16: i128, sy_q16: i128, border_val: u8) -> u8
+    requires { (0 < w) × (0 < h) × (w ≤ 8192) × (h ≤ 8192) × (length src.now ≡ w * h) }
+{
+    if sx_q16 >= 0 && sy_q16 >= 0 {
+        let x0_i = sx_q16 / 65536;
+        let y0_i = sy_q16 / 65536;
+        if x0_i < (w as i128) && y0_i < (h as i128) {
+            let x0 = x0_i as usize;
+            let y0 = y0_i as usize;
+            let x1 = if x0 + 1 < w { x0 + 1 } else { x0 };
+            let y1 = if y0 + 1 < h { y0 + 1 } else { y0 };
+            prove! { x0 < w × x1 < w × y0 < h × y1 < h };
+            let fx_b = ((sx_q16 % 65536) / 256) as u16;
+            let fy_b = ((sy_q16 % 65536) / 256) as u16;
+            let i00 = y0 * w + x0;
+            let i01 = y0 * w + x1;
+            let i10 = y1 * w + x0;
+            let i11 = y1 * w + x1;
+            prove! { i00 < w * h × i01 < w * h × i10 < w * h × i11 < w * h };
+            bilinear_q8(src[i00], src[i01], src[i10], src[i11], fx_b, fy_b)
+        } else {
+            border_val
+        }
+    } else {
+        border_val
+    }
+}
+
+#[total]
+fn mul_bounded_i128(a: i128, b: i128) -> i128
+    requires {
+        (pos 0 -ℤ pos 1000000000000000 ≤ℤ a) × (a ≤ℤ pos 1000000000000000)
+        × (pos 0 -ℤ pos 1000000000000000 ≤ℤ b) × (b ≤ℤ pos 1000000000000000)
+    }
+    ensures { (pos 0 -ℤ pos 1000000000000000000000000000000 ≤ℤ result) × (result ≤ℤ pos 1000000000000000000000000000000) }
+{
+    a * b
+}
+
+// Verified Q16 fixed-point radial lens undistortion (Brown-Conrady k1, k2) with bilinear sampling.
+// Intrinsics fx, fy, cx, cy and distortion k1, k2 are Q16 fixed-point (value * 65536).
+#[total]
+pub fn undistort_bilinear_gray(
+    src: &[u8],
+    w: usize,
+    h: usize,
+    dst: &mut [u8],
+    fx: i32,
+    fy: i32,
+    cx: i32,
+    cy: i32,
+    k1: i32,
+    k2: i32,
+    border_val: u8,
+)
+    requires {
+        (0 < w) × (0 < h) × (w ≤ 8192) × (h ≤ 8192)
+        × (pos 0 <ℤ fx) × (pos 0 <ℤ fy)
+        × (length src.now ≡ w * h)
+        × (length dst.old ≡ w * h)
+    }
+    ensures { length dst.new ≡ w * h }
+{
+    let fx128 = fx as i128;
+    let fy128 = fy as i128;
+    let cx128 = cx as i128;
+    let cy128 = cy as i128;
+    let k1_128 = k1 as i128;
+    let k2_128 = k2 as i128;
+    let mut y: usize = 0;
+    while y < h {
+        let yn_num = ((y as i128) * 65536 - cy128) * 65536;
+        let yn = yn_num / fy128;
+        let drow = y * w;
+        let mut x: usize = 0;
+        while x < w {
+            let xn_num = ((x as i128) * 65536 - cx128) * 65536;
+            let xn = xn_num / fx128;
+            let d_idx = drow + x;
+            prove! { d_idx < w * h };
+            if xn >= -1048576 && xn <= 1048576 && yn >= -1048576 && yn <= 1048576 {
+                let r2_raw = (mul_bounded_i128(xn, xn) + mul_bounded_i128(yn, yn)) / 65536;
+                let r2 = if r2_raw < 0 { 0 } else if r2_raw > 33554432 { 33554432 } else { r2_raw };
+                let r4_raw = mul_bounded_i128(r2, r2) / 65536;
+                let r4 = if r4_raw < 0 { 0 } else if r4_raw > 1000000000000 { 1000000000000 } else { r4_raw };
+                let t1 = mul_bounded_i128(k1_128, r2) / 65536;
+                let t2 = mul_bounded_i128(k2_128, r4) / 65536;
+                let scale_raw = 65536 + t1 + t2;
+                let scale = if scale_raw < -1000000000 { -1000000000 } else if scale_raw > 1000000000 { 1000000000 } else { scale_raw };
+                let xd_raw = mul_bounded_i128(xn, scale) / 65536;
+                let yd_raw = mul_bounded_i128(yn, scale) / 65536;
+                let xd = if xd_raw < -1000000000 { -1000000000 } else if xd_raw > 1000000000 { 1000000000 } else { xd_raw };
+                let yd = if yd_raw < -1000000000 { -1000000000 } else if yd_raw > 1000000000 { 1000000000 } else { yd_raw };
+                let sx_q16 = mul_bounded_i128(xd, fx128) / 65536 + cx128;
+                let sy_q16 = mul_bounded_i128(yd, fy128) / 65536 + cy128;
+                dst[d_idx] = sample_bilinear_q16(src, w, h, sx_q16, sy_q16, border_val);
+            } else {
+                dst[d_idx] = border_val;
+            }
+            x += 1;
+        }
+        y += 1;
+    }
 }
 
 #[cfg(test)]
@@ -1492,5 +2338,59 @@ mod tests {
         let mut th: [u8; 4] = [0; 4];
         threshold_binary_gray(&vals, 4, 127, 255, &mut th);
         assert!(th[0] == 0 && th[1] == 0 && th[2] == 255 && th[3] == 255);
+    }
+
+    #[test]
+    fn test_extended_opencv_ops_and_views() {
+        // Rect32 exact IoU on >u16 coordinates
+        let ra = Rect32 { x1: 100000, y1: 100000, x2: 100100, y2: 100100 };
+        let rb = Rect32 { x1: 100050, y1: 100000, x2: 100150, y2: 100100 };
+        assert!(ra.area() == 10000);
+        assert!(rect32_intersection_area(&ra, &rb) == 5000);
+        // IoU = 5000 / 15000 = 1/3: strictly above 1/4, not strictly above 1/3
+        assert!(rect32_iou_above(&ra, &rb, 1, 4));
+        assert!(!rect32_iou_above(&ra, &rb, 1, 3));
+
+        // Strided ImageLayout + copy_roi_u8 (2x2 image with stride 3, 1 channel -> crop 1x2 at x=1)
+        let strided: [u8; 6] = [10, 20, 99, 30, 40, 99];
+        let layout = ImageLayout { width: 2, height: 2, stride: 3, channels: 1 };
+        let mut roi_out: [u8; 2] = [0; 2];
+        copy_roi_u8(&strided, &layout, 1, 0, 1, 2, &mut roi_out);
+        assert!(roi_out[0] == 20 && roi_out[1] == 40);
+
+        // 16-bit threshold
+        let d16: [u16; 3] = [500, 1000, 2000];
+        let mut t16: [u16; 3] = [0; 3];
+        threshold_binary_u16(&d16, 3, 1000, 65535, &mut t16);
+        assert!(t16[0] == 0 && t16[1] == 0 && t16[2] == 65535);
+
+        // RGB -> HSV pure red/green/blue
+        let (hr, sr, vr) = rgb_to_hsv_pixel(255, 0, 0);
+        let (hg, sg, vg) = rgb_to_hsv_pixel(0, 255, 0);
+        let (hb, sb, vb) = rgb_to_hsv_pixel(0, 0, 255);
+        assert!(hr == 0 && sr == 255 && vr == 255);
+        assert!(hg == 60 && sg == 255 && vg == 255);
+        assert!(hb == 120 && sb == 255 && vb == 255);
+
+        // Histogram + Equalize
+        let hsrc: [u8; 4] = [10, 10, 200, 200];
+        let mut hist: [u32; 256] = [0; 256];
+        calc_hist_u8(&hsrc, 4, &mut hist);
+        assert!(hist[10] == 2 && hist[200] == 2 && hist[0] == 0);
+        let mut eq: [u8; 4] = [0; 4];
+        equalize_hist_gray(&hsrc, 4, &mut eq);
+        assert!(eq[0] == 0 && eq[2] == 255);
+
+        // Bicubic identity on constant image
+        let c4: [u8; 4] = [123, 123, 123, 123];
+        let mut c9: [u8; 9] = [0; 9];
+        resize_bicubic_gray(&c4, 2, 2, &mut c9, 3, 3);
+        assert!(c9[4] == 123);
+
+        // Undistort identity (k1=0, k2=0)
+        let uimg: [u8; 9] = [0, 50, 100, 20, 70, 120, 40, 90, 140];
+        let mut udst: [u8; 9] = [0; 9];
+        undistort_bilinear_gray(&uimg, 3, 3, &mut udst, 65536, 65536, 65536, 65536, 0, 0, 0);
+        assert!(udst[4] == 70);
     }
 }

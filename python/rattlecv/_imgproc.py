@@ -34,8 +34,8 @@ def _check_u8_hw_or_hwc(np, image, allow_channels=(1, 3, 4), min_side=1):
         sh, sw = src.shape[:2]
     else:
         raise ValueError(f"expected HW or HWC with channels in {allow_channels}")
-    if not (min_side <= sw <= 4096 and min_side <= sh <= 4096):
-        raise ValueError(f"dimensions must be in [{min_side}, 4096]")
+    if not (min_side <= sw <= 8192 and min_side <= sh <= 8192):
+        raise ValueError(f"dimensions must be in [{min_side}, 8192]")
     return src, sw, sh
 
 
@@ -46,8 +46,8 @@ def rgb_to_gray(image, *, worker=None):
     if src.dtype != np.uint8 or src.ndim != 3 or src.shape[2] != 3:
         raise ValueError("expected uint8 HxWx3 RGB image")
     sh, sw = src.shape[:2]
-    if not (1 <= sw <= 4096 and 1 <= sh <= 4096):
-        raise ValueError("dimensions must be in [1, 4096]")
+    if not (1 <= sw <= 8192 and 1 <= sh <= 8192):
+        raise ValueError("dimensions must be in [1, 8192]")
     payload = struct.pack("<3H", 10, sw, sh) + src.tobytes()
     out = np.empty((sh, sw), dtype=np.uint8)
     return _exec(payload, out, worker)
@@ -60,8 +60,8 @@ def swap_rb(image, *, worker=None):
     if src.dtype != np.uint8 or src.ndim != 3 or src.shape[2] != 3:
         raise ValueError("expected uint8 HxWx3 image")
     sh, sw = src.shape[:2]
-    if not (1 <= sw <= 4096 and 1 <= sh <= 4096):
-        raise ValueError("dimensions must be in [1, 4096]")
+    if not (1 <= sw <= 8192 and 1 <= sh <= 8192):
+        raise ValueError("dimensions must be in [1, 8192]")
     payload = struct.pack("<3H", 11, sw, sh) + src.tobytes()
     out = np.empty((sh, sw, 3), dtype=np.uint8)
     return _exec(payload, out, worker)
@@ -81,8 +81,8 @@ def copy_make_border(image, top, bottom, left, right, value=0, *, worker=None):
         pads.append(p)
     top, bottom, left, right = pads
     dw, dh = sw + left + right, sh + top + bottom
-    if dw > 4096 or dh > 4096:
-        raise ValueError("padded dimensions must be <= 4096")
+    if dw > 8192 or dh > 8192:
+        raise ValueError("padded dimensions must be <= 8192")
     planes = src[None] if src.ndim == 2 else np.moveaxis(src, 2, 0)
     if isinstance(value, (int, np.integer)) and not isinstance(value, (bool, np.bool_)):
         vals = [int(value)] * len(planes)
@@ -123,8 +123,27 @@ def flip(image, flip_code=1, *, worker=None):
 
 
 def threshold_binary(image, thresh, maxval=255, *, worker=None):
-    """Binary threshold (OpenCV THRESH_BINARY): dst = maxval if src > thresh else 0."""
+    """Binary threshold (OpenCV THRESH_BINARY) for uint8 or uint16 HW/HWC images."""
     np = _import_numpy()
+    src = np.asarray(image)
+    if src.dtype == np.uint16:
+        if src.ndim not in (2, 3) or (src.ndim == 3 and src.shape[2] not in (1, 3, 4)):
+            raise ValueError("expected HW or HWC with channels in (1, 3, 4)")
+        sh, sw = src.shape[:2]
+        if not (1 <= sw <= 8192 and 1 <= sh <= 8192):
+            raise ValueError("dimensions must be in [1, 8192]")
+        if any(isinstance(x, (bool, np.bool_)) for x in (thresh, maxval)):
+            raise TypeError("thresh and maxval must be integers")
+        thresh, maxval = operator.index(thresh), operator.index(maxval)
+        if not (0 <= thresh <= 65535 and 0 <= maxval <= 65535):
+            raise ValueError("thresh and maxval must be in [0, 65535] for uint16")
+        planes = src[None] if src.ndim == 2 else np.moveaxis(src, 2, 0)
+        header = struct.pack("<5H", 41, sw, sh, thresh, maxval)
+        payload = b"".join(header + np.ascontiguousarray(plane, dtype="<u2").tobytes() for plane in planes)
+        out_planes = np.empty((len(planes), sh, sw), dtype="<u2")
+        _exec(payload, out_planes, worker)
+        res = out_planes[0] if src.ndim == 2 else np.ascontiguousarray(np.moveaxis(out_planes, 0, 2))
+        return res.astype(np.uint16, copy=False)
     src, sw, sh = _check_u8_hw_or_hwc(np, image)
     if any(isinstance(x, (bool, np.bool_)) for x in (thresh, maxval)):
         raise TypeError("thresh and maxval must be integers")
@@ -231,8 +250,8 @@ def warp_affine(image, matrix, dsize, border_value=0, *, worker=None):
     if any(isinstance(x, (bool, np.bool_)) for x in (dw, dh)):
         raise TypeError("dsize must be integers")
     dw, dh = operator.index(dw), operator.index(dh)
-    if not (1 <= dw <= 4096 and 1 <= dh <= 4096):
-        raise ValueError("dsize dimensions must be in [1, 4096]")
+    if not (1 <= dw <= 8192 and 1 <= dh <= 8192):
+        raise ValueError("dsize dimensions must be in [1, 8192]")
     M = np.asarray(matrix, dtype=np.float64)
     if M.shape != (2, 3):
         raise ValueError("matrix must have shape (2, 3)")
@@ -327,8 +346,8 @@ def warp_perspective(image, matrix, dsize, border_value=0, *, worker=None):
     if any(isinstance(x, (bool, np.bool_)) for x in (dw, dh)):
         raise TypeError("dsize must be integers")
     dw, dh = operator.index(dw), operator.index(dh)
-    if not (1 <= dw <= 4096 and 1 <= dh <= 4096):
-        raise ValueError("dsize dimensions must be in [1, 4096]")
+    if not (1 <= dw <= 8192 and 1 <= dh <= 8192):
+        raise ValueError("dsize dimensions must be in [1, 8192]")
     H = np.asarray(matrix, dtype=np.float64)
     if H.shape != (3, 3):
         raise ValueError("matrix must have shape (3, 3)")
@@ -410,3 +429,147 @@ class KalmanBox:
         if raw[128] == 0:
             return None
         return struct.unpack_from("<4H", raw, 129)
+
+
+def rgb_to_hsv(image, *, worker=None):
+    """Convert uint8 HxWx3 RGB image to OpenCV 8-bit HSV (H in [0, 179], S/V in [0, 255])."""
+    np = _import_numpy()
+    src = np.ascontiguousarray(image)
+    if src.dtype != np.uint8 or src.ndim != 3 or src.shape[2] != 3:
+        raise ValueError("expected uint8 HxWx3 RGB image")
+    sh, sw = src.shape[:2]
+    if not (1 <= sw <= 8192 and 1 <= sh <= 8192):
+        raise ValueError("dimensions must be in [1, 8192]")
+    header = struct.pack("<3H", 34, sw, sh)
+    out = np.empty((sh, sw, 3), dtype=np.uint8)
+    if worker is not None:
+        worker.exchange_hdr_into(header, src, out)
+        return out
+    return _exec(header + src.tobytes(), out, None)
+
+
+def calc_hist(image, *, worker=None):
+    """Compute verified 256-bin uint32 histogram of a uint8 grayscale HW image."""
+    np = _import_numpy()
+    src, sw, sh = _check_u8_hw_or_hwc(np, image, allow_channels=(1,))
+    plane = np.ascontiguousarray(src if src.ndim == 2 else src[:, :, 0])
+    header = struct.pack("<3H", 35, sw, sh)
+    out = np.empty(256, dtype="<u4")
+    if worker is not None:
+        worker.exchange_hdr_into(header, plane, out)
+    else:
+        _exec(header + plane.tobytes(), out, None)
+    return out.astype(np.uint32, copy=False)
+
+
+def equalize_hist(image, *, worker=None):
+    """Verified exact-integer histogram equalization (matches cv2.equalizeHist)."""
+    np = _import_numpy()
+    src, sw, sh = _check_u8_hw_or_hwc(np, image, allow_channels=(1,))
+    plane = np.ascontiguousarray(src if src.ndim == 2 else src[:, :, 0])
+    header = struct.pack("<3H", 36, sw, sh)
+    out = np.empty((sh, sw), dtype=np.uint8)
+    if worker is not None:
+        worker.exchange_hdr_into(header, plane, out)
+    else:
+        _exec(header + plane.tobytes(), out, None)
+    return out if src.ndim == 2 else out[:, :, None]
+
+
+def canny(image, threshold1, threshold2, *, worker=None):
+    """Verified 3x3 Canny edge detector (L1 Sobel + 4-dir NMS + double-threshold hysteresis)."""
+    np = _import_numpy()
+    src, sw, sh = _check_u8_hw_or_hwc(np, image, allow_channels=(1,))
+    if any(isinstance(x, (bool, np.bool_)) for x in (threshold1, threshold2)):
+        raise TypeError("thresholds must be integers")
+    lo, hi = operator.index(threshold1), operator.index(threshold2)
+    if lo > hi:
+        lo, hi = hi, lo
+    if not (0 <= lo <= hi <= 65535):
+        raise ValueError("thresholds must be in [0, 65535]")
+    plane = np.ascontiguousarray(src if src.ndim == 2 else src[:, :, 0])
+    header = struct.pack("<5H", 37, sw, sh, lo, hi)
+    out = np.empty((sh, sw), dtype=np.uint8)
+    if worker is not None:
+        worker.exchange_hdr_into(header, plane, out)
+    else:
+        _exec(header + plane.tobytes(), out, None)
+    return out if src.ndim == 2 else out[:, :, None]
+
+
+def undistort(image, camera_matrix, dist_coeffs, border_value=0, *, worker=None):
+    """Verified Q16 radial lens undistortion (Brown-Conrady k1, k2) with bilinear sampling."""
+    np = _import_numpy()
+    src, sw, sh = _check_u8_hw_or_hwc(np, image)
+    K = np.asarray(camera_matrix, dtype=np.float64)
+    if K.shape != (3, 3):
+        raise ValueError("camera_matrix must have shape (3, 3)")
+    D = np.asarray(dist_coeffs, dtype=np.float64).ravel()
+    k1 = float(D[0]) if D.size >= 1 else 0.0
+    k2 = float(D[1]) if D.size >= 2 else 0.0
+    vals_f = [K[0, 0], K[1, 1], K[0, 2], K[1, 2], k1, k2]
+    q16 = [int(round(v * 65536.0)) for v in vals_f]
+    if q16[0] <= 0 or q16[1] <= 0:
+        raise ValueError("focal lengths fx, fy must be positive")
+    if any(v < -(1 << 31) or v >= (1 << 31) for v in q16):
+        raise ValueError("camera/distortion coefficients overflow int32 Q16")
+    planes = src[None] if src.ndim == 2 else np.moveaxis(src, 2, 0)
+    if isinstance(border_value, (int, np.integer)) and not isinstance(border_value, (bool, np.bool_)):
+        bvals = [int(border_value)] * len(planes)
+    else:
+        bvals = [operator.index(v) for v in border_value]
+        if len(bvals) != len(planes):
+            raise ValueError("border_value length must match channel count")
+    if any(not (0 <= v <= 255) for v in bvals):
+        raise ValueError("border_value must be in [0, 255]")
+    payload = b"".join(
+        struct.pack("<3H6iH", 38, sw, sh, *q16, bv) + plane.tobytes()
+        for plane, bv in zip(planes, bvals)
+    )
+    out_planes = np.empty((len(planes), sh, sw), dtype=np.uint8)
+    _exec(payload, out_planes, worker)
+    return out_planes[0] if src.ndim == 2 else np.ascontiguousarray(np.moveaxis(out_planes, 0, 2))
+
+
+def crop_roi(image, x, y, width, height, *, stride=None, worker=None):
+    """Verified strided multi-channel ROI crop backed by vision::ImageLayout + copy_roi_u8."""
+    np = _import_numpy()
+    src = np.asarray(image)
+    if src.dtype != np.uint8:
+        raise TypeError("expected uint8 image")
+    if src.ndim == 2:
+        sh, sw = src.shape
+        ch = 1
+    elif src.ndim == 3 and src.shape[2] in (1, 3, 4):
+        sh, sw, ch = src.shape
+    else:
+        raise ValueError("expected HW or HWC with channels in (1, 3, 4)")
+    rx, ry, rw, rh = operator.index(x), operator.index(y), operator.index(width), operator.index(height)
+    if not (1 <= sw <= 8192 and 1 <= sh <= 8192):
+        raise ValueError("image dimensions must be in [1, 8192]")
+    if rw <= 0 or rh <= 0 or rx < 0 or ry < 0 or rx + rw > sw or ry + rh > sh:
+        raise ValueError("ROI out of image bounds")
+    if stride is None:
+        raw_src = np.ascontiguousarray(src)
+        row_stride = sw * ch
+    else:
+        row_stride = operator.index(stride)
+        if row_stride < sw * ch or row_stride > 32768:
+            raise ValueError("stride must be in [width * channels, 32768]")
+        raw_src = np.ascontiguousarray(src).ravel()
+        if raw_src.size < sh * row_stride:
+            raise ValueError("buffer smaller than height * stride")
+    header = struct.pack("<9H", 39, sw, sh, row_stride, ch, rx, ry, rw, rh)
+    out_shape = (rh, rw) if src.ndim == 2 else (rh, rw, ch)
+    out = np.empty(out_shape, dtype=np.uint8)
+    if worker is not None:
+        worker.exchange_hdr_into(header, raw_src.ravel()[: sh * row_stride], out)
+        return out
+    return _exec(header + raw_src.ravel()[: sh * row_stride].tobytes(), out, None)
+
+
+def rect32_iou_above(a, b, p, q, *, worker=None):
+    """Exact overflow-free u32-coordinate IoU > p/q comparison via verified Rattle kernel."""
+    payload = struct.pack("<H8I2H", 42, *a, *b, p, q)
+    raw = worker.exchange(payload, 1) if worker is not None else _run(payload)
+    return bool(raw[0])

@@ -20,16 +20,16 @@
 | --- | --- | --- | --- | --- |
 | **P2.1** | 已验证内核未暴露到 CLI/Python | `rgb_to_gray_image`、`box_blur_3x3_image`、`conv3x3_image_i32`、`clip_rect`、`letterbox_unmap_rect`、`KalmanBox` 等仅在 Rattle 库内，未接入 `cvextra` 与 Python | 在 `extra_cli` 与 `python/rattlecv` 中暴露 `rgb_to_gray`、`box_blur_3x3`、`conv3x3_i32` 等高频整图算子 | ✅ 已完成（整图算子） |
 | **P2.2** | YOLO 预处理闭环缺失算子 | 缺少 `copyMakeBorder`（Letterbox 填充）、`BGR↔RGB` 通道交换、`flip`（水平/垂直翻转）、`threshold`（二值化） | 在 `vision/src/lib.rt` 中实现并形式化证明上述算子，补齐推理前后处理最小闭环 | ✅ 已完成 |
-| **P2.3** | 统一图像视图抽象（`Mat` / `ImageView`） | 仅支持扁平一维单通道 `&[u8]`，多通道需 Python 拆合，缺少 stride/ROI 与多类型支持 | 已落地原生 HWC3 交错通道内核（`resize_nearest_hwc3` / `resize_bilinear_center_hwc3`）消除 Python `moveaxis`；后续可扩展 stride/ROI 与多类型 | 🟡 进行中 |
-| **P2.4** | 进阶 `imgproc` / `imgcodecs` / `calib3d` | 缺 `warpAffine`、`warpPerspective`、`INTER_AREA`、`INTER_CUBIC`、`GaussianBlur`、`Canny`、形态学、轮廓/连通域、编解码、相机畸变校正 | 已完成 `INTER_AREA`、`GaussianBlur 3x3`、`erode/dilate 3x3`、`rotate`（90/180/270）、Q16 `warpAffine`、一键 `letterbox`；其余分批补齐 | 🟡 高频核心已完成 |
+| **P2.3** | 统一图像视图抽象（`Mat` / `ImageView`） | 仅支持扁平一维单通道 `&[u8]`，多通道需 Python 拆合，缺少 stride/ROI 与多类型支持 | 已落地 `ImageLayout`（stride/ROI/1·3·4 通道）与带逐字节证明的 `copy_roi_u8`、原生 HWC3/HWC4 缩放内核及 16 位 `threshold_binary_u16` | ✅ 已完成 |
+| **P2.4** | 进阶 `imgproc` / `imgcodecs` / `calib3d` | 缺 `warpAffine`、`warpPerspective`、`INTER_AREA`、`INTER_CUBIC`、`GaussianBlur`、`Canny`、形态学、轮廓/连通域、编解码、相机畸变校正 | 已完成 `INTER_AREA`、`INTER_CUBIC`、`GaussianBlur 3x3`、`erode/dilate 3x3`、`rotate`、Q16 `warpAffine`/`warpPerspective`、`letterbox`、`rgb_to_hsv`、`calc_hist`、`equalize_hist`、`canny`、`undistort` | ✅ 已完成（核心 `imgproc` + `calib3d`） |
 
 ### 3. 语义对齐与数值上限
 
 | 编号 | 差距项 | 现状问题 | 优化目标 | 状态 |
 | --- | --- | --- | --- | --- |
 | **P3.1** | 双线性插值坐标语义对齐 OpenCV | `resize_bilinear_gray` 使用左上角对齐，与 OpenCV `INTER_LINEAR` 半像素中心对齐不一致，替换预处理时像素有偏移 | 新增形式化验证的半像素中心对齐双线性缩放 `resize_bilinear_center_gray`（对齐 OpenCV `INTER_LINEAR`），并在 Python `resize` 中暴露 | ✅ 已完成 |
-| **P3.2** | `vision` 整图算子证明深度统一 | `rgb_to_gray_image`、`box_blur_3x3_image`、`conv3x3_image_i32` 等仅证了输出长度与无越界，未证逐像素功能规格 | 新增的 `resize_bilinear_center_gray`、`copy_make_border_constant_gray`、`flip_h_gray`、`flip_v_gray` 已完成 `specs.Pixels` 逐像素证明；老算子待补齐 | 🟡 进行中 |
-| **P3.3** | 尺寸与坐标硬上限 | `resize` 限制 `<= 4096`、`mat_mul_u16` 限制 `<= 256`、检测框坐标限制 `u16` | 在保证无溢出证明的前提下评估放宽上限（如支持 8K 图像或 32 位亚像素坐标模式） | 📋 规划中 |
+| **P3.2** | `vision` 整图算子证明深度统一 | `rgb_to_gray_image`、`box_blur_3x3_image`、`conv3x3_image_i32` 等仅证了输出长度与无越界，未证逐像素功能规格 | `swap_rb_image`、`gaussian_blur_3x3_gray`、`rotate_90_cw/ccw/180`、`box_blur_3x3_image`、`conv3x3_image_i32`、`copy_roi_u8`、`threshold_binary_u16` 等全部补齐 `specs.Pixels` / `PixelsI32` / `SwapRB` / `ElemSpec` 逐像素证明 | ✅ 已完成 |
+| **P3.3** | 尺寸与坐标硬上限 | `resize` 限制 `<= 4096`、`mat_mul_u16` 限制 `<= 256`、检测框坐标限制 `u16` | 全量图像算子放宽至 **8K（8192×8192）**、`mat_mul_u16` 放宽至 **1024**，并新增 32 位坐标精确几何核 `Rect32` / `rect32_iou_above`（`u128` 无溢出） | ✅ 已完成 |
 
 ---
 
@@ -94,3 +94,16 @@
    - `scripts/verify.sh --negative` 全量通过：5 个 Rattle 测试套（17 项测试）+ **20 个反例证明全部按预期拒绝**（新增 `wrong_border_value` 反例）。
    - `test_imgproc.py` 等 5 套 Python 测试 **22/22 通过**（`sobel_mag_3x3`、`otsu_threshold`、`erode_3x3`、`dilate_3x3`、`rotate` 与 OpenCV 5.1 逐字节一致）。
    - 版本升至 `0.3.0a1`，更新 `README.zh-CN.md` / `README.md` 与 `scripts/build-wheel.sh`（强制重编 `librcv.so`）。
+
+
+### 2026-12-23：第四轮落地（8K & `Rect32` 上限放宽 / 全量老算子逐像素证明 / `ImageLayout` + HWC4 + `u16` / `INTER_CUBIC`・HSV・直方图・Canny・去畸变）
+
+1. **放宽尺寸与坐标上限（P3.3）**：
+   - 全部图像算子尺寸上限由 `4096` 放宽至 **8192（8K，67,108,864 像素）**，`mat_mul_u16` 上限由 `256` 放宽至 **1024**。
+   - 新增 32 位坐标无溢出几何核 `Rect32`、`rect32_intersection_area` 与 `rect32_iou_above`（`u128` 精确分数比较）。
+2. **补齐老算子逐像素/逐元素形式化证明（P3.2）**：
+   - 在 `vision/specs/Lib.antt` / `vision/proofs/Invariants.antt` / `vision/proofs/Lib.antt` 为 `swap_rb_image`、`gaussian_blur_3x3_gray`、`rotate_90_cw_gray`、`rotate_90_ccw_gray`、`rotate_180_gray`、`box_blur_3x3_image` 和 `conv3x3_image_i32` 补齐逐像素/逐元素数学正确性证明，并在 `scripts/verify.sh --negative` 新增 `wrong_swap_rb`、`wrong_box_blur` 反向破坏测试。
+3. **统一图像视图抽象与多通道/16 位支持（P2.3）**：
+   - 新增 `ImageLayout`（`width`/`height`/`stride`/`channels ∈ {1,3,4}`）与带逐字节证明的 `copy_roi_u8`、原生 4 通道 `resize_nearest_hwc4` 以及 16 位 `threshold_binary_u16`。
+4. **补齐高频 `imgproc` / `calib3d` 算子（P2.4）**：
+   - 新增并验证 `resize_bicubic_gray`（OpenCV `INTER_CUBIC`, `a = -0.75`）、`rgb_to_hsv_image`、`calc_hist_u8`、`equalize_hist_gray`、`canny_3x3_gray` 与 `undistort_bilinear_gray`（Q16 Brown-Conrady `k1/k2` 径向去畸变），并在 `extra_cli`（op 33–42）与 Python API 全量暴露，23/23 Python & OpenCV 差分测试全部通过。

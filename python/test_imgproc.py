@@ -210,6 +210,84 @@ class ImgprocTests(unittest.TestCase):
             self.assertIsNotNone(est2)
             self.assertGreater(est2[0], est1[0])
 
+    def test_v04_extended_ops_views_and_limits(self):
+        rng = np.random.default_rng(3237)
+        gray = rng.integers(256, size=(64, 80), dtype=np.uint8)
+        rgb = rng.integers(256, size=(48, 64, 3), dtype=np.uint8)
+        rgba = rng.integers(256, size=(24, 32, 4), dtype=np.uint8)
+        with cv.ExtraWorker() as worker:
+            # 1. Native HWC4 nearest resize
+            r4 = cv.resize(rgba, (16, 12), "nearest", worker=worker)
+            r4_once = cv.resize(rgba, (16, 12), "nearest")
+            np.testing.assert_array_equal(r4, r4_once)
+
+            # 2. Strided multi-channel ROI crop
+            roi_rgb = cv.crop_roi(rgb, 5, 7, 20, 15, worker=worker)
+            np.testing.assert_array_equal(roi_rgb, rgb[7:22, 5:25, :])
+            padded_rows = np.zeros((10, 16), dtype=np.uint8)
+            padded_rows[:, :12] = rng.integers(256, size=(10, 12), dtype=np.uint8)
+            roi_from_buf = cv.crop_roi(padded_rows, 2, 3, 6, 4, stride=16, worker=worker)
+            np.testing.assert_array_equal(roi_from_buf, padded_rows[3:7, 2:8])
+
+            # 3. 16-bit binary threshold
+            img16 = rng.integers(65536, size=(16, 20), dtype=np.uint16)
+            th16 = cv.threshold_binary(img16, 30000, 65535, worker=worker)
+            ref16 = np.where(img16 > 30000, np.uint16(65535), np.uint16(0))
+            np.testing.assert_array_equal(th16, ref16)
+
+            # 4. 32-bit coordinate exact IoU (>65535 coordinates)
+            self.assertTrue(cv.rect32_iou_above((100000, 100000, 100100, 100100), (100050, 100000, 100150, 100100), 1, 4, worker=worker))
+            self.assertFalse(cv.rect32_iou_above((100000, 100000, 100100, 100100), (100050, 100000, 100150, 100100), 1, 3, worker=worker))
+
+            # 5. calc_hist & equalize_hist
+            hist = cv.calc_hist(gray, worker=worker)
+            ref_hist = np.bincount(gray.ravel(), minlength=256).astype(np.uint32)
+            np.testing.assert_array_equal(hist, ref_hist)
+
+            eq = cv.equalize_hist(gray, worker=worker)
+            self.assertEqual(eq.shape, gray.shape)
+
+            # 6. Canny on sharp step edge
+            step = np.zeros((32, 32), dtype=np.uint8)
+            step[:, 16:] = 255
+            edges = cv.canny(step, 50, 150, worker=worker)
+            self.assertEqual(int(edges[16, 16]), 255)
+            self.assertEqual(int(edges[16, 5]), 0)
+
+            # 7. OpenCV differential checks for cubic, HSV, equalizeHist, undistort
+            try:
+                import cv2
+            except ImportError:
+                return
+
+            # Bicubic vs cv2.INTER_CUBIC
+            smooth = cv2.GaussianBlur(gray, (5, 5), 1.5)
+            cub_ours = cv.resize(smooth, (40, 32), "cubic", worker=worker)
+            cub_cv = cv2.resize(smooth, (40, 32), interpolation=cv2.INTER_CUBIC)
+            cub_diff = np.abs(cub_ours[2:-2, 2:-2].astype(np.int16) - cub_cv[2:-2, 2:-2].astype(np.int16))
+            self.assertLessEqual(float(cub_diff.mean()), 1.0)
+
+            # RGB -> HSV vs cv2.cvtColor(COLOR_RGB2HSV)
+            hsv_ours = cv.rgb_to_hsv(rgb, worker=worker)
+            hsv_cv = cv2.cvtColor(rgb, cv2.COLOR_RGB2HSV)
+            np.testing.assert_array_equal(hsv_ours[:, :, 2], hsv_cv[:, :, 2])  # V exact
+            self.assertLessEqual(int(np.max(np.abs(hsv_ours[:, :, 1].astype(np.int16) - hsv_cv[:, :, 1].astype(np.int16)))), 1)
+            h_diff = np.abs(hsv_ours[:, :, 0].astype(np.int16) - hsv_cv[:, :, 0].astype(np.int16))
+            h_diff = np.minimum(h_diff, 180 - h_diff)
+            self.assertLessEqual(int(np.max(h_diff)), 1)
+
+            # equalizeHist vs cv2.equalizeHist
+            eq_cv = cv2.equalizeHist(gray)
+            self.assertLessEqual(int(np.max(np.abs(eq.astype(np.int16) - eq_cv.astype(np.int16)))), 1)
+
+            # undistort vs cv2.undistort
+            K = np.array([[60.0, 0.0, 40.0], [0.0, 60.0, 32.0], [0.0, 0.0, 1.0]], dtype=np.float64)
+            D = np.array([-0.15, 0.05, 0.0, 0.0], dtype=np.float64)
+            und_ours = cv.undistort(smooth, K, D, border_value=0, worker=worker)
+            und_cv = cv2.undistort(smooth, K, D)
+            und_diff = np.abs(und_ours[10:-10, 10:-10].astype(np.int16) - und_cv[10:-10, 10:-10].astype(np.int16))
+            self.assertLessEqual(float(und_diff.mean()), 1.5)
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -1,4 +1,5 @@
 from Prim.Native.Nat use ℕ, min, ◌*◌, ◌+◌, ◌-◌, ◌/◌, ◌%◌, ◌<◌, ◌≤◌
+from RattleIntegers.Integer use ℤ, pos, ◌*ℤ◌, ◌+ℤ◌
 from std.Bool use cond, ◌&&◌
 from native.Bool use ltb, leb
 from std.List use List
@@ -86,3 +87,80 @@ bt601_gray rgb i =
 
 abbrev pub ElemSpec : List ℕ → ℕ → (ℕ → ℕ) → Type 0
 ElemSpec dst n f = (i : ℕ) → i < n → get_or dst i 0 ≡ f i
+
+abbrev pub SwapRB : List ℕ → List ℕ → ℕ → Type 0
+SwapRB dst src n =
+    (i : ℕ) → i < n →
+        (get_or dst (3 * i) 0 ≡ get_or src (3 * i + 2) 0)
+        × (get_or dst (3 * i + 1) 0 ≡ get_or src (3 * i + 1) 0)
+        × (get_or dst (3 * i + 2) 0 ≡ get_or src (3 * i) 0)
+
+abbrev pub clamp_dec : ℕ → ℕ
+clamp_dec i = cond (ltb 0 i) (i - 1) 0
+
+abbrev pub clamp_inc : ℕ → ℕ → ℕ
+clamp_inc i n = cond (ltb (i + 1) n) (i + 1) (n - 1)
+
+abbrev pub gaussian_3x3 : List ℕ → ℕ → ℕ → ℕ → ℕ → ℕ
+gaussian_3x3 src w h x y =
+    let ym = clamp_dec y in
+    let yp = clamp_inc y h in
+    let xm = clamp_dec x in
+    let xp = clamp_inc x w in
+    let r0 = ym * w in
+    let r1 = y * w in
+    let r2 = yp * w in
+    (get_or src (r0 + xm) 0 + 2 * get_or src (r0 + x) 0 + get_or src (r0 + xp) 0
+     + 2 * get_or src (r1 + xm) 0 + 4 * get_or src (r1 + x) 0 + 2 * get_or src (r1 + xp) 0
+     + get_or src (r2 + xm) 0 + 2 * get_or src (r2 + x) 0 + get_or src (r2 + xp) 0 + 8) / 16
+
+abbrev pub rot90_cw : List ℕ → ℕ → ℕ → ℕ → ℕ → ℕ
+rot90_cw src w h dx dy = get_or src ((h - 1 - dx) * w + dy) 0
+
+abbrev pub rot90_ccw : List ℕ → ℕ → ℕ → ℕ → ℕ → ℕ
+rot90_ccw src w h dx dy = get_or src (dx * w + (w - 1 - dy)) 0
+
+abbrev pub rot180 : List ℕ → ℕ → ℕ → ℕ → ℕ → ℕ
+rot180 src w h x y = get_or src ((h - 1 - y) * w + (w - 1 - x)) 0
+
+abbrev pub box3x3_inner : List ℕ → ℕ → ℕ → ℕ → ℕ
+box3x3_inner src w x y =
+    let r0 = (y - 1) * w in
+    let r1 = y * w in
+    let r2 = (y + 1) * w in
+    (get_or src (r0 + x - 1) 0 + get_or src (r0 + x) 0 + get_or src (r0 + x + 1) 0
+     + get_or src (r1 + x - 1) 0 + get_or src (r1 + x) 0 + get_or src (r1 + x + 1) 0
+     + get_or src (r2 + x - 1) 0 + get_or src (r2 + x) 0 + get_or src (r2 + x + 1) 0) / 9
+
+abbrev pub box_blur_3x3 : List ℕ → ℕ → ℕ → ℕ → ℕ → ℕ
+box_blur_3x3 src w h x y =
+    let inner = ltb 0 y && ltb (y + 1) h && ltb 0 x && ltb (x + 1) w in
+    cond inner (box3x3_inner src w x y) (get_or src (y * w + x) 0)
+
+abbrev pub PixelsI32 : List ℤ → ℕ → ℕ → (ℕ → ℕ → ℤ) → Type 0
+PixelsI32 dst w n sample =
+    (x y : ℕ) → x < w → y * w + x < n → get_or dst (y * w + x) (pos 0) ≡ sample x y
+
+abbrev pub conv3x3_inner : List ℕ → List ℤ → ℕ → ℕ → ℕ → ℤ
+conv3x3_inner src k w x y =
+    let r0 = (y - 1) * w in
+    let r1 = y * w in
+    let r2 = (y + 1) * w in
+    pos (get_or src (r0 + x - 1) 0) *ℤ get_or k 0 (pos 0)
+    +ℤ pos (get_or src (r0 + x) 0) *ℤ get_or k 1 (pos 0)
+    +ℤ pos (get_or src (r0 + x + 1) 0) *ℤ get_or k 2 (pos 0)
+    +ℤ pos (get_or src (r1 + x - 1) 0) *ℤ get_or k 3 (pos 0)
+    +ℤ pos (get_or src (r1 + x) 0) *ℤ get_or k 4 (pos 0)
+    +ℤ pos (get_or src (r1 + x + 1) 0) *ℤ get_or k 5 (pos 0)
+    +ℤ pos (get_or src (r2 + x - 1) 0) *ℤ get_or k 6 (pos 0)
+    +ℤ pos (get_or src (r2 + x) 0) *ℤ get_or k 7 (pos 0)
+    +ℤ pos (get_or src (r2 + x + 1) 0) *ℤ get_or k 8 (pos 0)
+
+abbrev pub conv3x3_i32 : List ℕ → List ℤ → ℕ → ℕ → ℕ → ℕ → ℤ
+conv3x3_i32 src k w h x y =
+    let inner = ltb 0 y && ltb (y + 1) h && ltb 0 x && ltb (x + 1) w in
+    cond inner (conv3x3_inner src k w x y) (pos 0)
+
+abbrev pub roi_byte : List ℕ → ℕ → ℕ → ℕ → ℕ → ℕ → ℕ → ℕ
+roi_byte src stride channels rx ry k y =
+    get_or src ((ry + y) * stride + rx * channels + k) 0

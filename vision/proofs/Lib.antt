@@ -5,11 +5,13 @@ use Rattle.vision.crate.needs as needs
 from Prim.Native.Nat use ℕ, ◌*◌, ◌≤◌, ◌-◌
 
 from Prim.Native.Nat use ◌+◌, ◌<◌
-from native.List use get_elem?-eq-get_or, get_or-set-ne, get_or-set_same, length-set, length, set
+from native.List use get_elem?-eq-get_or, get_or, get_or-set-ne, get_or-set_same, length-set, length, set
 from std.List use List
 from std.Path use ◌≡◌, refl
 from std.Logic use inl, inr, ◌⊎◌
-from Rattle.vision.specs use Pixels, ElemSpec
+use Rattle.vision.specs as specs
+from Rattle.vision.specs use Pixels, PixelsI32, ElemSpec, SwapRB
+from RattleIntegers.Integer use ℤ, pos
 
 mul_le : (a A b B : ℕ) → a ≤ A → b ≤ B → a * b ≤ A * B
 mul_le a A b B ha hb = grind
@@ -31,7 +33,7 @@ extend_pixels : (dst : List ℕ) (w x y d next v : ℕ) (sample : ℕ → ℕ �
     → x < w → d < length dst → d ≡ y * w + x → next ≡ x + 1
     → Pixels dst w (y * w + x) sample → v ≡ sample x y
     → Pixels (set dst d v) w (y * w + next) sample
-extend_pixels dst w x y d next v sample hw fits pos inc prev fresh a b ha before =
+extend_pixels dst w x y d next v sample hw fits hpos inc prev fresh a b ha before =
     let cases : (b * w + a < d) ⊎ (b * w + a ≡ d) = omega in
     elim cases [
         inl earlier ↦ let old = prev a b ha omega in grind get_or-set-ne
@@ -148,6 +150,132 @@ rgb_to_gray_image-loop-i-preserved h =
 
 pub threshold_binary_gray-loop-i-preserved {𝓁} : needs.threshold_binary_gray-loop-i-preserved-goal {𝓁}
 threshold_binary_gray-loop-i-preserved h =
+    (omega, grind length-set, refl,
+     extend_elem _ _ _ _ _ omega h.i.is h.loop-i.invariant.3
+         (grind (get_elem?-eq-get_or {A = ℕ} _ 0)))
+
+extend_swap_rb : (dst src : List ℕ) (i next base v0 v1 v2 : ℕ)
+    → base ≡ 3 * i → base + 2 < length dst → next ≡ i + 1
+    → SwapRB dst src i
+    → v0 ≡ get_or src (3 * i + 2) 0 → v1 ≡ get_or src (3 * i + 1) 0 → v2 ≡ get_or src (3 * i) 0
+    → SwapRB (set (set (set dst base v0) (base + 1) v1) (base + 2) v2) src next
+extend_swap_rb dst src i next base v0 v1 v2 hbase fits inc prev hv0 hv1 hv2 k before =
+    let cases : (k < i) ⊎ (k ≡ i) = omega in
+    elim cases [
+        inl earlier ↦
+            let old = prev k earlier in
+            (grind (get_or-set-ne, length-set, old.0),
+             grind (get_or-set-ne, length-set, old.1),
+             grind (get_or-set-ne, length-set, old.2))
+      | inr same ↦
+            (grind (get_or-set-ne, get_or-set_same, length-set),
+             grind (get_or-set-ne, get_or-set_same, length-set),
+             grind (get_or-set-ne, get_or-set_same, length-set))
+    ]
+
+pub swap_rb_image-loop-i-preserved {𝓁} : needs.swap_rb_image-loop-i-preserved-goal {𝓁}
+swap_rb_image-loop-i-preserved h =
+    (omega, grind length-set, refl,
+     extend_swap_rb _ _ _ _ _ _ _ _ h.base.is omega h.i.is h.loop-i.invariant.3
+         (grind (get_elem?-eq-get_or {A = ℕ} _ 0))
+         (grind (get_elem?-eq-get_or {A = ℕ} _ 0))
+         (grind (get_elem?-eq-get_or {A = ℕ} _ 0)))
+
+pub gaussian_blur_3x3_gray-loop-x-preserved {𝓁} : needs.gaussian_blur_3x3_gray-loop-x-preserved-goal {𝓁}
+gaussian_blur_3x3_gray-loop-x-preserved h =
+    (omega, grind length-set, refl,
+     extend_pixels _ _ _ _ _ _ _ _ h.loop-x-test.is omega (grind (h.d_idx.is, h.drow.is)) h.x.is h.loop-x.invariant.3
+         (grind (get_elem?-eq-get_or {A = ℕ} _ 0)))
+
+pub rotate_90_cw_gray-loop-dx-preserved {𝓁} : needs.rotate_90_cw_gray-loop-dx-preserved-goal {𝓁}
+rotate_90_cw_gray-loop-dx-preserved h =
+    (omega, grind length-set, refl,
+     extend_pixels _ _ _ _ _ _ _ _ h.loop-dx-test.is omega (grind (h.d_idx.is, h.drow.is)) h.dx.is h.loop-dx.invariant.3
+         (grind (get_elem?-eq-get_or {A = ℕ} _ 0)))
+
+pub rotate_90_ccw_gray-loop-dx-preserved {𝓁} : needs.rotate_90_ccw_gray-loop-dx-preserved-goal {𝓁}
+rotate_90_ccw_gray-loop-dx-preserved h =
+    (omega, grind length-set, refl,
+     extend_pixels _ _ _ _ _ _ _ _ h.loop-dx-test.is omega (grind (h.d_idx.is, h.drow.is)) h.dx.is h.loop-dx.invariant.3
+         (grind (get_elem?-eq-get_or {A = ℕ} _ 0)))
+
+pub rotate_180_gray-loop-x-preserved {𝓁} : needs.rotate_180_gray-loop-x-preserved-goal {𝓁}
+rotate_180_gray-loop-x-preserved h =
+    (omega, grind length-set, refl,
+     extend_pixels _ _ _ _ _ _ _ _ h.loop-x-test.is omega (grind (h.d_idx.is, h.drow.is)) h.x.is h.loop-x.invariant.3
+         (grind (get_elem?-eq-get_or {A = ℕ} _ 0)))
+
+pub box_blur_3x3_image-loop-x-preserved {𝓁} : needs.box_blur_3x3_image-loop-x-preserved-goal {𝓁}
+box_blur_3x3_image-loop-x-preserved h =
+    (omega, grind length-set, refl,
+     extend_pixels _ _ _ _ _ _ _ _ h.loop-x-test.is omega (grind (h.idx.is, h.drow.is)) h.x.is h.loop-x.invariant.3
+         (grind (get_elem?-eq-get_or {A = ℕ} _ 0)))
+
+extend_pixels_i32 : (dst : List ℤ) (w x y d next : ℕ) (v : ℤ) (sample : ℕ → ℕ → ℤ)
+    → x < w → d < length dst → d ≡ y * w + x → next ≡ x + 1
+    → PixelsI32 dst w (y * w + x) sample → v ≡ sample x y
+    → PixelsI32 (set dst d v) w (y * w + next) sample
+extend_pixels_i32 dst w x y d next v sample hw fits hpos inc prev fresh a b ha before =
+    let cases : (b * w + a < d) ⊎ (b * w + a ≡ d) = omega in
+    elim cases [
+        inl earlier ↦ let old = prev a b ha omega in grind get_or-set-ne
+      | inr same ↦ let pair = unique_pixel w a b x y ha hw omega in grind get_or-set_same ]
+
+pub conv3x3_image_i32-loop-x-preserved {𝓁} : needs.conv3x3_image_i32-loop-x-preserved-goal {𝓁}
+conv3x3_image_i32-loop-x-preserved h =
+    (omega, grind length-set, refl,
+     extend_pixels_i32 _ _ _ _ _ _ _ _ h.loop-x-test.is omega (grind (h.idx.is, h.drow.is)) h.x.is h.loop-x.invariant.3
+         (grind (get_elem?-eq-get_or {A = ℤ} _ (pos 0))))
+
+pub gaussian_3x3_at-returns {𝓁} : needs.gaussian_3x3_at-returns-goal {𝓁}
+gaussian_3x3_at-returns h =
+    let hym : h.if-y-gt0.ym ≡ specs.clamp_dec h.args.y =
+        elim h.if-y-gt0.branch [ inl _ ↦ grind | inr _ ↦ grind ] in
+    let hyp : h.if-y-h.yp ≡ specs.clamp_inc h.args.y h.args.h =
+        elim h.if-y-h.branch [ inl _ ↦ grind | inr _ ↦ grind ] in
+    let hxm : h.if-x-gt0.xm ≡ specs.clamp_dec h.args.x =
+        elim h.if-x-gt0.branch [ inl _ ↦ grind | inr _ ↦ grind ] in
+    let hxp : h.if-x-w.xp ≡ specs.clamp_inc h.args.x h.args.w =
+        elim h.if-x-w.branch [ inl _ ↦ grind | inr _ ↦ grind ] in
+    grind (hym, hyp, hxm, hxp, get_elem?-eq-get_or {A = ℕ} _ 0)
+
+pub box_blur_3x3_pixel-returns {𝓁} : needs.box_blur_3x3_pixel-returns-goal {𝓁}
+box_blur_3x3_pixel-returns h =
+    (grind (get_elem?-eq-get_or {A = ℕ} _ 0), omega)
+
+pub conv3x3_pixel_i32-returns {𝓁} : needs.conv3x3_pixel_i32-returns-goal {𝓁}
+conv3x3_pixel_i32-returns h =
+    grind (get_elem?-eq-get_or {A = ℕ} _ 0, get_elem?-eq-get_or {A = ℤ} _ (pos 0))
+
+pub box_blur_3x3_at-returns {𝓁} : needs.box_blur_3x3_at-returns-goal {𝓁}
+box_blur_3x3_at-returns h =
+    elim h.after-if-y-gt0.branch [
+        inl way ↦ grind
+      | inr way ↦
+            elim way.not-then-y-gt0.branch [
+                inl w ↦ grind (get_elem?-eq-get_or {A = ℕ} _ 0)
+              | inr (inl w) ↦ grind (get_elem?-eq-get_or {A = ℕ} _ 0)
+              | inr (inr (inl w)) ↦ grind (get_elem?-eq-get_or {A = ℕ} _ 0)
+              | inr (inr (inr w)) ↦ grind (get_elem?-eq-get_or {A = ℕ} _ 0)
+            ]
+    ]
+
+pub copy_roi_u8-prove {𝓁} : needs.copy_roi_u8-prove-goal {𝓁}
+copy_roi_u8-prove h =
+    let hcol : h.rx_off.result + h.loop-k.k < h.args.layout.now.stride = grind in
+    let hrow : h.args.ry + h.loop-y.y < h.args.layout.now.height = omega in
+    let hs = index_bound _ _ _ _ h.s_idx.result hcol hrow (grind (h.s_idx.is, h.srow.is)) in
+    let hd = index_bound _ _ _ _ h.d_idx.result h.loop-k-test.is h.loop-y-test.is (grind (h.d_idx.is, h.drow.is)) in
+    (grind hs, grind hd)
+
+pub copy_roi_u8-loop-k-preserved {𝓁} : needs.copy_roi_u8-loop-k-preserved-goal {𝓁}
+copy_roi_u8-loop-k-preserved h =
+    (omega, grind length-set, refl,
+     extend_pixels _ _ _ _ _ _ _ _ h.loop-k-test.is omega (grind (h.d_idx.is, h.drow.is)) h.k.is h.loop-k.invariant.3
+         (grind (get_elem?-eq-get_or {A = ℕ} _ 0)))
+
+pub threshold_binary_u16-loop-i-preserved {𝓁} : needs.threshold_binary_u16-loop-i-preserved-goal {𝓁}
+threshold_binary_u16-loop-i-preserved h =
     (omega, grind length-set, refl,
      extend_elem _ _ _ _ _ omega h.i.is h.loop-i.invariant.3
          (grind (get_elem?-eq-get_or {A = ℕ} _ 0)))
