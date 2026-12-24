@@ -1,0 +1,62 @@
+from RattleGenerated.Prelude use ThisTarget
+mod invariants ⦃this_target : ThisTarget⦄ where
+from Rattle.metrics.crate.given use big_cmp-given, big_cmp36-given, big_add-given, big_sub-given, big_sub36-given, big_mul36-given, big_mul_u16-given, adaptive_nms_f64-given
+from Prim.Native.Nat use ℕ, ◌-◌, ◌≤◌, ◌<◌, ◌*◌
+from native.List use length
+from std.Path use ◌≡◌
+
+abbrev pub big_cmp {𝓁} : big_cmp-given {𝓁, _}
+big_cmp = record {
+    loop-idx = λ now. now.idx ≤ 72;
+    loop-idx-measure = λ now. now.idx;
+}
+
+abbrev pub big_cmp36 {𝓁} : big_cmp36-given {𝓁, _}
+big_cmp36 = record {
+    loop-idx = λ now. now.idx ≤ 36;
+    loop-idx-measure = λ now. now.idx;
+}
+
+abbrev pub big_add {𝓁} : big_add-given {𝓁, _}
+big_add = record {
+    loop-i = λ now. (now.i ≤ 72) × (now.carry ≤ 1);
+    loop-i-measure = λ now. 72 - now.i;
+}
+
+abbrev pub big_sub {𝓁} : big_sub-given {𝓁, _}
+big_sub = record {
+    loop-i = λ now. (now.i ≤ 72) × (now.borrow ≤ 1);
+    loop-i-measure = λ now. 72 - now.i;
+}
+
+abbrev pub big_sub36 {𝓁} : big_sub36-given {𝓁, _}
+big_sub36 = record {
+    loop-i = λ now. (now.i ≤ 36) × (now.borrow ≤ 1);
+    loop-i-measure = λ now. 36 - now.i;
+}
+
+abbrev pub big_mul36 {𝓁} : big_mul36-given {𝓁, _}
+big_mul36 = record {
+    loop-i = λ now. now.i ≤ 36;
+    loop-i-measure = λ now. 36 - now.i;
+    loop-j = λ now. (now.j ≤ 36) × (now.carry < 4294967296);
+    loop-j-measure = λ now. 36 - now.j;
+}
+
+abbrev pub big_mul_u16 {𝓁} : big_mul_u16-given {𝓁, _}
+big_mul_u16 = record {
+    loop-i = λ now. (now.i ≤ 72) × (now.carry < 65536);
+    loop-i-measure = λ now. 72 - now.i;
+}
+
+abbrev pub adaptive_nms_f64 {𝓁} : adaptive_nms_f64-given {𝓁, _}
+adaptive_nms_f64 = record {
+    loop-init_i = λ now. (now.init_i ≤ now.valid) × (length now.keep.old ≡ now.n);
+    loop-init_i-measure = λ now. now.valid - now.init_i;
+    loop-i = λ now. (now.i ≤ now.valid) × (length now.keep.old ≡ now.n) × (now.comps ≤ 1000000000000) × (now.refines ≤ 1000000000000);
+    loop-i-measure = λ now. now.valid - now.i;
+    loop-k = λ now. (now.k ≤ now.i) × (length now.keep.old ≡ now.n) × (now.comps ≤ 1000000000000) × (now.refines ≤ 1000000000000);
+    loop-k-measure = λ now. now.i - now.k;
+    loop-m = λ now. (now.m ≤ now.valid) × (now.out_cnt ≤ now.n) × (length now.out_ids.old ≡ now.n);
+    loop-m-measure = λ now. now.valid - now.m;
+}

@@ -26,7 +26,7 @@ dependencies = []
 
 [project.optional-dependencies]
 numpy = ["numpy>=1.24"]
-adaptive = ["numpy>=1.24", "numba>=0.58"]
+adaptive = ["numpy>=1.24"]
 dev = ["pytest>=7.0"]
 
 [project.urls]

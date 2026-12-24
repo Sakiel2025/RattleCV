@@ -5,6 +5,7 @@ rattle_library(
     visibility = ["//visibility:public"],
     deps = [
         "//rattlecv",
+        "//sort:ranking",
         "@rattle//library/std",
     ],
 )

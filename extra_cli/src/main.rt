@@ -3,7 +3,7 @@
 use std::io;
 use std::os::linux;
 use rattlecv::{Detection, Rect};
-use metrics::{AdaptiveVerdict, adaptive_classify, diou_above, giou_above, soft_nms_score};
+use metrics::{AdaptiveVerdict, adaptive_bounds_u16, adaptive_classify, adaptive_nms_f64, diou_above, giou_above, soft_nms_score};
 use tracker::{Kalman1D, KalmanBox, associate_greedy};
 use vision::{
     ImageLayout,
@@ -1231,6 +1231,112 @@ fn handle_v06(op: u16, input: &mut Input, scratch: &mut Scratch) -> Option<()> {
         let meta: [u8; 4] = [bl[0], bl[1], bt[0], bt[1]];
         let Ok(()) = io::write_all(1, &meta) else { return None; };
         let Ok(()) = io::write_all(1, scratch.dst.as_slice()) else { return None; };
+        return Some(());
+    }
+    // op 77: adaptive_nms_f64 (verified FP64 adaptive precision NMS with exact binary64 IoU)
+    // Input: [u16 n, minimum, p, q, mode][n*4 u64 raw_bits][n*4 u16 grid][n u16 classes][n u16 scores]
+    // Output: [u32 kept][u64 comps][u64 refines][kept u16 out_ids]
+    if op == 77 {
+        let n = input.word()? as usize;
+        let minimum = input.word()?;
+        let p = input.word()?;
+        let q = input.word()?;
+        let mode = input.word()?;
+        if n > 65535 || q == 0 || p > q || mode > 2 {
+            return None;
+        }
+        let mut raw_bits: Vec<u64> = Vec::with_capacity(n * 4);
+        let mut i: usize = 0;
+        while i < n * 4 {
+            let b = input.read_bytes(8)?;
+            if b.len() != 8 { return None; }
+            raw_bits.push(u64::from_le_bytes([b[0], b[1], b[2], b[3], b[4], b[5], b[6], b[7]]));
+            i += 1;
+        }
+        let mut grid: Vec<u16> = Vec::with_capacity(n * 4);
+        let mut gi: usize = 0;
+        while gi < n * 4 {
+            grid.push(input.word()?);
+            gi += 1;
+        }
+        let mut classes: Vec<u16> = Vec::with_capacity(n);
+        let mut ci: usize = 0;
+        while ci < n {
+            classes.push(input.word()?);
+            ci += 1;
+        }
+        let mut scores: Vec<u16> = Vec::with_capacity(n);
+        let mut si: usize = 0;
+        while si < n {
+            scores.push(input.word()?);
+            si += 1;
+        }
+        ensure_usize(&mut scratch.x0, n)?;
+        ensure_u8(&mut scratch.dst, n)?;
+        ensure_u16(&mut scratch.fx, n)?;
+        if raw_bits.len() != n * 4 || grid.len() != n * 4 || classes.len() != n || scores.len() != n {
+            return None;
+        }
+        if scratch.x0.len() != n || scratch.dst.len() != n || scratch.fx.len() != n {
+            return None;
+        }
+        let (kept, comps, refines) = adaptive_nms_f64(
+            n,
+            raw_bits.as_slice(),
+            grid.as_slice(),
+            classes.as_slice(),
+            scores.as_slice(),
+            minimum,
+            p,
+            q,
+            mode as u8,
+            scratch.x0.as_mut_slice(),
+            scratch.dst.as_mut_slice(),
+            scratch.fx.as_mut_slice(),
+        );
+        let b_kept = (kept as u32).to_le_bytes();
+        let b_comps = comps.to_le_bytes();
+        let b_ref = refines.to_le_bytes();
+        let mut hdr: [u8; 20] = [0u8; 20];
+        hdr[0] = b_kept[0]; hdr[1] = b_kept[1]; hdr[2] = b_kept[2]; hdr[3] = b_kept[3];
+        hdr[4] = b_comps[0]; hdr[5] = b_comps[1]; hdr[6] = b_comps[2]; hdr[7] = b_comps[3];
+        hdr[8] = b_comps[4]; hdr[9] = b_comps[5]; hdr[10] = b_comps[6]; hdr[11] = b_comps[7];
+        hdr[12] = b_ref[0]; hdr[13] = b_ref[1]; hdr[14] = b_ref[2]; hdr[15] = b_ref[3];
+        hdr[16] = b_ref[4]; hdr[17] = b_ref[5]; hdr[18] = b_ref[6]; hdr[19] = b_ref[7];
+        let Ok(()) = io::write_all(1, &hdr) else { return None; };
+        let mut out_bytes: Vec<u8> = Vec::with_capacity(kept * 2);
+        let mut k: usize = 0;
+        while k < kept {
+            let id_b = scratch.fx[k].to_le_bytes();
+            out_bytes.push(id_b[0]);
+            out_bytes.push(id_b[1]);
+            k += 1;
+        }
+        let Ok(()) = io::write_all(1, out_bytes.as_slice()) else { return None; };
+        return Some(());
+    }
+    // op 78: adaptive_bounds_u16 -> [u64 il, ih, ul, uh]
+    if op == 78 {
+        let ax1 = input.word()?;
+        let ay1 = input.word()?;
+        let ax2 = input.word()?;
+        let ay2 = input.word()?;
+        let bx1 = input.word()?;
+        let by1 = input.word()?;
+        let bx2 = input.word()?;
+        let by2 = input.word()?;
+        let (il, ih, ul, uh) = adaptive_bounds_u16(ax1, ay1, ax2, ay2, bx1, by1, bx2, by2);
+        let b0 = il.to_le_bytes();
+        let b1 = ih.to_le_bytes();
+        let b2 = ul.to_le_bytes();
+        let b3 = uh.to_le_bytes();
+        let out: [u8; 32] = [
+            b0[0], b0[1], b0[2], b0[3], b0[4], b0[5], b0[6], b0[7],
+            b1[0], b1[1], b1[2], b1[3], b1[4], b1[5], b1[6], b1[7],
+            b2[0], b2[1], b2[2], b2[3], b2[4], b2[5], b2[6], b2[7],
+            b3[0], b3[1], b3[2], b3[3], b3[4], b3[5], b3[6], b3[7],
+        ];
+        let Ok(()) = io::write_all(1, &out) else { return None; };
         return Some(());
     }
     // op 90: SHM-backed zero-socket-payload dispatch over inherited memfd (pread64/pwrite64)

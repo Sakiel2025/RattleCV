@@ -61,7 +61,7 @@ The table lists the top-level Python functions and classes in 0.6.0a1. For `adap
 
 **Additional Rattle APIs** include [matrix multiplication and transpose, 3D dot and cross products, and pinhole projection](vision/src/lib.rt), plus the [one-dimensional Kalman filter](tracker/src/lib.rt). These have no standalone top-level Python bindings.
 
-**Current scope.** RattleCV implements its primary computer vision kernels in Rattle, with Python and C providing bindings, orchestration, transport, and limited auxiliary logic (such as final float centroid division, the returned letterbox float scale, and `adaptive.py`'s full FP64 adaptive NMS scan/sort/interval/refinement pipeline). RattleCV includes lightweight codecs (P5/P6 PNM, 24-bit uncompressed BMP, and RGB/RGBA QOI), and does not currently provide JPEG/PNG codecs, video capture or file I/O (`videoio`), GUI windows (`highgui`), neural network inference (`dnn`), or GPU acceleration. Upstream Rattle supports C ABI shared libraries (`extern "C"`), but foreign-called exports require `proved = False`; RattleCV uses standalone verified executables over IPC to preserve full executable proofs.
+**Current scope.** RattleCV implements its computer vision kernels (including standard NMS, adaptive-precision FP64 NMS with exact binary64 rational IoU, geometry/filtering/morphology, ORB/optical flow, and lightweight codecs) in Rattle, with Python and C providing bindings, input quantization, orchestration, transport, and minimal adapter logic (such as final float centroid division and the returned letterbox float scale). RattleCV includes lightweight codecs (P5/P6 PNM, 24-bit uncompressed BMP, and RGB/RGBA QOI), and does not currently provide JPEG/PNG codecs, video capture or file I/O (`videoio`), GUI windows (`highgui`), neural network inference (`dnn`), or GPU acceleration. Upstream Rattle supports C ABI shared libraries (`extern "C"`), but foreign-called exports require `proved = False`; RattleCV uses standalone verified executables over IPC to preserve full executable proofs.
 
 ## What is verified?
 
@@ -80,7 +80,7 @@ The [Rattle implementation](pipeline/src/lib.rt) satisfies the [AnTT Output cont
 | [Geometry and NMS](rattlecv/specs/Lib.antt) | Suppression requires a previously kept box of the same class with strictly greater IoU than the threshold. Equality keeps the candidate eligible. |
 | [Output](pipeline/proofs/Lib.antt) | The result contains the original indices selected by the keep mask, in ranked order. |
 
-The integer kernel compares `intersection × q > union × p` without floating-point division. The proof starts with typed detections and ends with indices. It excludes model inference, coordinate conversion, binary I/O, the C transport and the adaptive Python implementation.
+The integer kernel compares `intersection × q > union × p` without floating-point division. The proof starts with typed detections and ends with indices. It excludes model inference, coordinate conversion, binary I/O and the C transport.
 
 ### Proof reach (Contract → MIR → x86 bytes → x86 model)
 
@@ -89,7 +89,7 @@ The integer kernel compares `intersection × q > union × p` without floating-po
 | **1. Contract** | `requires`, `ensures` and `#[total]` clauses across `rattlecv`, `sort`, `pipeline`, `metrics`, `vision`, `tracker`, `cli`, `extra_cli` | Checked on build via `scripts/verify.sh` |
 | **2. MIR** | The build checks the declared proof obligations. The script checks for nonempty `.typing` files for six libraries. | `scripts/verify.sh --negative` adds 27 negative controls. |
 | **3. x86 bytes** | Both CLIs must be executable static-PIE x86-64 ELFs with no adjacent `.unproved` file. | `scripts/verify.sh` compares each executable with its `.verdict` file when that file exists and is nonempty. |
-| **4. x86 model** | On selected inputs, `x86-run` and native execution must produce identical bytes. The script also checks four decoded `cvpipe` frames and the trailing bytes of `cvextra` (including `op 33–76`) against expected values. | [Model checks](scripts/verify-x86-model.sh) |
+| **4. x86 model** | On selected inputs, `x86-run` and native execution must produce identical bytes. The script also checks four decoded `cvpipe` frames and the trailing bytes of `cvextra` (including `op 33–78`) against expected values. | [Model checks](scripts/verify-x86-model.sh) |
 
 ## Adaptive precision NMS
 
@@ -101,7 +101,7 @@ Rounding the coordinates of tiny boxes can change IoU by almost 1, even with a f
 | H ≤ τ | Continue checking other kept boxes. |
 | L ≤ τ < H | Compare the stored binary64 coordinates exactly using integer arithmetic. |
 
-The [Python implementation](python/adaptive.py) refines only ambiguous comparisons. This preserves the chosen score quantization and tie rules. The [independent Fraction tests](python/test_adaptive.py) cover boundary cases and randomized inputs.
+The [adaptive kernel](metrics/src/lib.rt) runs in verified Rattle using `#[total]` integer bounds and 72-limb exact binary64 rational arithmetic (exposed via `cvextra` `op 77/78` and the [Python wrapper](python/adaptive.py), with no Numba required), refining only ambiguous comparisons while preserving score quantization and tie rules. The [independent Fraction tests](python/test_adaptive.py) cover boundary cases and randomized inputs.
 
 ## SoccerNet experiments
 
@@ -153,7 +153,7 @@ export RATTLE_ROOT=/path/to/rattle/rattle
 bash scripts/verify.sh --negative
 ```
 
-RattleCV is an independent Bazel module. The script checks all six libraries and both CLIs (built with Rattle `o3 = True, whole_program = True` while preserving full formal verdicts), runs twenty-one Rattle tests across five suites and checks twenty-seven deliberate errors. Only the negative controls use temporary source copies. See [verification notes](docs/verification.en.md).
+RattleCV is an independent Bazel module. The script checks all six libraries and both CLIs (built with Rattle `o3 = True, whole_program = True` while preserving full formal verdicts), runs twenty-two Rattle tests across five suites and checks twenty-seven deliberate errors. Only the negative controls use temporary source copies. See [verification notes](docs/verification.en.md).
 
 ## Python
 
@@ -203,7 +203,7 @@ Install the alpha Python package from [PyPI](https://pypi.org/project/rattlecv/)
 
 ```bash
 python3 -m pip install --pre --only-binary=rattlecv rattlecv
-# Optional: NumPy + Numba for adaptive precision NMS
+# Optional: NumPy for NumPy and adaptive precision NMS interfaces (no Numba required)
 python3 -m pip install --pre --only-binary=rattlecv "rattlecv[adaptive]"
 ```
 
@@ -226,7 +226,7 @@ The [batch interface](python/rattlecv/__init__.py) returns original indices in d
 
 [IoU bounds and adaptive decisions](docs/quantization.en.md) · [End-to-end theorem](pipeline/specs/Lib.antt) · [Tracking and latency](benchmarks/tracking.en.md) · [CI](.github/workflows/verify.yml)
 
-The adaptive Python path accepts floating-point xyxy coordinates, integer classes and normalized scores. It needs NumPy and Numba. The Linux native transport uses the verified integer executable and a persistent socket. Build cvpipe first using the verification instructions above.
+The adaptive Python path accepts floating-point xyxy coordinates, integer classes and normalized scores, requiring only NumPy (sorting, interval classification and exact binary64 rational IoU all execute in the verified Rattle `cvextra` binary). The Linux native transport uses the verified integer executable and a persistent socket. Build `cvpipe` and `cvextra` first using the verification instructions above.
 
 ```bash
 bash native/build.sh

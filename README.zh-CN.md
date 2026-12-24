@@ -61,7 +61,7 @@ pip install --pre "rattlecv[numpy]" # 含 NumPy NMS 与图像处理接口
 
 **Rattle 层还提供**[矩阵乘法与转置、三维向量点积与叉积、针孔相机投影](vision/src/lib.rt)以及[一维卡尔曼滤波](tracker/src/lib.rt)。这些功能没有独立的 Python 顶层接口。
 
-**功能边界**　RattleCV 的主要计算机视觉内核使用 Rattle 实现，Python 和 C 负责接口绑定、任务调度、数据传输及少量辅助计算（如浮点质心除法、Letterbox 返回比例以及 `adaptive.py` 完整的浮点自适应精度 NMS 扫描、排序、区间判定与精确回退流程）。RattleCV 内置轻量图像编解码（P5/P6 PNM、24-bit 无压缩 BMP、RGB/RGBA QOI），目前不提供 JPEG/PNG 等复杂格式编解码、视频采集与文件读写（`videoio`）、图形窗口（`highgui`）、神经网络推理（`dnn`）或 GPU 加速。Rattle 上游已支持 C ABI 共享库（`extern "C"`），但外部调用路径需 `proved = False`，因此 RattleCV 采用独立的已验证可执行文件 + IPC 以保留完整可执行程序证明。
+**功能边界**　RattleCV 的视觉计算内核（含常规 NMS、自适应精度 FP64 NMS 与精确 binary64 有理数 IoU、几何/滤波/形态学、ORB/光流与轻量编解码）使用 Rattle 实现，Python 和 C 负责接口绑定、参数量化、任务调度、数据传输及极少量接口适配计算（如连通域最终浮点质心除法与 Letterbox 返回的浮点比例）。RattleCV 内置轻量图像编解码（P5/P6 PNM、24-bit 无压缩 BMP、RGB/RGBA QOI），目前不提供 JPEG/PNG 等复杂格式编解码、视频采集与文件读写（`videoio`）、图形窗口（`highgui`）、神经网络推理（`dnn`）或 GPU 加速。Rattle 上游已支持 C ABI 共享库（`extern "C"`），但外部调用路径需 `proved = False`，因此 RattleCV 采用独立的已验证可执行文件 + IPC 以保留完整可执行程序证明。
 
 ## 证明范围
 
@@ -80,7 +80,7 @@ pip install --pre "rattlecv[numpy]" # 含 NumPy NMS 与图像处理接口
 | [几何计算与抑制](rattlecv/specs/Lib.antt) | 每次抑制都有一个此前已保留的同类框作为依据，且交并比（IoU）严格超过阈值。相等时这对框不触发抑制。 |
 | [下标输出](pipeline/proofs/Lib.antt) | 按排序结果依次输出保留掩码选中的原始下标。 |
 
-整数内核直接比较 `交集面积 × q > 并集面积 × p`，避免浮点除法。机器证明覆盖合法检测记录到输出下标的过程。模型推理、坐标转换、二进制读写、C 通信和 Python 自适应算法在证明范围之外。
+整数内核直接比较 `交集面积 × q > 并集面积 × p`，避免浮点除法。机器证明覆盖合法检测记录到输出下标的过程。模型推理、坐标转换、二进制读写和 C 通信在证明范围之外。
 
 ### 四步验证覆盖（Contract → MIR → x86 bytes → x86 model）
 
@@ -89,7 +89,7 @@ pip install --pre "rattlecv[numpy]" # 含 NumPy NMS 与图像处理接口
 | **1. Contract** | `rattlecv`、`sort`、`pipeline`、`metrics`、`vision`、`tracker`、`cli`、`extra_cli` 各模块中的 `requires`、`ensures` 与 `#[total]` 契约 | `scripts/verify.sh` 构建时自动校验 |
 | **2. MIR** | 构建检查已声明的证明义务，脚本检查六个库的 `.typing` 文件是否非空。 | `scripts/verify.sh --negative` 另做 27 项反向测试。 |
 | **3. x86 bytes** | 两个 CLI 均须为可执行的静态 PIE x86-64 ELF，且不能存在对应的 `.unproved` 文件。 | `scripts/verify.sh` 在对应的 `.verdict` 文件存在且非空时逐字节比对。 |
-| **4. x86 model** | 对选定输入逐字节比较 `x86-run` 和原生执行结果，另核对 `cvpipe` 的四帧解码结果与 `cvextra`（含 `op 33–76`）的末尾输出字节是否符合预期。 | [模型检查脚本](scripts/verify-x86-model.sh) |
+| **4. x86 model** | 对选定输入逐字节比较 `x86-run` 和原生执行结果，另核对 `cvpipe` 的四帧解码结果与 `cvextra`（含 `op 33–78`）的末尾输出字节是否符合预期。 | [模型检查脚本](scripts/verify-x86-model.sh) |
 
 ## 自适应精度判定
 
@@ -101,7 +101,7 @@ pip install --pre "rattlecv[numpy]" # 含 NumPy NMS 与图像处理接口
 | H ≤ τ | 继续检查其他已保留的框。 |
 | L ≤ τ < H | 将保存的双精度坐标转成精确分数，用整数比较。 |
 
-[自适应算法](python/adaptive.py)只对判定不明确的框对提高精度，保持分数量化和同分排序规则不变。[有理数差分测试](python/test_adaptive.py)覆盖随机输入和阈值边界。
+[自适应算法](metrics/src/lib.rt)在 Rattle 侧以 `#[total]` 整数与 72-limb 精确 binary64 大整数算术实现（经 `cvextra` `op 77/78` 与 [Python 封装](python/adaptive.py)调用，无需 Numba），只对判定不明确的框对提高精度，保持分数量化和同分排序规则不变。[有理数差分测试](python/test_adaptive.py)覆盖随机输入和阈值边界。
 
 ## 跟踪实验
 
@@ -153,7 +153,7 @@ export RATTLE_ROOT=/path/to/rattle/rattle
 bash scripts/verify.sh --negative
 ```
 
-RattleCV 是独立的 Bazel 模块。脚本检查六个库及两个命令行程序（以 Rattle 官方 `o3 = True, whole_program = True` 构建并保留完整形式化证明），运行五个测试套共二十一项 Rattle 测试并确认二十七个故意改错的版本会被拒绝。只有反例会使用临时源码副本。详见[验证说明](docs/verification.md)。
+RattleCV 是独立的 Bazel 模块。脚本检查六个库及两个命令行程序（以 Rattle 官方 `o3 = True, whole_program = True` 构建并保留完整形式化证明），运行五个测试套共二十二项 Rattle 测试并确认二十七个故意改错的版本会被拒绝。只有反例会使用临时源码副本。详见[验证说明](docs/verification.md)。
 
 ## 调用示例
 
@@ -203,7 +203,7 @@ with cv.ExtraWorker() as ew:
 
 ```bash
 python3 -m pip install --pre --only-binary=rattlecv rattlecv
-# 可选：安装 NumPy 与 Numba 以启用自适应精度 NMS
+# 可选：安装 NumPy 以启用 NumPy 与自适应精度 NMS 接口（无需 Numba）
 python3 -m pip install --pre --only-binary=rattlecv "rattlecv[adaptive]"
 ```
 
@@ -226,7 +226,7 @@ PYTHON
 
 [误差上界与自适应判定](docs/quantization.md) · [端到端定理](pipeline/specs/Lib.antt) · [跟踪与延迟实验](benchmarks/tracking.md) · [持续集成配置](.github/workflows/verify.yml)
 
-自适应接口接收浮点矩形坐标、整数类别和归一化分数，依赖 NumPy 和 Numba。原生接口通过常驻连接调用已验证的整数程序。先按上面的步骤构建 `cvpipe`。
+自适应接口接收浮点矩形坐标、整数类别和归一化分数，仅需 NumPy（核心排序、区间判定与精确 binary64 有理数 IoU 均运行于已验证的 Rattle `cvextra` 内核）。原生接口通过常驻连接调用已验证的整数程序。先按上面的步骤构建 `cvpipe` 与 `cvextra`。
 
 ```bash
 bash native/build.sh

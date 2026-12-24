@@ -148,9 +148,14 @@ extra_payload = (
     + struct.pack("<5H", 74, 1920, 1080, 640, 640)
     + struct.pack("<5H9qH", 75, 2, 2, 2, 2, 16777216, 0, 0, 0, 16777216, 0, 0, 0, 16777216, 0) + bytes([10, 20, 30, 40])
     + struct.pack("<9H", 76, 2, 2, 4, 4, 114, 114, 114, 1) + bytes([10, 20, 30] * 4)
+    # op 77-78: verified FP64 adaptive NMS + u16 interval bounds
+    + struct.pack("<6H", 77, 2, 0, 1, 2, 2)
+    + struct.pack("<8Q", 0, 0, 0x3FF0000000000000, 0x3FF0000000000000, 0, 0, 0x3FE0000000000001, 0x3FF0000000000000)
+    + struct.pack("<8H2H2H", 0, 0, 1, 1, 0, 0, 1, 1, 0, 0, 65535, 65535)
+    + struct.pack("<9H", 78, 0, 0, 10, 10, 0, 0, 10, 10)
     + struct.pack("<H", 0)
 )
 extra_out = run_and_compare("cvextra", cvextra, extra_payload)
-assert extra_out[-3:] == bytes([30, 20, 10]), f"unexpected tail output: {extra_out[-3:]!r}"
-print("x86-model passed: cvextra matched native output on GIoU/DIoU/Soft-NMS/Adaptive and op 33-76.")
+assert extra_out[-32:] == struct.pack("<4Q", 81, 121, 81, 161), f"unexpected tail output: {extra_out[-32:]!r}"
+print("x86-model passed: cvextra matched native output on GIoU/DIoU/Soft-NMS/Adaptive and op 33-78.")
 PY

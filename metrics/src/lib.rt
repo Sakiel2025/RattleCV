@@ -1,4 +1,5 @@
 use rattlecv::{Detection, Rect, above, ratio};
+use ranking::{cutoff, stable_sort};
 
 // ============================================================
 // 1. GIoU (Generalized IoU) — exact integer arithmetic
@@ -267,4 +268,544 @@ mod tests {
         let is_ref = match v3 { AdaptiveVerdict::Refine => true, _ => false };
         assert!(is_ref);
     }
+
+    #[test]
+    fn test_adaptive_nms_f64_exact() {
+        // 0.5 = 0x3FE0_0000_0000_0000
+        // nextafter(0.5, 0) = 0x3FDF_FFFF_FFFF_FFFF
+        // nextafter(0.5, 1) = 0x3FE0_0000_0000_0001
+        let zero: u64 = 0x0000_0000_0000_0000;
+        let one: u64 = 0x3FF0_0000_0000_0000;
+        let half: u64 = 0x3FE0_0000_0000_0000;
+        let below_half: u64 = 0x3FDF_FFFF_FFFF_FFFF;
+        let above_half: u64 = 0x3FE0_0000_0000_0001;
+
+        assert!(!f64_exact_iou_above(zero, zero, one, one, zero, zero, half, one, 1, 2));
+        assert!(!f64_exact_iou_above(zero, zero, one, one, zero, zero, below_half, one, 1, 2));
+        assert!(f64_exact_iou_above(zero, zero, one, one, zero, zero, above_half, one, 1, 2));
+
+        // Full adaptive NMS run on [0,0,1,1] and [0,0,nextafter(0.5,1),1] with p=1, q=2
+        let raw_bits: [u64; 8] = [zero, zero, one, one, zero, zero, above_half, one];
+        let grid: [u16; 8] = [0, 0, 1, 1, 0, 0, 1, 1];
+        let classes: [u16; 2] = [0, 0];
+        let scores: [u16; 2] = [65535, 65535];
+        let mut order: [usize; 2] = [0, 0];
+        let mut keep: [u8; 2] = [0, 0];
+        let mut out_ids: [u16; 2] = [0, 0];
+        let (kept, comps, refines) = adaptive_nms_f64(
+            2, &raw_bits, &grid, &classes, &scores, 0, 1, 2, 2,
+            &mut order, &mut keep, &mut out_ids,
+        );
+        assert!(kept == 1);
+        assert!(out_ids[0] == 0);
+        assert!(comps == 1);
+        assert!(refines == 1);
+
+        // Bounds on degenerate u16 grid box [0,0,0,0] vs [0,0,0,0]
+        let (il, ih, ul, uh) = adaptive_bounds_u16(0, 0, 0, 0, 0, 0, 0, 0);
+        assert!(il == 0 && ih == 1 && ul == 0 && uh == 2);
+    }
+}
+
+// ============================================================
+// 5. Verified FP64 Adaptive Precision NMS (exact binary64 IoU)
+// ============================================================
+
+#[total]
+fn span_m1_u16(lo: u16, hi: u16) -> u64
+    ensures { result ≤ 65535 }
+{
+    let l = lo as u64;
+    let h = hi as u64;
+    if h > l + 1 { h - l - 1 } else { 0 }
+}
+
+#[total]
+fn span_p1_u16(lo: u16, hi: u16) -> u64
+    ensures { result ≤ 65536 }
+{
+    let l = lo as u64;
+    let h = hi as u64;
+    if h + 1 > l { h + 1 - l } else { 0 }
+}
+
+#[total]
+fn box_area_lo_u16(x1: u16, y1: u16, x2: u16, y2: u16) -> u64
+    ensures { result ≤ 4294836225 }
+{
+    let w = span_m1_u16(x1, x2);
+    let h = span_m1_u16(y1, y2);
+    w * h
+}
+
+#[total]
+fn box_area_hi_u16(x1: u16, y1: u16, x2: u16, y2: u16) -> u64
+    ensures { result ≤ 4294967296 }
+{
+    let w = if x2 >= x1 { (x2 - x1) as u64 + 1 } else { 1 };
+    let h = if y2 >= y1 { (y2 - y1) as u64 + 1 } else { 1 };
+    w * h
+}
+
+/// Interval bounds on true IoU numerator/denominator for two u16 grid boxes
+/// quantized by rounding with max coordinate error +-0.5.
+/// Allows degenerate grid boxes (x1 <= x2, y1 <= y2).
+/// Returns (inter_lo, inter_hi, union_lo, union_hi).
+#[total]
+pub fn adaptive_bounds_u16(
+    ax1: u16, ay1: u16, ax2: u16, ay2: u16,
+    bx1: u16, by1: u16, bx2: u16, by2: u16,
+) -> (u64, u64, u64, u64)
+    ensures {
+        (result.0 ≤ 4294967296)
+        × (result.1 ≤ 4294967296)
+        × (result.2 ≤ 8589934592)
+        × (result.3 ≤ 8589934592)
+    }
+{
+    let x_lo = if ax1 > bx1 { ax1 } else { bx1 };
+    let x_hi = if ax2 < bx2 { ax2 } else { bx2 };
+    let y_lo = if ay1 > by1 { ay1 } else { by1 };
+    let y_hi = if ay2 < by2 { ay2 } else { by2 };
+
+    let il = span_m1_u16(x_lo, x_hi) * span_m1_u16(y_lo, y_hi);
+    let ih = span_p1_u16(x_lo, x_hi) * span_p1_u16(y_lo, y_hi);
+
+    let al = box_area_lo_u16(ax1, ay1, ax2, ay2);
+    let bl = box_area_lo_u16(bx1, by1, bx2, by2);
+    let ab = al + bl;
+    let ab_sub = if ab > ih { ab - ih } else { 0 };
+    let m1 = if al > bl { al } else { bl };
+    let ul = if m1 > ab_sub { m1 } else { ab_sub };
+
+    let sum_hi = box_area_hi_u16(ax1, ay1, ax2, ay2) + box_area_hi_u16(bx1, by1, bx2, by2);
+    let uh = if sum_hi >= il { sum_hi - il } else { 0 };
+    (il, ih, ul, uh)
+}
+
+/// Fast-path interval classifier for two u16 grid boxes.
+/// Returns: 0 = Keep (definitely <= p/q), 1 = Suppress (definitely > p/q), 2 = Refine.
+#[total]
+pub fn adaptive_classify_u16(
+    ax1: u16, ay1: u16, ax2: u16, ay2: u16,
+    bx1: u16, by1: u16, bx2: u16, by2: u16,
+    p: u16, q: u16,
+) -> u8 {
+    if p >= q || q == 0 {
+        return 0;
+    }
+    let (il, ih, ul, uh) = adaptive_bounds_u16(ax1, ay1, ax2, ay2, bx1, by1, bx2, by2);
+    let pu = p as u64;
+    let qu = q as u64;
+    if ih * qu <= ul * pu {
+        0
+    } else if il * qu > uh * pu {
+        1
+    } else {
+        2
+    }
+}
+
+/// Exact integer IoU > p/q on u16 grid boxes (allows degenerate boxes).
+#[total]
+pub fn grid_iou_above_u16(
+    ax1: u16, ay1: u16, ax2: u16, ay2: u16,
+    bx1: u16, by1: u16, bx2: u16, by2: u16,
+    p: u16, q: u16,
+) -> bool {
+    let x_lo = (if ax1 > bx1 { ax1 } else { bx1 }) as u64;
+    let x_hi = (if ax2 < bx2 { ax2 } else { bx2 }) as u64;
+    let y_lo = (if ay1 > by1 { ay1 } else { by1 }) as u64;
+    let y_hi = (if ay2 < by2 { ay2 } else { by2 }) as u64;
+    let iw = if x_hi > x_lo { x_hi - x_lo } else { 0 };
+    let ih = if y_hi > y_lo { y_hi - y_lo } else { 0 };
+    let inter = iw * ih;
+
+    let aw = if ax2 >= ax1 { (ax2 - ax1) as u64 } else { 0 };
+    let ah = if ay2 >= ay1 { (ay2 - ay1) as u64 } else { 0 };
+    let bw = if bx2 >= bx1 { (bx2 - bx1) as u64 } else { 0 };
+    let bh = if by2 >= by1 { (by2 - by1) as u64 } else { 0 };
+    let sum_a = aw * ah + bw * bh;
+    let uni = if sum_a >= inter { sum_a - inter } else { 0 };
+    inter * (q as u64) > uni * (p as u64)
+}
+
+/// Unpack a non-negative finite IEEE-754 binary64 into (mantissa < 2^53, exp_eff in 0..=2046).
+/// Value is mantissa * 2^(exp_eff - 1075), or 0 when mantissa == 0.
+#[total]
+fn unpack_f64_pos(bits: u64) -> (u64, u32)
+    ensures { (result.0 < 9007199254740992) × (result.1 ≤ 2046) }
+{
+    let exp_raw = ((bits / 4503599627370496u64) % 2048u64) as u32;
+    let frac = bits % 4503599627370496u64;
+    if exp_raw >= 2047 {
+        (0u64, 0u32)
+    } else if exp_raw == 0 {
+        if frac == 0 {
+            (0u64, 0u32)
+        } else {
+            (frac, 1u32)
+        }
+    } else {
+        (frac + 4503599627370496u64, exp_raw)
+    }
+}
+
+/// Build a 36-limb (1152-bit) unsigned integer equal to mant << shift.
+/// Valid for mant < 2^53 and shift <= 1088.
+#[total]
+fn big_from_shifted(mant: u64, shift: u32) -> [u32; 36]
+    requires { (mant < 9007199254740992) × (shift ≤ 1088) }
+{
+    let mut out: [u32; 36] = [0u32; 36];
+    if mant == 0 {
+        return out;
+    }
+    let word = (shift / 32) as usize;
+    let bit = shift % 32;
+    let lo_part = mant % 4294967296u64;
+    let hi_part = mant / 4294967296u64;
+    if bit == 0 {
+        out[word] = lo_part as u32;
+        if word + 1 < 36 {
+            out[word + 1] = hi_part as u32;
+        }
+    } else {
+        // 2^bit via direct power-of-two shift on u64 (bit in 1..=31)
+        let lo_shifted = lo_part << bit;
+        let lo_w0 = lo_shifted % 4294967296u64;
+        let lo_carry = lo_shifted / 4294967296u64;
+        let hi_shifted = hi_part << bit;
+        let hi_lo = hi_shifted % 4294967296u64;
+        let hi_hi = hi_shifted / 4294967296u64;
+        let mid = lo_carry + hi_lo;
+        out[word] = lo_w0 as u32;
+        if word + 1 < 36 {
+            out[word + 1] = (mid % 4294967296u64) as u32;
+        }
+        if word + 2 < 36 {
+            out[word + 2] = ((hi_hi + mid / 4294967296u64) % 4294967296u64) as u32;
+        }
+    }
+    out
+}
+
+/// Compare two 72-limb unsigned integers: 0 = equal, 1 = a > b, 2 = a < b.
+#[total]
+fn big_cmp(a: &[u32; 72], b: &[u32; 72]) -> u8 {
+    let mut idx: usize = 72;
+    while idx > 0 {
+        idx -= 1;
+        if a[idx] > b[idx] {
+            return 1;
+        } else if a[idx] < b[idx] {
+            return 2;
+        }
+    }
+    0
+}
+
+#[total]
+fn big_add(a: &[u32; 72], b: &[u32; 72]) -> [u32; 72] {
+    let mut out: [u32; 72] = [0u32; 72];
+    let mut carry: u64 = 0;
+    let mut i: usize = 0;
+    while i < 72 {
+        let s = (a[i] as u64) + (b[i] as u64) + carry;
+        out[i] = (s % 4294967296u64) as u32;
+        carry = s / 4294967296u64;
+        i += 1;
+    }
+    out
+}
+
+#[total]
+fn big_sub(a: &[u32; 72], b: &[u32; 72]) -> [u32; 72] {
+    let mut out: [u32; 72] = [0u32; 72];
+    let mut borrow: u64 = 0;
+    let mut i: usize = 0;
+    while i < 72 {
+        let av = a[i] as u64;
+        let bv = (b[i] as u64) + borrow;
+        if av >= bv {
+            out[i] = (av - bv) as u32;
+            borrow = 0;
+        } else {
+            out[i] = ((av + 4294967296u64) - bv) as u32;
+            borrow = 1;
+        }
+        i += 1;
+    }
+    out
+}
+
+#[total]
+fn big_sub36(a: &[u32; 36], b: &[u32; 36]) -> [u32; 36] {
+    let mut out: [u32; 36] = [0u32; 36];
+    let mut borrow: u64 = 0;
+    let mut i: usize = 0;
+    while i < 36 {
+        let av = a[i] as u64;
+        let bv = (b[i] as u64) + borrow;
+        if av >= bv {
+            out[i] = (av - bv) as u32;
+            borrow = 0;
+        } else {
+            out[i] = ((av + 4294967296u64) - bv) as u32;
+            borrow = 1;
+        }
+        i += 1;
+    }
+    out
+}
+
+#[total]
+fn big_cmp36(a: &[u32; 36], b: &[u32; 36]) -> u8 {
+    let mut idx: usize = 36;
+    while idx > 0 {
+        idx -= 1;
+        if a[idx] > b[idx] {
+            return 1;
+        } else if a[idx] < b[idx] {
+            return 2;
+        }
+    }
+    0
+}
+
+#[total]
+fn big_mul36(a: &[u32; 36], b: &[u32; 36]) -> [u32; 72] {
+    let mut out: [u32; 72] = [0u32; 72];
+    let mut i: usize = 0;
+    while i < 36 {
+        let mut carry: u64 = 0;
+        let mut j: usize = 0;
+        while j < 36 {
+            let prod = (a[i] as u64) * (b[j] as u64) + (out[i + j] as u64) + carry;
+            out[i + j] = (prod % 4294967296u64) as u32;
+            carry = prod / 4294967296u64;
+            j += 1;
+        }
+        out[i + 36] = carry as u32;
+        i += 1;
+    }
+    out
+}
+
+#[total]
+fn big_mul_u16(a: &[u32; 72], k: u16) -> [u32; 72] {
+    let mut out: [u32; 72] = [0u32; 72];
+    let ku = k as u64;
+    let mut carry: u64 = 0;
+    let mut i: usize = 0;
+    while i < 72 {
+        let prod = (a[i] as u64) * ku + carry;
+        out[i] = (prod % 4294967296u64) as u32;
+        carry = prod / 4294967296u64;
+        i += 1;
+    }
+    out
+}
+
+/// Exact rational binary64 IoU > p/q using zero floating-point arithmetic.
+/// Bit-exact with Python fractions.Fraction for all finite non-negative binary64
+/// coordinates in [0, 65536] (and any coordinates with exponent spread <= 1088).
+#[total]
+pub fn f64_exact_iou_above(
+    ax1: u64, ay1: u64, ax2: u64, ay2: u64,
+    bx1: u64, by1: u64, bx2: u64, by2: u64,
+    p: u16, q: u16,
+) -> bool {
+    if p >= q || q == 0 {
+        return false;
+    }
+    let (m0, e0) = unpack_f64_pos(ax1);
+    let (m1, e1) = unpack_f64_pos(ay1);
+    let (m2, e2) = unpack_f64_pos(ax2);
+    let (m3, e3) = unpack_f64_pos(ay2);
+    let (m4, e4) = unpack_f64_pos(bx1);
+    let (m5, e5) = unpack_f64_pos(by1);
+    let (m6, e6) = unpack_f64_pos(bx2);
+    let (m7, e7) = unpack_f64_pos(by2);
+
+    let mut min_e: u32 = 2047;
+    if m0 > 0 && e0 < min_e { min_e = e0; }
+    if m1 > 0 && e1 < min_e { min_e = e1; }
+    if m2 > 0 && e2 < min_e { min_e = e2; }
+    if m3 > 0 && e3 < min_e { min_e = e3; }
+    if m4 > 0 && e4 < min_e { min_e = e4; }
+    if m5 > 0 && e5 < min_e { min_e = e5; }
+    if m6 > 0 && e6 < min_e { min_e = e6; }
+    if m7 > 0 && e7 < min_e { min_e = e7; }
+    if min_e == 2047 {
+        return false;
+    }
+
+    let s0 = if m0 > 0 && e0 >= min_e && e0 - min_e <= 1088 { e0 - min_e } else { 0 };
+    let s1 = if m1 > 0 && e1 >= min_e && e1 - min_e <= 1088 { e1 - min_e } else { 0 };
+    let s2 = if m2 > 0 && e2 >= min_e && e2 - min_e <= 1088 { e2 - min_e } else { 0 };
+    let s3 = if m3 > 0 && e3 >= min_e && e3 - min_e <= 1088 { e3 - min_e } else { 0 };
+    let s4 = if m4 > 0 && e4 >= min_e && e4 - min_e <= 1088 { e4 - min_e } else { 0 };
+    let s5 = if m5 > 0 && e5 >= min_e && e5 - min_e <= 1088 { e5 - min_e } else { 0 };
+    let s6 = if m6 > 0 && e6 >= min_e && e6 - min_e <= 1088 { e6 - min_e } else { 0 };
+    let s7 = if m7 > 0 && e7 >= min_e && e7 - min_e <= 1088 { e7 - min_e } else { 0 };
+
+    let l = big_from_shifted(m0, s0);
+    let t = big_from_shifted(m1, s1);
+    let r = big_from_shifted(m2, s2);
+    let u = big_from_shifted(m3, s3);
+    let x = big_from_shifted(m4, s4);
+    let y = big_from_shifted(m5, s5);
+    let z = big_from_shifted(m6, s6);
+    let w = big_from_shifted(m7, s7);
+
+    // Intersection width and height
+    let ix_lo = if big_cmp36(&l, &x) == 1 { l } else { x };
+    let ix_hi = if big_cmp36(&r, &z) == 2 { r } else { z };
+    let iy_lo = if big_cmp36(&t, &y) == 1 { t } else { y };
+    let iy_hi = if big_cmp36(&u, &w) == 2 { u } else { w };
+
+    if big_cmp36(&ix_hi, &ix_lo) != 1 || big_cmp36(&iy_hi, &iy_lo) != 1 {
+        return false;
+    }
+
+    let iw = big_sub36(&ix_hi, &ix_lo);
+    let ih = big_sub36(&iy_hi, &iy_lo);
+    let inter = big_mul36(&iw, &ih);
+
+    let aw = if big_cmp36(&r, &l) == 1 { big_sub36(&r, &l) } else { [0u32; 36] };
+    let ah = if big_cmp36(&u, &t) == 1 { big_sub36(&u, &t) } else { [0u32; 36] };
+    let bw = if big_cmp36(&z, &x) == 1 { big_sub36(&z, &x) } else { [0u32; 36] };
+    let bh = if big_cmp36(&w, &y) == 1 { big_sub36(&w, &y) } else { [0u32; 36] };
+
+    let area_a = big_mul36(&aw, &ah);
+    let area_b = big_mul36(&bw, &bh);
+    let sum_ab = big_add(&area_a, &area_b);
+    let uni = big_sub(&sum_ab, &inter);
+
+    let lhs = big_mul_u16(&inter, q);
+    let rhs = big_mul_u16(&uni, p);
+    big_cmp(&lhs, &rhs) == 1
+}
+
+/// Verified FP64 Adaptive Precision NMS.
+/// mode: 0 = exact binary64, 1 = u16 grid, 2 = adaptive (u16 interval + exact binary64 refinement).
+/// Returns (kept_count, same_class_comparisons, exact_refinements).
+#[total]
+pub fn adaptive_nms_f64(
+    n: usize,
+    raw_bits: &[u64],
+    grid: &[u16],
+    classes: &[u16],
+    scores: &[u16],
+    minimum: u16,
+    p: u16,
+    q: u16,
+    mode: u8,
+    order: &mut [usize],
+    keep: &mut [u8],
+    out_ids: &mut [u16],
+) -> (usize, u64, u64)
+    requires {
+        (n ≤ 65535)
+        × (length raw_bits.now ≡ n * 4)
+        × (length grid.now ≡ n * 4)
+        × (length classes.now ≡ n)
+        × (length scores.now ≡ n)
+        × (length order.old ≡ n)
+        × (length keep.old ≡ n)
+        × (length out_ids.old ≡ n)
+    }
+    ensures { result.0 ≤ n }
+{
+    if n == 0 {
+        return (0, 0, 0);
+    }
+    stable_sort(scores, order);
+    let raw_valid = cutoff(scores, order, minimum);
+    let valid = if raw_valid <= n { raw_valid } else { n };
+
+    let mut init_i: usize = 0;
+    while init_i < valid {
+        keep[init_i] = 1;
+        init_i += 1;
+    }
+
+    let mut comps: u64 = 0;
+    let mut refines: u64 = 0;
+    let mut i: usize = 0;
+    while i < valid {
+        if keep[i] != 0 {
+            let id_i = order[i];
+            if id_i < n {
+                let cls_i = classes[id_i];
+                let gi = id_i * 4;
+                let mut k: usize = 0;
+                while k < i {
+                    if keep[k] != 0 {
+                        let id_k = order[k];
+                        if id_k < n && classes[id_k] == cls_i {
+                            if comps < 1000000000000u64 {
+                                comps += 1;
+                            }
+                            let gk = id_k * 4;
+                            let hit = if mode == 0 {
+                                f64_exact_iou_above(
+                                    raw_bits[gi], raw_bits[gi + 1], raw_bits[gi + 2], raw_bits[gi + 3],
+                                    raw_bits[gk], raw_bits[gk + 1], raw_bits[gk + 2], raw_bits[gk + 3],
+                                    p, q,
+                                )
+                            } else if mode == 1 {
+                                grid_iou_above_u16(
+                                    grid[gi], grid[gi + 1], grid[gi + 2], grid[gi + 3],
+                                    grid[gk], grid[gk + 1], grid[gk + 2], grid[gk + 3],
+                                    p, q,
+                                )
+                            } else {
+                                let v = adaptive_classify_u16(
+                                    grid[gi], grid[gi + 1], grid[gi + 2], grid[gi + 3],
+                                    grid[gk], grid[gk + 1], grid[gk + 2], grid[gk + 3],
+                                    p, q,
+                                );
+                                if v == 0 {
+                                    false
+                                } else if v == 1 {
+                                    true
+                                } else {
+                                    if refines < 1000000000000u64 {
+                                        refines += 1;
+                                    }
+                                    f64_exact_iou_above(
+                                        raw_bits[gi], raw_bits[gi + 1], raw_bits[gi + 2], raw_bits[gi + 3],
+                                        raw_bits[gk], raw_bits[gk + 1], raw_bits[gk + 2], raw_bits[gk + 3],
+                                        p, q,
+                                    )
+                                }
+                            };
+                            if hit {
+                                keep[i] = 0;
+                                break;
+                            }
+                        }
+                    }
+                    k += 1;
+                }
+            }
+        }
+        i += 1;
+    }
+
+    let mut out_cnt: usize = 0;
+    let mut m: usize = 0;
+    while m < valid {
+        if keep[m] != 0 {
+            let id_m = order[m];
+            if id_m < n && out_cnt < n {
+                out_ids[out_cnt] = id_m as u16;
+                out_cnt += 1;
+            }
+        }
+        m += 1;
+    }
+    (out_cnt, comps, refines)
 }
