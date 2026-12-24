@@ -12,7 +12,7 @@ on:
       dry_run:
         description: 'Validate only, without pushing or publishing'
         type: boolean
-        default: true
+        default: false
 
 concurrency:
   group: rattlecv-release
