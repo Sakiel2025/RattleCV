@@ -430,7 +430,7 @@ fn serve_mjpeg_bmp_stream(
     win_name: Vec<u8>,
     state: Arc<Mutex<GuiState>>,
 ) {
-    let hdr = b"HTTP/1.1 200 OK\r\nContent-Type: multipart/x-mixed-replace; boundary=rattleframe\r\nCache-Control: no-store\r\nConnection: close\r\n\r\n";
+    let hdr = b"HTTP/1.1 200 OK\r\nContent-Type: multipart/x-mixed-replace; boundary=rattleframe\r\nCache-Control: no-store\r\nConnection: close\r\n\r\n--rattleframe\r\n";
     if stream.write_all(hdr).is_err() {
         return;
     }
@@ -463,12 +463,12 @@ fn serve_mjpeg_bmp_stream(
         }
         if frame.len() > 0 {
             let mut part = Vec::with_capacity(96);
-            push_bytes(&mut part, b"--rattleframe\r\nContent-Type: image/bmp\r\nContent-Length: ");
+            push_bytes(&mut part, b"Content-Type: image/bmp\r\nContent-Length: ");
             push_u64_dec(&mut part, frame.len() as u64);
             push_bytes(&mut part, b"\r\n\r\n");
             if stream.write_all(part.as_slice()).is_err() { return; }
             if stream.write_all(frame.as_slice()).is_err() { return; }
-            if stream.write_all(b"\r\n").is_err() { return; }
+            if stream.write_all(b"\r\n--rattleframe\r\n").is_err() { return; }
             let _ = stream.flush();
         } else {
             thread::sleep(Duration::from_millis(8));
@@ -1871,6 +1871,9 @@ const state = {
   layout: 'grid',
   zoom: 'fit',
   stream: false,
+  streamEpoch: 0,
+  streams: {},
+  streamUrls: {},
   paused: false,
   blink: false,
   blinkPhase: false,
@@ -1891,11 +1894,81 @@ const state = {
   drag: null,
 };
 
+function stopStream(name) {
+  const ctrl = state.streams[name];
+  if (ctrl) {
+    ctrl.abort();
+    delete state.streams[name];
+  }
+}
+
+function stopAllStreams() {
+  for (const name of Object.keys(state.streams)) stopStream(name);
+}
+
+function findSubarray(hay, needle, from) {
+  outer: for (let i = from; i <= hay.length - needle.length; i++) {
+    for (let j = 0; j < needle.length; j++) {
+      if (hay[i + j] !== needle[j]) continue outer;
+    }
+    return i;
+  }
+  return -1;
+}
+
+async function startStream(name) {
+  stopStream(name);
+  const ctrl = new AbortController();
+  state.streams[name] = ctrl;
+  const enc = encodeURIComponent(name);
+  const sep = new Uint8Array([13, 10, 13, 10]); // \r\n\r\n
+  const dec = new TextDecoder();
+  try {
+    const res = await fetch(`/stream/${enc}?s=${++state.streamEpoch}`, { signal: ctrl.signal, cache: 'no-store' });
+    if (!res.ok || !res.body) return;
+    const reader = res.body.getReader();
+    let buf = new Uint8Array(0);
+    while (!ctrl.signal.aborted) {
+      const { value, done } = await reader.read();
+      if (done) break;
+      const merged = new Uint8Array(buf.length + value.length);
+      merged.set(buf, 0);
+      merged.set(value, buf.length);
+      buf = merged;
+      while (true) {
+        const hdrEnd = findSubarray(buf, sep, 0);
+        if (hdrEnd < 0) break;
+        const hdrText = dec.decode(buf.subarray(0, hdrEnd));
+        const m = /Content-Length:\s*(\d+)/i.exec(hdrText);
+        if (!m) {
+          buf = buf.subarray(hdrEnd + 4);
+          continue;
+        }
+        const len = Number(m[1]);
+        const bodyStart = hdrEnd + 4;
+        if (buf.length < bodyStart + len) break;
+        const bmp = buf.slice(bodyStart, bodyStart + len);
+        buf = buf.subarray(bodyStart + len);
+        if (ctrl.signal.aborted) break;
+        const imgEl = document.getElementById('img-' + enc);
+        if (imgEl) {
+          const url = URL.createObjectURL(new Blob([bmp], { type: 'image/bmp' }));
+          const prev = state.streamUrls[name];
+          state.streamUrls[name] = url;
+          imgEl.src = url;
+          if (prev) setTimeout(() => URL.revokeObjectURL(prev), 1000);
+        }
+      }
+    }
+  } catch (_) {}
+}
+
 function setLayout(mode) {
   state.layout = mode;
   document.getElementById('btnStream').disabled = mode === 'compare';
   document.getElementById('btnGrid').classList.toggle('active', mode === 'grid');
   document.getElementById('btnCompare').classList.toggle('active', mode === 'compare');
+  if (mode === 'compare') stopAllStreams();
   renderAll(true);
 }
 
@@ -1910,6 +1983,7 @@ function setZoom(mode) {
 function toggleStream() {
   state.stream = !state.stream;
   document.getElementById('btnStream').classList.toggle('active', state.stream);
+  if (!state.stream) stopAllStreams();
   renderAll(true);
 }
 
@@ -1918,8 +1992,12 @@ function togglePause() {
   document.getElementById('btnPause').classList.toggle('active', state.paused);
   document.getElementById('btnPause').textContent = state.paused ? 'Resume' : 'Pause';
   document.getElementById('connection').textContent = state.paused ? 'Paused' : 'Connecting...';
-  if (state.paused && state.stream) renderAll(true);
-  if (!state.paused) pollOnce();
+  if (state.paused) {
+    stopAllStreams();
+    if (state.stream) renderAll(true);
+  } else {
+    pollOnce();
+  }
 }
 
 function rgbToHsv(r, g, b) {
@@ -2321,10 +2399,18 @@ function renderGrid() {
     const dlEl = document.getElementById('dl-' + enc);
     const idx = state.histIdx[name];
     const bmp = frameUrl(name);
-    const src = idx == null && state.stream && !state.paused ? `/stream/${enc}` : bmp;
-    if (w.version > 0 && state.versions[name] !== src) {
-      state.versions[name] = src;
-      if (imgEl) imgEl.src = src;
+    const wantStream = idx == null && state.stream && !state.paused;
+    if (w.version > 0) {
+      if (wantStream) {
+        if (!state.streams[name]) startStream(name);
+        state.versions[name] = 'stream';
+      } else {
+        stopStream(name);
+        if (state.versions[name] !== bmp) {
+          state.versions[name] = bmp;
+          if (imgEl) imgEl.src = bmp;
+        }
+      }
     }
     if (dlEl && dlEl.getAttribute('href') !== bmp) dlEl.href = bmp;
     const tbsEl = document.getElementById('tbs-' + enc);
