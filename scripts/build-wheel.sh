@@ -26,14 +26,16 @@ if [[ -n ${RATTLECV_VERIFIED_DIR:-} ]]; then
     (cd "$binaries" && sha256sum -c SHA256SUMS)
     pipe_bin="$binaries/cvpipe"
     extra_bin="$binaries/cvextra"
+    gui_bin="$binaries/cvgui"
 else
     opts=()
     if [[ -n ${RATTLE_ROOT:-} ]]; then
         opts+=("--override_module=rattle=$RATTLE_ROOT")
     fi
-    bazel build "${opts[@]}" //cli:cvpipe //extra_cli:cvextra
+    bazel build "${opts[@]}" //cli:cvpipe //extra_cli:cvextra //gui_cli:cvgui
     pipe_bin=bazel-bin/cli/cvpipe
     extra_bin=bazel-bin/extra_cli/cvextra
+    gui_bin=bazel-bin/gui_cli/cvgui
 fi
 bash native/build.sh
 
@@ -41,8 +43,9 @@ bash native/build.sh
 mkdir -p "$bin_dir"
 cp -f "$pipe_bin" "$bin_dir/cvpipe"
 cp -f "$extra_bin" "$bin_dir/cvextra"
+cp -f "$gui_bin" "$bin_dir/cvgui"
 cp -f build/librcv.so "$bin_dir/librcv.so"
-chmod 0755 "$bin_dir/cvpipe" "$bin_dir/cvextra" "$bin_dir/librcv.so"
+chmod 0755 "$bin_dir/cvpipe" "$bin_dir/cvextra" "$bin_dir/cvgui" "$bin_dir/librcv.so"
 
 python3 -m build --wheel --outdir dist
 

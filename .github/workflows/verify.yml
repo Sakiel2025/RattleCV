@@ -110,7 +110,7 @@ jobs:
           bazel build --override_module=rattle="$RATTLE_ROOT" \
             --repository_cache="$RATTLECV_CACHE/repos" \
             --disk_cache="$RATTLECV_CACHE/actions" \
-            --jobs=2 //cli:cvpipe //extra_cli:cvextra
+            --jobs=2 //cli:cvpipe //extra_cli:cvextra //gui_cli:cvgui
       - name: Verify contracts and run affected tests
         if: needs.plan.outputs.mode == 'full'
         env:
@@ -120,10 +120,10 @@ jobs:
       - name: Collect binaries from this checkout
         run: |
           mkdir verified
-          cp -L bazel-bin/cli/cvpipe bazel-bin/extra_cli/cvextra verified/
+          cp -L bazel-bin/cli/cvpipe bazel-bin/extra_cli/cvextra bazel-bin/gui_cli/cvgui verified/
           cd verified
           git rev-parse HEAD > revision
-          sha256sum cvpipe cvextra revision > SHA256SUMS
+          sha256sum cvpipe cvextra cvgui revision > SHA256SUMS
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
           name: verified-binaries
@@ -216,7 +216,7 @@ jobs:
         run: |
           sha256sum -c SHA256SUMS
           test "$(cat revision)" = "$(git rev-parse HEAD)"
-          chmod +x cvpipe cvextra
+          chmod +x cvpipe cvextra cvgui
       - name: Cache Lean and x86-run build
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
@@ -264,7 +264,7 @@ jobs:
         run: |
           sha256sum -c SHA256SUMS
           test "$(cat revision)" = "$(git rev-parse HEAD)"
-          chmod +x cvpipe cvextra
+          chmod +x cvpipe cvextra cvgui
       - name: Build sdist and manylinux x86-64 wheel
         run: |
           python3 -m venv .build-venv

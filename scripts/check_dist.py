@@ -11,7 +11,7 @@ def check(binaries, dist):
     if set(dist.iterdir()) != {wheel, source}:
         raise ValueError("Unexpected distribution files")
     with zipfile.ZipFile(wheel) as archive:
-        for name in ("cvpipe", "cvextra", "librcv.so"):
+        for name in ("cvpipe", "cvextra", "cvgui", "librcv.so"):
             path = f"rattlecv/_bin/{name}"
             expected = (Path("build") if name == "librcv.so" else binaries) / name
             if archive.namelist().count(path) != 1 or archive.read(path) != expected.read_bytes():
