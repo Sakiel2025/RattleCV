@@ -1379,6 +1379,29 @@ def draw_circle(image, center, radius, color, filled=False, *, worker=None):
     return _exec(payload, out, worker)
 
 
+def draw_text(image, text, org, color, scale=1, *, worker=None):
+    """Verified clipped 5x7 ASCII bitmap text rendering on uint8 HWC3 image. Returns new image."""
+    np = _import_numpy()
+    src, sw, sh = _check_u8_hw_or_hwc(np, image, allow_channels=(3,))
+    src_c = np.ascontiguousarray(src)
+    if isinstance(text, str):
+        raw = text.encode("ascii", errors="replace")
+    elif isinstance(text, (bytes, bytearray)):
+        raw = bytes(text)
+    else:
+        raise TypeError("text must be str or bytes")
+    if len(raw) > 256:
+        raise ValueError("text length must be <= 256")
+    x0, y0 = int(org[0]), int(org[1])
+    r, g, b = int(color[0]), int(color[1]), int(color[2])
+    sc = int(scale)
+    if not (1 <= sc <= 8 and 0 <= r <= 255 and 0 <= g <= 255 and 0 <= b <= 255 and abs(x0) <= 16384 and abs(y0) <= 16384):
+        raise ValueError("invalid org, color, or scale (scale must be in 1..=8)")
+    out = np.empty_like(src_c)
+    payload = struct.pack("<3H2i5H", 100, sw, sh, x0, y0, r, g, b, sc, len(raw)) + raw + src_c.tobytes()
+    return _exec(payload, out, worker)
+
+
 # ============================================================
 # Verified arbitrary odd-kernel filters, custom morphology
 # & unified 5-mode border handling (op 91-95)

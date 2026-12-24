@@ -47,6 +47,7 @@ from ._imgproc import (
     draw_circle,
     draw_line,
     draw_rect,
+    draw_text,
     encode_bmp,
     encode_pnm,
     encode_qoi,
@@ -101,6 +102,16 @@ from ._extra import (
     diou_above,
     giou_above,
     soft_nms_score,
+)
+from ._gui import (
+    create_trackbar,
+    destroy_all_windows,
+    destroy_window,
+    get_trackbar_pos,
+    imshow,
+    set_trackbar_pos,
+    term_show,
+    wait_key,
 )
 
 __version__ = "0.6.0a2"
@@ -196,6 +207,15 @@ __all__ = [
     "draw_rect",
     "draw_line",
     "draw_circle",
+    "draw_text",
+    "imshow",
+    "create_trackbar",
+    "get_trackbar_pos",
+    "set_trackbar_pos",
+    "wait_key",
+    "destroy_window",
+    "destroy_all_windows",
+    "term_show",
     "BORDER_REFLECT",
     "BORDER_WRAP",
     "MORPH_RECT",

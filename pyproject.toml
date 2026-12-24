@@ -39,4 +39,4 @@ packages = ["rattlecv"]
 py-modules = ["rattlecv_extra", "adaptive", "native_worker"]
 
 [tool.setuptools.package-data]
-rattlecv = ["_bin/*"]
+rattlecv = ["_bin/*", "_assets/*"]

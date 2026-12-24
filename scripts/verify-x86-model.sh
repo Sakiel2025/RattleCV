@@ -171,13 +171,14 @@ extra_payload = (
     + struct.pack("<4H", 94, 1, 3, 3)
     + struct.pack("<HHI", 95, 5, 0)
     + struct.pack("<8H", 96, 4, 4, 1, 0, 5, 2, 0) + bytes([50] * 16)
-    # op 97-99: pyr_down_2x, harris_response, optical_flow_lk_init
+    # op 97-100: pyr_down_2x, harris_response, optical_flow_lk_init, draw_text_5x7
     + struct.pack("<3H", 97, 4, 4) + bytes([120] * 16)
     + struct.pack("<4H2H", 98, 4, 4, 1, 2, 2) + bytes([50] * 16)
     + struct.pack("<6H2Hhh", 99, 4, 4, 1, 1, 2, 2, 2, 0, 0) + bytes(range(16)) + bytes(range(16))
+    + struct.pack("<3H2i5H", 100, 8, 8, 0, 0, 15, 118, 110, 1, 1) + b"H" + bytes(3 * 8 * 8)
     + struct.pack("<H", 0)
 )
 extra_out = run_and_compare("cvextra", cvextra, extra_payload)
-assert len(extra_out) >= 5 and extra_out[-5:] == struct.pack("<hhB", 0, 0, 1), f"unexpected tail output: {extra_out[-5:]!r}"
-print("x86-model passed: cvextra matched native output on GIoU/DIoU/Soft-NMS/Adaptive and op 33-88, 91-99.")
+assert len(extra_out) >= 3 * 8 * 8 and extra_out[-3 * 8 * 8 : -3 * 8 * 8 + 3] == bytes([15, 118, 110]), f"unexpected tail output: {extra_out[-12:]!r}"
+print("x86-model passed: cvextra matched native output on GIoU/DIoU/Soft-NMS/Adaptive and op 33-88, 91-100.")
 PY

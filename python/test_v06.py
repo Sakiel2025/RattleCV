@@ -399,6 +399,88 @@ def test_multiscale_orb_and_pyr_lk():
     print("  [PASS] Multi-scale pyramid ORB (Harris-ranked, multi-level) & Pyramidal LK (+14,-12 px large-shift tracking)")
 
 
+def test_draw_text_and_branded_gui():
+    import json
+    import urllib.request
+
+    # 1. Verified draw_text (op 100): exact glyph pixel + scale + out-of-bounds clipping
+    canvas = np.zeros((24, 64, 3), dtype=np.uint8)
+    with cv.ExtraWorker() as ew:
+        rendered = cv.draw_text(canvas, "RattleCV!", (2, 3), (15, 118, 110), scale=1, worker=ew)
+        assert rendered.shape == (24, 64, 3)
+        # 'R' col 0 is 0x7F -> vertical stroke at x=2, y=3..9
+        assert tuple(rendered[3, 2].tolist()) == (15, 118, 110)
+        assert tuple(rendered[9, 2].tolist()) == (15, 118, 110)
+        assert int(np.count_nonzero(rendered)) > 100
+        # Clipped negative origin must not crash
+        clipped = cv.draw_text(rendered, "CLIP", (-20, -10), (194, 65, 12), scale=2, worker=ew)
+        assert clipped.shape == (24, 64, 3)
+
+        # 2. ANSI TrueColor terminal preview via verified resize
+        ansi = cv.term_show(rendered, width=16, worker=ew)
+        assert "\x1b[38;2;" in ansi and "\u2580" in ansi
+
+        # 3. Headless RattleCV branded WebGUI test (imshow, trackbars, BMP round-trip, wait_key)
+        try:
+            url = cv.imshow("TestScene", rendered, meta="proved = True · unit_test", port=0, open_browser=False, worker=ew)
+            assert url.startswith("http://127.0.0.1:")
+
+            seen_tb = []
+            cv.create_trackbar("thresh", "TestScene", 42, 255, lambda v: seen_tb.append(v))
+            assert cv.get_trackbar_pos("thresh", "TestScene") == 42
+            cv.set_trackbar_pos("thresh", "TestScene", 100)
+            assert cv.get_trackbar_pos("thresh", "TestScene") == 100
+
+            with urllib.request.urlopen(url, timeout=5) as resp:
+                html = resp.read().decode("utf-8")
+                assert resp.status == 200
+                assert "Rattle" in html and "See it. Box it. Prove it." in html
+
+            with urllib.request.urlopen(url + "logo.png", timeout=5) as resp:
+                logo = resp.read()
+                assert resp.status == 200 and logo[:8] == b"\x89PNG\r\n\x1a\n"
+
+            with urllib.request.urlopen(url + "api/state", timeout=5) as resp:
+                st = json.loads(resp.read().decode("utf-8"))
+                assert "TestScene" in st["order"]
+                w_info = st["windows"]["TestScene"]
+                assert w_info["width"] == 64 and w_info["height"] == 24 and w_info["channels"] == 3
+                assert w_info["trackbars"][0]["name"] == "thresh" and w_info["trackbars"][0]["value"] == 100
+
+            # BMP served by GUI must round-trip losslessly through verified decode_bmp!
+            with urllib.request.urlopen(url + "img/TestScene.bmp", timeout=5) as resp:
+                bmp_bytes = resp.read()
+                assert resp.status == 200 and bmp_bytes[:2] == b"BM"
+                decoded = cv.decode_bmp(bmp_bytes, worker=ew)
+                assert np.array_equal(decoded, rendered)
+
+            # POST /api/trackbar triggers Python callback
+            req = urllib.request.Request(
+                url + "api/trackbar",
+                data=json.dumps({"window": "TestScene", "name": "thresh", "value": 175}).encode("utf-8"),
+                headers={"Content-Type": "application/json"},
+                method="POST",
+            )
+            with urllib.request.urlopen(req, timeout=5) as resp:
+                assert resp.status == 200
+            assert seen_tb == [175] and cv.get_trackbar_pos("thresh", "TestScene") == 175
+
+            # POST /api/key wakes up wait_key()
+            req_k = urllib.request.Request(
+                url + "api/key",
+                data=json.dumps({"key": ord("q")}).encode("utf-8"),
+                headers={"Content-Type": "application/json"},
+                method="POST",
+            )
+            with urllib.request.urlopen(req_k, timeout=5) as resp:
+                assert resp.status == 200
+            assert cv.wait_key(500) == ord("q")
+            assert cv.wait_key(20) == -1
+        finally:
+            cv.destroy_all_windows()
+    print("  [PASS] Verified draw_text (op 100), term_show & RattleCV Branded WebGUI (imshow/trackbar/wait_key/BMP/logo)")
+
+
 if __name__ == "__main__":
     test_brief_orb_and_hamming()
     test_optical_flow_bm_and_lk()
@@ -408,4 +490,5 @@ if __name__ == "__main__":
     test_core_pixel_and_drawing_ops()
     test_arbitrary_odd_kernels_vs_opencv()
     test_multiscale_orb_and_pyr_lk()
+    test_draw_text_and_branded_gui()
     print("ALL v0.6 TESTS PASSED")

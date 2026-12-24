@@ -95,6 +95,7 @@ use vision::{
     draw_circle_hwc3,
     draw_line_hwc3,
     draw_rect_hwc3,
+    draw_text_5x7_hwc3,
     in_range_u8,
     lut_u8,
     min_max_loc_gray,
@@ -1826,6 +1827,30 @@ fn handle_v06(op: u16, input: &mut Input, scratch: &mut Scratch) -> Option<()> {
             k3 += 1;
         }
         let Ok(()) = io::write_all(1, out_bytes.as_slice()) else { return None; };
+        return Some(());
+    }
+    // op 100: draw_text_5x7_hwc3
+    if op == 100 {
+        let w = input.word()? as usize;
+        let h = input.word()? as usize;
+        let x0 = input.i32_word()?;
+        let y0 = input.i32_word()?;
+        let r = input.word()?;
+        let g = input.word()?;
+        let b = input.word()?;
+        let scale = input.word()? as usize;
+        let text_len = input.word()? as usize;
+        if w == 0 || h == 0 || w > 8192 || h > 8192 || r > 255 || g > 255 || b > 255 { return None; }
+        if scale < 1 || scale > 8 || text_len > 256 { return None; }
+        if x0 < -16384 || x0 > 16384 || y0 < -16384 || y0 > 16384 { return None; }
+        let text = input.read_bytes(text_len)?;
+        read_into_u8(input, &mut scratch.src, 3 * w * h)?;
+        if text.len() != text_len || scratch.src.len() != 3 * w * h { return None; }
+        draw_text_5x7_hwc3(
+            scratch.src.as_mut_slice(), w, h, x0, y0,
+            text.as_slice(), r as u8, g as u8, b as u8, scale,
+        );
+        let Ok(()) = io::write_all(1, scratch.src.as_slice()) else { return None; };
         return Some(());
     }
     // op 90: SHM-backed zero-socket-payload dispatch over inherited memfd (pread64/pwrite64)
