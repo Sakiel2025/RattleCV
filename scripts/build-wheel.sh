@@ -21,17 +21,26 @@ python3 -m build --sdist --outdir dist
 
 # 2. Ensure verified binaries and C bridge exist
 # Incremental Bazel builds also refresh an older cvextra without resize support.
-opts=()
-if [[ -n ${RATTLE_ROOT:-} ]]; then
-    opts+=("--override_module=rattle=$RATTLE_ROOT")
+if [[ -n ${RATTLECV_VERIFIED_DIR:-} ]]; then
+    binaries="$RATTLECV_VERIFIED_DIR"
+    (cd "$binaries" && sha256sum -c SHA256SUMS)
+    pipe_bin="$binaries/cvpipe"
+    extra_bin="$binaries/cvextra"
+else
+    opts=()
+    if [[ -n ${RATTLE_ROOT:-} ]]; then
+        opts+=("--override_module=rattle=$RATTLE_ROOT")
+    fi
+    bazel build "${opts[@]}" //cli:cvpipe //extra_cli:cvextra
+    pipe_bin=bazel-bin/cli/cvpipe
+    extra_bin=bazel-bin/extra_cli/cvextra
 fi
-bazel build "${opts[@]}" //cli:cvpipe //extra_cli:cvextra
 bash native/build.sh
 
 # 3. Stage binaries inside package and build wheel
 mkdir -p "$bin_dir"
-cp -f bazel-bin/cli/cvpipe "$bin_dir/cvpipe"
-cp -f bazel-bin/extra_cli/cvextra "$bin_dir/cvextra"
+cp -f "$pipe_bin" "$bin_dir/cvpipe"
+cp -f "$extra_bin" "$bin_dir/cvextra"
 cp -f build/librcv.so "$bin_dir/librcv.so"
 chmod 0755 "$bin_dir/cvpipe" "$bin_dir/cvextra" "$bin_dir/librcv.so"
 

@@ -14,54 +14,78 @@ if [[ -n ${RATTLECV_CACHE:-} ]]; then
     cache=$(cd "$RATTLECV_CACHE" && pwd)
     opts+=("--repository_cache=$cache/repos" "--disk_cache=$cache/actions")
 fi
-bazel test "${opts[@]}" --nocache_test_results --test_output=all //rattlecv:suite //sort:suite //metrics:suite //vision:suite //tracker:suite //cli:cvpipe //extra_cli:cvextra
-bazel build "${opts[@]}" //rattlecv:rattlecv //sort:ranking //pipeline:pipeline //metrics:metrics //vision:vision //tracker:tracker //cli:cvpipe //extra_cli:cvextra
+case ${1:-} in
+    ""|--negative|--negative-only) ;;
+    *) echo "Unexpected option: $1" >&2; exit 2 ;;
+esac
+if [[ ${1:-} != --negative-only ]]; then
+    tests=( //rattlecv:suite //sort:suite //metrics:suite //vision:suite //tracker:suite //cli:cvpipe //extra_cli:cvextra )
+    if [[ -n ${RATTLECV_DIFF_BASE:-} ]]; then
+        selected=$(python3 scripts/affected_tests.py "$RATTLECV_DIFF_BASE" "$root" "${tests[@]}")
+        if [[ -n $selected ]]; then mapfile -t tests <<< "$selected"; fi
+    fi
+    printf 'Testing %s\n' "${tests[@]}"
+    bazel test "${opts[@]}" --nocache_test_results --test_output=all "${tests[@]}"
+    bazel build "${opts[@]}" //rattlecv:rattlecv //sort:ranking //pipeline:pipeline //metrics:metrics //vision:vision //tracker:tracker //cli:cvpipe //extra_cli:cvextra
 
-# Verify Step 2 (MIR / AnTT type-checked .typing theorem) and Step 3 (x86 bytes / verified static-pie ELF) artifacts.
-for theorem in \
-    bazel-bin/rattlecv/rattlecv.typing \
-    bazel-bin/sort/ranking.typing \
-    bazel-bin/pipeline/pipeline.typing \
-    bazel-bin/metrics/metrics.typing \
-    bazel-bin/vision/vision.typing \
-    bazel-bin/tracker/tracker.typing; do
-    [[ -s "$theorem" ]] || {
-        echo "Missing or empty AnTT MIR theorem artifact: $theorem" >&2
-        exit 1
-    }
-done
-for pair in "cli/cvpipe" "extra_cli/cvextra"; do
-    bin="bazel-bin/$pair"
-    verdict="bazel-bin/$pair.verdict"
-    [[ -x "$bin" ]] || {
-        echo "Missing verified executable: $bin" >&2
-        exit 1
-    }
-    [[ ! -e "$bin.unproved" ]] || {
-        echo "Unexpected unproved executable artifact: $bin.unproved" >&2
-        exit 1
-    }
-    if [[ -s "$verdict" ]]; then
-        cmp -s "$bin" "$verdict" || {
-            echo "Published executable does not match verified verdict bytes: $bin" >&2
+    # Verify Step 2 (MIR / AnTT type-checked .typing theorem) and Step 3 (x86 bytes / verified static-pie ELF) artifacts.
+    for theorem in \
+        bazel-bin/rattlecv/rattlecv.typing \
+        bazel-bin/sort/ranking.typing \
+        bazel-bin/pipeline/pipeline.typing \
+        bazel-bin/metrics/metrics.typing \
+        bazel-bin/vision/vision.typing \
+        bazel-bin/tracker/tracker.typing; do
+        [[ -s "$theorem" ]] || {
+            echo "Missing or empty AnTT MIR theorem artifact: $theorem" >&2
             exit 1
         }
-    fi
-    file "$bin" | grep -Eq 'ELF 64-bit.*x86-64.*static-pie' || {
-        echo "Expected static-pie x86-64 ELF for $bin: $(file "$bin")" >&2
-        exit 1
-    }
-done
-echo "Verified MIR theorems and x86-64 verdict executables (cvpipe, cvextra)."
+    done
+    for pair in "cli/cvpipe" "extra_cli/cvextra"; do
+        bin="bazel-bin/$pair"
+        verdict="bazel-bin/$pair.verdict"
+        [[ -x "$bin" ]] || {
+            echo "Missing verified executable: $bin" >&2
+            exit 1
+        }
+        [[ ! -e "$bin.unproved" ]] || {
+            echo "Unexpected unproved executable artifact: $bin.unproved" >&2
+            exit 1
+        }
+        if [[ -s "$verdict" ]]; then
+            cmp -s "$bin" "$verdict" || {
+                echo "Published executable does not match verified verdict bytes: $bin" >&2
+                exit 1
+            }
+        fi
+        file "$bin" | grep -Eq 'ELF 64-bit.*x86-64.*static-pie' || {
+            echo "Expected static-pie x86-64 ELF for $bin: $(file "$bin")" >&2
+            exit 1
+        }
+    done
+    echo "Verified MIR theorems and x86-64 verdict executables (cvpipe, cvextra)."
+fi
 
 # Optional negative controls. Each build must fail at the intended proof goal.
-if [[ ${1:-} == --negative ]]; then
+if [[ ${1:-} == --negative || ${1:-} == --negative-only ]]; then
+    shard=${NEGATIVE_SHARD:-0}
+    shards=${NEGATIVE_SHARDS:-1}
+    [[ $shard =~ ^[0-9]+$ && $shards =~ ^[1-9][0-9]*$ ]] && (( shard < shards )) || exit 2
+    index=0
+    count=0
     stage=$(mktemp -d rattlecv_check_XXXXXXXX)
     trap 'rm -rf -- "$stage"' EXIT
     cp -R rattlecv sort pipeline metrics vision tracker "$stage/"
     reject() {
         local label=$1 edit=$2 diagnostic=$3 module=${4:-rattlecv} target=${5:-rattlecv} rc=0
+        index=$((index + 1))
+        if (( (index - 1) % shards != shard )); then return 0; fi
+        count=$((count + 1))
         sed "$edit" "$repo/$module/src/lib.rt" > "$stage/$module/src/lib.rt"
+        if cmp -s "$repo/$module/src/lib.rt" "$stage/$module/src/lib.rt"; then
+            echo "Negative control did not change source: $label" >&2
+            exit 1
+        fi
         bazel build "${opts[@]}" --nokeep_going "//$stage/$module:$target" > "$stage/report" 2>&1 || rc=$?
         if [[ $rc != 1 ]] || ! grep -Eq "$diagnostic" "$stage/report"; then
             cat "$stage/report" >&2
@@ -96,4 +120,6 @@ if [[ ${1:-} == --negative ]]; then
     reject wrong_qoi_hash 's/) % 64/) % 65/' 'qoi_hash|goal returns|grind' vision vision
     reject duplicate_track 's/used\[j\] = true;/used[j] = false;/' 'expected type|grind|omega' tracker tracker
     reject kalman_var_grow 's/if raw > 0 { raw } else { 1 }/var_p + 1/' 'goal returns|overflow' tracker tracker
+    (( count > 0 )) || exit 1
+    echo "Negative shard $shard/$shards: $count of $index controls"
 fi

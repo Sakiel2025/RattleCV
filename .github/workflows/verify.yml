@@ -1,20 +1,59 @@
 name: Verify RattleCV
 on:
   push:
-    paths-ignore: ['**/*.md']
   pull_request:
-    paths-ignore: ['**/*.md']
   workflow_dispatch:
+  workflow_call:
 permissions:
   contents: read
+concurrency:
+  group: verify-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 jobs:
-  verify:
+  plan:
     runs-on: ubuntu-24.04
-    timeout-minutes: 45
+    timeout-minutes: 5
+    outputs:
+      mode: ${{ steps.select.outputs.mode }}
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
           persist-credentials: false
+          fetch-depth: 0
+      - name: Select verification scope
+        id: select
+        env:
+          FORCE_FULL: ${{ vars.RATTLECV_FORCE_FULL }}
+          BASE: ${{ github.event.pull_request.base.sha }}
+        run: |
+          if [[ -n "$BASE" ]]; then
+            if ! git show "$BASE:scripts/ci_plan.py" > "$RUNNER_TEMP/ci_plan.py"; then
+              echo 'mode=full' >> "$GITHUB_OUTPUT"
+              exit 0
+            fi
+            python3 -I "$RUNNER_TEMP/ci_plan.py"
+          else
+            python3 -I scripts/ci_plan.py
+          fi
+      - name: Check versions, test inventory and planner
+        run: |
+          python3 scripts/check_ci.py
+          python3 scripts/test_ci_plan.py
+      - name: Report selection
+        env:
+          MODE: ${{ steps.select.outputs.mode }}
+        run: echo "Verification scope — $MODE" >> "$GITHUB_STEP_SUMMARY"
+
+  verify:
+    needs: plan
+    if: needs.plan.outputs.mode == 'full' || needs.plan.outputs.mode == 'runtime'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          fetch-depth: 0
       - name: Install pinned compiler and Bazelisk
         run: bash scripts/setup-ci.sh
       - name: Cache Bazel dependencies and build outputs
@@ -26,15 +65,45 @@ jobs:
           key: bazel-v1-ubuntu24-${{ runner.arch }}-${{ env.TOOLCHAIN }}-${{ hashFiles('**/*.rt', '**/*.antt', '**/BUILD.bazel', '**/*.bzl') }}
           restore-keys: |
             bazel-v1-ubuntu24-${{ runner.arch }}-${{ env.TOOLCHAIN }}-
-      - name: Check contracts, tests and negative controls
+      - name: Build binaries for Python and native tests
+        if: needs.plan.outputs.mode == 'runtime'
         env:
           RATTLECV_CACHE: ${{ runner.temp }}/rattlecv-bazel
-        run: bash scripts/verify.sh --negative
+        run: |
+          bazel build --override_module=rattle="$RATTLE_ROOT" \
+            --repository_cache="$RATTLECV_CACHE/repos" \
+            --disk_cache="$RATTLECV_CACHE/actions" \
+            --jobs=2 //cli:cvpipe //extra_cli:cvextra
+      - name: Verify contracts and run affected tests
+        if: needs.plan.outputs.mode == 'full'
+        env:
+          RATTLECV_CACHE: ${{ runner.temp }}/rattlecv-bazel
+          RATTLECV_DIFF_BASE: ${{ vars.RATTLECV_FORCE_FULL != '1' && github.event.pull_request.base.sha || '' }}
+        run: bash scripts/verify.sh
+      - name: Collect binaries from this checkout
+        run: |
+          mkdir verified
+          cp -L bazel-bin/cli/cvpipe bazel-bin/extra_cli/cvextra verified/
+          cd verified
+          echo "$GITHUB_SHA" > revision
+          sha256sum cvpipe cvextra revision > SHA256SUMS
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: verified-binaries
+          path: verified/
+          if-no-files-found: error
+          overwrite: true
+          retention-days: 3
       - name: Test native stream
         run: |
           bash native/build.sh
           python3 python/test_worker.py -v
           PYTHONPATH=python python3 python/test_extra.py -v
+      - name: Cache Python downloads
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
+        with:
+          path: ~/.cache/pip
+          key: pip-ubuntu24-${{ runner.arch }}-${{ hashFiles('.github/workflows/verify.yml') }}
       - name: Differential and precision tests
         run: |
           python3 -m venv .venv
@@ -49,8 +118,40 @@ jobs:
           python python/test_pipeline.py -v
           python python/test_adaptive.py -v
 
+  negative:
+    needs: plan
+    if: needs.plan.outputs.mode == 'full'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [0, 1, 2]
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Install pinned compiler and Bazelisk
+        run: bash scripts/setup-ci.sh
+      - name: Cache Bazel dependencies and build outputs
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        env:
+          TOOLCHAIN: ${{ hashFiles('.bazelversion', '.bazelrc', 'MODULE.bazel', 'MODULE.bazel.lock', 'scripts/setup-ci.sh') }}
+        with:
+          path: ${{ runner.temp }}/rattlecv-bazel
+          key: bazel-v1-ubuntu24-${{ runner.arch }}-${{ env.TOOLCHAIN }}-${{ hashFiles('**/*.rt', '**/*.antt', '**/BUILD.bazel', '**/*.bzl') }}
+          restore-keys: |
+            bazel-v1-ubuntu24-${{ runner.arch }}-${{ env.TOOLCHAIN }}-
+      - name: Reject invalid implementations
+        env:
+          NEGATIVE_SHARD: ${{ matrix.shard }}
+          NEGATIVE_SHARDS: ${{ strategy.job-total }}
+          RATTLECV_CACHE: ${{ runner.temp }}/rattlecv-bazel
+        run: bash scripts/verify.sh --negative-only
+
   verify-x86-model:
-    needs: verify
+    needs: [plan, verify]
+    if: needs.plan.outputs.mode == 'full'
     runs-on: ubuntu-24.04
     timeout-minutes: 45
     steps:
@@ -59,23 +160,16 @@ jobs:
           persist-credentials: false
       - name: Install pinned compiler and Bazelisk
         run: bash scripts/setup-ci.sh
-      - name: Cache Bazel dependencies and build outputs
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        env:
-          TOOLCHAIN: ${{ hashFiles('.bazelversion', '.bazelrc', 'MODULE.bazel', 'MODULE.bazel.lock', 'scripts/setup-ci.sh') }}
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
         with:
-          path: ${{ runner.temp }}/rattlecv-bazel
-          key: bazel-v1-ubuntu24-${{ runner.arch }}-${{ env.TOOLCHAIN }}-${{ hashFiles('**/*.rt', '**/*.antt', '**/BUILD.bazel', '**/*.bzl') }}
-          restore-keys: |
-            bazel-v1-ubuntu24-${{ runner.arch }}-${{ env.TOOLCHAIN }}-
-      - name: Build verified static x86-64 binaries
-        env:
-          RATTLECV_CACHE: ${{ runner.temp }}/rattlecv-bazel
+          name: verified-binaries
+          path: verified
+      - name: Check revision and restore executable permissions
+        working-directory: verified
         run: |
-          bazel build --override_module=rattle="$RATTLE_ROOT" \
-            --repository_cache="$RATTLECV_CACHE/repos" \
-            --disk_cache="$RATTLECV_CACHE/actions" \
-            --jobs=2 //cli:cvpipe //extra_cli:cvextra
+          sha256sum -c SHA256SUMS
+          test "$(cat revision)" = "$GITHUB_SHA"
+          chmod +x cvpipe cvextra
       - name: Cache Lean and x86-run build
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
@@ -96,4 +190,89 @@ jobs:
           elan toolchain install "$toolchain"
           elan default "$toolchain"
       - name: Execute verified binaries on Rattle x86-model
+        env:
+          RATTLECV_BIN: ${{ github.workspace }}/verified/cvpipe
+          RATTLECV_EXTRA_BIN: ${{ github.workspace }}/verified/cvextra
         run: bash scripts/verify-x86-model.sh
+
+  wheel:
+    needs: verify
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: verified-binaries
+          path: verified
+      - name: Check revision and restore executable permissions
+        working-directory: verified
+        run: |
+          sha256sum -c SHA256SUMS
+          test "$(cat revision)" = "$GITHUB_SHA"
+          chmod +x cvpipe cvextra
+      - name: Build sdist and manylinux x86-64 wheel
+        run: |
+          python3 -m venv .build-venv
+          . .build-venv/bin/activate
+          pip install --upgrade pip build wheel twine
+          RATTLECV_VERIFIED_DIR="$PWD/verified" bash scripts/build-wheel.sh
+
+      - name: Smoke-test installed wheel outside repository
+        run: |
+          python3 -m venv /tmp/rattlecv-smoke
+          /tmp/rattlecv-smoke/bin/pip install dist/rattlecv-*-manylinux_2_28_x86_64.whl
+          export EXPECTED_VERSION
+          EXPECTED_VERSION=$(python3 -c 'import tomllib; print(tomllib.load(open("pyproject.toml", "rb"))["project"]["version"])')
+          cd /tmp
+          /tmp/rattlecv-smoke/bin/python - <<'PY'
+          import os, rattlecv
+          assert rattlecv.__version__ == os.environ["EXPECTED_VERSION"]
+          assert rattlecv.detect([(0,0,4,4,0,70), (0,0,4,4,0,90)], minimum=70, p=1, q=2) == [1]
+          assert rattlecv.giou_above((0,0,4,4), (0,0,4,4), 3, 2) is True
+          assert rattlecv.bilinear_q8(0, 100, 100, 200, 128, 128) == 100
+          with rattlecv.Worker() as w:
+              assert w.detect(rattlecv.Frame([(0,0,32,32,0,65535)])) == [0]
+          print("Wheel smoke test PASSED:", rattlecv.__version__)
+          PY
+      - name: Exercise packaged codecs, drawing and worker pool outside checkout
+        working-directory: ${{ runner.temp }}
+        run: |
+          /tmp/rattlecv-smoke/bin/pip install numpy==1.26.4
+          /tmp/rattlecv-smoke/bin/python -I "$GITHUB_WORKSPACE/python/test_v06.py"
+
+      - name: Check archive contents and binary identity
+        run: python3 scripts/check_dist.py verified dist
+      - name: Record exact release files
+        run: sha256sum dist/* > SHA256SUMS
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: tested-distributions
+          path: |
+            dist/
+            SHA256SUMS
+          overwrite: true
+          retention-days: 3
+
+  ci-result:
+    needs: [plan, verify, verify-x86-model, negative, wheel]
+    if: always()
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    steps:
+      - name: Require all selected jobs to pass
+        env:
+          PLAN: ${{ needs.plan.result }}
+          MODE: ${{ needs.plan.outputs.mode }}
+          VERIFY: ${{ needs.verify.result }}
+          NEGATIVE: ${{ needs.negative.result }}
+          WHEEL: ${{ needs.wheel.result }}
+          MODEL: ${{ needs.verify-x86-model.result }}
+        run: |
+          echo "plan=$PLAN scope=$MODE verify=$VERIFY x86=$MODEL negative=$NEGATIVE wheel=$WHEEL" >> "$GITHUB_STEP_SUMMARY"
+          case "$PLAN:$MODE:$VERIFY:$MODEL:$NEGATIVE:$WHEEL" in
+            success:light:skipped:skipped:skipped:skipped|success:runtime:success:skipped:skipped:success|success:full:success:success:success:success) exit 0 ;;
+            *) exit 1 ;;
+          esac
