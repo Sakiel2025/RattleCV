@@ -7,8 +7,8 @@
   </p>
   <p>
     <a href="https://github.com/Sakiel2025/RattleCV/actions/workflows/verify.yml"><img src="https://github.com/Sakiel2025/RattleCV/actions/workflows/verify.yml/badge.svg?branch=main" alt="验证 RattleCV" /></a>
-    <a href="https://pypi.org/project/rattlecv/"><img src="https://img.shields.io/badge/PyPI-v0.5.0a1-blue" alt="PyPI" /></a>
-    <a href="https://github.com/Sakiel2025/RattleCV/releases/tag/v0.5.0a1"><img src="https://img.shields.io/badge/Release-v0.5.0a1-orange" alt="GitHub Release" /></a>
+    <a href="https://pypi.org/project/rattlecv/"><img src="https://img.shields.io/badge/PyPI-v0.6.0a1-blue" alt="PyPI" /></a>
+    <a href="https://github.com/Sakiel2025/RattleCV/releases/tag/v0.6.0a1"><img src="https://img.shields.io/badge/Release-v0.6.0a1-orange" alt="GitHub Release" /></a>
     <a href="LICENSE"><img src="https://img.shields.io/badge/License-Apache--2.0-green" alt="License: Apache-2.0" /></a>
   </p>
 </div>
@@ -31,7 +31,7 @@ pip install --pre "rattlecv[numpy]" # 含 NumPy NMS 与图像处理接口
 
 ## 功能清单
 
-下表列出 0.5.0a1 的 Python 顶层函数和类。使用 `adaptive_detect` 时，请运行 `pip install --pre "rattlecv[adaptive]"` 安装 NumPy 和 Numba。
+下表列出 0.6.0a1 的 Python 顶层函数和类。使用 `adaptive_detect` 时，请运行 `pip install --pre "rattlecv[adaptive]"` 安装 NumPy 和 Numba。
 
 | 任务 | Python 接口 |
 | --- | --- |
@@ -46,10 +46,16 @@ pip install --pre "rattlecv[numpy]" # 含 NumPy NMS 与图像处理接口
 | 直方图、对比度增强与积分图 | `calc_hist`, `equalize_hist`, `clahe`, `integral` |
 | 形态学运算 | `erode_3x3`, `dilate_3x3`, `erode_5x5`, `dilate_5x5`, `morphology_ex` |
 | 边缘与角点检测 | `sobel_mag_3x3`, `canny`, `fast_corners` |
-| 批处理、常驻进程与命令行辅助接口 | `Frame`, `run_batch`, `Worker`, `ExtraWorker`, `command`, `encode` |
+| 特征描述子、匹配与定点光流 | `brief_descriptors`, `orb_descriptors`, `match_hamming`, `optical_flow_bm`, `optical_flow_lk` |
+| 轻量图像编解码 | `encode_pnm`, `decode_pnm`, `encode_bmp`, `decode_bmp`, `encode_qoi`, `decode_qoi` |
+| 批处理、常驻进程、共享内存与多核并行 | `Frame`, `run_batch`, `Worker`, `ExtraWorker`, `ExtraWorkerPool`, `command`, `encode` |
 
 - `detect` 接收已有候选框。`soft_nms_score` 根据一个已保留框更新一个候选框的分数。GIoU 和 DIoU 判断使用的阈值为 `p/q - 1`，IoU 判断使用 `p/q`。
 - 连通域分析采用四邻域。`fast_corners` 返回 FAST-9 角点掩码。`morphology_ex` 支持 3×3 和 5×5 核的开运算、闭运算与形态学梯度。
+- `brief_descriptors` / `orb_descriptors` 输出 256-bit（32 字节）二进制描述子（ORB 使用 16 离散方向灰度质心旋转）；`match_hamming` 支持 `max_dist` 与纯整数 Lowe 比率检验；`optical_flow_bm` 与 `optical_flow_lk` 分别提供整像素 SAD 块匹配和 Q4（1/16 像素）定点迭代 Lucas-Kanade 稀疏光流。
+- 图像编解码支持 P5/P6 PNM（PGM/PPM）、24-bit 无压缩 BMP 与 RGB/RGBA QOI；所有解析器均为 `#[total]` 零越界实现，畸形或截断输入安全抛出 `ValueError`。
+- `ExtraWorker(shm_bytes=...)` 支持基于 Linux `memfd` 的共享内存传输，`ExtraWorkerPool` 通过多常驻进程实现多帧批处理与单图条带并行（调度与内存映射位于形式化证明边界之外）。
+- **暂不覆盖**：JPEG / 视频编解码（`videoio`）、GUI 窗口（`highgui`）、DNN 模型推理以及内核级 SIMD / GPU 加速。
 
 **各算子的证明范围不同。** [视觉算子源码](vision/src/lib.rt)中，直方图契约保证各桶计数之和等于像素数。FAST-9 和连通域标记的后置条件只规定输出长度。连通域统计量和质心由 Python 使用 NumPy 计算。
 
@@ -147,11 +153,11 @@ export RATTLE_ROOT=/path/to/rattle/rattle
 bash scripts/verify.sh --negative
 ```
 
-RattleCV 是独立的 Bazel 模块。脚本检查六个库及两个命令行程序（以 Rattle 官方 `o3 = True, whole_program = True` 构建并保留完整形式化证明），运行五个测试套共十八项 Rattle 测试并确认二十五个故意改错的版本会被拒绝。只有反例会使用临时源码副本。详见[验证说明](docs/verification.md)。
+RattleCV 是独立的 Bazel 模块。脚本检查六个库及两个命令行程序（以 Rattle 官方 `o3 = True, whole_program = True` 构建并保留完整形式化证明），运行五个测试套共二十项 Rattle 测试并确认二十五个故意改错的版本会被拒绝。只有反例会使用临时源码副本。详见[验证说明](docs/verification.md)。
 
 ## 调用示例
 
-### NumPy 接口、常驻 `ExtraWorker` 与 `imgproc` 算子（0.5.0a1）
+### NumPy 接口、常驻 `ExtraWorker` 与 `imgproc` 算子（0.6.0a1）
 
 使用 `python3 -m pip install --upgrade --pre --only-binary=rattlecv "rattlecv[numpy]"` 安装或升级，需 NumPy >=1.24。[CPU 对照实验](benchmarks/opencv-cpu.md) · [OpenCV 对标优化路线图](docs/opencv-cpu-roadmap.md) · [逐像素规格](vision/specs/Lib.antt)
 
@@ -163,7 +169,7 @@ RattleCV 是独立的 Bazel 模块。脚本检查六个库及两个命令行程�
 
 对于 uint8 三通道 HWC 图像，`letterbox(..., swap_rb=True)` 在一次请求中完成通道交换、缩放和填充。灰度和四通道路径会忽略 `swap_rb`。
 
-配合 `ExtraWorker` 常驻缓冲复用，1920×1080×3 → 640×640×3 双线性缩放单核中位耗时降至 **2.99 ms（~334 FPS）**，融合 YOLO Letterbox（BGR→RGB + 缩放 + 填充）单核仅 **2.54 ms（~393 FPS）**。
+配合 `ExtraWorker` 常驻缓冲复用，1920×1080×3 → 640×640×3 双线性缩放单核中位耗时降至 **2.99 ms（~334 FPS）**，融合 YOLO Letterbox（BGR→RGB + 缩放 + 填充）单核仅 **2.54 ms（~393 FPS）**；使用 4-Worker `ExtraWorkerPool`（含 `memfd` 共享内存）时，1080p 融合 Letterbox 批处理均摊可进一步降至 **1.35 ms/帧（~739 FPS）**，1080p 三通道 `gaussian_blur_3x3` 单帧可由 9.06 ms 降至 **4.24 ms**。
 
 ```python
 import numpy as np

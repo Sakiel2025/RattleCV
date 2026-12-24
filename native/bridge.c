@@ -130,3 +130,16 @@ int rcv_exchange_hdr_bytes(int fd,
     }
     return 0;
 }
+
+// Receive exactly out_len bytes from fd (used after reading a variable-length response header).
+int rcv_recv_exact(int fd, unsigned char *out_buf, size_t out_len) {
+    if (out_len && !out_buf) return -EINVAL;
+    size_t recvd = 0;
+    while (recvd < out_len) {
+        ssize_t k = recv(fd, out_buf + recvd, out_len - recvd, 0);
+        if (k < 0 && errno == EINTR) continue;
+        if (k <= 0) return k ? -errno : -EPIPE;
+        recvd += (size_t)k;
+    }
+    return 0;
+}

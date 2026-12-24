@@ -80,8 +80,11 @@ def resize(image, dsize, interpolation="bilinear", *, worker=None):
     if worker is not None and src.ndim == 3 and src.shape[2] == 3 and interpolation in ("nearest", "bilinear_center", "linear_opencv"):
         hwc_op = 18 if interpolation == "nearest" else 19
         src_c = np.ascontiguousarray(src)
-        header = struct.pack("<5H", hwc_op, sw, sh, dw, dh)
         out = np.empty((dh, dw, 3), dtype=np.uint8)
+        if getattr(worker, "can_use_shm", None) and worker.can_use_shm(src_c.nbytes, out.nbytes):
+            worker.exchange_shm_into(hwc_op, struct.pack("<4H", sw, sh, dw, dh), src_c, out)
+            return out
+        header = struct.pack("<5H", hwc_op, sw, sh, dw, dh)
         worker.exchange_hdr_into(header, src_c, out)
         return out
 

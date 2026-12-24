@@ -235,6 +235,9 @@ def _planar_op(image, op, worker):
     if worker is not None and src.ndim == 2:
         src_c = np.ascontiguousarray(src)
         out = np.empty((sh, sw), dtype=np.uint8)
+        if op in (22, 23, 24, 27, 52) and getattr(worker, "can_use_shm", None) and worker.can_use_shm(src_c.nbytes, out.nbytes):
+            worker.exchange_shm_into(op, struct.pack("<2H", sw, sh), src_c, out)
+            return out
         worker.exchange_hdr_into(struct.pack("<3H", op, sw, sh), src_c, out)
         return out
     planes = src[None] if src.ndim == 2 else np.moveaxis(src, 2, 0)
@@ -251,11 +254,15 @@ def gaussian_blur_3x3(image, *, border_type=BORDER_REPLICATE, border_value=0, wo
     src, sw, sh = _check_u8_hw_or_hwc(np, image)
     if border_type == BORDER_REPLICATE and src.ndim == 3 and src.shape[2] == 3:
         src_c = np.ascontiguousarray(src)
-        header = struct.pack("<4H", 47, sw, sh, 0)
         out = np.empty((sh, sw, 3), dtype=np.uint8)
         if worker is not None:
+            if getattr(worker, "can_use_shm", None) and worker.can_use_shm(src_c.nbytes, out.nbytes):
+                worker.exchange_shm_into(49, struct.pack("<2H", sw, sh), src_c, out)
+                return out
+            header = struct.pack("<4H", 47, sw, sh, 0)
             worker.exchange_hdr_into(header, src_c, out)
             return out
+        header = struct.pack("<4H", 47, sw, sh, 0)
         return _exec(header + src_c.tobytes(), out, None)
     if border_type != BORDER_REPLICATE:
         if border_type not in (BORDER_CONSTANT, BORDER_REPLICATE, BORDER_REFLECT_101):
@@ -414,11 +421,16 @@ def letterbox(image, dsize=(640, 640), color=114, *, swap_rb=False, worker=None)
         if not (0 <= p0 <= 255 and 0 <= p1 <= 255 and 0 <= p2 <= 255):
             raise ValueError("color must be in [0, 255]")
         src_c = np.ascontiguousarray(src)
-        header = struct.pack("<13H", 43, sw, sh, dw, dh, nw, nh, top, left, p0, p1, p2, 1 if swap_rb else 0)
         out = np.empty((dh, dw, 3), dtype=np.uint8)
         if worker is not None:
+            if getattr(worker, "can_use_shm", None) and worker.can_use_shm(src_c.nbytes, out.nbytes):
+                params = struct.pack("<12H", sw, sh, dw, dh, nw, nh, top, left, p0, p1, p2, 1 if swap_rb else 0)
+                worker.exchange_shm_into(43, params, src_c, out)
+                return out, scale, (left, top)
+            header = struct.pack("<13H", 43, sw, sh, dw, dh, nw, nh, top, left, p0, p1, p2, 1 if swap_rb else 0)
             worker.exchange_hdr_into(header, src_c, out)
             return out, scale, (left, top)
+        header = struct.pack("<13H", 43, sw, sh, dw, dh, nw, nh, top, left, p0, p1, p2, 1 if swap_rb else 0)
         return _exec(header + src_c.tobytes(), out, None), scale, (left, top)
     resized = src if (nw == sw and nh == sh) else resize(src, (nw, nh), "linear_opencv", worker=worker)
     padded = copy_make_border(resized, top, bottom, left, right, value=color, worker=worker)
@@ -920,3 +932,231 @@ def fast_corners(image, threshold=20, *, worker=None):
     else:
         _exec(header + plane.tobytes(), out, None)
     return out if src.ndim == 2 else out[:, :, None]
+
+
+def brief_descriptors(image, keypoints, *, oriented=False, worker=None):
+    """Verified BRIEF-256 (or rotation-aware ORB when ``oriented=True``) descriptor extraction.
+
+    ``keypoints`` is an ``(N, 2)`` integer array of ``(x, y)`` coordinates.
+    Returns an ``(N, 32)`` uint8 array (256-bit packed binary descriptors).
+    """
+    np = _import_numpy()
+    src, sw, sh = _check_u8_hw_or_hwc(np, image, allow_channels=(1,))
+    kpts = np.asarray(keypoints)
+    if kpts.ndim != 2 or kpts.shape[1] != 2:
+        raise ValueError("keypoints must have shape (N, 2)")
+    num_kp = int(kpts.shape[0])
+    if num_kp > 16384:
+        raise ValueError("num_kp must be <= 16384")
+    if num_kp == 0:
+        return np.empty((0, 32), dtype=np.uint8)
+    if not np.issubdtype(kpts.dtype, np.integer):
+        raise TypeError("keypoints must be integer coordinates")
+    kpts_u16 = np.ascontiguousarray(kpts, dtype="<u2")
+    plane = np.ascontiguousarray(src if src.ndim == 2 else src[:, :, 0])
+    header = struct.pack("<5H", 61, sw, sh, num_kp, 1 if oriented else 0) + kpts_u16.tobytes()
+    out = np.empty((num_kp, 32), dtype=np.uint8)
+    if worker is not None:
+        worker.exchange_hdr_into(header, plane, out)
+    else:
+        _exec(header + plane.tobytes(), out, None)
+    return out
+
+
+def orb_descriptors(image, keypoints, *, worker=None):
+    """Verified rotation-aware ORB-256 (intensity-centroid oriented BRIEF) descriptors."""
+    return brief_descriptors(image, keypoints, oriented=True, worker=worker)
+
+
+def match_hamming(descs1, descs2, *, max_dist=64, ratio=None, worker=None):
+    """Verified brute-force 256-bit Hamming descriptor matcher with optional Lowe's ratio test.
+
+    Returns ``(indices, distances)`` as 1D uint16 arrays of length ``len(descs1)``;
+    unmatched entries have ``indices[i] == 65535`` and ``distances[i] == 256``.
+    """
+    np = _import_numpy()
+    d1 = np.ascontiguousarray(descs1, dtype=np.uint8)
+    d2 = np.ascontiguousarray(descs2, dtype=np.uint8)
+    if d1.ndim != 2 or d1.shape[1] != 32 or d2.ndim != 2 or d2.shape[1] != 32:
+        raise ValueError("descriptors must have shape (N, 32) uint8")
+    n1, n2 = int(d1.shape[0]), int(d2.shape[0])
+    if n1 > 16384 or n2 > 16384:
+        raise ValueError("descriptor count must be <= 16384")
+    md = operator.index(max_dist)
+    if not (0 <= md <= 256):
+        raise ValueError("max_dist must be in [0, 256]")
+    if ratio is None:
+        r_num, r_den = 1, 1
+    else:
+        r_den = 1000
+        r_num = int(round(float(ratio) * r_den))
+        if not (0 <= r_num <= r_den):
+            raise ValueError("ratio must be in [0, 1]")
+    if n1 == 0:
+        return np.empty((0,), dtype=np.uint16), np.empty((0,), dtype=np.uint16)
+    payload = struct.pack("<6H", 62, n1, n2, md, r_num, r_den) + d1.tobytes() + d2.tobytes()
+    raw_out = np.empty((n1, 2), dtype="<u2")
+    _exec(payload, raw_out, worker)
+    return raw_out[:, 0].copy(), raw_out[:, 1].copy()
+
+
+def optical_flow_bm(prev, curr, points, *, win_radius=3, max_disp=8, worker=None):
+    """Verified sparse SAD block-matching optical flow.
+
+    Returns ``(dx, dy, sad)`` where ``dx, dy`` are int16 pixel displacements and ``sad`` is uint32.
+    """
+    np = _import_numpy()
+    p_img, w, h = _check_u8_hw_or_hwc(np, prev, allow_channels=(1,))
+    c_img, cw, ch = _check_u8_hw_or_hwc(np, curr, allow_channels=(1,))
+    if (w, h) != (cw, ch):
+        raise ValueError("prev and curr must have identical dimensions")
+    pts = np.asarray(points)
+    if pts.ndim != 2 or pts.shape[1] != 2:
+        raise ValueError("points must have shape (N, 2)")
+    n_pts = int(pts.shape[0])
+    if n_pts > 16384:
+        raise ValueError("n_pts must be <= 16384")
+    wr = operator.index(win_radius)
+    md = operator.index(max_disp)
+    if not (1 <= wr <= 8) or not (1 <= md <= 16):
+        raise ValueError("win_radius must be in [1, 8] and max_disp in [1, 16]")
+    if n_pts == 0:
+        return np.empty((0,), dtype=np.int16), np.empty((0,), dtype=np.int16), np.empty((0,), dtype=np.uint32)
+    pts_u16 = np.ascontiguousarray(pts, dtype="<u2")
+    p_plane = np.ascontiguousarray(p_img if p_img.ndim == 2 else p_img[:, :, 0])
+    c_plane = np.ascontiguousarray(c_img if c_img.ndim == 2 else c_img[:, :, 0])
+    payload = (
+        struct.pack("<6H", 63, w, h, n_pts, wr, md)
+        + pts_u16.tobytes()
+        + p_plane.tobytes()
+        + c_plane.tobytes()
+    )
+    buf = np.empty(n_pts * 8, dtype=np.uint8)
+    _exec(payload, buf, worker)
+    dt = np.dtype([("dx", "<i2"), ("dy", "<i2"), ("sad", "<u4")])
+    view = buf.view(dt)
+    return view["dx"].copy(), view["dy"].copy(), view["sad"].copy()
+
+
+def optical_flow_lk(prev, curr, points, *, win_radius=3, max_iters=15, worker=None):
+    """Verified Q4 (1/16 px) fixed-point iterative Lucas-Kanade sparse optical flow.
+
+    Returns ``(flow, status)`` where ``flow`` has shape ``(N, 2)`` float32 pixel displacements
+    (exact ``dx_q4 / 16.0, dy_q4 / 16.0``) and ``status`` is uint8 (1=tracked, 0=lost).
+    """
+    np = _import_numpy()
+    p_img, w, h = _check_u8_hw_or_hwc(np, prev, allow_channels=(1,))
+    c_img, cw, ch = _check_u8_hw_or_hwc(np, curr, allow_channels=(1,))
+    if (w, h) != (cw, ch):
+        raise ValueError("prev and curr must have identical dimensions")
+    pts = np.asarray(points)
+    if pts.ndim != 2 or pts.shape[1] != 2:
+        raise ValueError("points must have shape (N, 2)")
+    n_pts = int(pts.shape[0])
+    if n_pts > 16384:
+        raise ValueError("n_pts must be <= 16384")
+    wr = operator.index(win_radius)
+    iters = operator.index(max_iters)
+    if not (1 <= wr <= 8) or not (1 <= iters <= 30):
+        raise ValueError("win_radius must be in [1, 8] and max_iters in [1, 30]")
+    if n_pts == 0:
+        return np.empty((0, 2), dtype=np.float32), np.empty((0,), dtype=np.uint8)
+    pts_u16 = np.ascontiguousarray(pts, dtype="<u2")
+    p_plane = np.ascontiguousarray(p_img if p_img.ndim == 2 else p_img[:, :, 0])
+    c_plane = np.ascontiguousarray(c_img if c_img.ndim == 2 else c_img[:, :, 0])
+    payload = (
+        struct.pack("<6H", 64, w, h, n_pts, wr, iters)
+        + pts_u16.tobytes()
+        + p_plane.tobytes()
+        + c_plane.tobytes()
+    )
+    buf = np.empty(n_pts * 5, dtype=np.uint8)
+    _exec(payload, buf, worker)
+    dt = np.dtype([("dx_q4", "<i2"), ("dy_q4", "<i2"), ("status", "u1")])
+    view = buf.view(dt)
+    flow = np.empty((n_pts, 2), dtype=np.float32)
+    flow[:, 0] = view["dx_q4"].astype(np.float32) / 16.0
+    flow[:, 1] = view["dy_q4"].astype(np.float32) / 16.0
+    return flow, view["status"].copy()
+
+
+def _exec_var_encode(header, body, worker):
+    if worker is not None:
+        _, out_bytes = worker.exchange_var(
+            header, body, 4, lambda rh: struct.unpack("<I", rh)[0]
+        )
+        return out_bytes
+    raw = _run(header + bytes(body))
+    if len(raw) < 4:
+        raise RuntimeError("truncated codec response")
+    n = struct.unpack("<I", raw[:4])[0]
+    if len(raw) != 4 + n:
+        raise RuntimeError("mismatched codec response length")
+    return raw[4:]
+
+
+def _exec_var_decode(op, data, worker):
+    np = _import_numpy()
+    raw_in = bytes(data)
+    header = struct.pack("<HI", op, len(raw_in))
+
+    def _parse_len(rh):
+        ok, w, h, ch = struct.unpack("<BHHB", rh)
+        return (w * h * ch) if ok else 0
+
+    if worker is not None:
+        rh, body = worker.exchange_var(header, raw_in, 6, _parse_len)
+    else:
+        full = _run(header + raw_in)
+        if len(full) < 6:
+            raise RuntimeError("truncated decode response")
+        rh, body = full[:6], full[6:]
+    ok, w, h, ch = struct.unpack("<BHHB", rh)
+    if not ok:
+        raise ValueError("invalid or malformed image data")
+    arr = np.frombuffer(body, dtype=np.uint8)
+    return arr.reshape((h, w)).copy() if ch == 1 else arr.reshape((h, w, ch)).copy()
+
+
+def encode_pnm(image, *, worker=None):
+    """Verified PNM encoder: P5 (PGM grayscale) or P6 (PPM RGB). Returns bytes."""
+    np = _import_numpy()
+    src, sw, sh = _check_u8_hw_or_hwc(np, image, allow_channels=(1, 3))
+    ch = 1 if (src.ndim == 2 or src.shape[2] == 1) else 3
+    src_c = np.ascontiguousarray(src)
+    header = struct.pack("<4H", 65, sw, sh, ch)
+    return _exec_var_encode(header, memoryview(src_c).cast("B"), worker)
+
+
+def decode_pnm(data, *, worker=None):
+    """Verified zero-OOB PNM (P5 PGM / P6 PPM) decoder. Returns uint8 HW or HWC3 array."""
+    return _exec_var_decode(66, data, worker)
+
+
+def encode_bmp(image, *, worker=None):
+    """Verified 24-bit uncompressed BMP encoder (expects uint8 RGB HWC3). Returns bytes."""
+    np = _import_numpy()
+    src, sw, sh = _check_u8_hw_or_hwc(np, image, allow_channels=(3,))
+    src_c = np.ascontiguousarray(src)
+    header = struct.pack("<3H", 67, sw, sh)
+    return _exec_var_encode(header, memoryview(src_c).cast("B"), worker)
+
+
+def decode_bmp(data, *, worker=None):
+    """Verified zero-OOB 24-bit uncompressed BMP decoder. Returns uint8 RGB HWC3 array."""
+    return _exec_var_decode(68, data, worker)
+
+
+def encode_qoi(image, *, worker=None):
+    """Verified QOI (Quite OK Image) lossless encoder for uint8 RGB (HWC3) or RGBA (HWC4)."""
+    np = _import_numpy()
+    src, sw, sh = _check_u8_hw_or_hwc(np, image, allow_channels=(3, 4))
+    ch = int(src.shape[2])
+    src_c = np.ascontiguousarray(src)
+    header = struct.pack("<4H", 69, sw, sh, ch)
+    return _exec_var_encode(header, memoryview(src_c).cast("B"), worker)
+
+
+def decode_qoi(data, *, worker=None):
+    """Verified zero-OOB QOI decoder. Returns uint8 RGB (HWC3) or RGBA (HWC4) array."""
+    return _exec_var_decode(70, data, worker)

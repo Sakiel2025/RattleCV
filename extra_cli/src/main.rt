@@ -1,6 +1,7 @@
 #![targets("x86_64-linux")]
 // Binary little-endian u16 stream exposing verified metrics, vision and tracker kernels.
 use std::io;
+use std::os::linux;
 use rattlecv::{Detection, Rect};
 use metrics::{AdaptiveVerdict, adaptive_classify, diou_above, giou_above, soft_nms_score};
 use tracker::{Kalman1D, KalmanBox, associate_greedy};
@@ -10,6 +11,7 @@ use vision::{
     adaptive_threshold_mean_gray,
     bilinear_q8,
     box_blur_3x3_image,
+    brief_descriptors_gray,
     calc_hist_u8,
     canny_3x3_gray,
     clahe_gray,
@@ -20,9 +22,18 @@ use vision::{
     copy_make_border_hwc3,
     copy_roi_u16,
     copy_roi_u8,
+    decode_bmp_header,
+    decode_bmp_rgb24,
+    decode_pnm,
+    decode_pnm_header,
+    decode_qoi,
+    decode_qoi_header,
     dilate_3x3_gray,
     dilate_3x3_hwc3,
     dilate_5x5_gray,
+    encode_bmp_rgb24,
+    encode_pnm,
+    encode_qoi,
     equalize_hist_gray,
     erode_3x3_gray,
     erode_3x3_hwc3,
@@ -43,8 +54,11 @@ use vision::{
     hsv_to_rgb_image,
     integral_image_u64,
     letterbox_unmap_rect,
+    match_hamming_256,
     median_blur_3x3_gray,
     nv12_to_rgb_image,
+    optical_flow_bm_gray,
+    optical_flow_lk_gray,
     otsu_threshold_value,
     rect32_iou_above,
     resize_area_gray,
@@ -715,7 +729,452 @@ fn handle_v05(op: u16, input: &mut Input, scratch: &mut Scratch) -> Option<()> {
 }
 
 #[unconfined]
+fn shm_read_into(fd: u32, offset: usize, buf: &mut Vec<u8>, n_bytes: usize) -> Option<()> {
+    if offset > 1073741824 || n_bytes > 1073741824 { return None; }
+    ensure_u8(buf, n_bytes)?;
+    let mut done: usize = 0;
+    while done < n_bytes {
+        let slice = buf.as_mut_slice();
+        if done >= slice.len() || n_bytes > slice.len() { return None; }
+        let k = linux::pread64(fd, &mut slice[done..n_bytes], offset + done);
+        if k <= 0 { return None; }
+        done += k as usize;
+    }
+    Some(())
+}
+
+#[unconfined]
+fn shm_write_all(fd: u32, offset: usize, data: &[u8]) -> Option<()> {
+    let n_bytes = data.len();
+    if offset > 1073741824 || n_bytes > 1073741824 { return None; }
+    let mut done: usize = 0;
+    while done < n_bytes {
+        if done >= data.len() { return None; }
+        let k = linux::pwrite64(fd, &data[done..n_bytes], offset + done);
+        if k <= 0 { return None; }
+        done += k as usize;
+    }
+    Some(())
+}
+
+#[unconfined]
+fn handle_v06(op: u16, input: &mut Input, scratch: &mut Scratch) -> Option<()> {
+    // op 61: brief_descriptors_gray (oriented: 0=BRIEF, 1=ORB)
+    if op == 61 {
+        let w = input.word()? as usize;
+        let h = input.word()? as usize;
+        let num_kp = input.word()? as usize;
+        let oriented = input.word()? != 0;
+        if w == 0 || h == 0 || w > 8192 || h > 8192 || num_kp > 16384 { return None; }
+        let mut kpts = Vec::new();
+        for _ in 0..(num_kp * 2) {
+            kpts.push(input.word()?);
+        }
+        read_into_u8(input, &mut scratch.src, w * h)?;
+        ensure_u8(&mut scratch.dst, num_kp * 32)?;
+        if scratch.src.len() != w * h || kpts.len() != num_kp * 2 || scratch.dst.len() != num_kp * 32 {
+            return None;
+        }
+        brief_descriptors_gray(
+            scratch.src.as_slice(), w, h, kpts.as_slice(), num_kp, oriented, scratch.dst.as_mut_slice(),
+        );
+        let Ok(()) = io::write_all(1, scratch.dst.as_slice()) else { return None; };
+        return Some(());
+    }
+    // op 62: match_hamming_256
+    if op == 62 {
+        let n1 = input.word()? as usize;
+        let n2 = input.word()? as usize;
+        let max_dist = input.word()?;
+        let ratio_num = input.word()?;
+        let ratio_den = input.word()?;
+        if n1 > 16384 || n2 > 16384 || ratio_den == 0 || ratio_num > ratio_den { return None; }
+        let d1 = input.read_bytes(n1 * 32)?;
+        let d2 = input.read_bytes(n2 * 32)?;
+        let mut out_idx = Vec::new();
+        let mut out_dist = Vec::new();
+        for _ in 0..n1 { out_idx.push(0u16); out_dist.push(0u16); }
+        if d1.len() != n1 * 32 || d2.len() != n2 * 32 || out_idx.len() != n1 || out_dist.len() != n1 {
+            return None;
+        }
+        match_hamming_256(
+            d1.as_slice(), n1, d2.as_slice(), n2, max_dist, ratio_num, ratio_den,
+            out_idx.as_mut_slice(), out_dist.as_mut_slice(),
+        );
+        ensure_u8(&mut scratch.dst, n1 * 4)?;
+        for i in 0..n1 {
+            if i >= out_idx.len() || i >= out_dist.len() || i * 4 + 3 >= scratch.dst.len() { return None; }
+            let bi = out_idx[i].to_le_bytes();
+            let bd = out_dist[i].to_le_bytes();
+            scratch.dst[i * 4] = bi[0];
+            scratch.dst[i * 4 + 1] = bi[1];
+            scratch.dst[i * 4 + 2] = bd[0];
+            scratch.dst[i * 4 + 3] = bd[1];
+        }
+        let Ok(()) = io::write_all(1, scratch.dst.as_slice()) else { return None; };
+        return Some(());
+    }
+    // op 63: optical_flow_bm_gray
+    if op == 63 {
+        let w = input.word()? as usize;
+        let h = input.word()? as usize;
+        let n_pts = input.word()? as usize;
+        let win_r = input.word()? as usize;
+        let max_disp = input.word()? as usize;
+        if w == 0 || h == 0 || w > 8192 || h > 8192 || n_pts > 16384 { return None; }
+        if win_r == 0 || win_r > 8 || max_disp == 0 || max_disp > 16 { return None; }
+        let mut pts = Vec::new();
+        for _ in 0..(n_pts * 2) { pts.push(input.word()?); }
+        let prev = input.read_bytes(w * h)?;
+        let curr = input.read_bytes(w * h)?;
+        let mut out_dx = Vec::new();
+        let mut out_dy = Vec::new();
+        let mut out_sad = Vec::new();
+        for _ in 0..n_pts { out_dx.push(0i16); out_dy.push(0i16); out_sad.push(0u32); }
+        if prev.len() != w * h || curr.len() != w * h || pts.len() != n_pts * 2 { return None; }
+        if out_dx.len() != n_pts || out_dy.len() != n_pts || out_sad.len() != n_pts { return None; }
+        optical_flow_bm_gray(
+            prev.as_slice(), curr.as_slice(), w, h, pts.as_slice(), n_pts, win_r, max_disp,
+            out_dx.as_mut_slice(), out_dy.as_mut_slice(), out_sad.as_mut_slice(),
+        );
+        ensure_u8(&mut scratch.dst, n_pts * 8)?;
+        for i in 0..n_pts {
+            if i >= out_dx.len() || i >= out_dy.len() || i >= out_sad.len() || i * 8 + 7 >= scratch.dst.len() {
+                return None;
+            }
+            let bx = out_dx[i].to_le_bytes();
+            let by = out_dy[i].to_le_bytes();
+            let bs = out_sad[i].to_le_bytes();
+            scratch.dst[i * 8] = bx[0];
+            scratch.dst[i * 8 + 1] = bx[1];
+            scratch.dst[i * 8 + 2] = by[0];
+            scratch.dst[i * 8 + 3] = by[1];
+            scratch.dst[i * 8 + 4] = bs[0];
+            scratch.dst[i * 8 + 5] = bs[1];
+            scratch.dst[i * 8 + 6] = bs[2];
+            scratch.dst[i * 8 + 7] = bs[3];
+        }
+        let Ok(()) = io::write_all(1, scratch.dst.as_slice()) else { return None; };
+        return Some(());
+    }
+    // op 64: optical_flow_lk_gray
+    if op == 64 {
+        let w = input.word()? as usize;
+        let h = input.word()? as usize;
+        let n_pts = input.word()? as usize;
+        let win_r = input.word()? as usize;
+        let max_iters = input.word()? as usize;
+        if w == 0 || h == 0 || w > 8192 || h > 8192 || n_pts > 16384 { return None; }
+        if win_r == 0 || win_r > 8 || max_iters == 0 || max_iters > 30 { return None; }
+        let mut pts = Vec::new();
+        for _ in 0..(n_pts * 2) { pts.push(input.word()?); }
+        let prev = input.read_bytes(w * h)?;
+        let curr = input.read_bytes(w * h)?;
+        let mut out_dx = Vec::new();
+        let mut out_dy = Vec::new();
+        let mut out_st = Vec::new();
+        for _ in 0..n_pts { out_dx.push(0i16); out_dy.push(0i16); out_st.push(0u8); }
+        if prev.len() != w * h || curr.len() != w * h || pts.len() != n_pts * 2 { return None; }
+        if out_dx.len() != n_pts || out_dy.len() != n_pts || out_st.len() != n_pts { return None; }
+        optical_flow_lk_gray(
+            prev.as_slice(), curr.as_slice(), w, h, pts.as_slice(), n_pts, win_r, max_iters,
+            out_dx.as_mut_slice(), out_dy.as_mut_slice(), out_st.as_mut_slice(),
+        );
+        ensure_u8(&mut scratch.dst, n_pts * 5)?;
+        for i in 0..n_pts {
+            if i >= out_dx.len() || i >= out_dy.len() || i >= out_st.len() || i * 5 + 4 >= scratch.dst.len() {
+                return None;
+            }
+            let bx = out_dx[i].to_le_bytes();
+            let by = out_dy[i].to_le_bytes();
+            scratch.dst[i * 5] = bx[0];
+            scratch.dst[i * 5 + 1] = bx[1];
+            scratch.dst[i * 5 + 2] = by[0];
+            scratch.dst[i * 5 + 3] = by[1];
+            scratch.dst[i * 5 + 4] = out_st[i];
+        }
+        let Ok(()) = io::write_all(1, scratch.dst.as_slice()) else { return None; };
+        return Some(());
+    }
+    // op 65: encode_pnm -> [u32 len][encoded bytes]
+    if op == 65 {
+        let w = input.word()? as usize;
+        let h = input.word()? as usize;
+        let ch = input.word()? as usize;
+        if w == 0 || h == 0 || w > 8192 || h > 8192 || (ch != 1 && ch != 3) { return None; }
+        let n = w * h * ch;
+        read_into_u8(input, &mut scratch.src, n)?;
+        ensure_u8(&mut scratch.dst, n + 32)?;
+        if scratch.src.len() != n || scratch.dst.len() < n + 32 { return None; }
+        let written = encode_pnm(scratch.src.as_slice(), w, h, ch, scratch.dst.as_mut_slice());
+        if written > scratch.dst.len() || written > 1073741824 { return None; }
+        let len_b = (written as u32).to_le_bytes();
+        let Ok(()) = io::write_all(1, &len_b) else { return None; };
+        let Ok(()) = io::write_all(1, &scratch.dst.as_slice()[0..written]) else { return None; };
+        return Some(());
+    }
+    // op 66: decode_pnm -> [u8 ok][u16 w][u16 h][u8 ch][pixels]
+    if op == 66 {
+        let len = input.u32_word()? as usize;
+        if len > 201326656 { return None; }
+        read_into_u8(input, &mut scratch.src, len)?;
+        let Some((w, h, ch, _)) = decode_pnm_header(scratch.src.as_slice()) else {
+            let hdr: [u8; 6] = [0, 0, 0, 0, 0, 0];
+            let Ok(()) = io::write_all(1, &hdr) else { return None; };
+            return Some(());
+        };
+        if w == 0 || h == 0 || w > 8192 || h > 8192 || (ch != 1 && ch != 3) {
+            let hdr: [u8; 6] = [0, 0, 0, 0, 0, 0];
+            let Ok(()) = io::write_all(1, &hdr) else { return None; };
+            return Some(());
+        }
+        let n = w * h * ch;
+        ensure_u8(&mut scratch.dst, n)?;
+        let Some((dw, dh, dch)) = decode_pnm(scratch.src.as_slice(), scratch.dst.as_mut_slice()) else {
+            let hdr: [u8; 6] = [0, 0, 0, 0, 0, 0];
+            let Ok(()) = io::write_all(1, &hdr) else { return None; };
+            return Some(());
+        };
+        if dw > 8192 || dh > 8192 || dch > 4 { return None; }
+        let wb = (dw as u16).to_le_bytes();
+        let hb = (dh as u16).to_le_bytes();
+        let hdr: [u8; 6] = [1, wb[0], wb[1], hb[0], hb[1], dch as u8];
+        let Ok(()) = io::write_all(1, &hdr) else { return None; };
+        let Ok(()) = io::write_all(1, scratch.dst.as_slice()) else { return None; };
+        return Some(());
+    }
+    // op 67: encode_bmp_rgb24 -> [u32 len][encoded bytes]
+    if op == 67 {
+        let w = input.word()? as usize;
+        let h = input.word()? as usize;
+        if w == 0 || h == 0 || w > 8192 || h > 8192 { return None; }
+        let n = w * h * 3;
+        let row_stride = ((w * 3 + 3) / 4) * 4;
+        let out_sz = 54 + row_stride * h;
+        read_into_u8(input, &mut scratch.src, n)?;
+        ensure_u8(&mut scratch.dst, out_sz)?;
+        if scratch.src.len() != n || scratch.dst.len() < out_sz { return None; }
+        let written = encode_bmp_rgb24(scratch.src.as_slice(), w, h, scratch.dst.as_mut_slice());
+        if written > scratch.dst.len() || written > 1073741824 { return None; }
+        let len_b = (written as u32).to_le_bytes();
+        let Ok(()) = io::write_all(1, &len_b) else { return None; };
+        let Ok(()) = io::write_all(1, &scratch.dst.as_slice()[0..written]) else { return None; };
+        return Some(());
+    }
+    // op 68: decode_bmp_rgb24 -> [u8 ok][u16 w][u16 h][u8 ch=3][pixels]
+    if op == 68 {
+        let len = input.u32_word()? as usize;
+        if len > 201326656 { return None; }
+        read_into_u8(input, &mut scratch.src, len)?;
+        let Some((w, h, _, _)) = decode_bmp_header(scratch.src.as_slice()) else {
+            let hdr: [u8; 6] = [0, 0, 0, 0, 0, 0];
+            let Ok(()) = io::write_all(1, &hdr) else { return None; };
+            return Some(());
+        };
+        if w == 0 || h == 0 || w > 8192 || h > 8192 {
+            let hdr: [u8; 6] = [0, 0, 0, 0, 0, 0];
+            let Ok(()) = io::write_all(1, &hdr) else { return None; };
+            return Some(());
+        }
+        let n = w * h * 3;
+        ensure_u8(&mut scratch.dst, n)?;
+        let Some((dw, dh)) = decode_bmp_rgb24(scratch.src.as_slice(), scratch.dst.as_mut_slice()) else {
+            let hdr: [u8; 6] = [0, 0, 0, 0, 0, 0];
+            let Ok(()) = io::write_all(1, &hdr) else { return None; };
+            return Some(());
+        };
+        if dw > 8192 || dh > 8192 { return None; }
+        let wb = (dw as u16).to_le_bytes();
+        let hb = (dh as u16).to_le_bytes();
+        let hdr: [u8; 6] = [1, wb[0], wb[1], hb[0], hb[1], 3];
+        let Ok(()) = io::write_all(1, &hdr) else { return None; };
+        let Ok(()) = io::write_all(1, scratch.dst.as_slice()) else { return None; };
+        return Some(());
+    }
+    // op 69: encode_qoi -> [u32 len][encoded bytes]
+    if op == 69 {
+        let w = input.word()? as usize;
+        let h = input.word()? as usize;
+        let ch = input.word()? as usize;
+        if w == 0 || h == 0 || w > 8192 || h > 8192 || (ch != 3 && ch != 4) { return None; }
+        let n = w * h * ch;
+        let cap = 22 + w * h * (ch + 1);
+        read_into_u8(input, &mut scratch.src, n)?;
+        ensure_u8(&mut scratch.dst, cap)?;
+        if scratch.src.len() != n || scratch.dst.len() < cap { return None; }
+        let written = encode_qoi(scratch.src.as_slice(), w, h, ch, scratch.dst.as_mut_slice());
+        if written > scratch.dst.len() || written > 1073741824 { return None; }
+        let len_b = (written as u32).to_le_bytes();
+        let Ok(()) = io::write_all(1, &len_b) else { return None; };
+        let Ok(()) = io::write_all(1, &scratch.dst.as_slice()[0..written]) else { return None; };
+        return Some(());
+    }
+    // op 70: decode_qoi -> [u8 ok][u16 w][u16 h][u8 ch][pixels]
+    if op == 70 {
+        let len = input.u32_word()? as usize;
+        if len > 268435456 { return None; }
+        read_into_u8(input, &mut scratch.src, len)?;
+        let Some((w, h, ch)) = decode_qoi_header(scratch.src.as_slice()) else {
+            let hdr: [u8; 6] = [0, 0, 0, 0, 0, 0];
+            let Ok(()) = io::write_all(1, &hdr) else { return None; };
+            return Some(());
+        };
+        if w == 0 || h == 0 || w > 8192 || h > 8192 || (ch != 3 && ch != 4) {
+            let hdr: [u8; 6] = [0, 0, 0, 0, 0, 0];
+            let Ok(()) = io::write_all(1, &hdr) else { return None; };
+            return Some(());
+        }
+        let n = w * h * ch;
+        ensure_u8(&mut scratch.dst, n)?;
+        let Some((dw, dh, dch)) = decode_qoi(scratch.src.as_slice(), scratch.dst.as_mut_slice()) else {
+            let hdr: [u8; 6] = [0, 0, 0, 0, 0, 0];
+            let Ok(()) = io::write_all(1, &hdr) else { return None; };
+            return Some(());
+        };
+        if dw > 8192 || dh > 8192 || dch > 4 { return None; }
+        let wb = (dw as u16).to_le_bytes();
+        let hb = (dh as u16).to_le_bytes();
+        let hdr: [u8; 6] = [1, wb[0], wb[1], hb[0], hb[1], dch as u8];
+        let Ok(()) = io::write_all(1, &hdr) else { return None; };
+        let Ok(()) = io::write_all(1, scratch.dst.as_slice()) else { return None; };
+        return Some(());
+    }
+    // op 90: SHM-backed zero-socket-payload dispatch over inherited memfd (pread64/pwrite64)
+    if op == 90 {
+        let inner = input.word()?;
+        let shm_fd = input.word()? as u32;
+        if shm_fd < 3 { return None; }
+        let in_off = input.u32_word()? as usize;
+        let out_off = input.u32_word()? as usize;
+        if inner == 18 || inner == 19 {
+            let sw = input.word()? as usize;
+            let sh = input.word()? as usize;
+            let dw = input.word()? as usize;
+            let dh = input.word()? as usize;
+            if sw == 0 || sh == 0 || dw == 0 || dh == 0 || sw > 8192 || sh > 8192 || dw > 8192 || dh > 8192 {
+                return None;
+            }
+            shm_read_into(shm_fd, in_off, &mut scratch.src, 3 * sw * sh)?;
+            ensure_u8(&mut scratch.dst, 3 * dw * dh)?;
+            ensure_usize(&mut scratch.x0, dw)?;
+            if inner == 18 {
+                if scratch.src.len() != 3 * sw * sh || scratch.dst.len() != 3 * dw * dh || scratch.x0.len() != dw {
+                    return None;
+                }
+                fill_nearest_lut(sw, dw, scratch.x0.as_mut_slice());
+                resize_nearest_hwc3(scratch.src.as_slice(), sw, sh, scratch.dst.as_mut_slice(), dw, dh, scratch.x0.as_slice());
+            } else {
+                ensure_usize(&mut scratch.x1, dw)?;
+                ensure_u16(&mut scratch.fx, dw)?;
+                if scratch.src.len() != 3 * sw * sh || scratch.dst.len() != 3 * dw * dh { return None; }
+                if scratch.x0.len() != dw || scratch.x1.len() != dw || scratch.fx.len() != dw { return None; }
+                fill_bilinear_center_lut(sw, dw, scratch.x0.as_mut_slice(), scratch.x1.as_mut_slice(), scratch.fx.as_mut_slice());
+                resize_bilinear_center_hwc3(
+                    scratch.src.as_slice(), sw, sh, scratch.dst.as_mut_slice(), dw, dh,
+                    scratch.x0.as_slice(), scratch.x1.as_slice(), scratch.fx.as_slice(),
+                );
+            }
+            shm_write_all(shm_fd, out_off, scratch.dst.as_slice())?;
+            return write_u16(0);
+        }
+        if inner == 43 {
+            let sw = input.word()? as usize;
+            let sh = input.word()? as usize;
+            let dw = input.word()? as usize;
+            let dh = input.word()? as usize;
+            let nw = input.word()? as usize;
+            let nh = input.word()? as usize;
+            let pad_top = input.word()? as usize;
+            let pad_left = input.word()? as usize;
+            let pad0 = input.word()?;
+            let pad1 = input.word()?;
+            let pad2 = input.word()?;
+            let swap_flag = input.word()?;
+            if sw == 0 || sh == 0 || dw == 0 || dh == 0 || nw == 0 || nh == 0 { return None; }
+            if sw > 8192 || sh > 8192 || dw > 8192 || dh > 8192 { return None; }
+            if pad_left + nw > dw || pad_top + nh > dh || pad0 > 255 || pad1 > 255 || pad2 > 255 { return None; }
+            shm_read_into(shm_fd, in_off, &mut scratch.src, 3 * sw * sh)?;
+            ensure_u8(&mut scratch.dst, 3 * dw * dh)?;
+            ensure_usize(&mut scratch.x0, nw)?;
+            ensure_usize(&mut scratch.x1, nw)?;
+            ensure_u16(&mut scratch.fx, nw)?;
+            if scratch.src.len() != 3 * sw * sh || scratch.dst.len() != 3 * dw * dh { return None; }
+            if scratch.x0.len() != nw || scratch.x1.len() != nw || scratch.fx.len() != nw { return None; }
+            fill_bilinear_center_lut(sw, nw, scratch.x0.as_mut_slice(), scratch.x1.as_mut_slice(), scratch.fx.as_mut_slice());
+            fused_letterbox_hwc3(
+                scratch.src.as_slice(), sw, sh, scratch.dst.as_mut_slice(), dw, dh,
+                nw, nh, pad_top, pad_left, pad0 as u8, pad1 as u8, pad2 as u8, swap_flag != 0,
+                scratch.x0.as_slice(), scratch.x1.as_slice(), scratch.fx.as_slice(),
+            );
+            shm_write_all(shm_fd, out_off, scratch.dst.as_slice())?;
+            return write_u16(0);
+        }
+        if inner == 49 {
+            let w = input.word()? as usize;
+            let h = input.word()? as usize;
+            if w == 0 || h == 0 || w > 8192 || h > 8192 { return None; }
+            shm_read_into(shm_fd, in_off, &mut scratch.src, 3 * w * h)?;
+            ensure_u8(&mut scratch.dst, 3 * w * h)?;
+            if scratch.src.len() != 3 * w * h || scratch.dst.len() != 3 * w * h { return None; }
+            gaussian_blur_3x3_hwc3(scratch.src.as_slice(), w, h, scratch.dst.as_mut_slice());
+            shm_write_all(shm_fd, out_off, scratch.dst.as_slice())?;
+            return write_u16(0);
+        }
+        if inner == 22 || inner == 52 || inner == 27 || inner == 23 || inner == 24 {
+            let w = input.word()? as usize;
+            let h = input.word()? as usize;
+            if w == 0 || h == 0 || w > 8192 || h > 8192 { return None; }
+            shm_read_into(shm_fd, in_off, &mut scratch.src, w * h)?;
+            ensure_u8(&mut scratch.dst, w * h)?;
+            if scratch.src.len() != w * h || scratch.dst.len() != w * h { return None; }
+            if inner == 22 {
+                gaussian_blur_3x3_gray(scratch.src.as_slice(), w, h, scratch.dst.as_mut_slice());
+            } else if inner == 52 {
+                median_blur_3x3_gray(scratch.src.as_slice(), w, h, scratch.dst.as_mut_slice());
+            } else if inner == 27 {
+                sobel_mag_3x3_gray(scratch.src.as_slice(), w, h, scratch.dst.as_mut_slice());
+            } else if inner == 23 {
+                erode_3x3_gray(scratch.src.as_slice(), w, h, scratch.dst.as_mut_slice());
+            } else {
+                dilate_3x3_gray(scratch.src.as_slice(), w, h, scratch.dst.as_mut_slice());
+            }
+            shm_write_all(shm_fd, out_off, scratch.dst.as_slice())?;
+            return write_u16(0);
+        }
+        if inner == 10 {
+            let w = input.word()? as usize;
+            let h = input.word()? as usize;
+            if w == 0 || h == 0 || w > 8192 || h > 8192 { return None; }
+            shm_read_into(shm_fd, in_off, &mut scratch.src, 3 * w * h)?;
+            ensure_u8(&mut scratch.dst, w * h)?;
+            if scratch.src.len() != 3 * w * h || scratch.dst.len() != w * h { return None; }
+            rgb_to_gray_image(scratch.src.as_slice(), w * h, scratch.dst.as_mut_slice());
+            shm_write_all(shm_fd, out_off, scratch.dst.as_slice())?;
+            return write_u16(0);
+        }
+        if inner == 15 {
+            let w = input.word()? as usize;
+            let h = input.word()? as usize;
+            let thresh = input.word()?;
+            let maxval = input.word()?;
+            if w == 0 || h == 0 || w > 8192 || h > 8192 || thresh > 255 || maxval > 255 { return None; }
+            shm_read_into(shm_fd, in_off, &mut scratch.src, w * h)?;
+            ensure_u8(&mut scratch.dst, w * h)?;
+            if scratch.src.len() != w * h || scratch.dst.len() != w * h { return None; }
+            threshold_binary_gray(scratch.src.as_slice(), w * h, thresh as u8, maxval as u8, scratch.dst.as_mut_slice());
+            shm_write_all(shm_fd, out_off, scratch.dst.as_slice())?;
+            return write_u16(0);
+        }
+        return None;
+    }
+    None
+}
+
+#[unconfined]
 fn handle(op: u16, input: &mut Input, scratch: &mut Scratch) -> Option<()> {
+    if op >= 61 {
+        return handle_v06(op, input, scratch);
+    }
     if op >= 43 {
         return handle_v05(op, input, scratch);
     }

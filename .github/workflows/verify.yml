@@ -45,6 +45,7 @@ jobs:
           python python/test_resize.py -v
           python python/test_imgproc.py -v
           python python/test_v05.py -v
+          PYTHONPATH=python python python/test_v06.py
           python python/test_pipeline.py -v
           python python/test_adaptive.py -v
 

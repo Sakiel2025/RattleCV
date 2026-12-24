@@ -7,8 +7,8 @@
   </p>
   <p>
     <a href="https://github.com/Sakiel2025/RattleCV/actions/workflows/verify.yml"><img src="https://github.com/Sakiel2025/RattleCV/actions/workflows/verify.yml/badge.svg?branch=main" alt="Verify RattleCV" /></a>
-    <a href="https://pypi.org/project/rattlecv/"><img src="https://img.shields.io/badge/PyPI-v0.5.0a1-blue" alt="PyPI" /></a>
-    <a href="https://github.com/Sakiel2025/RattleCV/releases/tag/v0.5.0a1"><img src="https://img.shields.io/badge/Release-v0.5.0a1-orange" alt="GitHub Release" /></a>
+    <a href="https://pypi.org/project/rattlecv/"><img src="https://img.shields.io/badge/PyPI-v0.6.0a1-blue" alt="PyPI" /></a>
+    <a href="https://github.com/Sakiel2025/RattleCV/releases/tag/v0.6.0a1"><img src="https://img.shields.io/badge/Release-v0.6.0a1-orange" alt="GitHub Release" /></a>
     <a href="LICENSE"><img src="https://img.shields.io/badge/License-Apache--2.0-green" alt="License: Apache-2.0" /></a>
   </p>
 </div>
@@ -31,7 +31,7 @@ pip install --pre "rattlecv[numpy]" # NumPy NMS and image processing
 
 ## Feature coverage
 
-The table lists the top-level Python functions and classes in 0.5.0a1. For `adaptive_detect`, install `pip install --pre "rattlecv[adaptive]"` (NumPy and Numba).
+The table lists the top-level Python functions and classes in 0.6.0a1. For `adaptive_detect`, install `pip install --pre "rattlecv[adaptive]"` (NumPy and Numba).
 
 | Task | Python API |
 | --- | --- |
@@ -46,10 +46,16 @@ The table lists the top-level Python functions and classes in 0.5.0a1. For `adap
 | Histograms, contrast and integral images | `calc_hist`, `equalize_hist`, `clahe`, `integral` |
 | Morphology | `erode_3x3`, `dilate_3x3`, `erode_5x5`, `dilate_5x5`, `morphology_ex` |
 | Edges and corners | `sobel_mag_3x3`, `canny`, `fast_corners` |
-| Batch processing, workers and CLI helpers | `Frame`, `run_batch`, `Worker`, `ExtraWorker`, `command`, `encode` |
+| Descriptors, matching and optical flow | `brief_descriptors`, `orb_descriptors`, `match_hamming`, `optical_flow_bm`, `optical_flow_lk` |
+| Lightweight image codecs | `encode_pnm`, `decode_pnm`, `encode_bmp`, `decode_bmp`, `encode_qoi`, `decode_qoi` |
+| Batch processing, workers, SHM and parallelism | `Frame`, `run_batch`, `Worker`, `ExtraWorker`, `ExtraWorkerPool`, `command`, `encode` |
 
 - `detect` processes candidate boxes. `soft_nms_score` updates one candidate’s score against one retained box. The GIoU and DIoU tests compare the metric with `p/q - 1`, while the IoU test uses `p/q`.
 - Connected components use 4-connectivity. `fast_corners` returns a FAST-9 mask. `morphology_ex` supports opening, closing and morphological gradient with 3×3 or 5×5 kernels.
+- `brief_descriptors` / `orb_descriptors` extract 256-bit (32-byte) binary descriptors (ORB uses 16-bin intensity-centroid rotation). `match_hamming` supports `max_dist` and an integer Lowe's ratio test. `optical_flow_bm` and `optical_flow_lk` provide integer SAD block-matching and Q4 (1/16 px) fixed-point iterative Lucas-Kanade sparse optical flow.
+- Image codecs support P5/P6 PNM (PGM/PPM), 24-bit uncompressed BMP, and RGB/RGBA QOI; all decoders are `#[total]` and bounds-checked so malformed or truncated inputs safely raise `ValueError`.
+- `ExtraWorker(shm_bytes=...)` enables Linux `memfd` shared-memory transport, and `ExtraWorkerPool` runs multiple persistent workers in parallel for multi-frame batches and strip-parallel single-image filters (scheduling and memory mapping sit outside the formal proof boundary).
+- **Out of scope**: JPEG / video codecs (`videoio`), GUI (`highgui`), DNN inference, and kernel-level SIMD / GPU acceleration.
 
 **Proof scope varies by function.** In [the vision kernels](vision/src/lib.rt), the histogram contract states that bin counts sum to the pixel count. The FAST-9 and connected-component postconditions specify output length only. Python computes component statistics and centroids with NumPy.
 
@@ -147,11 +153,11 @@ export RATTLE_ROOT=/path/to/rattle/rattle
 bash scripts/verify.sh --negative
 ```
 
-RattleCV is an independent Bazel module. The script checks all six libraries and both CLIs (built with Rattle `o3 = True, whole_program = True` while preserving full formal verdicts), runs eighteen Rattle tests across five suites and checks twenty-five deliberate errors. Only the negative controls use temporary source copies. See [verification notes](docs/verification.en.md).
+RattleCV is an independent Bazel module. The script checks all six libraries and both CLIs (built with Rattle `o3 = True, whole_program = True` while preserving full formal verdicts), runs twenty Rattle tests across five suites and checks twenty-five deliberate errors. Only the negative controls use temporary source copies. See [verification notes](docs/verification.en.md).
 
 ## Python
 
-### NumPy, persistent `ExtraWorker` and `imgproc` (0.5.0a1)
+### NumPy, persistent `ExtraWorker` and `imgproc` (0.6.0a1)
 
 Install with `python3 -m pip install --upgrade --pre --only-binary=rattlecv "rattlecv[numpy]"` (NumPy >=1.24). [CPU benchmark](benchmarks/opencv-cpu.md) · [OpenCV CPU roadmap](docs/opencv-cpu-roadmap.md) · [Pixel specification](vision/specs/Lib.antt)
 
@@ -163,7 +169,7 @@ CPU image operations support strided multichannel views in `crop_roi`, constant,
 
 For uint8 HWC3 inputs, `letterbox(..., swap_rb=True)` combines channel swapping, resizing and padding in one request. The grayscale and four-channel paths ignore `swap_rb`.
 
-With `ExtraWorker` persistent buffer reuse, single-core 1920×1080×3 → 640×640×3 bilinear resize runs in **2.99 ms (~334 FPS)**, and fused YOLO letterbox (BGR→RGB + resize + pad) runs in **2.54 ms (~393 FPS)**.
+With `ExtraWorker` persistent buffer reuse, single-core 1920×1080×3 → 640×640×3 bilinear resize runs in **2.99 ms (~334 FPS)**, and fused YOLO letterbox (BGR→RGB + resize + pad) runs in **2.54 ms (~393 FPS)**. With a 4-worker `ExtraWorkerPool` (with `memfd` shared memory), batched 1080p fused letterbox reaches **1.35 ms/frame (~739 FPS)**, and single-frame 1080p HWC3 `gaussian_blur_3x3` drops from 9.06 ms to **4.24 ms**.
 
 ```python
 import numpy as np

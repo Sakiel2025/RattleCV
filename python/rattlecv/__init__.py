@@ -15,6 +15,7 @@ from ._imgproc import (
     ROTATE_90_COUNTERCLOCKWISE,
     adaptive_threshold,
     box_blur_3x3,
+    brief_descriptors,
     calc_hist,
     canny,
     clahe,
@@ -24,8 +25,14 @@ from ._imgproc import (
     conv3x3_i32,
     copy_make_border,
     crop_roi,
+    decode_bmp,
+    decode_pnm,
+    decode_qoi,
     dilate_3x3,
     dilate_5x5,
+    encode_bmp,
+    encode_pnm,
+    encode_qoi,
     equalize_hist,
     erode_3x3,
     erode_5x5,
@@ -36,9 +43,13 @@ from ._imgproc import (
     integral,
     letterbox,
     letterbox_unmap_rect,
+    match_hamming,
     median_blur_3x3,
     morphology_ex,
     nv12_to_rgb,
+    optical_flow_bm,
+    optical_flow_lk,
+    orb_descriptors,
     otsu_threshold,
     rect32_iou_above,
     rgb_to_gray,
@@ -62,7 +73,7 @@ from ._extra import (
     soft_nms_score,
 )
 
-__version__ = "0.5.0a1"
+__version__ = "0.6.0a1"
 
 __all__ = [
     "__version__",
@@ -129,7 +140,19 @@ __all__ = [
     "bilinear_q8",
     "Worker",
     "ExtraWorker",
+    "ExtraWorkerPool",
     "adaptive_detect",
+    "brief_descriptors",
+    "orb_descriptors",
+    "match_hamming",
+    "optical_flow_bm",
+    "optical_flow_lk",
+    "encode_pnm",
+    "decode_pnm",
+    "encode_bmp",
+    "decode_bmp",
+    "encode_qoi",
+    "decode_qoi",
 ]
 
 
@@ -140,6 +163,9 @@ def __getattr__(name: str):
     if name == "ExtraWorker":
         from native_worker import ExtraWorker
         return ExtraWorker
+    if name == "ExtraWorkerPool":
+        from native_worker import ExtraWorkerPool
+        return ExtraWorkerPool
     if name == "adaptive_detect":
         from adaptive import detect as adaptive_detect
         return adaptive_detect
