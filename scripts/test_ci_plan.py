@@ -127,6 +127,32 @@ class PlannerTests(unittest.TestCase):
         proof = self.commit({"vision/specs/Lib.antt": "changed"})
         self.assertEqual(classify(base, proof), "full")
 
+    def test_automation_settings_and_mixed_scope(self):
+        path = ".github/workflows/publish.yml"
+        original = EXAMPLE.replace("    runs-on:", "    timeout-minutes: 20\n    runs-on:")
+        base = self.commit({path: original})
+        changed = original.replace("default: false", "default: true")
+        for text, expected in [
+                (changed, "automation"),
+                (original.replace("minutes: 20", "minutes: 25"), "automation"),
+                (changed.replace("read", "write"), "full"),
+                (changed.replace("echo hello", "echo other"), "full"),
+                (changed.replace("minutes: 20", "minutes: 0"), "full"),
+                (original.replace("default: false", "default: 'true'"), "full")]:
+            with self.subTest(text=text):
+                self.assertEqual(classify(base, self.commit({path: text})), expected)
+        report = set()
+        tip = self.commit({path: changed, "python/test_existing.py": "print(1)"})
+        self.assertEqual(classify(base, tip, report), "runtime")
+        self.assertIn("automation", {level for level, _, _ in report})
+        self.assertEqual(classify(base, self.commit({"scripts/verify.sh": "changed"})), "full")
+
+    def test_release_script_vs_control_scripts(self):
+        base = self.commit({"scripts/release.py": "pass", "scripts/ci_plan.py": "pass"})
+        self.assertEqual(classify(base, self.commit({"scripts/release.py": "print(1)"})),
+                         "automation")
+        self.assertEqual(classify(base, self.commit({"scripts/ci_plan.py": "print(2)"})), "full")
+
     def test_metadata_and_dependencies(self):
         original = Path(TOML).read_text()
         for extra, expected in [("# docs\n", "light"), ('description = "CV"\n', "runtime"),

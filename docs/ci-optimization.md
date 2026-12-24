@@ -10,9 +10,10 @@
 - 本地在仓库根目录使用 Python 3.11 及以上版本执行 `python3 scripts/check_ci.py` 和 `python3 scripts/test_ci_plan.py`。版本取自 HEAD，清单读取工作区和 Git 已登记的文件。分类器可用 `PYTHONPATH=scripts python3 -c "from ci_plan import classify; print(classify('HEAD^', 'HEAD'))"` 回放。
 ### 当前执行顺序
 
-普通提交会在 Actions 的 plan 摘要展示最多 50 条变更和判定原因，优先展示全量项目。混合变更取最宽范围，手动运行、标签和强制全量开关仍优先。
+普通提交会在 Actions 的 plan 摘要展示最多 50 条变更和判定原因，优先展示全量项目。四种范围按 light、automation、runtime、full 排列。混合变更取最宽范围，同时保留 automation 专项检查。手动运行、标签和强制全量开关仍优先。
 
-- 工作流使用 PyYAML 对比新旧结构。已有的静态工作流名称、运行标题、步骤名称、输入说明及 YAML 注释或排版变化走 light。任务名称可能影响必需检查，仍走 full。表达式、权限、触发器、默认值、脚本正文、制品名称、无法解析的结构或锚点均不享受展示字段豁免。分类器本身变化始终全量。
+- 工作流使用 PyYAML 对比新旧结构。已有的静态工作流名称、运行标题、步骤名称、输入说明及 YAML 注释或排版变化走 light。任务名称可能影响必需检查，仍走 full。表达式、权限、触发器、执行命令、制品名称、无法解析的结构或锚点均不享受展示字段豁免。分类器本身变化始终全量。
+- automation 适用于现有发版和验证工作流的 dry_run 布尔默认值、任务超时（1～360 分钟）、制品保留期（1～90 天）及已有 scripts/release.py 的修改。plan 执行 actionlint、[发布策略检查](../scripts/check_automation.py)、版本和测试清单检查、分类器测试及离线发版演练。单独命中时仅运行 plan 和 ci-result，不上传制品，不调用真实发布。full 也包含这套检查。
 - 已有 Python 文件仅在可编译且语法树一致时跳过运行测试。普通注释、空行和排版通常符合条件。字符串、文档字符串和执行逻辑修改仍跑 runtime。Rattle、证明及构建脚本不使用这条规则。
 - benchmarks 下的 Markdown 与教程执行相同的链接检查。pyproject.toml 纯注释或空白变化可走 light，项目描述、关键词、链接和分类信息变化走 runtime 以验证发行包，依赖和构建后端变化仍走 full。
 

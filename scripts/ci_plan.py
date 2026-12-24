@@ -18,7 +18,7 @@ VERSION = r"[0-9]+\.[0-9]+\.[0-9]+(?:(?:a|b|rc)[0-9]+)?"
 ROOT = re.compile(r'module\(name = "rattlecv"(?:, version = "([0-9a-z.-]+)")?\)')
 NOTE = ("# The version in pyproject.toml, written the way Bazel sorts before "
         "0.6.0. It would sort 0.6.0a2 after 0.6.0.\n")
-MODES = ("light", "runtime", "full")
+MODES = ("light", "automation", "runtime", "full")
 WORKFLOW = re.compile(r"\.github/workflows/[^/]+\.ya?ml")
 DISPLAY = re.compile(
     r"name|run-name|jobs/[^/]+/steps/[0-9]+/name|"
@@ -26,7 +26,7 @@ DISPLAY = re.compile(
 )
 
 
-def workflow_display_only(old, new):
+def workflow_display_only(old, new, *, allow_settings=False):
     """Compare YAML nodes, retaining executable scalars, including shell comments."""
     try:
         import yaml
@@ -41,7 +41,18 @@ def workflow_display_only(old, new):
                         or "/" in key.value or key.value == "<<"):
                     raise ValueError("Ambiguous YAML key")
                 field = (*path, key.value)
-                if (DISPLAY.fullmatch("/".join(field)) and isinstance(value, yaml.ScalarNode)
+                location = "/".join(field)
+                if (allow_settings and isinstance(value, yaml.ScalarNode)
+                        and value.style is None and (
+                            (location == "on/workflow_dispatch/inputs/dry_run/default"
+                             and value.value in {"true", "false"})
+                            or (re.fullmatch(r"jobs/[^/]+/timeout-minutes", location)
+                                and re.fullmatch(r"[1-9][0-9]{0,2}", value.value)
+                                and int(value.value) <= 360)
+                            or (re.fullmatch(r"jobs/[^/]+/steps/[0-9]+/with/retention-days", location)
+                                and re.fullmatch(r"[1-9]|[1-8][0-9]|90", value.value)))):
+                    items[key.value] = ("setting",)
+                elif (DISPLAY.fullmatch(location) and isinstance(value, yaml.ScalarNode)
                         and value.tag == "tag:yaml.org,2002:str" and value.value.strip()
                         and "\n" not in value.value and "${{" not in value.value):
                     items[key.value] = ("display",)
@@ -157,11 +168,19 @@ def classify(base, tip, report=None):
         reason = "Unclassified change or non-regular file operation"
         if dst == "100644" and (src, status) in {(":100644", "M"), (":000000", "A")}:
             if status == "M" and WORKFLOW.fullmatch(path):
-                if workflow_display_only(read(base, path), read(tip, path)):
+                old, new = read(base, path), read(tip, path)
+                if workflow_display_only(old, new):
                     selected = "light"
                     reason = "Workflow labels, comments or formatting only"
+                elif (path in {".github/workflows/publish.yml", ".github/workflows/verify.yml"}
+                      and workflow_display_only(old, new, allow_settings=True)):
+                    selected = "automation"
+                    reason = "Release default, job timeout or artifact retention"
                 else:
                     reason = "Workflow logic or unsupported YAML change"
+            elif status == "M" and path == "scripts/release.py":
+                selected = "automation"
+                reason = "Release candidate and registry archive tooling"
             elif path in VERSION_FILES:
                 reason = "Build or dependency settings"
                 if old_versions is None:
@@ -215,7 +234,7 @@ def classify(base, tip, report=None):
                 reason = "Build, verification or automation script"
         print(f"{selected}: {ascii(path)} ({reason})")
         if report is not None:
-            report.add((selected, ascii(path), reason))
+            report.add((selected, path, reason))
         mode = max(mode, selected, key=MODES.index)
     return mode
 
@@ -254,10 +273,13 @@ if __name__ == "__main__":
         with open(os.environ["GITHUB_STEP_SUMMARY"], "a", encoding="utf-8") as summary:
             print("### Changed files and required checks\n<pre>", file=summary)
             for level, path, reason in sorted(report, key=lambda r: -MODES.index(r[0]))[:50]:
-                print(f"{level:8} {html.escape(path[:240])} — {reason}", file=summary)
+                print(f"{level:10} {html.escape(ascii(path[:240]))} — {reason}", file=summary)
             if len(report) > 50:
                 print("More changes in the plan log.", file=summary)
             print("</pre>", file=summary)
     print(f"Selected: {mode}")
     with open(os.environ["GITHUB_OUTPUT"], "a") as out:
         print(f"mode={mode}", file=out)
+        if any(level == "automation" or (level == "full" and WORKFLOW.fullmatch(name))
+               for level, name, _ in report):
+            print("check_automation=true", file=out)
