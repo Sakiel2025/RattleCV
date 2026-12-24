@@ -92,6 +92,8 @@ if [[ ${1:-} == --negative ]]; then
     reject wrong_erode 's/min_u8(min_u8(m0, m1), m2)/max_u8(max_u8(m0, m1), m2)/' 'erode_3x3|goal returns|grind' vision vision
     reject wrong_sobel 's/let mag = gx + gy;/let mag = gx;/' 'sobel_mag_3x3|goal returns|grind' vision vision
     reject wrong_hist 's/hist\[v\] = cur + 1;/hist[v] = cur + 2;/' 'sum_list|calc_hist_u8|grind' vision vision
+    reject wrong_hamming_bound 's/if total + pc <= 256/if total + pc <= 300/' 'hamming_distance_256|loop-i-preserved|goal returns|grind' vision vision
+    reject wrong_qoi_hash 's/) % 64/) % 65/' 'qoi_hash|goal returns|grind' vision vision
     reject duplicate_track 's/used\[j\] = true;/used[j] = false;/' 'expected type|grind|omega' tracker tracker
     reject kalman_var_grow 's/if raw > 0 { raw } else { 1 }/var_p + 1/' 'goal returns|overflow' tracker tracker
 fi

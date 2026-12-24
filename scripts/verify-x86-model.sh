@@ -124,9 +124,26 @@ extra_payload = (
     + struct.pack("<4H", 58, 3, 3, 20) + bytes([0] * 9)
     + struct.pack("<5H", 59, 2, 2, 2, 0) + bytes([10, 20, 30, 40])
     + struct.pack("<6H2H", 60, 0, 2, 1, 1, 1, 1000, 2000)
+    # v0.6 op 61-70: ORB/BRIEF, Hamming matcher, BM/LK optical flow, PNM/BMP/QOI codecs
+    + struct.pack("<5H2H", 61, 4, 4, 1, 1, 2, 2) + bytes(range(16))
+    + struct.pack("<6H", 62, 1, 1, 64, 1, 1) + bytes(32) + bytes(32)
+    + struct.pack("<6H2H", 63, 4, 4, 1, 1, 1, 2, 2) + bytes(range(16)) + bytes(range(16))
+    + struct.pack("<6H2H", 64, 4, 4, 1, 1, 2, 2, 2) + bytes(range(16)) + bytes(range(16))
+    + struct.pack("<4H", 65, 2, 1, 1) + bytes([10, 20])
+    + struct.pack("<HI", 66, 13) + b"P5\n2 1\n255\n\x0a\x14"
+    + struct.pack("<3H", 67, 1, 1) + bytes([10, 20, 30])
+    + struct.pack("<HI", 68, 58) + (
+        b"BM" + struct.pack("<IHHI", 58, 0, 0, 54)
+        + struct.pack("<IIIHHIIIIII", 40, 1, 1, 1, 24, 0, 4, 2835, 2835, 0, 0)
+        + bytes([30, 20, 10, 0])
+    )
+    + struct.pack("<4H", 69, 1, 1, 3) + bytes([10, 20, 30])
+    + struct.pack("<HI", 70, 26) + (
+        b"qoif" + struct.pack(">IIBB", 1, 1, 3, 0) + bytes([254, 10, 20, 30, 0, 0, 0, 0, 0, 0, 0, 1])
+    )
     + struct.pack("<H", 0)
 )
 extra_out = run_and_compare("cvextra", cvextra, extra_payload)
-assert extra_out[-2:] == struct.pack("<H", 1000), f"unexpected tail output: {extra_out[-2:]!r}"
-print("x86-model passed: cvextra matched native output on GIoU/DIoU/Soft-NMS/Adaptive and op 33-60.")
+assert extra_out[-3:] == bytes([10, 20, 30]), f"unexpected tail output: {extra_out[-3:]!r}"
+print("x86-model passed: cvextra matched native output on GIoU/DIoU/Soft-NMS/Adaptive and op 33-70.")
 PY
