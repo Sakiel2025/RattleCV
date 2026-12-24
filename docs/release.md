@@ -1,6 +1,6 @@
 # RattleCV 自动发版
 
-在 GitHub 的 **Actions → Publish to PyPI → Run workflow** 选择 main，填写 Python 版本，例如 `0.7.0a1`。不要填写前缀 v。**默认不勾选 `dry_run`，验证通过后会正式发布到 GitHub 和 PyPI。** 如果只想演练，请在运行前勾选 `dry_run`。
+在 GitHub 的 **Actions → Release RattleCV → Run workflow** 选择 main，填写 Python 版本，例如 `0.7.0a1`。不要填写前缀 v。**默认不勾选 `dry_run`，验证通过后会正式发布到 GitHub 和 PyPI。** 如果只想演练，请在运行前勾选 `dry_run`。
 
 ## 演练
 
