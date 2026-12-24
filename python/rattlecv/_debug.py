@@ -17,8 +17,10 @@ import hashlib
 import json
 import math
 import platform
+import re
 import struct
 import sys
+import tempfile
 import threading
 import time
 from fractions import Fraction
@@ -73,6 +75,8 @@ def diff_heatmap(reference, result, *, threshold=1, gain=8, worker=None):
     if a.shape != b.shape:
         raise ValueError(f"image shapes must match: {a.shape} != {b.shape}")
     h, w, _ = a.shape
+    if not (1 <= w <= 8192 and 1 <= h <= 8192):
+        raise ValueError('image dimensions must be in [1, 8192]')
     th = max(0, min(255, int(threshold)))
     gn = max(1, min(64, int(gain)))
     n = 3 * w * h
@@ -88,7 +92,12 @@ def diff_heatmap(reference, result, *, threshold=1, gain=8, worker=None):
     mse = sum_sq / total_vals
     rmse = math.sqrt(mse)
     psnr = float("inf") if mse == 0.0 else 10.0 * math.log10((255.0 * 255.0) / mse)
-    exact_pct = 100.0 * (1.0 - (changed / total_pix))
+    # The kernel counts threshold crossings. Exact equality is independent of the slider.
+    different = changed
+    if th > 1 and max_d:
+        different = sum(int(np.count_nonzero(np.any(a[i:i+128] != b[i:i+128], axis=2)))
+                        for i in range(0, h, 128))
+    exact_pct = 100.0 * (1.0 - different / total_pix)
     stats = {
         "max_error": int(max_d),
         "max_loc": (int(max_x), int(max_y)),
@@ -111,7 +120,7 @@ def compare(name, reference, result, *, threshold=1, gain=8, port=0, open_browse
     np = _import_numpy()
     a = _to_u8_rgb(np, reference)
     b = _to_u8_rgb(np, result)
-    state = {"th": int(threshold), "gain": int(gain)}
+    state = {"th": max(0, min(255, int(threshold))), "gain": max(1, min(64, int(gain)))}
     lock = threading.Lock()
     latest = [{}]
 
@@ -147,7 +156,7 @@ def compare(name, reference, result, *, threshold=1, gain=8, port=0, open_browse
         state["gain"] = max(1, v)
         _render()
 
-    create_trackbar("err_thresh", win_diff, state["th"], 64, _on_th)
+    create_trackbar("err_thresh", win_diff, state["th"], 255, _on_th)
     create_trackbar("gain", win_diff, state["gain"], 64, _on_gain)
     out = dict(latest[0])
     out["url"] = url
@@ -205,7 +214,7 @@ def inspect_detections(
     base_rgb = _to_u8_rgb(np, image)
     boxes_arr = np.asarray(boxes, dtype=np.float64).reshape(-1, 4)
     scores_arr = np.asarray(scores, dtype=np.float64).reshape(-1)
-    classes_arr = np.asarray(classes, dtype=np.int64).reshape(-1)
+    classes_arr = np.asarray(classes, dtype=np.float64).reshape(-1)
     n = len(boxes_arr)
     if len(scores_arr) != n or len(classes_arr) != n:
         raise ValueError("boxes, scores, and classes must have identical length")
@@ -216,18 +225,22 @@ def inspect_detections(
     }
     lock = threading.Lock()
     trace_store: list[dict] = []
-    report_box: list[dict] = [{}]
+    report: dict = {}
+    # Match adaptive.detect's stable u16 ordering, including scores tied after rounding.
+    rows6 = np.column_stack([boxes_arr, classes_arr, scores_arr])
+    scores_q = np.rint(scores_arr * 65535)
+    order = np.argsort(-scores_q, kind="stable").tolist()
+    max_coord = float(boxes_arr.max()) if n else 1.0
+    scale = 1
+    while scale * 2 <= 65536 and max_coord * (scale * 2) <= 65535.0:
+        scale *= 2
 
     def _compute_and_render():
         with lock:
             conf_t = params["conf_pct"] / 100.0
-            iou_t = params["iou_pct"] / 100.0
+            iou_t = float(np.float32(params["iou_pct"] / 100.0))
             iou_frac = Fraction(params["iou_pct"], 100)
-            rows6 = np.column_stack([boxes_arr, classes_arr.astype(np.float64), scores_arr])
-            max_coord = float(boxes_arr.max()) if n > 0 else 1.0
-            scale = 1
-            while scale * 2 <= 65536 and max_coord * (scale * 2) <= 65535.0:
-                scale *= 2
+            minimum_q = round(conf_t * 65535)
             kept_arr, _ = adaptive_detect(
                 rows6,
                 scale=scale,
@@ -238,7 +251,6 @@ def inspect_detections(
             )
             kept_ids = [int(i) for i in kept_arr.tolist()]
             kept_set = set(kept_ids)
-            order = sorted(range(n), key=lambda idx: (-scores_arr[idx], idx))
             kept_so_far: list[int] = []
             traces: list[dict] = []
             divergences: list[dict] = []
@@ -248,7 +260,7 @@ def inspect_detections(
                 sc = float(scores_arr[idx])
                 cls = int(classes_arr[idx])
                 bx = boxes_arr[idx]
-                if sc < conf_t:
+                if scores_q[idx] < minimum_q:
                     n_filt += 1
                     traces.append({
                         "id": idx, "rank": rank, "class": cls, "score": sc,
@@ -271,17 +283,15 @@ def inspect_detections(
                     for k in kept_so_far:
                         if int(classes_arr[k]) != cls:
                             continue
-                        ex = _exact_iou_fraction(boxes_arr[k], bx)
-                        f32 = _fp32_iou(np, boxes_arr[k], bx)
-                        if ex > iou_frac and sup_by is None:
+                        prev = boxes_arr[k]
+                        if prev[2] <= bx[0] or bx[2] <= prev[0] or prev[3] <= bx[1] or bx[3] <= prev[1]:
+                            continue
+                        ex = _exact_iou_fraction(prev, bx)
+                        if ex > iou_frac:
                             sup_by = k
                             best_exact = ex
-                            best_fp32 = f32
+                            best_fp32 = _fp32_iou(np, prev, bx)
                             break
-                        if ex > best_exact:
-                            best_exact = ex
-                            best_fp32 = f32
-                            sup_by = k
                     div = (best_fp32 > iou_t) != (best_exact > iou_frac)
                     entry = {
                         "id": idx, "rank": rank, "class": cls, "score": sc,
@@ -314,14 +324,14 @@ def inspect_detections(
                 meta += f" · div={len(divergences)}"
             url = imshow(name, vis, meta=meta, port=port, open_browser=open_browser)
             trace_store[:] = traces
-            report_box[0] = {
+            report.update({
                 "url": url,
                 "kept": kept_ids,
                 "suppressed_count": n_sup,
                 "filtered_count": n_filt,
                 "divergences": divergences,
                 "traces": traces,
-            }
+            })
 
     _compute_and_render()
 
@@ -338,7 +348,11 @@ def inspect_detections(
         if hit is None:
             display_overlay(name, "", 0)
             return
-        cname = class_names[hit["class"]] if class_names and hit["class"] < len(class_names) else str(hit["class"])
+        cls = hit["class"]
+        try:
+            cname = class_names[cls] if class_names is not None else str(cls)
+        except (KeyError, IndexError):
+            cname = str(cls)
         msg = f"#{hit['id']} cls={cname} sc={hit['score']:.3f} [{hit['status']}]"
         if hit["status"] == "suppressed":
             msg += f" by #{hit['suppressed_by']} exactIoU={hit['exact_iou']:.4f} fp32={hit['fp32_iou']:.4f}"
@@ -350,7 +364,7 @@ def inspect_detections(
     set_mouse_callback(name, _on_mouse)
     create_trackbar("conf_%", name, params["conf_pct"], 100, lambda v: (params.__setitem__("conf_pct", v), _compute_and_render()))
     create_trackbar("iou_%", name, params["iou_pct"], 100, lambda v: (params.__setitem__("iou_pct", v), _compute_and_render()))
-    return report_box[0]
+    return report
 
 
 def tensor_view(name, tensor, *, colormap="turbo", max_channels=16, port=0, open_browser=False):
@@ -361,7 +375,9 @@ def tensor_view(name, tensor, *, colormap="turbo", max_channels=16, port=0, open
     """
     np = _import_numpy()
     arr = np.asarray(tensor)
-    f = arr.astype(np.float64, copy=False)
+    if not arr.size:
+        raise ValueError("tensor must not be empty")
+    f = arr.astype(np.float64, copy=True)
     nan_cnt = int(np.isnan(f).sum())
     pinf_cnt = int(np.isposinf(f).sum())
     ninf_cnt = int(np.isneginf(f).sum())
@@ -371,6 +387,7 @@ def tensor_view(name, tensor, *, colormap="turbo", max_channels=16, port=0, open
     mean = float(finite.mean()) if finite.size else 0.0
 
     # Reduce to 2D canvas for display while preserving a raw-value lookup grid
+    tiled = False
     if arr.ndim == 2:
         raw_2d = f
     elif arr.ndim == 3 and arr.shape[2] == 2:
@@ -379,6 +396,7 @@ def tensor_view(name, tensor, *, colormap="turbo", max_channels=16, port=0, open
     elif arr.ndim == 3 and arr.shape[2] == 3:
         raw_2d = f
     elif arr.ndim in (3, 4):
+        tiled = True
         chw = f[0] if arr.ndim == 4 else f
         c, h, w = chw.shape
         k = min(c, max(1, int(max_channels)))
@@ -399,9 +417,20 @@ def tensor_view(name, tensor, *, colormap="turbo", max_channels=16, port=0, open
 
     def _on_hover(ev, x, y, flags, param):
         if ev == EVENT_MOUSEMOVE and 0 <= y < raw_2d.shape[0] and 0 <= x < raw_2d.shape[1]:
+            label = f"raw({x},{y})"
+            if tiled:
+                channel = (y // h) * cols + x // w
+                if channel >= k:
+                    display_status_bar(name, "Unused tile")
+                    return
+                label = f"channel={channel} raw({x % w},{y % h})"
+            if f.ndim == 3 and f.shape[2] == 2:
+                u, v = f[y, x]
+                display_status_bar(name, f"{label} u={u:.6g} v={v:.6g} magnitude={raw_2d[y, x]:.6g}")
+                return
             val = raw_2d[y, x]
             val_s = f"{float(val):.6g}" if np.ndim(val) == 0 else ",".join(f"{float(v):.4g}" for v in val)
-            display_status_bar(name, f"raw({x},{y}) = {val_s}")
+            display_status_bar(name, f"{label} = {val_s}")
 
     set_mouse_callback(name, _on_hover)
     return {
@@ -426,7 +455,10 @@ class _AnomalyCapturer:
         np = _import_numpy()
         rgb = _to_u8_rgb(np, frame)
         qoi = encode_qoi(rgb, worker=worker)
-        buf = self.buffers.setdefault(winname, collections.deque(maxlen=max(1, int(before))))
+        capacity = max(0, int(before))
+        buf = self.buffers.get(winname)
+        if buf is None or buf.maxlen != capacity:
+            buf = self.buffers[winname] = collections.deque(buf or (), maxlen=capacity)
         saved_dir = None
 
         if winname in self.active:
@@ -453,8 +485,9 @@ class _AnomalyCapturer:
 
     def _flush(self, winname, rec) -> str:
         ts = time.strftime("%Y%m%d_%H%M%S")
-        clip_dir = rec["out_dir"] / f"{winname}_{ts}_{int(time.time() * 1000) % 1000:03d}"
-        clip_dir.mkdir(parents=True, exist_ok=True)
+        rec["out_dir"].mkdir(parents=True, exist_ok=True)
+        prefix = re.sub(r"[^\w.-]", "_", str(winname))[:48]
+        clip_dir = Path(tempfile.mkdtemp(prefix=f"{prefix}_{ts}_", dir=rec["out_dir"]))
         for i, qoi in enumerate(rec["frames"]):
             (clip_dir / f"frame_{i:04d}.qoi").write_bytes(qoi)
         meta = {
@@ -492,7 +525,8 @@ class PipelineInspector:
     def __exit__(self, exc_type, exc, tb):
         return False
 
-    def step(self, step_name: str, fn, *args, proved: bool = True, **kwargs):
+    def step(self, step_name: str, fn, *args, proved: bool = False, **kwargs):
+        """Record a step. Set proved=True only for operations covered by a proof."""
         t0 = time.perf_counter()
         out = fn(*args, **kwargs)
         dt_ms = (time.perf_counter() - t0) * 1000.0
@@ -508,7 +542,7 @@ class PipelineInspector:
             "proved": bool(proved),
         }
         self.steps.append(info)
-        if self.show and len(shape) in (2, 3):
+        if self.show and (len(shape) == 2 or (len(shape) == 3 and shape[2] == 3)) and all(shape):
             badge = f"{'proved · ' if proved else ''}{dt_ms:.2f}ms"
             self.url = imshow(f"{self.name} · {step_name}", out, meta=badge, port=self.port)
         return out
@@ -532,24 +566,29 @@ def export_case(out_dir, *, name: str, inputs: dict, output=None, reference=None
 
     case_dir = Path(out_dir)
     case_dir.mkdir(parents=True, exist_ok=True)
+    for key in inputs:
+        if not isinstance(key, str) or not key or re.search(r"[/\\:\x00]", key):
+            raise ValueError("input names must be nonempty filename components")
     files: list[str] = []
 
     for k, v in inputs.items():
         fname = f"input_{k}.npy"
-        np.save(case_dir / fname, np.asarray(v))
+        np.save(case_dir / fname, np.asarray(v), allow_pickle=False)
         files.append(fname)
 
     if output is not None:
         arr_out = np.asarray(output)
-        np.save(case_dir / "output.npy", arr_out)
+        np.save(case_dir / "output.npy", arr_out, allow_pickle=False)
         files.append("output.npy")
-        if arr_out.dtype == np.uint8 and arr_out.ndim in (2, 3):
+        if arr_out.dtype == np.uint8 and arr_out.size and (
+            arr_out.ndim == 2 or (arr_out.ndim == 3 and arr_out.shape[2] == 3)
+        ):
             rgb = _to_u8_rgb(np, arr_out)
             (case_dir / "preview.bmp").write_bytes(encode_bmp(rgb, worker=worker))
             files.append("preview.bmp")
 
     if reference is not None:
-        np.save(case_dir / "reference.npy", np.asarray(reference))
+        np.save(case_dir / "reference.npy", np.asarray(reference), allow_pickle=False)
         files.append("reference.npy")
 
     (case_dir / "parameters.json").write_text(json.dumps(params or {}, indent=2), encoding="utf-8")
@@ -575,7 +614,7 @@ def export_case(out_dir, *, name: str, inputs: dict, output=None, reference=None
     (case_dir / "metadata.json").write_text(json.dumps(meta, indent=2), encoding="utf-8")
     files.append("metadata.json")
 
-    repro = f'''"""Auto-generated reproducible RattleCV case: {name}"""
+    repro = '''"""Load a recorded RattleCV case and compare its saved images."""
 import json
 from pathlib import Path
 import numpy as np
@@ -583,12 +622,14 @@ import rattlecv as cv
 
 HERE = Path(__file__).resolve().parent
 params = json.loads((HERE / "parameters.json").read_text(encoding="utf-8"))
-inputs = {{p.stem[len("input_"):]: np.load(p) for p in sorted(HERE.glob("input_*.npy"))}}
-print("Loaded case:", {name!r}, "inputs:", {{k: (v.shape, str(v.dtype)) for k, v in inputs.items()}}, "params:", params)
-if (HERE / "output.npy").is_file() and (HERE / "reference.npy").is_file():
+meta = json.loads((HERE / "metadata.json").read_text(encoding="utf-8"))
+inputs = {k: np.load(HERE / f"input_{k}.npy") for k in meta["inputs"]}
+print("Loaded case:", meta["case_name"], "inputs:", {k: (v.shape, str(v.dtype)) for k, v in inputs.items()}, "params:", params)
+if meta["has_output"] and meta["has_reference"]:
     out = np.load(HERE / "output.npy")
     ref = np.load(HERE / "reference.npy")
-    if out.dtype == np.uint8 and ref.dtype == np.uint8 and out.shape == ref.shape:
+    if (out.dtype == np.uint8 and ref.dtype == np.uint8 and out.shape == ref.shape
+            and out.size and (out.ndim == 2 or (out.ndim == 3 and out.shape[2] == 3))):
         _, stats = cv.diff_heatmap(ref, out)
         print("Verified diff stats:", stats)
 '''
@@ -605,9 +646,22 @@ if (HERE / "output.npy").is_file() and (HERE / "reference.npy").is_file():
 def verify_case(case_dir) -> bool:
     """Verify SHA-256 integrity of all files in an exported RattleCV reproducible case bundle."""
     cdir = Path(case_dir)
-    checksums = json.loads((cdir / "checksums.json").read_text(encoding="utf-8"))
-    for fname, expected in checksums.items():
-        actual = hashlib.sha256((cdir / fname).read_bytes()).hexdigest()
-        if actual != expected:
+    try:
+        checksums = json.loads((cdir / "checksums.json").read_text(encoding="utf-8"))
+        required = {"metadata.json", "parameters.json", "environment.json", "reproduce.py"}
+        if not isinstance(checksums, dict) or not required.issubset(checksums):
             return False
-    return True
+        for fname, expected in checksums.items():
+            path = cdir / fname
+            if not fname or re.search(r"[/\\:\x00]", fname) or path.is_symlink() or not path.is_file():
+                return False
+            if hashlib.sha256(path.read_bytes()).hexdigest() != expected:
+                return False
+        meta = json.loads((cdir / "metadata.json").read_text(encoding="utf-8"))
+        required.update(f"input_{key}.npy" for key in meta["inputs"])
+        for field in ("output", "reference"):
+            if meta[f"has_{field}"]:
+                required.add(f"{field}.npy")
+        return required.issubset(checksums)
+    except (OSError, ValueError, KeyError, TypeError):
+        return False

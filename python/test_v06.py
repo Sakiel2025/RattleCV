@@ -603,6 +603,53 @@ def test_gui_debugging_suite():
                 decoded_h1 = cv.decode_bmp(resp.read(), worker=ew)
                 assert np.array_equal(decoded_h1, f1)
 
+            # Pre-frame options must affect frame zero. Re-enabling the same
+            # capacity after a reset must capture only the new frames.
+            cv.enable_history("Pre", 3)
+            cv.set_inspect("Pre")
+            cv.imshow("Pre", f0)
+            cv.enable_history("HistWin", 0)
+            cv.set_inspect("HistWin", False)
+            cv.imshow("HistWin", f2, history=4)
+            with urllib.request.urlopen(url + "hist/HistWin/0.bmp", timeout=5) as resp:
+                assert np.array_equal(cv.decode_bmp(resp.read(), worker=ew), f2)
+            with urllib.request.urlopen(url + "api/state", timeout=5) as resp:
+                windows = json.load(resp)["windows"]
+                assert windows["Pre"]["history_len"] == 1 and windows["Pre"]["inspect"] == 1
+                assert windows["HistWin"]["history_len"] == 1 and windows["HistWin"]["inspect"] == 0
+
+            # Ring-buffer eviction: /snap/<win>/<version>.bmp stays pinned to frame number
+            # and dimension changes (4x3 -> 8x8) decode each historical frame with its own QOI header.
+            small_f = np.full((3, 4, 3), [12, 34, 56], dtype=np.uint8)
+            mid_f = np.full((3, 4, 3), [78, 90, 12], dtype=np.uint8)
+            big_f = np.full((8, 8, 3), [200, 100, 50], dtype=np.uint8)
+            big_f2 = np.full((8, 8, 3), [10, 220, 180], dtype=np.uint8)
+            cv.imshow("RingResize", small_f, history=3, history_group=1)
+            cv.imshow("RingResize", mid_f)
+            cv.imshow("RingResize", big_f)
+            cv.imshow("RingResize", big_f2)  # evicts version 1 (small_f); retains versions 2,3,4
+            cv.imshow("RingPeer", big_f2, history=3, history_group=1)
+            with urllib.request.urlopen(url + "api/state", timeout=5) as resp:
+                wmap = json.load(resp)["windows"]
+                rr = wmap["RingResize"]
+                assert rr["version"] == 4 and rr["history_len"] == 3 and rr["history_cap"] == 3
+                assert rr["history_group"] == 1 and wmap["RingPeer"]["history_group"] == 1
+            import urllib.error
+            try:
+                urllib.request.urlopen(url + "snap/RingResize/1.bmp", timeout=5)
+                raise AssertionError("evicted version 1 must return 404")
+            except urllib.error.HTTPError as err:
+                assert err.code == 404
+            with urllib.request.urlopen(url + "snap/RingResize/2.bmp", timeout=5) as resp:
+                dec_mid = cv.decode_bmp(resp.read(), worker=ew)
+                assert dec_mid.shape == (3, 4, 3) and np.array_equal(dec_mid, mid_f)
+            with urllib.request.urlopen(url + "snap/RingResize/3.bmp", timeout=5) as resp:
+                dec_big = cv.decode_bmp(resp.read(), worker=ew)
+                assert dec_big.shape == (8, 8, 3) and np.array_equal(dec_big, big_f)
+            with urllib.request.urlopen(url + "hist/RingResize/0.bmp", timeout=5) as resp:
+                dec_slot0 = cv.decode_bmp(resp.read(), worker=ew)
+                assert dec_slot0.shape == (3, 4, 3) and np.array_equal(dec_slot0, mid_f)
+
             # 2. Image Diff (verified Rattle op 102 + cv.compare)
             ref = np.full((16, 16, 3), 100, dtype=np.uint8)
             res = ref.copy()
@@ -611,6 +658,10 @@ def test_gui_debugging_suite():
             assert stats["max_error"] == 12 and stats["max_loc"] == (5, 3) and stats["changed_pixels"] == 1
             assert stats["exact_match_pct"] > 99.0 and stats["psnr"] > 40.0
 
+            _, tolerant = cv.diff_heatmap(ref, res, threshold=13, worker=ew)
+            assert tolerant["changed_pixels"] == 0
+            assert tolerant["exact_match_pct"] == stats["exact_match_pct"] < 100
+
             # 3. Detection Inspector (verified adaptive NMS + suppression trace)
             scene = np.full((64, 64, 3), 240, dtype=np.uint8)
             boxes = [[4, 4, 30, 30], [5, 5, 31, 31], [40, 40, 60, 60], [10, 40, 25, 55]]
@@ -618,6 +669,13 @@ def test_gui_debugging_suite():
             classes = [0, 0, 1, 0]
             rep = cv.inspect_detections("DetTest", scene, boxes, scores, classes, iou_threshold=0.5, confidence=0.25, worker=ew)
             assert rep["kept"] == [0, 2] and rep["suppressed_count"] == 1 and rep["filtered_count"] == 1
+
+            tied = cv.inspect_detections(
+                "Quantized", scene, [[0, 0, 10, 10], [4, 0, 14, 10], [2, 0, 12, 10]],
+                [0.249999, 0.25, 0.250001], [0, 0, 0], confidence=0.25, iou_threshold=0.5, worker=ew,
+            )
+            assert tied["kept"] == [0, 1] and tied["filtered_count"] == 0
+            assert tied["traces"][2]["suppressed_by"] == 0
 
             # 4. Tensor Viewer (float32 + NaN/Inf detection + 4D NCHW grid)
             t4 = np.linspace(-2.0, 4.0, 1 * 4 * 8 * 8, dtype=np.float32).reshape(1, 4, 8, 8)
@@ -633,6 +691,9 @@ def test_gui_debugging_suite():
                 saved = cv.capture_on("Track", f2, False, out_dir=td, before=2, after=1, worker=ew)
                 assert saved is not None and (Path(saved) / "metadata.json").is_file()
                 assert len(list(Path(saved).glob("frame_*.qoi"))) == 3
+
+                single = cv.capture_on("Track", f2, True, out_dir=td, before=0, after=0, worker=ew)
+                assert len(list(Path(single).glob("frame_*.qoi"))) == 1
 
                 with cv.pipeline("PipeTest", show=True) as p:
                     g = p.step("Gray", cv.rgb_to_gray, ref, worker=ew)
@@ -650,6 +711,8 @@ def test_gui_debugging_suite():
                 )
                 assert cv.verify_case(cdir) is True
                 assert (Path(cdir) / "reproduce.py").is_file() and (Path(cdir) / "preview.bmp").is_file()
+                (Path(cdir) / "input_img.npy").unlink()
+                assert not cv.verify_case(cdir)
         finally:
             cv.destroy_all_windows()
     print("  [PASS] RattleCV Debugging Suite (Pixel Inspector, QOI History, Diff op 102, Detection Inspector, Tensor Viewer, Pipeline, Serve, Export Case)")

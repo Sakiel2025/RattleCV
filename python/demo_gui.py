@@ -53,20 +53,23 @@ def main():
 
         params = {"blur": 1, "low": 25, "high": 90}
 
-        def render_edges():
+        def render_edges(note="click to mark"):
             with ew_lock:
                 ksize = 2 * params["blur"] + 1
                 t0 = time.perf_counter()
                 blurred = cv.gaussian_blur(gray[0], ksize, worker=ew) if ksize > 1 else gray[0]
                 edges = cv.canny(blurred, params["low"], max(params["low"] + 1, params["high"]), worker=ew)
                 dt_ms = (time.perf_counter() - t0) * 1000.0
+                # Every parameter change is a sample too. Publish both sides together.
+                cv.imshow("Original", scene[0], meta=note, history=60, history_group=1)
                 cv.imshow(
                     "Canny",
                     edges,
+                    history=60, history_group=1,
                     meta=f"k={ksize} · {dt_ms:.1f}ms",
                 )
 
-        url = cv.imshow("Original", scene[0], meta="click to mark", port=int(os.environ.get("RATTLECV_GUI_PORT", "0")))
+        url = cv.serve(port=int(os.environ.get("RATTLECV_GUI_PORT", "0")))
         render_edges()
 
         def on_mouse(event, x, y, flags, param):
@@ -74,8 +77,7 @@ def main():
                 with ew_lock:
                     scene[0] = cv.draw_circle(scene[0], (x, y), 6, (194, 65, 12), filled=True, worker=ew)
                     gray[0] = cv.rgb_to_gray(scene[0], worker=ew)
-                    cv.imshow("Original", scene[0], meta=f"dot ({x},{y})")
-                render_edges()
+                render_edges(f"dot ({x},{y})")
 
         cv.set_mouse_callback("Original", on_mouse)
 

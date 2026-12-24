@@ -239,6 +239,7 @@ class _RattleGuiClient:
                 raise RuntimeError("Failed to start Rattle cvgui native server")
             actual_port = struct.unpack("<H", ready[1:3])[0]
             url = f"http://127.0.0.1:{actual_port}/"
+            self.win_meta.clear()  # A restarted server has no windows.
             self.proc = proc
             self.url = url
             logo = _find_logo_bytes()
@@ -336,22 +337,33 @@ def serve(port=8765, host="127.0.0.1", open_browser=False):
     return url
 
 
-def enable_history(winname, max_frames=120):
-    """Enable QOI-compressed frame history ring buffer (up to 600 frames) inside Rattle `cvgui`."""
-    wname = str(winname)
-    cap = max(0, min(600, int(max_frames)))
-    _GUI.ensure_started()
+def _set_window_option(wname, key, value, command, fmt):
+    # The native server ignores option packets for windows that do not yet exist.
     wb = wname.encode("utf-8")
-    _GUI._send(struct.pack("<BH", 18, len(wb)) + wb + struct.pack("<I", cap))
+    if len(wb) > 65535:
+        raise ValueError("window name too long")
+    _GUI.ensure_started()
+    with _GUI.lock:
+        exists = wname in _GUI.win_meta
+    if not exists:
+        named_window(wname)
+    with _GUI.lock:
+        wm = _GUI.win_meta[wname]
+        if wm.get(key, 0) != value:
+            _GUI._send(struct.pack("<BH", command, len(wb)) + wb + struct.pack(fmt, value))
+            wm[key] = value
+
+
+def enable_history(winname, max_frames=120):
+    """Keep up to 600 QOI frames, or pass zero to clear and disable history."""
+    cap = max(0, min(600, int(max_frames)))
+    _set_window_option(str(winname), "history", cap, 18, "<I")
     return cap
 
 
 def set_inspect(winname, enabled=True):
     """Open or close the built-in Pixel Inspector side panel for a window."""
-    wname = str(winname)
-    _GUI.ensure_started()
-    wb = wname.encode("utf-8")
-    _GUI._send(struct.pack("<BH", 19, len(wb)) + wb + struct.pack("<B", 1 if enabled else 0))
+    _set_window_option(str(winname), "inspect", int(bool(enabled)), 19, "<B")
 
 
 def _normalize_for_display(np, arr, normalize, colormap="turbo"):
@@ -399,8 +411,10 @@ def _normalize_for_display(np, arr, normalize, colormap="turbo"):
     raise ValueError("imshow expects 2D (H, W) or 3D (H, W, 3) array; use tensor_view() for higher-rank tensors")
 
 
-def imshow(winname, image, *, meta=None, inspect=False, history=0, normalize=None, colormap="turbo", port=0, open_browser=False, worker=None):
-    """Display a uint8 or float/int/bool HW/HWC3 image in the pure-Rattle native WebGUI (`cvgui`)."""
+def imshow(winname, image, *, meta=None, inspect=False, history=0, history_group=None, normalize=None, colormap="turbo", port=0, open_browser=False, worker=None):
+    """Display an HW/HWC3 image. Use the same positive history_group for windows
+    updated once per sample to link replay by distance from live. Zero unlinks.
+    """
     _ = worker
     np = _import_numpy()
     raw = np.asarray(image)
@@ -417,30 +431,28 @@ def imshow(winname, image, *, meta=None, inspect=False, history=0, normalize=Non
     if not (1 <= w <= 8192 and 1 <= h <= 8192):
         raise ValueError("image dimensions must be in [1, 8192]")
 
-    url = _GUI.ensure_started(port=port, open_browser=open_browser)
     wname = str(winname)
-    is_new = False
+    name_b = wname.encode("utf-8")
+    meta_b = ("" if meta is None else str(meta)).encode("utf-8")
+    if len(name_b) > 65535 or len(meta_b) > 65535:
+        raise ValueError("window name or meta string too long")
+    url = _GUI.ensure_started(port=port, open_browser=open_browser)
+    if int(history) > 0:
+        enable_history(wname, history)
+    if history_group is not None:
+        group = int(history_group)
+        if not 0 <= group <= 0xffffffff:
+            raise ValueError("history_group must be an unsigned 32-bit integer")
+        _set_window_option(wname, "history_group", group, 20, "<I")
+    if inspect:
+        set_inspect(wname)
     with _GUI.lock:
-        if wname not in _GUI.win_meta:
-            is_new = True
         wm = _GUI.win_meta.setdefault(
             wname,
             {"title": wname, "x": 0, "y": 0, "w": int(w), "h": int(h), "disp_w": 0, "disp_h": 0, "flags": WINDOW_AUTOSIZE, "fullscreen": 0, "history": 0},
         )
         wm["w"] = int(w)
         wm["h"] = int(h)
-        prev_hist = int(wm.get("history", 0))
-    if is_new and int(history) > 0:
-        named_window(wname)
-    if int(history) > 0 and int(history) != prev_hist:
-        enable_history(wname, int(history))
-        with _GUI.lock:
-            if wname in _GUI.win_meta:
-                _GUI.win_meta[wname]["history"] = int(history)
-    name_b = wname.encode("utf-8")
-    meta_b = ("" if meta is None else str(meta)).encode("utf-8")
-    if len(name_b) > 65535 or len(meta_b) > 65535:
-        raise ValueError("window name or meta string too long")
     pkt = (
         struct.pack("<BH", 2, len(name_b))
         + name_b
@@ -450,8 +462,6 @@ def imshow(winname, image, *, meta=None, inspect=False, history=0, normalize=Non
         + arr.tobytes()
     )
     _GUI._send(pkt)
-    if inspect:
-        set_inspect(wname, True)
     return url
 
 
