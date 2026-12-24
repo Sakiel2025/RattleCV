@@ -153,9 +153,20 @@ extra_payload = (
     + struct.pack("<8Q", 0, 0, 0x3FF0000000000000, 0x3FF0000000000000, 0, 0, 0x3FE0000000000001, 0x3FF0000000000000)
     + struct.pack("<8H2H2H", 0, 0, 1, 1, 0, 0, 1, 1, 0, 0, 65535, 65535)
     + struct.pack("<9H", 78, 0, 0, 10, 10, 0, 0, 10, 10)
+    # op 79-88: verified pixel-level core SIMD ops & drawing primitives
+    + struct.pack("<HI", 79, 4) + bytes([10, 50, 100, 200]) + bytes([30, 50, 40, 250])
+    + struct.pack("<HIH", 80, 4, 0) + bytes([0xF0, 0x0F, 0xAA, 0x55]) + bytes([0xCC, 0xCC, 0xFF, 0x0F])
+    + struct.pack("<HI7H", 81, 2, 3, 0, 40, 80, 100, 60, 100) + bytes([10, 50, 90, 200, 50, 90])
+    + struct.pack("<HI", 82, 4) + bytes(range(255, -1, -1)) + bytes([0, 10, 100, 255])
+    + struct.pack("<HI3i", 83, 4, 128, 128, 0) + bytes([0, 100, 200, 255]) + bytes([100, 100, 100, 255])
+    + struct.pack("<HI", 84, 4) + bytes([0, 1, 0, 255])
+    + struct.pack("<3H", 85, 2, 2) + bytes([20, 5, 99, 10])
+    + struct.pack("<3H4i4H", 86, 4, 4, 1, 1, 2, 2, 10, 20, 30, 0) + bytes(48)
+    + struct.pack("<3H4i3H", 87, 4, 4, 0, 0, 3, 3, 1, 2, 3) + bytes(48)
+    + struct.pack("<3H2i5H", 88, 4, 4, 2, 2, 1, 7, 8, 9, 1) + bytes(48)
     + struct.pack("<H", 0)
 )
 extra_out = run_and_compare("cvextra", cvextra, extra_payload)
-assert extra_out[-32:] == struct.pack("<4Q", 81, 121, 81, 161), f"unexpected tail output: {extra_out[-32:]!r}"
-print("x86-model passed: cvextra matched native output on GIoU/DIoU/Soft-NMS/Adaptive and op 33-78.")
+assert extra_out[-48:][:3] == bytes([0, 0, 0]) and extra_out[-48:][(2 * 4 + 2) * 3 : (2 * 4 + 2) * 3 + 3] == bytes([7, 8, 9]), f"unexpected tail output: {extra_out[-48:]!r}"
+print("x86-model passed: cvextra matched native output on GIoU/DIoU/Soft-NMS/Adaptive and op 33-88.")
 PY

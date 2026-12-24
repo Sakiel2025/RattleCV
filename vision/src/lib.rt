@@ -5745,4 +5745,482 @@ mod tests {
         };
         assert!(ok_scale);
     }
+
+    #[test]
+    fn test_core_pixel_and_drawing_ops() {
+        // 1. absdiff_simd_u8 (40 elements: 32 SIMD + 8 tail)
+        let mut a40: [u8; 40] = [0; 40];
+        let mut b40: [u8; 40] = [0; 40];
+        let mut out40: [u8; 40] = [0; 40];
+        for i in 0..40 {
+            a40[i] = (i * 5) as u8;
+            b40[i] = 80;
+        }
+        absdiff_simd_u8(&a40, &b40, 40, &mut out40);
+        assert!(out40[0] == 80 && out40[16] == 0 && out40[39] == 115);
+
+        // 2. bitwise_op_simd_u8 (AND, OR, XOR, NOT)
+        bitwise_op_simd_u8(&a40, &b40, 40, 0, &mut out40);
+        assert!(out40[16] == 80 && out40[0] == 0);
+        bitwise_op_simd_u8(&a40, &b40, 40, 1, &mut out40);
+        assert!(out40[0] == 80);
+        bitwise_op_simd_u8(&a40, &b40, 40, 2, &mut out40);
+        assert!(out40[16] == 0 && out40[0] == 80);
+        bitwise_op_simd_u8(&a40, &b40, 40, 3, &mut out40);
+        assert!(out40[0] == 255 && out40[16] == 175);
+
+        // 3. in_range_u8 (gray & 3-ch)
+        let rgb: [u8; 6] = [10, 50, 90, 200, 50, 90];
+        let mut mask2: [u8; 2] = [0; 2];
+        in_range_u8(&rgb, 2, 3, 0, 40, 80, 100, 60, 100, &mut mask2);
+        assert!(mask2[0] == 255 && mask2[1] == 0);
+
+        // 4. lut_u8
+        let mut table: [u8; 256] = [0; 256];
+        for i in 0..256 { table[i] = (255 - i) as u8; }
+        let mut lut_out: [u8; 6] = [0; 6];
+        lut_u8(&rgb, 6, &table, &mut lut_out);
+        assert!(lut_out[0] == 245 && lut_out[3] == 55);
+
+        // 5. add_weighted_q8_u8 (0.5*a + 0.5*b + 0)
+        let mut aw_out: [u8; 40] = [0; 40];
+        add_weighted_q8_u8(&a40, &b40, 40, 128, 128, 0, &mut aw_out);
+        assert!(aw_out[0] == 40 && aw_out[16] == 80);
+
+        // 6. count_non_zero_u8 & min_max_loc_gray
+        assert!(count_non_zero_u8(&mask2, 2) == 1);
+        let g6: [u8; 6] = [20, 5, 99, 5, 10, 99];
+        let (mn, mx, mnx, mny, mxx, mxy) = min_max_loc_gray(&g6, 3, 2);
+        assert!(mn == 5 && mx == 99 && mnx == 1 && mny == 0 && mxx == 2 && mxy == 0);
+
+        // 7. draw_rect_hwc3, draw_line_hwc3, draw_circle_hwc3
+        let mut canvas: [u8; 192] = [0; 192]; // 8x8x3
+        draw_rect_hwc3(&mut canvas, 8, 8, 1, 1, 4, 4, 10, 20, 30, 1);
+        assert!(canvas[(1 * 8 + 1) * 3] == 10 && canvas[(2 * 8 + 2) * 3] == 0);
+        draw_line_hwc3(&mut canvas, 8, 8, 0, 0, 7, 7, 100, 150, 200);
+        assert!(canvas[0] == 100 && canvas[(7 * 8 + 7) * 3 + 2] == 200);
+        draw_circle_hwc3(&mut canvas, 8, 8, 4, 4, 2, 250, 0, 0, true);
+        assert!(canvas[(4 * 8 + 4) * 3] == 250);
+    }
+}
+
+// ============================================================
+// 14. Verified Pixel-Level Core Ops (SIMD) & Drawing Primitives
+// ============================================================
+
+// Verified AVX2/SIMD u8x32 absolute difference: dst[i] = |a[i] - b[i]|.
+#[total]
+pub fn absdiff_simd_u8(a: &[u8], b: &[u8], n: usize, dst: &mut [u8])
+    requires { (n ≤ 201326592) × (length a.now ≡ n) × (length b.now ≡ n) × (length dst.old ≡ n) }
+    ensures { length dst.new ≡ n }
+{
+    let mut i: usize = 0;
+    while i + 32 <= n {
+        let va = u8x32::from_slice(&a[i..(i + 32)]);
+        let vb = u8x32::from_slice(&b[i..(i + 32)]);
+        let d = va.saturating_sub(vb) | vb.saturating_sub(va);
+        d.copy_to_slice(&mut dst[i..(i + 32)]);
+        i += 32;
+    }
+    while i < n {
+        prove! { i < n };
+        dst[i] = if a[i] >= b[i] { a[i] - b[i] } else { b[i] - a[i] };
+        i += 1;
+    }
+}
+
+// Verified AVX2/SIMD u8x32 bitwise ops: mode 0=AND, 1=OR, 2=XOR, 3=NOT (ignores b).
+#[total]
+pub fn bitwise_op_simd_u8(a: &[u8], b: &[u8], n: usize, mode: u8, dst: &mut [u8])
+    requires { (n ≤ 201326592) × (length a.now ≡ n) × (length b.now ≡ n) × (length dst.old ≡ n) }
+    ensures { length dst.new ≡ n }
+{
+    let mut i: usize = 0;
+    while i + 32 <= n {
+        let va = u8x32::from_slice(&a[i..(i + 32)]);
+        let vb = u8x32::from_slice(&b[i..(i + 32)]);
+        let out_v = if mode == 0 {
+            va & vb
+        } else if mode == 1 {
+            va | vb
+        } else if mode == 2 {
+            va ^ vb
+        } else {
+            !va
+        };
+        out_v.copy_to_slice(&mut dst[i..(i + 32)]);
+        i += 32;
+    }
+    while i < n {
+        prove! { i < n };
+        dst[i] = if mode == 0 {
+            a[i] & b[i]
+        } else if mode == 1 {
+            a[i] | b[i]
+        } else if mode == 2 {
+            a[i] ^ b[i]
+        } else {
+            !a[i]
+        };
+        i += 1;
+    }
+}
+
+// Verified range threshold mask: dst[p] = 255 if lo <= src[p] <= hi (all channels), else 0.
+// Supports ch == 1 (grayscale) or ch == 3 (HWC3 RGB/HSV).
+#[total]
+pub fn in_range_u8(
+    src: &[u8],
+    n_pix: usize,
+    ch: usize,
+    lo0: u8,
+    lo1: u8,
+    lo2: u8,
+    hi0: u8,
+    hi1: u8,
+    hi2: u8,
+    dst: &mut [u8],
+)
+    requires {
+        (n_pix ≤ 67108864)
+        × (0 < ch) × (ch ≤ 3)
+        × (length src.now ≡ n_pix * ch)
+        × (length dst.old ≡ n_pix)
+    }
+    ensures { length dst.new ≡ n_pix }
+{
+    let mut i: usize = 0;
+    while i < n_pix {
+        prove! { i < n_pix };
+        if ch == 1 {
+            let v0 = src[i];
+            dst[i] = if v0 >= lo0 && v0 <= hi0 { 255 } else { 0 };
+        } else if ch == 3 {
+            let base = i * 3;
+            prove! { base + 2 < n_pix * 3 };
+            let v0 = src[base];
+            let v1 = src[base + 1];
+            let v2 = src[base + 2];
+            dst[i] = if v0 >= lo0 && v0 <= hi0 && v1 >= lo1 && v1 <= hi1 && v2 >= lo2 && v2 <= hi2 {
+                255
+            } else {
+                0
+            };
+        }
+        i += 1;
+    }
+}
+
+// Verified 256-entry uint8 Lookup Table (zero-OOB guaranteed by u8 -> usize < 256).
+#[total]
+pub fn lut_u8(src: &[u8], n: usize, table: &[u8], dst: &mut [u8])
+    requires { (n ≤ 201326592) × (length src.now ≡ n) × (length table.now ≡ 256) × (length dst.old ≡ n) }
+    ensures { length dst.new ≡ n }
+{
+    let mut i: usize = 0;
+    while i < n {
+        prove! { i < n };
+        let idx = src[i] as usize;
+        prove! { idx < 256 };
+        dst[i] = table[idx];
+        i += 1;
+    }
+}
+
+// Verified Q8 fixed-point saturating weighted sum:
+// dst[i] = clamp_u8(round((a[i] * alpha_q8 + b[i] * beta_q8 + gamma_q8) / 256)).
+#[total]
+pub fn add_weighted_q8_u8(
+    a: &[u8],
+    b: &[u8],
+    n: usize,
+    alpha_q8: i32,
+    beta_q8: i32,
+    gamma_q8: i32,
+    dst: &mut [u8],
+)
+    requires { (n ≤ 201326592) × (length a.now ≡ n) × (length b.now ≡ n) × (length dst.old ≡ n) }
+    ensures { length dst.new ≡ n }
+{
+    let aq = alpha_q8 as i64;
+    let bq = beta_q8 as i64;
+    let gq = gamma_q8 as i64;
+    let mut i: usize = 0;
+    while i < n {
+        prove! { i < n };
+        let sum = (a[i] as i64) * aq + (b[i] as i64) * bq + gq + 128;
+        let q = if sum >= 0 { sum / 256 } else { 0 };
+        dst[i] = if q <= 0 {
+            0
+        } else if q >= 255 {
+            255
+        } else {
+            q as u8
+        };
+        i += 1;
+    }
+}
+
+// Verified non-zero pixel count.
+#[total]
+pub fn count_non_zero_u8(src: &[u8], n: usize) -> u64
+    requires { (n ≤ 201326592) × (length src.now ≡ n) }
+    ensures { result ≤ n }
+{
+    let mut cnt: u64 = 0;
+    let mut i: usize = 0;
+    while i < n {
+        prove! { i < n };
+        if src[i] != 0 {
+            cnt += 1;
+        }
+        i += 1;
+    }
+    cnt
+}
+
+// Verified min/max value and first-occurrence (x, y) coordinates on grayscale image.
+// Returns (min_val, max_val, min_x, min_y, max_x, max_y).
+#[total]
+pub fn min_max_loc_gray(src: &[u8], w: usize, h: usize) -> (u8, u8, usize, usize, usize, usize)
+    requires { (0 < w) × (0 < h) × (w ≤ 8192) × (h ≤ 8192) × (length src.now ≡ w * h) }
+    ensures { (result.2 < w) × (result.3 < h) × (result.4 < w) × (result.5 < h) }
+{
+    let first = src[0];
+    let mut mn: u8 = first;
+    let mut mx: u8 = first;
+    let mut mnx: usize = 0;
+    let mut mny: usize = 0;
+    let mut mxx: usize = 0;
+    let mut mxy: usize = 0;
+    let mut y: usize = 0;
+    while y < h {
+        let row = y * w;
+        let mut x: usize = 0;
+        while x < w {
+            let idx = row + x;
+            prove! { idx < w * h };
+            let v = src[idx];
+            if v < mn {
+                mn = v;
+                mnx = x;
+                mny = y;
+            }
+            if v > mx {
+                mx = v;
+                mxx = x;
+                mxy = y;
+            }
+            x += 1;
+        }
+        y += 1;
+    }
+    (mn, mx, mnx, mny, mxx, mxy)
+}
+
+#[total]
+fn put_pixel_hwc3(img: &mut [u8], w: usize, h: usize, x: i32, y: i32, r: u8, g: u8, b: u8)
+    requires { (0 < w) × (0 < h) × (w ≤ 8192) × (h ≤ 8192) × (length img.old ≡ 3 * w * h) }
+    ensures { length img.new ≡ 3 * w * h }
+{
+    if x >= 0 && y >= 0 {
+        let xu = x as usize;
+        let yu = y as usize;
+        if xu < w && yu < h {
+            let base = (yu * w + xu) * 3;
+            prove! { base + 2 < 3 * w * h };
+            img[base] = r;
+            img[base + 1] = g;
+            img[base + 2] = b;
+        }
+    }
+}
+
+#[total]
+fn put_hline_hwc3(img: &mut [u8], w: usize, h: usize, x0: i32, x1: i32, y: i32, r: u8, g: u8, b: u8)
+    requires { (0 < w) × (0 < h) × (w ≤ 8192) × (h ≤ 8192) × (length img.old ≡ 3 * w * h) }
+    ensures { length img.new ≡ 3 * w * h }
+{
+    if y < 0 { return; }
+    let yu = y as usize;
+    if yu >= h { return; }
+    let lo_i = if x0 <= x1 { x0 } else { x1 };
+    let hi_i = if x0 <= x1 { x1 } else { x0 };
+    if hi_i < 0 { return; }
+    let x_start: usize = if lo_i < 0 { 0 } else { lo_i as usize };
+    let x_end_incl: usize = hi_i as usize;
+    if x_start >= w { return; }
+    let x_end: usize = if x_end_incl >= w { w - 1 } else { x_end_incl };
+    let row = yu * w;
+    let mut x = x_start;
+    while x <= x_end {
+        let base = (row + x) * 3;
+        prove! { base + 2 < 3 * w * h };
+        img[base] = r;
+        img[base + 1] = g;
+        img[base + 2] = b;
+        x += 1;
+    }
+}
+
+// Verified clipped rectangle drawing on HWC3 uint8 image.
+// thickness == 0 draws a filled rectangle; thickness >= 1 draws an outline.
+#[total]
+pub fn draw_rect_hwc3(
+    img: &mut [u8],
+    w: usize,
+    h: usize,
+    x1: i32,
+    y1: i32,
+    x2: i32,
+    y2: i32,
+    r: u8,
+    g: u8,
+    b: u8,
+    thickness: usize,
+)
+    requires { (0 < w) × (0 < h) × (w ≤ 8192) × (h ≤ 8192) × (thickness ≤ 1024) × (length img.old ≡ 3 * w * h) }
+    ensures { length img.new ≡ 3 * w * h }
+{
+    let lx = if x1 <= x2 { x1 } else { x2 };
+    let rx = if x1 <= x2 { x2 } else { x1 };
+    let ty = if y1 <= y2 { y1 } else { y2 };
+    let by = if y1 <= y2 { y2 } else { y1 };
+    if rx < 0 || by < 0 { return; }
+    let ys: usize = if ty < 0 { 0 } else { ty as usize };
+    if ys >= h { return; }
+    let ye_raw: usize = by as usize;
+    let ye: usize = if ye_raw >= h { h - 1 } else { ye_raw };
+    let mut y = ys;
+    while y <= ye {
+        if thickness == 0 {
+            put_hline_hwc3(img, w, h, lx, rx, y as i32, r, g, b);
+        } else {
+            let yi = y as i64;
+            let tyi = ty as i64;
+            let byi = by as i64;
+            let ti = thickness as i64;
+            if yi - tyi < ti || byi - yi < ti {
+                put_hline_hwc3(img, w, h, lx, rx, y as i32, r, g, b);
+            } else {
+                let lx2 = (lx as i64 + ti - 1);
+                let rx1 = (rx as i64 - ti + 1);
+                let lx2_i = if lx2 > 16384 { 16384 } else if lx2 < -16384 { -16384 } else { lx2 as i32 };
+                let rx1_i = if rx1 > 16384 { 16384 } else if rx1 < -16384 { -16384 } else { rx1 as i32 };
+                put_hline_hwc3(img, w, h, lx, lx2_i, y as i32, r, g, b);
+                put_hline_hwc3(img, w, h, rx1_i, rx, y as i32, r, g, b);
+            }
+        }
+        y += 1;
+    }
+}
+
+// Verified clipped integer Bresenham line drawing on HWC3 uint8 image.
+#[total]
+pub fn draw_line_hwc3(
+    img: &mut [u8],
+    w: usize,
+    h: usize,
+    x0: i32,
+    y0: i32,
+    x1: i32,
+    y1: i32,
+    r: u8,
+    g: u8,
+    b: u8,
+)
+    requires {
+        (0 < w) × (0 < h) × (w ≤ 8192) × (h ≤ 8192)
+        × (neg_ℤ (pos 16384) ≤ℤ x0) × (x0 ≤ℤ pos 16384)
+        × (neg_ℤ (pos 16384) ≤ℤ y0) × (y0 ≤ℤ pos 16384)
+        × (neg_ℤ (pos 16384) ≤ℤ x1) × (x1 ≤ℤ pos 16384)
+        × (neg_ℤ (pos 16384) ≤ℤ y1) × (y1 ≤ℤ pos 16384)
+        × (length img.old ≡ 3 * w * h)
+    }
+    ensures { length img.new ≡ 3 * w * h }
+{
+    let dx: i64 = if x1 >= x0 { (x1 as i64) - (x0 as i64) } else { (x0 as i64) - (x1 as i64) };
+    let dy: i64 = if y1 >= y0 { (y1 as i64) - (y0 as i64) } else { (y0 as i64) - (y1 as i64) };
+    let sx: i32 = if x0 < x1 { 1 } else { -1 };
+    let sy: i32 = if y0 < y1 { 1 } else { -1 };
+    let mut err: i64 = dx - dy;
+    let mut cx: i32 = x0;
+    let mut cy: i32 = y0;
+    let max_steps: usize = (dx + dy + 1) as usize;
+    let mut step: usize = 0;
+    while step < max_steps {
+        put_pixel_hwc3(img, w, h, cx, cy, r, g, b);
+        if cx == x1 && cy == y1 {
+            break;
+        }
+        let e2 = err * 2;
+        if e2 > -dy {
+            err -= dy;
+            if cx > -32768 && cx < 32768 {
+                cx += sx;
+            }
+        }
+        if e2 < dx {
+            err += dx;
+            if cy > -32768 && cy < 32768 {
+                cy += sy;
+            }
+        }
+        step += 1;
+    }
+}
+
+// Verified clipped integer midpoint circle drawing on HWC3 uint8 image.
+#[total]
+pub fn draw_circle_hwc3(
+    img: &mut [u8],
+    w: usize,
+    h: usize,
+    cx: i32,
+    cy: i32,
+    radius: usize,
+    r: u8,
+    g: u8,
+    b: u8,
+    filled: bool,
+)
+    requires {
+        (0 < w) × (0 < h) × (w ≤ 8192) × (h ≤ 8192)
+        × (radius ≤ 8192)
+        × (neg_ℤ (pos 16384) ≤ℤ cx) × (cx ≤ℤ pos 16384)
+        × (neg_ℤ (pos 16384) ≤ℤ cy) × (cy ≤ℤ pos 16384)
+        × (length img.old ≡ 3 * w * h)
+    }
+    ensures { length img.new ≡ 3 * w * h }
+{
+    let mut x: i32 = radius as i32;
+    let mut y: i32 = 0;
+    let mut d: i64 = 1 - (radius as i64);
+    let mut iter: usize = 0;
+    let limit: usize = radius + 1;
+    while x >= y && iter < limit {
+        if filled {
+            put_hline_hwc3(img, w, h, cx - x, cx + x, cy + y, r, g, b);
+            put_hline_hwc3(img, w, h, cx - x, cx + x, cy - y, r, g, b);
+            put_hline_hwc3(img, w, h, cx - y, cx + y, cy + x, r, g, b);
+            put_hline_hwc3(img, w, h, cx - y, cx + y, cy - x, r, g, b);
+        } else {
+            put_pixel_hwc3(img, w, h, cx + x, cy + y, r, g, b);
+            put_pixel_hwc3(img, w, h, cx - x, cy + y, r, g, b);
+            put_pixel_hwc3(img, w, h, cx + x, cy - y, r, g, b);
+            put_pixel_hwc3(img, w, h, cx - x, cy - y, r, g, b);
+            put_pixel_hwc3(img, w, h, cx + y, cy + x, r, g, b);
+            put_pixel_hwc3(img, w, h, cx - y, cy + x, r, g, b);
+            put_pixel_hwc3(img, w, h, cx + y, cy - x, r, g, b);
+            put_pixel_hwc3(img, w, h, cx - y, cy - x, r, g, b);
+        }
+        y += 1;
+        if d < 0 {
+            d += 2 * (y as i64) + 1;
+        } else {
+            x -= 1;
+            d += 2 * ((y as i64) - (x as i64)) + 1;
+        }
+        iter += 1;
+    }
 }

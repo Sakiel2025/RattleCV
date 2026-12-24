@@ -88,6 +88,16 @@ use vision::{
     rotate_90_cw_gray,
     rotate_90_cw_hwc3,
     rotate_90_cw_u16,
+    absdiff_simd_u8,
+    add_weighted_q8_u8,
+    bitwise_op_simd_u8,
+    count_non_zero_u8,
+    draw_circle_hwc3,
+    draw_line_hwc3,
+    draw_rect_hwc3,
+    in_range_u8,
+    lut_u8,
+    min_max_loc_gray,
     saturating_sub_simd_u8,
     sobel_mag_3x3_gray,
     swap_rb_image,
@@ -1337,6 +1347,186 @@ fn handle_v06(op: u16, input: &mut Input, scratch: &mut Scratch) -> Option<()> {
             b3[0], b3[1], b3[2], b3[3], b3[4], b3[5], b3[6], b3[7],
         ];
         let Ok(()) = io::write_all(1, &out) else { return None; };
+        return Some(());
+    }
+    // op 79: absdiff_simd_u8
+    if op == 79 {
+        let n = input.u32_word()? as usize;
+        if n == 0 || n > 201326592 { return None; }
+        let mut a: Vec<u8> = Vec::with_capacity(n);
+        read_into_u8(input, &mut a, n)?;
+        read_into_u8(input, &mut scratch.src, n)?;
+        ensure_u8(&mut scratch.dst, n)?;
+        if a.len() != n || scratch.src.len() != n || scratch.dst.len() != n { return None; }
+        absdiff_simd_u8(a.as_slice(), scratch.src.as_slice(), n, scratch.dst.as_mut_slice());
+        let Ok(()) = io::write_all(1, scratch.dst.as_slice()) else { return None; };
+        return Some(());
+    }
+    // op 80: bitwise_op_simd_u8 (mode: 0=AND, 1=OR, 2=XOR, 3=NOT)
+    if op == 80 {
+        let n = input.u32_word()? as usize;
+        let mode = input.word()?;
+        if n == 0 || n > 201326592 || mode > 3 { return None; }
+        let mut a: Vec<u8> = Vec::with_capacity(n);
+        read_into_u8(input, &mut a, n)?;
+        if mode < 3 {
+            read_into_u8(input, &mut scratch.src, n)?;
+        } else {
+            ensure_u8(&mut scratch.src, n)?;
+        }
+        ensure_u8(&mut scratch.dst, n)?;
+        if a.len() != n || scratch.src.len() != n || scratch.dst.len() != n { return None; }
+        bitwise_op_simd_u8(a.as_slice(), scratch.src.as_slice(), n, mode as u8, scratch.dst.as_mut_slice());
+        let Ok(()) = io::write_all(1, scratch.dst.as_slice()) else { return None; };
+        return Some(());
+    }
+    // op 81: in_range_u8 (ch == 1 or ch == 3)
+    if op == 81 {
+        let n_pix = input.u32_word()? as usize;
+        let ch = input.word()? as usize;
+        let lo0 = input.word()?;
+        let lo1 = input.word()?;
+        let lo2 = input.word()?;
+        let hi0 = input.word()?;
+        let hi1 = input.word()?;
+        let hi2 = input.word()?;
+        if n_pix == 0 || n_pix > 67108864 || (ch != 1 && ch != 3) { return None; }
+        if lo0 > 255 || lo1 > 255 || lo2 > 255 || hi0 > 255 || hi1 > 255 || hi2 > 255 { return None; }
+        read_into_u8(input, &mut scratch.src, n_pix * ch)?;
+        ensure_u8(&mut scratch.dst, n_pix)?;
+        if scratch.src.len() != n_pix * ch || scratch.dst.len() != n_pix { return None; }
+        in_range_u8(
+            scratch.src.as_slice(), n_pix, ch,
+            lo0 as u8, lo1 as u8, lo2 as u8,
+            hi0 as u8, hi1 as u8, hi2 as u8,
+            scratch.dst.as_mut_slice(),
+        );
+        let Ok(()) = io::write_all(1, scratch.dst.as_slice()) else { return None; };
+        return Some(());
+    }
+    // op 82: lut_u8 ([u32 n][256 table][n src] -> [n dst])
+    if op == 82 {
+        let n = input.u32_word()? as usize;
+        if n == 0 || n > 201326592 { return None; }
+        let mut table: Vec<u8> = Vec::with_capacity(256);
+        read_into_u8(input, &mut table, 256)?;
+        read_into_u8(input, &mut scratch.src, n)?;
+        ensure_u8(&mut scratch.dst, n)?;
+        if table.len() != 256 || scratch.src.len() != n || scratch.dst.len() != n { return None; }
+        lut_u8(scratch.src.as_slice(), n, table.as_slice(), scratch.dst.as_mut_slice());
+        let Ok(()) = io::write_all(1, scratch.dst.as_slice()) else { return None; };
+        return Some(());
+    }
+    // op 83: add_weighted_q8_u8 ([u32 n][i32 alpha_q8, beta_q8, gamma_q8][n a][n b] -> [n dst])
+    if op == 83 {
+        let n = input.u32_word()? as usize;
+        let alpha_q8 = input.i32_word()?;
+        let beta_q8 = input.i32_word()?;
+        let gamma_q8 = input.i32_word()?;
+        if n == 0 || n > 201326592 { return None; }
+        let mut a: Vec<u8> = Vec::with_capacity(n);
+        read_into_u8(input, &mut a, n)?;
+        read_into_u8(input, &mut scratch.src, n)?;
+        ensure_u8(&mut scratch.dst, n)?;
+        if a.len() != n || scratch.src.len() != n || scratch.dst.len() != n { return None; }
+        add_weighted_q8_u8(a.as_slice(), scratch.src.as_slice(), n, alpha_q8, beta_q8, gamma_q8, scratch.dst.as_mut_slice());
+        let Ok(()) = io::write_all(1, scratch.dst.as_slice()) else { return None; };
+        return Some(());
+    }
+    // op 84: count_non_zero_u8 ([u32 n][n src] -> [u64 count])
+    if op == 84 {
+        let n = input.u32_word()? as usize;
+        if n > 201326592 { return None; }
+        read_into_u8(input, &mut scratch.src, n)?;
+        if scratch.src.len() != n { return None; }
+        let cnt = count_non_zero_u8(scratch.src.as_slice(), n);
+        let out = cnt.to_le_bytes();
+        let Ok(()) = io::write_all(1, &out) else { return None; };
+        return Some(());
+    }
+    // op 85: min_max_loc_gray ([u16 w, h][w*h src] -> [u8 mn, mx][u32 mnx, mny, mxx, mxy])
+    if op == 85 {
+        let w = input.word()? as usize;
+        let h = input.word()? as usize;
+        if w == 0 || h == 0 || w > 8192 || h > 8192 { return None; }
+        read_into_u8(input, &mut scratch.src, w * h)?;
+        if scratch.src.len() != w * h { return None; }
+        let (mn, mx, mnx, mny, mxx, mxy) = min_max_loc_gray(scratch.src.as_slice(), w, h);
+        let b0 = (mnx as u32).to_le_bytes();
+        let b1 = (mny as u32).to_le_bytes();
+        let b2 = (mxx as u32).to_le_bytes();
+        let b3 = (mxy as u32).to_le_bytes();
+        let out: [u8; 18] = [
+            mn, mx,
+            b0[0], b0[1], b0[2], b0[3],
+            b1[0], b1[1], b1[2], b1[3],
+            b2[0], b2[1], b2[2], b2[3],
+            b3[0], b3[1], b3[2], b3[3],
+        ];
+        let Ok(()) = io::write_all(1, &out) else { return None; };
+        return Some(());
+    }
+    // op 86: draw_rect_hwc3 ([u16 w, h][i32 x1, y1, x2, y2][u16 r, g, b, thickness][3*w*h img] -> [3*w*h img])
+    if op == 86 {
+        let w = input.word()? as usize;
+        let h = input.word()? as usize;
+        let x1 = input.i32_word()?;
+        let y1 = input.i32_word()?;
+        let x2 = input.i32_word()?;
+        let y2 = input.i32_word()?;
+        let r = input.word()?;
+        let g = input.word()?;
+        let b = input.word()?;
+        let thickness = input.word()? as usize;
+        if w == 0 || h == 0 || w > 8192 || h > 8192 || thickness > 1024 || r > 255 || g > 255 || b > 255 {
+            return None;
+        }
+        read_into_u8(input, &mut scratch.dst, 3 * w * h)?;
+        if scratch.dst.len() != 3 * w * h { return None; }
+        draw_rect_hwc3(scratch.dst.as_mut_slice(), w, h, x1, y1, x2, y2, r as u8, g as u8, b as u8, thickness);
+        let Ok(()) = io::write_all(1, scratch.dst.as_slice()) else { return None; };
+        return Some(());
+    }
+    // op 87: draw_line_hwc3 ([u16 w, h][i32 x0, y0, x1, y1][u16 r, g, b][3*w*h img] -> [3*w*h img])
+    if op == 87 {
+        let w = input.word()? as usize;
+        let h = input.word()? as usize;
+        let x0 = input.i32_word()?;
+        let y0 = input.i32_word()?;
+        let x1 = input.i32_word()?;
+        let y1 = input.i32_word()?;
+        let r = input.word()?;
+        let g = input.word()?;
+        let b = input.word()?;
+        if w == 0 || h == 0 || w > 8192 || h > 8192 || r > 255 || g > 255 || b > 255 { return None; }
+        if x0 < -16384 || x0 > 16384 || y0 < -16384 || y0 > 16384 || x1 < -16384 || x1 > 16384 || y1 < -16384 || y1 > 16384 {
+            return None;
+        }
+        read_into_u8(input, &mut scratch.dst, 3 * w * h)?;
+        if scratch.dst.len() != 3 * w * h { return None; }
+        draw_line_hwc3(scratch.dst.as_mut_slice(), w, h, x0, y0, x1, y1, r as u8, g as u8, b as u8);
+        let Ok(()) = io::write_all(1, scratch.dst.as_slice()) else { return None; };
+        return Some(());
+    }
+    // op 88: draw_circle_hwc3 ([u16 w, h][i32 cx, cy][u16 radius, r, g, b, filled][3*w*h img] -> [3*w*h img])
+    if op == 88 {
+        let w = input.word()? as usize;
+        let h = input.word()? as usize;
+        let cx = input.i32_word()?;
+        let cy = input.i32_word()?;
+        let radius = input.word()? as usize;
+        let r = input.word()?;
+        let g = input.word()?;
+        let b = input.word()?;
+        let filled = input.word()?;
+        if w == 0 || h == 0 || w > 8192 || h > 8192 || radius > 8192 || r > 255 || g > 255 || b > 255 {
+            return None;
+        }
+        if cx < -16384 || cx > 16384 || cy < -16384 || cy > 16384 { return None; }
+        read_into_u8(input, &mut scratch.dst, 3 * w * h)?;
+        if scratch.dst.len() != 3 * w * h { return None; }
+        draw_circle_hwc3(scratch.dst.as_mut_slice(), w, h, cx, cy, radius, r as u8, g as u8, b as u8, filled != 0);
+        let Ok(()) = io::write_all(1, scratch.dst.as_slice()) else { return None; };
         return Some(());
     }
     // op 90: SHM-backed zero-socket-payload dispatch over inherited memfd (pread64/pwrite64)

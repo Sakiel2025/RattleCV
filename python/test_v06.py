@@ -226,10 +226,76 @@ def test_homography_scale_invariance():
     print("  [PASS] Homography scale invariance (c22 == 0: H == 1024*H == -7*H)")
 
 
+def test_core_pixel_and_drawing_ops():
+    rng = np.random.default_rng(777)
+    a = rng.integers(0, 256, size=(37, 53), dtype=np.uint8)
+    b = rng.integers(0, 256, size=(37, 53), dtype=np.uint8)
+    rgb = rng.integers(0, 256, size=(24, 32, 3), dtype=np.uint8)
+    tbl = np.arange(255, -1, -1, dtype=np.uint8)
+
+    with cv.ExtraWorker() as ew:
+        # 1. absdiff & bitwise ops (exact match vs NumPy & OpenCV)
+        assert np.array_equal(cv.absdiff(a, b, worker=ew), np.abs(a.astype(np.int16) - b.astype(np.int16)).astype(np.uint8))
+        assert np.array_equal(cv.bitwise_and(a, b, worker=ew), np.bitwise_and(a, b))
+        assert np.array_equal(cv.bitwise_or(a, b, worker=ew), np.bitwise_or(a, b))
+        assert np.array_equal(cv.bitwise_xor(a, b, worker=ew), np.bitwise_xor(a, b))
+        assert np.array_equal(cv.bitwise_not(a, worker=ew), np.bitwise_not(a))
+
+        # 2. in_range (1-ch & 3-ch)
+        m1 = cv.in_range(a, 50, 180, worker=ew)
+        assert np.array_equal(m1, np.where((a >= 50) & (a <= 180), 255, 0).astype(np.uint8))
+        m3 = cv.in_range(rgb, (20, 40, 60), (200, 180, 160), worker=ew)
+        exp3 = (
+            (rgb[:, :, 0] >= 20) & (rgb[:, :, 0] <= 200)
+            & (rgb[:, :, 1] >= 40) & (rgb[:, :, 1] <= 180)
+            & (rgb[:, :, 2] >= 60) & (rgb[:, :, 2] <= 160)
+        )
+        assert np.array_equal(m3, np.where(exp3, 255, 0).astype(np.uint8))
+
+        # 3. lut
+        assert np.array_equal(cv.lut(rgb, tbl, worker=ew), tbl[rgb])
+
+        # 4. add_weighted (exact on dyadic weights 0.5, 0.5, 0.0)
+        aw = cv.add_weighted(a, 0.5, b, 0.5, 0.0, worker=ew)
+        exp_aw = ((a.astype(np.int32) * 128 + b.astype(np.int32) * 128 + 128) >> 8).clip(0, 255).astype(np.uint8)
+        assert np.array_equal(aw, exp_aw)
+
+        # 5. count_non_zero & min_max_loc
+        assert cv.count_non_zero(m1, worker=ew) == int(np.count_nonzero(m1))
+        mn, mx, mn_loc, mx_loc = cv.min_max_loc(a, worker=ew)
+        assert mn == int(a.min()) and mx == int(a.max())
+        assert a[mn_loc[1], mn_loc[0]] == mn and a[mx_loc[1], mx_loc[0]] == mx
+
+        # Cross-check with OpenCV if available
+        try:
+            import cv2  # type: ignore
+            assert np.array_equal(cv.absdiff(a, b, worker=ew), cv2.absdiff(a, b))
+            assert np.array_equal(cv.in_range(rgb, (20, 40, 60), (200, 180, 160), worker=ew),
+                                  cv2.inRange(rgb, np.array([20, 40, 60], dtype=np.uint8), np.array([200, 180, 160], dtype=np.uint8)))
+            assert np.array_equal(cv.lut(rgb, tbl, worker=ew), cv2.LUT(rgb, tbl))
+            cv_mn, cv_mx, cv_mn_loc, cv_mx_loc = cv2.minMaxLoc(a)
+            assert (mn, mx, mn_loc, mx_loc) == (int(cv_mn), int(cv_mx), cv_mn_loc, cv_mx_loc)
+        except ImportError:
+            pass
+
+        # 6. Drawing primitives (including out-of-bounds negative clipping!)
+        canvas = np.zeros((32, 32, 3), dtype=np.uint8)
+        c1 = cv.draw_rect(canvas, (-5, -5), (10, 10), (10, 20, 30), thickness=2, worker=ew)
+        assert tuple(c1[0, 0]) == (0, 0, 0) and tuple(c1[0, 10]) == (10, 20, 30) and tuple(c1[10, 10]) == (10, 20, 30) and tuple(c1[5, 5]) == (0, 0, 0)
+        c2 = cv.draw_rect(canvas, (4, 4), (8, 8), (50, 60, 70), thickness=0, worker=ew)
+        assert tuple(c2[6, 6]) == (50, 60, 70)
+        c3 = cv.draw_line(canvas, (-4, -4), (15, 15), (100, 150, 200), worker=ew)
+        assert tuple(c3[0, 0]) == (100, 150, 200) and tuple(c3[15, 15]) == (100, 150, 200)
+        c4 = cv.draw_circle(canvas, (16, 16), 6, (255, 128, 0), filled=True, worker=ew)
+        assert tuple(c4[16, 16]) == (255, 128, 0) and tuple(c4[16, 22]) == (255, 128, 0) and tuple(c4[0, 0]) == (0, 0, 0)
+    print("  [PASS] Core pixel SIMD ops (absdiff/bitwise/in_range/lut/add_weighted/stats) & drawing primitives")
+
+
 if __name__ == "__main__":
     test_brief_orb_and_hamming()
     test_optical_flow_bm_and_lk()
     test_verified_codecs()
     test_shm_and_worker_pool()
     test_homography_scale_invariance()
+    test_core_pixel_and_drawing_ops()
     print("ALL v0.6 TESTS PASSED")

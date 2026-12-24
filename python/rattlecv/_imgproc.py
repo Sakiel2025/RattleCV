@@ -1193,3 +1193,187 @@ def encode_qoi(image, *, worker=None):
 def decode_qoi(data, *, worker=None):
     """Verified zero-OOB QOI decoder. Returns uint8 RGB (HWC3) or RGBA (HWC4) array."""
     return _exec_var_decode(70, data, worker)
+
+
+# ============================================================
+# Verified pixel-level core ops (SIMD) & drawing primitives
+# ============================================================
+
+def absdiff(a, b, *, worker=None):
+    """Verified AVX2/SIMD uint8 per-element absolute difference |a - b|."""
+    np = _import_numpy()
+    aa = np.ascontiguousarray(a)
+    bb = np.ascontiguousarray(b)
+    if aa.dtype != np.uint8 or bb.dtype != np.uint8 or aa.shape != bb.shape:
+        raise ValueError("expected two uint8 arrays of identical shape")
+    n = aa.size
+    if not (1 <= n <= 201326592):
+        raise ValueError("array size must be in [1, 201326592]")
+    out = np.empty_like(aa)
+    payload = struct.pack("<HI", 79, n) + aa.tobytes() + bb.tobytes()
+    return _exec(payload, out, worker)
+
+
+def _bitwise(a, b, mode, *, worker=None):
+    np = _import_numpy()
+    aa = np.ascontiguousarray(a)
+    if aa.dtype != np.uint8:
+        raise ValueError("expected uint8 array")
+    n = aa.size
+    if not (1 <= n <= 201326592):
+        raise ValueError("array size must be in [1, 201326592]")
+    out = np.empty_like(aa)
+    if mode == 3:
+        payload = struct.pack("<HIH", 80, n, 3) + aa.tobytes()
+    else:
+        bb = np.ascontiguousarray(b)
+        if bb.dtype != np.uint8 or bb.shape != aa.shape:
+            raise ValueError("expected two uint8 arrays of identical shape")
+        payload = struct.pack("<HIH", 80, n, mode) + aa.tobytes() + bb.tobytes()
+    return _exec(payload, out, worker)
+
+
+def bitwise_and(a, b, *, worker=None):
+    """Verified AVX2/SIMD uint8 bitwise AND."""
+    return _bitwise(a, b, 0, worker=worker)
+
+
+def bitwise_or(a, b, *, worker=None):
+    """Verified AVX2/SIMD uint8 bitwise OR."""
+    return _bitwise(a, b, 1, worker=worker)
+
+
+def bitwise_xor(a, b, *, worker=None):
+    """Verified AVX2/SIMD uint8 bitwise XOR."""
+    return _bitwise(a, b, 2, worker=worker)
+
+
+def bitwise_not(a, *, worker=None):
+    """Verified AVX2/SIMD uint8 bitwise NOT."""
+    return _bitwise(a, None, 3, worker=worker)
+
+
+def in_range(image, lowerb, upperb, *, worker=None):
+    """Verified uint8 range mask (255 where lowerb <= px <= upperb, else 0). Supports HW or HWC3."""
+    np = _import_numpy()
+    src, sw, sh = _check_u8_hw_or_hwc(np, image, allow_channels=(1, 3))
+    ch = 1 if (src.ndim == 2 or src.shape[2] == 1) else 3
+    if ch == 1:
+        lo0 = int(lowerb[0]) if hasattr(lowerb, "__len__") else int(lowerb)
+        hi0 = int(upperb[0]) if hasattr(upperb, "__len__") else int(upperb)
+        lo1 = lo2 = hi1 = hi2 = 0
+    else:
+        lo0, lo1, lo2 = int(lowerb[0]), int(lowerb[1]), int(lowerb[2])
+        hi0, hi1, hi2 = int(upperb[0]), int(upperb[1]), int(upperb[2])
+    if any(not (0 <= v <= 255) for v in (lo0, lo1, lo2, hi0, hi1, hi2)):
+        raise ValueError("bounds must be in [0, 255]")
+    src_c = np.ascontiguousarray(src)
+    n_pix = sw * sh
+    out = np.empty((sh, sw), dtype=np.uint8)
+    payload = struct.pack("<HI7H", 81, n_pix, ch, lo0, lo1, lo2, hi0, hi1, hi2) + src_c.tobytes()
+    return _exec(payload, out, worker)
+
+
+def lut(image, table, *, worker=None):
+    """Verified zero-OOB 256-entry uint8 lookup table transform (matches cv2.LUT)."""
+    np = _import_numpy()
+    src = np.ascontiguousarray(image)
+    tbl = np.ascontiguousarray(table).ravel()
+    if src.dtype != np.uint8 or tbl.dtype != np.uint8 or tbl.size != 256:
+        raise ValueError("expected uint8 image and 256-entry uint8 table")
+    n = src.size
+    if not (1 <= n <= 201326592):
+        raise ValueError("image size must be in [1, 201326592]")
+    out = np.empty_like(src)
+    payload = struct.pack("<HI", 82, n) + tbl.tobytes() + src.tobytes()
+    return _exec(payload, out, worker)
+
+
+def add_weighted(a, alpha, b, beta, gamma=0.0, *, worker=None):
+    """Verified Q8 fixed-point saturating weighted blend: clamp_u8(alpha*a + beta*b + gamma)."""
+    np = _import_numpy()
+    aa = np.ascontiguousarray(a)
+    bb = np.ascontiguousarray(b)
+    if aa.dtype != np.uint8 or bb.dtype != np.uint8 or aa.shape != bb.shape:
+        raise ValueError("expected two uint8 arrays of identical shape")
+    n = aa.size
+    if not (1 <= n <= 201326592):
+        raise ValueError("array size must be in [1, 201326592]")
+    aq = int(round(float(alpha) * 256.0))
+    bq = int(round(float(beta) * 256.0))
+    gq = int(round(float(gamma) * 256.0))
+    out = np.empty_like(aa)
+    payload = struct.pack("<HI3i", 83, n, aq, bq, gq) + aa.tobytes() + bb.tobytes()
+    return _exec(payload, out, worker)
+
+
+def count_non_zero(image, *, worker=None):
+    """Verified exact non-zero pixel count for uint8 array."""
+    np = _import_numpy()
+    src = np.ascontiguousarray(image)
+    if src.dtype != np.uint8:
+        raise ValueError("expected uint8 array")
+    n = src.size
+    if n > 201326592:
+        raise ValueError("array size must be <= 201326592")
+    out = np.empty(1, dtype="<u8")
+    payload = struct.pack("<HI", 84, n) + src.tobytes()
+    _exec(payload, out, worker)
+    return int(out[0])
+
+
+def min_max_loc(image, *, worker=None):
+    """Verified grayscale min/max values and first-occurrence (x, y) locations (matches cv2.minMaxLoc)."""
+    np = _import_numpy()
+    src, sw, sh = _check_u8_hw_or_hwc(np, image, allow_channels=(1,))
+    src_c = np.ascontiguousarray(src)
+    out = np.empty(18, dtype=np.uint8)
+    payload = struct.pack("<3H", 85, sw, sh) + src_c.tobytes()
+    _exec(payload, out, worker)
+    mn, mx, mnx, mny, mxx, mxy = struct.unpack("<BB4I", out.tobytes())
+    return int(mn), int(mx), (int(mnx), int(mny)), (int(mxx), int(mxy))
+
+
+def draw_rect(image, pt1, pt2, color, thickness=1, *, worker=None):
+    """Verified clipped rectangle drawing on uint8 HWC3 image (thickness <= 0 fills). Returns new image."""
+    np = _import_numpy()
+    src, sw, sh = _check_u8_hw_or_hwc(np, image, allow_channels=(3,))
+    src_c = np.ascontiguousarray(src)
+    r, g, b = int(color[0]), int(color[1]), int(color[2])
+    t = 0 if int(thickness) <= 0 else int(thickness)
+    if not (0 <= r <= 255 and 0 <= g <= 255 and 0 <= b <= 255 and t <= 1024):
+        raise ValueError("invalid color or thickness")
+    out = np.empty_like(src_c)
+    payload = struct.pack("<3H4i4H", 86, sw, sh, int(pt1[0]), int(pt1[1]), int(pt2[0]), int(pt2[1]), r, g, b, t) + src_c.tobytes()
+    return _exec(payload, out, worker)
+
+
+def draw_line(image, pt1, pt2, color, *, worker=None):
+    """Verified clipped integer Bresenham line drawing on uint8 HWC3 image. Returns new image."""
+    np = _import_numpy()
+    src, sw, sh = _check_u8_hw_or_hwc(np, image, allow_channels=(3,))
+    src_c = np.ascontiguousarray(src)
+    r, g, b = int(color[0]), int(color[1]), int(color[2])
+    x0, y0, x1, y1 = int(pt1[0]), int(pt1[1]), int(pt2[0]), int(pt2[1])
+    if not (0 <= r <= 255 and 0 <= g <= 255 and 0 <= b <= 255):
+        raise ValueError("color channels must be in [0, 255]")
+    if any(abs(v) > 16384 for v in (x0, y0, x1, y1)):
+        raise ValueError("line coordinates must be in [-16384, 16384]")
+    out = np.empty_like(src_c)
+    payload = struct.pack("<3H4i3H", 87, sw, sh, x0, y0, x1, y1, r, g, b) + src_c.tobytes()
+    return _exec(payload, out, worker)
+
+
+def draw_circle(image, center, radius, color, filled=False, *, worker=None):
+    """Verified clipped integer midpoint circle drawing on uint8 HWC3 image. Returns new image."""
+    np = _import_numpy()
+    src, sw, sh = _check_u8_hw_or_hwc(np, image, allow_channels=(3,))
+    src_c = np.ascontiguousarray(src)
+    cx, cy = int(center[0]), int(center[1])
+    rad = int(radius)
+    r, g, b = int(color[0]), int(color[1]), int(color[2])
+    if not (0 <= rad <= 8192 and 0 <= r <= 255 and 0 <= g <= 255 and 0 <= b <= 255 and abs(cx) <= 16384 and abs(cy) <= 16384):
+        raise ValueError("invalid center, radius, or color")
+    out = np.empty_like(src_c)
+    payload = struct.pack("<3H2i5H", 88, sw, sh, cx, cy, rad, r, g, b, 1 if filled else 0) + src_c.tobytes()
+    return _exec(payload, out, worker)

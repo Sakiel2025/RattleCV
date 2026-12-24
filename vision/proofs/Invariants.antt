@@ -1,6 +1,6 @@
 from RattleGenerated.Prelude use ThisTarget
 mod invariants ⦃this_target : ThisTarget⦄ where
-from Rattle.vision.crate.given use resize_nearest_gray-given, resize_bilinear_gray-given, resize_bilinear_center_gray-given, fill_nearest_lut-given, fill_bilinear_center_lut-given, resize_nearest_hwc3-given, resize_bilinear_center_hwc3-given, resize_bilinear_center_gray_lut-given, resize_area_gray-given, rgb_to_gray_image-given, swap_rb_image-given, copy_make_border_constant_gray-given, flip_h_gray-given, flip_v_gray-given, threshold_binary_gray-given, gaussian_blur_3x3_gray-given, erode_3x3_gray-given, dilate_3x3_gray-given, rotate_90_cw_gray-given, rotate_90_ccw_gray-given, rotate_180_gray-given, warp_affine_bilinear_gray-given, sobel_mag_3x3_gray-given, otsu_threshold_value-given, warp_perspective_bilinear_gray-given, box_blur_3x3_image-given, conv3x3_image_i32-given, mat_transpose_u16-given, mat_mul_u16-given, copy_roi_u8-given, resize_nearest_hwc4-given, threshold_binary_u16-given, resize_bicubic_gray-given, rgb_to_hsv_image-given, calc_hist_u8-given, equalize_hist_gray-given, canny_3x3_gray-given, undistort_bilinear_gray-given, fused_letterbox_hwc3-given, copy_make_border_hwc3-given, flip_h_hwc3-given, flip_v_hwc3-given, rotate_90_cw_hwc3-given, rotate_90_ccw_hwc3-given, rotate_180_hwc3-given, gaussian_blur_3x3_hwc3-given, erode_3x3_hwc3-given, dilate_3x3_hwc3-given, median_blur_3x3_gray-given, integral_image_u64-given, adaptive_threshold_mean_gray-given, uf_find-given, connected_components_4_gray-given, erode_5x5_gray-given, dilate_5x5_gray-given, undistort_5param_bilinear_gray-given, undistort_point_q16-given, hsv_to_rgb_image-given, nv12_to_rgb_image-given, clahe_gray-given, fast9_detect_gray-given, gaussian_blur_3x3_border_gray-given, resize_nearest_u16-given, copy_roi_u16-given, flip_h_u16-given, flip_v_u16-given, rotate_90_cw_u16-given, rotate_90_ccw_u16-given, rotate_180_u16-given, ic_angle_bin16-given, brief_descriptors_gray-given, popcount_u8-given, hamming_distance_256-given, match_hamming_256-given, optical_flow_bm_gray-given, optical_flow_lk_gray-given, encode_pnm-given, parse_pnm_uint-given, decode_pnm-given, encode_bmp_rgb24-given, decode_bmp_rgb24-given, encode_qoi-given, decode_qoi-given, threshold_binary_simd_u8-given, saturating_sub_simd_u8-given, erode_3x3_simd_gray-given, dilate_3x3_simd_gray-given, connected_components_stats_gray-given
+from Rattle.vision.crate.given use resize_nearest_gray-given, resize_bilinear_gray-given, resize_bilinear_center_gray-given, fill_nearest_lut-given, fill_bilinear_center_lut-given, resize_nearest_hwc3-given, resize_bilinear_center_hwc3-given, resize_bilinear_center_gray_lut-given, resize_area_gray-given, rgb_to_gray_image-given, swap_rb_image-given, copy_make_border_constant_gray-given, flip_h_gray-given, flip_v_gray-given, threshold_binary_gray-given, gaussian_blur_3x3_gray-given, erode_3x3_gray-given, dilate_3x3_gray-given, rotate_90_cw_gray-given, rotate_90_ccw_gray-given, rotate_180_gray-given, warp_affine_bilinear_gray-given, sobel_mag_3x3_gray-given, otsu_threshold_value-given, warp_perspective_bilinear_gray-given, box_blur_3x3_image-given, conv3x3_image_i32-given, mat_transpose_u16-given, mat_mul_u16-given, copy_roi_u8-given, resize_nearest_hwc4-given, threshold_binary_u16-given, resize_bicubic_gray-given, rgb_to_hsv_image-given, calc_hist_u8-given, equalize_hist_gray-given, canny_3x3_gray-given, undistort_bilinear_gray-given, fused_letterbox_hwc3-given, copy_make_border_hwc3-given, flip_h_hwc3-given, flip_v_hwc3-given, rotate_90_cw_hwc3-given, rotate_90_ccw_hwc3-given, rotate_180_hwc3-given, gaussian_blur_3x3_hwc3-given, erode_3x3_hwc3-given, dilate_3x3_hwc3-given, median_blur_3x3_gray-given, integral_image_u64-given, adaptive_threshold_mean_gray-given, uf_find-given, connected_components_4_gray-given, erode_5x5_gray-given, dilate_5x5_gray-given, undistort_5param_bilinear_gray-given, undistort_point_q16-given, hsv_to_rgb_image-given, nv12_to_rgb_image-given, clahe_gray-given, fast9_detect_gray-given, gaussian_blur_3x3_border_gray-given, resize_nearest_u16-given, copy_roi_u16-given, flip_h_u16-given, flip_v_u16-given, rotate_90_cw_u16-given, rotate_90_ccw_u16-given, rotate_180_u16-given, ic_angle_bin16-given, brief_descriptors_gray-given, popcount_u8-given, hamming_distance_256-given, match_hamming_256-given, optical_flow_bm_gray-given, optical_flow_lk_gray-given, encode_pnm-given, parse_pnm_uint-given, decode_pnm-given, encode_bmp_rgb24-given, decode_bmp_rgb24-given, encode_qoi-given, decode_qoi-given, threshold_binary_simd_u8-given, saturating_sub_simd_u8-given, erode_3x3_simd_gray-given, dilate_3x3_simd_gray-given, connected_components_stats_gray-given, absdiff_simd_u8-given, bitwise_op_simd_u8-given, in_range_u8-given, lut_u8-given, add_weighted_q8_u8-given, count_non_zero_u8-given, min_max_loc_gray-given, put_hline_hwc3-given, draw_rect_hwc3-given, draw_line_hwc3-given, draw_circle_hwc3-given
 from Prim.Native.Nat use ℕ, ◌*◌, ◌-◌, ◌≤◌, ◌<◌
 from RattleIntegers.Integer use pos, neg_ℤ, ◌≤ℤ◌
 from native.List use length, get_or
@@ -856,4 +856,83 @@ connected_components_stats_gray = record {
     loop-x-measure = λ now. now.w - now.x;
     loop-k = λ now. (now.k ≤ now.num_labels) × (length now.out_stats.old ≡ now.num_labels * 7);
     loop-k-measure = λ now. now.num_labels - now.k;
+}
+
+abbrev pub absdiff_simd_u8 {𝓁} : absdiff_simd_u8-given {𝓁, _}
+absdiff_simd_u8 = record {
+    loop-i = λ now. (now.i ≤ now.n) × (length now.dst.old ≡ now.n);
+    loop-i-measure = λ now. now.n - now.i;
+    loop-i-2 = λ now. (now.i ≤ now.n) × (length now.dst.old ≡ now.n);
+    loop-i-2-measure = λ now. now.n - now.i;
+}
+
+abbrev pub bitwise_op_simd_u8 {𝓁} : bitwise_op_simd_u8-given {𝓁, _}
+bitwise_op_simd_u8 = record {
+    loop-i = λ now. (now.i ≤ now.n) × (length now.dst.old ≡ now.n);
+    loop-i-measure = λ now. now.n - now.i;
+    loop-i-2 = λ now. (now.i ≤ now.n) × (length now.dst.old ≡ now.n);
+    loop-i-2-measure = λ now. now.n - now.i;
+}
+
+abbrev pub in_range_u8 {𝓁} : in_range_u8-given {𝓁, _}
+in_range_u8 = record {
+    loop-i = λ now. (now.i ≤ now.n_pix) × (length now.dst.old ≡ now.n_pix);
+    loop-i-measure = λ now. now.n_pix - now.i;
+}
+
+abbrev pub lut_u8 {𝓁} : lut_u8-given {𝓁, _}
+lut_u8 = record {
+    loop-i = λ now. (now.i ≤ now.n) × (length now.dst.old ≡ now.n);
+    loop-i-measure = λ now. now.n - now.i;
+}
+
+abbrev pub add_weighted_q8_u8 {𝓁} : add_weighted_q8_u8-given {𝓁, _}
+add_weighted_q8_u8 = record {
+    loop-i = λ now. (now.i ≤ now.n) × (length now.dst.old ≡ now.n);
+    loop-i-measure = λ now. now.n - now.i;
+}
+
+abbrev pub count_non_zero_u8 {𝓁} : count_non_zero_u8-given {𝓁, _}
+count_non_zero_u8 = record {
+    loop-i = λ now. (now.i ≤ now.n) × (now.cnt ≤ now.i);
+    loop-i-measure = λ now. now.n - now.i;
+}
+
+abbrev pub min_max_loc_gray {𝓁} : min_max_loc_gray-given {𝓁, _}
+min_max_loc_gray = record {
+    loop-y = λ now. (now.y ≤ now.h) × (now.mnx < now.w) × (now.mny < now.h) × (now.mxx < now.w) × (now.mxy < now.h);
+    loop-y-measure = λ now. now.h - now.y;
+    loop-x = λ now. (now.x ≤ now.w) × (now.mnx < now.w) × (now.mny < now.h) × (now.mxx < now.w) × (now.mxy < now.h);
+    loop-x-measure = λ now. now.w - now.x;
+}
+
+abbrev pub put_hline_hwc3 {𝓁} : put_hline_hwc3-given {𝓁, _}
+put_hline_hwc3 = record {
+    loop-x = λ now. (now.x ≤ now.x_end + 1) × (length now.img.old ≡ 3 * now.w * now.h);
+    loop-x-measure = λ now. now.x_end + 1 - now.x;
+}
+
+abbrev pub draw_rect_hwc3 {𝓁} : draw_rect_hwc3-given {𝓁, _}
+draw_rect_hwc3 = record {
+    loop-y = λ now. (now.y ≤ now.ye + 1) × (length now.img.old ≡ 3 * now.w * now.h);
+    loop-y-measure = λ now. now.ye + 1 - now.y;
+}
+
+abbrev pub draw_line_hwc3 {𝓁} : draw_line_hwc3-given {𝓁, _}
+draw_line_hwc3 = record {
+    loop-step = λ now. (now.step ≤ now.max_steps) × (length now.img.old ≡ 3 * now.w * now.h)
+        × (neg_ℤ (pos 1000000) ≤ℤ now.err) × (now.err ≤ℤ pos 1000000)
+        × (neg_ℤ (pos 32768) ≤ℤ now.cx) × (now.cx ≤ℤ pos 32768)
+        × (neg_ℤ (pos 32768) ≤ℤ now.cy) × (now.cy ≤ℤ pos 32768);
+    loop-step-measure = λ now. now.max_steps - now.step;
+}
+
+abbrev pub draw_circle_hwc3 {𝓁} : draw_circle_hwc3-given {𝓁, _}
+draw_circle_hwc3 = record {
+    loop-x = λ now. (now.iter ≤ now.limit) × (length now.img.old ≡ 3 * now.w * now.h)
+        × (now.y ≡ pos now.iter)
+        × (neg_ℤ (pos 1) ≤ℤ now.x) × (now.x ≤ℤ pos now.radius)
+        × (neg_ℤ (pos (now.iter * 40000 + 10000)) ≤ℤ now.d)
+        × (now.d ≤ℤ pos (now.iter * 40000 + 10000));
+    loop-x-measure = λ now. now.limit - now.iter;
 }
