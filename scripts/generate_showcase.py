@@ -1,5 +1,10 @@
-"""Run live Rattle O3 cvextra kernels and emit an open editorial SVG/HTML showcase."""
+"""Run live Rattle O3 cvextra kernels and emit an open editorial SVG/HTML showcase.
+
+Reads benchmark numbers directly from benchmarks/results/opencv-cpu.json and
+benchmarks/results/imgproc-cpu.json so the poster and README never drift.
+"""
 import base64
+import json
 from pathlib import Path
 import cv2
 import numpy as np
@@ -7,6 +12,7 @@ import rattlecv as cv
 
 ROOT = Path(__file__).resolve().parents[1]
 ASSETS = ROOT / "docs" / "assets"
+RESULTS = ROOT / "benchmarks" / "results"
 
 
 def png_b64(bgr_or_gray):
@@ -52,6 +58,22 @@ def main():
 
     logo_raw = (ASSETS / "rattlecv-shrimp.png").read_bytes()
     logo_uri = "data:image/png;base64," + base64.b64encode(logo_raw).decode("ascii")
+
+    # Single source of truth: load controlled benchmark JSONs
+    oc = json.loads((RESULTS / "opencv-cpu.json").read_text(encoding="utf-8"))
+    im = json.loads((RESULTS / "imgproc-cpu.json").read_text(encoding="utf-8"))
+    lb_1c_ms = im["single_core"]["letterbox_1080_to_640_swap_rb"]["rattlecv_1w_shm"]["median_ms"]
+    lb_1c_fps = round(1000.0 / lb_1c_ms)
+
+    nms_rcv = oc["timings"]["worker_numpy"]["median_ms"]
+    nms_cv_list = oc["timings"]["opencv_lists_xyxy"]["median_ms"]
+    nms_cv_arr = oc["timings"]["opencv_arrays_xywh"]["median_ms"]
+    nms_max = max(nms_rcv, nms_cv_list, nms_cv_arr)
+    w_rcv = nms_rcv / nms_max * 100.0
+    w_cv_list = nms_cv_list / nms_max * 100.0
+    speedup_vs_list = nms_cv_list / nms_rcv
+    slowdown_arr = nms_cv_arr / nms_rcv
+    nms_rounds = oc["rounds"]
 
     tiles = [
         ("01", "input", "RGB uint8", png_b64(shrimp[:, :, ::-1]), False),
@@ -382,7 +404,7 @@ def main():
           <div class="stat-lbl">NMS frame drift</div>
         </div>
         <div class="stat">
-          <div class="stat-num">397 FPS</div>
+          <div class="stat-num">{lb_1c_fps} FPS</div>
           <div class="stat-lbl">1080p&rarr;640 HWC3 (1 core)</div>
         </div>
         <div class="stat">
@@ -406,27 +428,27 @@ def main():
       <div class="col">
         <div class="col-head">
           <div class="col-title">Multi-Class NMS (NumPy xyxy)</div>
-          <div class="col-sub">196 frames &middot; 32,707 boxes &middot; 1 core</div>
+          <div class="col-sub">196 frames &middot; 32,707 boxes &middot; 1 core ({nms_rounds} rounds)</div>
         </div>
         <div class="bar-group">
           <div class="b-row">
             <div class="b-meta">
               <span class="b-name win">RattleCV (Worker, NumPy xyxy)</span>
-              <span class="b-val win">10.71 ms &middot; 2.25&times; vs array</span>
+              <span class="b-val win">{nms_rcv:.2f} ms &middot; {speedup_vs_list:.2f}&times; faster</span>
             </div>
-            <div class="b-track"><div class="b-fill win" style="width: 44.4%;"></div></div>
+            <div class="b-track"><div class="b-fill win" style="width: {w_rcv:.1f}%;"></div></div>
           </div>
           <div class="b-row">
             <div class="b-meta">
               <span class="b-name">OpenCV 5.1 (xyxy &rarr; xywh list)</span>
-              <span class="b-val">10.56 ms</span>
+              <span class="b-val">{nms_cv_list:.2f} ms</span>
             </div>
-            <div class="b-track"><div class="b-fill" style="width: 43.7%;"></div></div>
+            <div class="b-track"><div class="b-fill" style="width: {w_cv_list:.1f}%;"></div></div>
           </div>
           <div class="b-row">
             <div class="b-meta">
               <span class="b-name">OpenCV 5.1 (xywh NumPy array)</span>
-              <span class="b-val">24.14 ms &middot; 2.25&times; slower</span>
+              <span class="b-val">{nms_cv_arr:.2f} ms &middot; {slowdown_arr:.2f}&times; slower</span>
             </div>
             <div class="b-track"><div class="b-fill" style="width: 100%;"></div></div>
           </div>

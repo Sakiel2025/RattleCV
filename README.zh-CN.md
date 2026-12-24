@@ -169,7 +169,17 @@ RattleCV 是独立的 Bazel 模块。脚本检查六个库及两个命令行程�
 
 对于 uint8 三通道 HWC 图像，`letterbox(..., swap_rb=True)` 在一次请求中完成通道交换、缩放和填充。灰度和四通道路径会忽略 `swap_rb`。
 
-配合 `ExtraWorker` 常驻缓冲与 `memfd` 共享内存复用，1920×1080×3 → 640×640×3 `linear_opencv` 缩放单核中位耗时 **3.18 ms（~315 FPS）**，单次 IPC 融合 YOLO Letterbox（BGR→RGB + 缩放 + 填充）单核仅 **2.52 ms（~397 FPS）**；使用 4-Worker `ExtraWorkerPool`（含 `memfd` 共享内存）时，1080p 融合 Letterbox 批处理均摊可降至 **1.43 ms/帧（~699 FPS）**，1080p 三通道 `gaussian_blur_3x3` 单帧可由 **11.96 ms** 降至 **5.25 ms**；1080p 灰度图 Rattle 原生 SIMD（`u8x32` AVX2）`threshold_binary` 与 `erode_3x3` 分别为 **0.88 ms** 与 **1.02 ms**。
+配合 `ExtraWorker` 常驻缓冲与 `memfd` 共享内存复用（`taskset -c 2`，Linux 原生路径，5 轮预热 + 30 轮交错中位数，详见 [imgproc-cpu.json](benchmarks/results/imgproc-cpu.json)），1920×1080×3 → 640×640×3 `linear_opencv` 缩放单核为 **2.45 ms（~408 FPS）**，单次 IPC 融合 YOLO Letterbox（BGR→RGB + 缩放 + 填充）单核仅 **1.70 ms（~589 FPS）**；4-Worker `ExtraWorkerPool` 批处理均摊可达 **1.44 ms/帧（~694 FPS）**。
+
+下表如实对比 RattleCV（跨进程 SHM + 已验证独立可执行文件）与 OpenCV 5.1（进程内 C++ SIMD）在 1080p 下的单核（`CPU 2`）与 4 核（`CPU 2,4,6,8`）中位耗时（ms，30 轮）：
+
+| 1080p 算子 | OpenCV 单核 | RattleCV 单核 (`ExtraWorker`) | OpenCV 4 线程 | RattleCV 4 Worker (`Pool`) |
+| --- | ---: | ---: | ---: | ---: |
+| Resize `1080p→640` (`linear_opencv`) | 0.61 | 2.45 | 0.40 / 帧 | 1.59 / 帧 |
+| Fused Letterbox `1080p→640` (`swap_rb`) | 0.44 | 1.70 | 0.61 / 帧 | 1.44 / 帧 |
+| Gaussian Blur 3×3 (RGB) | 2.96 | 10.69 | 1.11 | 3.73 |
+| Threshold Binary (Gray, SIMD) | 0.09 | 0.60 | 0.05 | 0.64 |
+| Erode 3×3 (Gray, SIMD) | 0.17 | 0.71 | 0.14 | 0.68 |
 
 ```python
 import numpy as np
@@ -188,15 +198,24 @@ with cv.ExtraWorker() as ew:
     assert cv.resize(image, (4, 1), "nearest", worker=ew).tolist() == [[0, 0, 255, 255]]
 ```
 
-196 帧 SoccerNet 真实候选框单线程 CPU NMS 对比（共 32,707 个候选框、保留 3,000 个，所有路径逐帧索引与顺序完全一致；原始数据见 [opencv-cpu.json](benchmarks/results/opencv-cpu.json)，完整说明见 [CPU 对照实验](benchmarks/opencv-cpu.md)）：
+196 帧 SoccerNet 真实候选框单线程 CPU NMS 对比（`taskset -c 2`，Linux 原生路径，5 轮预热 + 30 轮交错测试，共 32,707 个候选框、保留 3,000 个，0 差异；原始数据见 [opencv-cpu.json](benchmarks/results/opencv-cpu.json) 与 [worker.json](benchmarks/results/worker.json)，完整说明见 [CPU 对照实验](benchmarks/opencv-cpu.md)）：
 
-| 逐帧调用路径 | 196 帧中位数（ms） | 说明 |
-| --- | ---: | --- |
-| OpenCV（预先准备 `xywh` 列表） | 6.26 | 已有 `xywh` 列表时最快 |
-| OpenCV（NumPy `xyxy` → `xywh` 列表） | 10.56 | 从相同 NumPy `xyxy` 数组转列表 |
-| **RattleCV `Worker`（NumPy `xyxy`）** | **10.71** | **较旧版行列表 `Worker` 提速 2.28×，较 OpenCV `xywh` 数组快 2.25×** |
-| OpenCV（`xywh` NumPy 数组） | 24.14 | 直接传入 NumPy 数组 |
-| RattleCV `Worker`（旧版行列表） | 24.44 | 原有 Python 元组列表接口 |
+**同输入格式的端到端比较（从相同 NumPy `xyxy` 数组出发，逐帧调用）**
+
+| 实现与路径 | 196 帧中位数（ms） | P10 – P90（ms） | 说明 |
+| --- | ---: | ---: | --- |
+| **RattleCV `Worker`（NumPy `xyxy`）** | **6.33** | 6.08 – 6.85 | **较 OpenCV 列表路径快 1.23×，P10–P90 无重叠** |
+| OpenCV 5.1（NumPy `xyxy` → `xywh` 列表） | 7.81 | 7.63 – 8.43 | OpenCV 从 NumPy `xyxy` 出发的最快路径 |
+| OpenCV 5.1（NumPy `xyxy` → `xywh` 数组） | 24.31 | 18.59 – 34.40 | 直接传 NumPy 数组 |
+
+**各自预处理完成后的调用比较**
+
+| 实现与路径 | 调用方式 | 196 帧中位数（ms） | 说明 |
+| --- | --- | ---: | --- |
+| RattleCV `cvpipe`（预打包二进制流） | 整批一次调用 | **3.50** | 提前编码为协议流后整批送入 |
+| OpenCV 5.1（预转换 `xywh` 列表） | 逐帧调用 | **5.24** | 已有 `xywh` 列表时的逐帧最优路径（P10–P90: 5.04–5.80 ms） |
+| OpenCV 5.1（预转换 `xywh` 数组） | 逐帧调用 | 17.56 | 已有 `xywh` NumPy 数组 |
+| RattleCV `Worker`（预构造行列表） | 逐帧调用 | 17.19 | 旧版 Python 元组列表接口 |
 
 ### PyPI 安装
 
@@ -244,7 +263,7 @@ PYTHON
 
 ### 逐帧调用性能
 
-在 Linux 或 WSL 中处理 196 帧，九次测量的总耗时中位数为常驻进程（行列表）**37.71 毫秒**，每帧启动新进程 **2,272.73 毫秒**。整批提交耗时 **28.10 毫秒**，提前编码后为 **5.65 毫秒**。计时包含接口与处理开销，常驻方式不含首次启动。
+在 Linux 或 WSL2（`taskset -c 2`，Linux 原生路径）中处理 196 帧，九次测量的总耗时中位数为：常驻进程（行列表）**17.39 毫秒**（NumPy 接口为 **6.33 毫秒**），每帧启动新进程 **324.80 毫秒**；整批提交耗时 **16.74 毫秒**，提前编码后为 **3.50 毫秒**。计时包含接口与处理开销，常驻方式不含首次启动。
 
 逐帧输入可使用 `Worker`，已有全部数据时可用 `run_batch`。[原生通信桥接](native/bridge.c)通过本地套接字与独立的 Rattle 进程交换数据。详见[计时程序](benchmarks/native.py)和[计时样本](benchmarks/results/worker.json)。
 

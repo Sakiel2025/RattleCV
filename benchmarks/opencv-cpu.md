@@ -1,20 +1,20 @@
 # OpenCV 与 RattleCV 的 CPU 多类别 NMS
 
-在这批足球候选上，RattleCV 常驻 Worker 使用 NumPy 接口后，196 帧中位耗时从 19.04 ms 降至 7.44 ms，约为原吞吐量的 2.56 倍。从相同 xyxy 数组出发，OpenCV 较快的列表转换路径耗时 8.20 ms。若调用方已有 xywh 列表，OpenCV 耗时最低，只有 5.51 ms。逐帧启动 Rattle 进程的开销明显高于复用 Worker。以上结论限于这组输入及运行环境。
+在这批足球候选上（受控协议：`taskset -c 2`、Linux 原生路径、5 轮预热 + 30 轮交错测试），从相同 NumPy `xyxy` 数组出发，RattleCV 常驻 Worker（NumPy 接口）196 帧中位耗时 **6.33 ms**（P10–P90: `6.08–6.85 ms`），较 OpenCV 从相同 `xyxy` 数组出发的最快列表路径（**7.81 ms**，P10–P90: `7.63–8.43 ms`）快 **1.23×**。若调用方已有预转换的 `xywh` 列表，OpenCV 逐帧耗时 **5.24 ms**；若数据已预打包为协议流，RattleCV 整批提交为 **3.50 ms**。逐帧启动 Rattle 进程的开销（**346.66 ms**）明显高于复用 Worker。以上结论限于这组输入及运行环境。
 
 ## 实测结果
 
-Intel Core i9-14900HX，WSL2 Linux 6.6.87.2，进程及子进程绑定逻辑 CPU 2。Python 3.12.3、NumPy 2.5.5、OpenCV 5.1.0，OpenCV 单线程、禁用 OpenCL。测试使用本地源码和 Bazel 构建的 cvpipe。共保留 3,000 个框，所有方法、所有轮次的逐帧索引及顺序均匹配。[原始样本与输入哈希](results/opencv-cpu.json)
+Intel Core i9-14900HX，WSL2 Linux 6.6.87.2，进程及子进程绑定逻辑 CPU 2，可执行文件解析为 Linux 原生绝对路径（`readlink -f`）。Python 3.12.3、NumPy 2.5.5、OpenCV 5.1.0，OpenCV 单线程、禁用 OpenCL。5 轮预热 + 30 轮交错测试。共保留 3,000 个框，所有方法、所有轮次的逐帧索引及顺序均匹配。[原始样本与输入哈希](results/opencv-cpu.json)
 
-| 逐帧调用路径 | 196 帧中位数（ms） | 九轮最小至最大（ms） |
-|---|---:|---:|
-| RattleCV 复用 Worker，NumPy xyxy | 7.44 | 7.08–7.54 |
-| OpenCV NumPy xyxy 转 xywh 列表 | 8.20 | 7.59–9.09 |
-| OpenCV NumPy xyxy 转 xywh 数组 | 20.14 | 19.11–22.65 |
-| OpenCV 预先准备 xywh 列表 | 5.51 | 4.99–5.92 |
-| OpenCV 预先准备 xywh 数组 | 18.97 | 18.28–23.48 |
-| RattleCV 复用 Worker，预先准备行列表 | 19.04 | 18.35–21.04 |
-| RattleCV NumPy xyxy，每帧启动进程 | 313.99 | 291.14–325.62 |
+| 逐帧调用路径 | 196 帧中位数（ms） | P10 – P90（ms） | 30 轮最小至最大（ms） |
+|---|---:|---:|---:|
+| RattleCV 复用 Worker，NumPy xyxy | **6.33** | 6.08–6.85 | 5.90–7.65 |
+| OpenCV NumPy xyxy 转 xywh 列表 | 7.81 | 7.63–8.43 | 7.42–9.51 |
+| OpenCV NumPy xyxy 转 xywh 数组 | 24.31 | 18.59–34.40 | 17.93–44.29 |
+| OpenCV 预先准备 xywh 列表 | 5.24 | 5.04–5.80 | 4.83–6.02 |
+| OpenCV 预先准备 xywh 数组 | 17.56 | 17.01–22.31 | 16.89–23.09 |
+| RattleCV 复用 Worker，预先准备行列表 | 17.19 | 16.75–17.72 | 16.66–18.83 |
+| RattleCV NumPy xyxy，每帧启动进程 | 346.66 | 334.73–361.59 | 308.09–378.27 |
 
 另一次不计入上表的 Python 分析运行显示，旧接口在这批数据上调用了 198,006 次标量校验函数 `_word`。NumPy 接口进行整数组校验并批量写入协议缓冲区。速度差异包含打包和返回值处理，不能归因于 NMS 算法变化。
 
@@ -64,14 +64,16 @@ env -u PYTHONPATH OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 taskset -c 2 python3 
 ```
 
 
-## v0.5 常驻缓冲复用与融合算子实测（对比 OpenCV 5.1 单线程）
+## 0.6.0 受控协议：1080p 图像处理单核与 4 核对照（对比 OpenCV 5.1）
 
-在同一台 i9-14900HX（WSL2，`taskset -c 2`，OpenCV 5.1.0 单线程、禁用 OpenCL）上，引入 `cvextra` 常驻 `Scratch` 缓冲复用、原生 HWC3 内核与单次 IPC 融合 `letterbox(..., swap_rb=True)` 后，12 轮中位耗时如下：
+在同一台 i9-14900HX（WSL2，单核 `taskset -c 2`、4 核 `taskset -c 2,4,6,8`，Linux 原生路径 `readlink -f`，禁用 OpenCL，5 轮预热 + 30 轮交错测试，原始数据见 [imgproc-cpu.json](results/imgproc-cpu.json)，脚本见 [imgproc_cpu.py](imgproc_cpu.py)）：
 
-| 算子与输入规模 | RattleCV v0.5 (`ExtraWorker`) | OpenCV 5.1 单线程 | 备注 |
-| --- | ---: | ---: | --- |
-| 1080p×3 → 640×640×3 `linear_opencv` | **2.991 ms (~334 FPS)** | 0.629 ms | 较 v0.3/v0.4（4.83 ms）提速 **1.61×**，差距缩至 4.75× |
-| 1080p×3 → 640×640×3 融合 YOLO Letterbox（含 BGR→RGB + 缩放 + 填充） | **2.543 ms (~393 FPS)** | 0.901 ms | 单次 IPC 融合完成三步预处理，与 OpenCV 差距缩至 **2.82×** |
-| 720p×3 原生 HWC3 `gaussian_blur_3x3` | **6.529 ms** | 0.476 ms | 消除 Python 侧通道拆合 |
-| 720p 灰度 `median_blur_3x3` | **4.315 ms** | 0.121 ms | 与 `cv2.medianBlur(..., 3)` 逐字节一致 |
-| 720p 灰度 `integral`（u64 积分图） | **4.513 ms** | 0.115 ms | 与 `cv2.integral` 逐元素一致 |
+| 1080p 算子 | OpenCV 单核 (ms) | RattleCV 单核 `ExtraWorker` (ms) | OpenCV 4 线程 (ms) | RattleCV 4 Worker `Pool` (ms) |
+| --- | ---: | ---: | ---: | ---: |
+| Resize `1080p→640` (`linear_opencv`) | 0.61 | **2.45 (~408 FPS)** | 0.40 / 帧 | **1.59 / 帧 (~629 FPS)** |
+| Fused Letterbox `1080p→640` (`swap_rb`) | 0.44 | **1.70 (~589 FPS)** | 0.61 / 帧 | **1.44 / 帧 (~694 FPS)** |
+| Gaussian Blur 3×3 (RGB) | 2.96 | **10.69** | 1.11 | **3.73** |
+| Threshold Binary (Gray, SIMD) | 0.09 | **0.60** | 0.05 | **0.64** |
+| Erode 3×3 (Gray, SIMD) | 0.17 | **0.71** | 0.14 | **0.68** |
+
+说明：RattleCV 运行在独立已验证可执行进程 + `memfd` 共享内存边界之上以保留完整 `proved = True` 证明路径，因此对于亚毫秒级轻量算子（如 `threshold_binary`、`erode_3x3`），SHM 内存复制与 IPC 调度开销占比高于内核计算本身；而在单次 IPC 融合 Letterbox（BGR→RGB + 缩放 + 填充）与大卷积/多帧批处理场景下，单核可达 **589 FPS**、4 核可达 **694 FPS**。

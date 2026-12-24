@@ -169,7 +169,17 @@ CPU image operations support strided multichannel views in `crop_roi`, constant,
 
 For uint8 HWC3 inputs, `letterbox(..., swap_rb=True)` combines channel swapping, resizing and padding in one request. The grayscale and four-channel paths ignore `swap_rb`.
 
-With `ExtraWorker` persistent buffer and `memfd` SHM reuse, single-core 1920×1080×3 → 640×640×3 `linear_opencv` resize runs in **3.18 ms (~315 FPS)**, and single-IPC fused YOLO letterbox (BGR→RGB + resize + pad) runs in **2.52 ms (~397 FPS)**. With a 4-worker `ExtraWorkerPool` (with `memfd` shared memory), batched 1080p fused letterbox reaches **1.43 ms/frame (~699 FPS)**, and single-frame 1080p HWC3 `gaussian_blur_3x3` drops from **11.96 ms** to **5.25 ms**. On 1080p grayscale, Rattle native SIMD (`u8x32` AVX2) `threshold_binary` and `erode_3x3` run in **0.88 ms** and **1.02 ms**, respectively.
+With `ExtraWorker` persistent buffer and `memfd` SHM reuse (`taskset -c 2`, resolved Linux-native binary path, 5 warmup + 30 interleaved rounds; raw data in [imgproc-cpu.json](benchmarks/results/imgproc-cpu.json)), single-core 1920×1080×3 → 640×640×3 `linear_opencv` resize runs in **2.45 ms (~408 FPS)**, and single-IPC fused YOLO letterbox (BGR→RGB + resize + pad) runs in **1.70 ms (~589 FPS)**; batched 4-worker `ExtraWorkerPool` reaches **1.44 ms/frame (~694 FPS)**.
+
+The table below compares RattleCV (out-of-process SHM + formally verified standalone binary) directly against OpenCV 5.1 (in-process C++ SIMD) on 1080p inputs across 1 core (`CPU 2`) and 4 cores (`CPU 2,4,6,8`), 30-round median (ms):
+
+| 1080p Operator | OpenCV 1-core | RattleCV 1-core (`ExtraWorker`) | OpenCV 4-thread | RattleCV 4-worker (`Pool`) |
+| --- | ---: | ---: | ---: | ---: |
+| Resize `1080p→640` (`linear_opencv`) | 0.61 | 2.45 | 0.40 / frame | 1.59 / frame |
+| Fused Letterbox `1080p→640` (`swap_rb`) | 0.44 | 1.70 | 0.61 / frame | 1.44 / frame |
+| Gaussian Blur 3×3 (RGB) | 2.96 | 10.69 | 1.11 | 3.73 |
+| Threshold Binary (Gray, SIMD) | 0.09 | 0.60 | 0.05 | 0.64 |
+| Erode 3×3 (Gray, SIMD) | 0.17 | 0.71 | 0.14 | 0.68 |
 
 ```python
 import numpy as np
@@ -188,15 +198,24 @@ with cv.ExtraWorker() as ew:
     assert cv.resize(image, (4, 1), "nearest", worker=ew).tolist() == [[0, 0, 255, 255]]
 ```
 
-Single-threaded CPU NMS benchmark on 196 SoccerNet frames (32,707 candidates, 3,000 kept, exact index/order match across all methods; raw data in [opencv-cpu.json](benchmarks/results/opencv-cpu.json), details in [CPU benchmark](benchmarks/opencv-cpu.md)):
+Single-threaded CPU NMS benchmark on 196 SoccerNet frames (`taskset -c 2`, resolved Linux-native binary path, 5 warmup + 30 interleaved rounds, 32,707 candidates, 3,000 kept, 0 mismatches; raw data in [opencv-cpu.json](benchmarks/results/opencv-cpu.json) and [worker.json](benchmarks/results/worker.json), details in [CPU benchmark](benchmarks/opencv-cpu.md)):
 
-| Per-frame call path | 196-frame median (ms) | Notes |
-| --- | ---: | --- |
-| OpenCV (pre-converted `xywh` list) | 6.26 | Fastest when input is already an `xywh` list |
-| OpenCV (NumPy `xyxy` → `xywh` list) | 10.56 | Converting from the same NumPy `xyxy` array |
-| **RattleCV `Worker` (NumPy `xyxy`)** | **10.71** | **2.28× faster than legacy row-list `Worker`, 2.25× faster than OpenCV `xywh` array** |
-| OpenCV (`xywh` NumPy array) | 24.14 | Passing NumPy arrays directly |
-| RattleCV `Worker` (legacy row list) | 24.44 | Previous tuple-list interface |
+**Same-input end-to-end comparison (starting from the same NumPy `xyxy` arrays, per-frame)**
+
+| Implementation & path | 196-frame median (ms) | P10 – P90 (ms) | Notes |
+| --- | ---: | ---: | --- |
+| **RattleCV `Worker` (NumPy `xyxy`)** | **6.33** | 6.08 – 6.85 | **1.23× faster than OpenCV list path, non-overlapping P10–P90** |
+| OpenCV 5.1 (NumPy `xyxy` → `xywh` list) | 7.81 | 7.63 – 8.43 | Fastest OpenCV path starting from NumPy `xyxy` |
+| OpenCV 5.1 (NumPy `xyxy` → `xywh` array) | 24.31 | 18.59 – 34.40 | Passing NumPy arrays directly |
+
+**Pre-converted / pre-encoded comparison**
+
+| Implementation & path | Call mode | 196-frame median (ms) | Notes |
+| --- | --- | ---: | --- |
+| RattleCV `cvpipe` (pre-encoded binary stream) | Single batch | **3.50** | Pre-encoded protocol buffer fed in one batch |
+| OpenCV 5.1 (pre-converted `xywh` list) | Per-frame | **5.24** | Fastest per-frame path when `xywh` list already exists (P10–P90: 5.04–5.80 ms) |
+| OpenCV 5.1 (pre-converted `xywh` array) | Per-frame | 17.56 | Pre-converted `xywh` NumPy array |
+| RattleCV `Worker` (pre-built row list) | Per-frame | 17.19 | Legacy Python tuple-list interface |
 
 ### PyPI installation
 
@@ -244,7 +263,7 @@ PYTHON
 
 ### Streaming performance
 
-On 196 frames in Linux/WSL, the median total time over nine measured runs was **37.71 ms** for a persistent worker (row list) versus **2,272.73 ms** for launching one process per frame. A single batch took **28.10 ms**, or **5.65 ms** with pre-encoded input. These timings measure interface overhead and processing together. The persistent measurement excludes worker startup.
+On 196 frames in Linux/WSL2 (`taskset -c 2`, resolved Linux-native path), the median total time over nine measured runs was **17.39 ms** for a persistent worker (row list; **6.33 ms** via NumPy interface) versus **324.80 ms** for launching one process per frame. A single batch took **16.74 ms**, or **3.50 ms** with pre-encoded input. These timings measure interface overhead and processing together. The persistent measurement excludes worker startup.
 
 Use `Worker` for frames arriving one at a time and `run_batch` when the full input is ready. The [C bridge](native/bridge.c) passes data over a Unix socket to a separate Rattle process. See the [benchmark](benchmarks/native.py) and [timing samples](benchmarks/results/worker.json).
 

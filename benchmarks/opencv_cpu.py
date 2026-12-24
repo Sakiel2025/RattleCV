@@ -57,11 +57,11 @@ def opencv(boxes, scores, labels):
     return cv2.dnn.NMSBoxesBatched(boxes, scores, labels, MINIMUM - 1, 0.5)
 
 
-def measure(methods, expected, rounds):
+def measure(methods, expected, rounds, warmup=5):
     samples = {name: [] for name in methods}
     names = list(methods)
-    for repeat in range(rounds + 1):
-        # Rotate the first method, with one complete untimed pass.
+    for repeat in range(rounds + warmup):
+        # Rotate the first method across warmup and formal rounds.
         start = repeat % len(names)
         for name in names[start:] + names[:start]:
             fn = methods[name]
@@ -73,14 +73,23 @@ def measure(methods, expected, rounds):
             for i, (actual, wanted) in enumerate(zip(result, expected)):
                 if list(actual) != wanted:
                     raise RuntimeError(f"{name}: ordered indices differ at frame {i}")
-            if repeat:
+            if repeat >= warmup:
                 samples[name].append(elapsed)
-    return {name: dict(median_ms=statistics.median(times), min_ms=min(times),
-                       max_ms=max(times), samples_ms=times)
-            for name, times in samples.items()}
+    out = {}
+    for name, times in samples.items():
+        arr = np.asarray(times, dtype=np.float64)
+        out[name] = dict(
+            median_ms=float(np.median(arr)),
+            p10_ms=float(np.percentile(arr, 10)),
+            p90_ms=float(np.percentile(arr, 90)),
+            min_ms=float(np.min(arr)),
+            max_ms=float(np.max(arr)),
+            samples_ms=times,
+        )
+    return out
 
 
-def benchmark(path, rounds):
+def benchmark(path, rounds, warmup=5):
     cv2.setNumThreads(1)
     cv2.ocl.setUseOpenCL(False)
     # Equal scores, equality at IoU 0.5, same/cross-class duplicates and cutoff.
@@ -114,7 +123,7 @@ def benchmark(path, rounds):
             "oneshot_numpy": lambda: [cv.nms(*a, minimum=MINIMUM, p=1, q=2)
                                        for a in inputs],
         }
-        results = measure(methods, expected, rounds)
+        results = measure(methods, expected, rounds, warmup=warmup)
     model = next(line.split(":", 1)[1].strip() for line in
                  Path("/proc/cpuinfo").read_text().splitlines() if line.startswith("model name"))
     return dict(cpu=model, affinity=sorted(os.sched_getaffinity(0)), os=platform.release(),
@@ -131,8 +140,9 @@ def benchmark(path, rounds):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("data", nargs="?", type=Path, help="extract.py JSON, default synthetic")
-    parser.add_argument("--rounds", type=int, default=9)
+    parser.add_argument("--rounds", type=int, default=30)
+    parser.add_argument("--warmup", type=int, default=5)
     args = parser.parse_args()
-    if args.rounds < 1:
-        parser.error("rounds must be positive")
-    print(json.dumps(benchmark(args.data, args.rounds), indent=2))
+    if args.rounds < 1 or args.warmup < 1:
+        parser.error("rounds and warmup must be positive")
+    print(json.dumps(benchmark(args.data, args.rounds, args.warmup), indent=2))
