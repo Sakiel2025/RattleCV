@@ -7,8 +7,8 @@
   </p>
   <p>
     <a href="https://github.com/Sakiel2025/RattleCV/actions/workflows/verify.yml"><img src="https://github.com/Sakiel2025/RattleCV/actions/workflows/verify.yml/badge.svg?branch=main" alt="Verify RattleCV" /></a>
-    <a href="https://pypi.org/project/rattlecv/"><img src="https://img.shields.io/badge/PyPI-v0.6.0a1-blue" alt="PyPI" /></a>
-    <a href="https://github.com/Sakiel2025/RattleCV/releases/tag/v0.6.0a1"><img src="https://img.shields.io/badge/Release-v0.6.0a1-orange" alt="GitHub Release" /></a>
+    <a href="https://pypi.org/project/rattlecv/"><img src="https://img.shields.io/badge/PyPI-v0.6.0a2-blue" alt="PyPI" /></a>
+    <a href="https://github.com/Sakiel2025/RattleCV/releases/tag/v0.6.0a2"><img src="https://img.shields.io/badge/Release-v0.6.0a2-orange" alt="GitHub Release" /></a>
     <a href="LICENSE"><img src="https://img.shields.io/badge/License-Apache--2.0-green" alt="License: Apache-2.0" /></a>
   </p>
 </div>
@@ -31,7 +31,7 @@ pip install --pre "rattlecv[numpy]" # NumPy NMS and image processing
 
 ## Feature coverage
 
-The table lists the top-level Python functions and classes in 0.6.0a1. For `adaptive_detect`, install `pip install --pre "rattlecv[adaptive]"` (NumPy only; no Numba required).
+The table lists the top-level Python functions and classes in 0.6.0a2. For `adaptive_detect`, install `pip install --pre "rattlecv[adaptive]"` (NumPy only; no Numba required).
 
 | Task | Python API |
 | --- | --- |
@@ -157,7 +157,7 @@ RattleCV is an independent Bazel module. The script checks all six libraries and
 
 ## Python
 
-### NumPy, persistent `ExtraWorker` and `imgproc` (0.6.0a1)
+### NumPy, persistent `ExtraWorker` and `imgproc` (0.6.0a2)
 
 Install with `python3 -m pip install --upgrade --pre --only-binary=rattlecv "rattlecv[numpy]"` (NumPy >=1.24). [CPU benchmark](benchmarks/opencv-cpu.md) · [OpenCV CPU roadmap](docs/opencv-cpu-roadmap.md) · [Pixel specification](vision/specs/Lib.antt)
 

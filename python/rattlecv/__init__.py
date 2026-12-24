@@ -73,7 +73,7 @@ from ._extra import (
     soft_nms_score,
 )
 
-__version__ = "0.6.0a1"
+__version__ = "0.6.0a2"
 
 __all__ = [
     "__version__",

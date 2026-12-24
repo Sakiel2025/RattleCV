@@ -7,8 +7,8 @@
   </p>
   <p>
     <a href="https://github.com/Sakiel2025/RattleCV/actions/workflows/verify.yml"><img src="https://github.com/Sakiel2025/RattleCV/actions/workflows/verify.yml/badge.svg?branch=main" alt="验证 RattleCV" /></a>
-    <a href="https://pypi.org/project/rattlecv/"><img src="https://img.shields.io/badge/PyPI-v0.6.0a1-blue" alt="PyPI" /></a>
-    <a href="https://github.com/Sakiel2025/RattleCV/releases/tag/v0.6.0a1"><img src="https://img.shields.io/badge/Release-v0.6.0a1-orange" alt="GitHub Release" /></a>
+    <a href="https://pypi.org/project/rattlecv/"><img src="https://img.shields.io/badge/PyPI-v0.6.0a2-blue" alt="PyPI" /></a>
+    <a href="https://github.com/Sakiel2025/RattleCV/releases/tag/v0.6.0a2"><img src="https://img.shields.io/badge/Release-v0.6.0a2-orange" alt="GitHub Release" /></a>
     <a href="LICENSE"><img src="https://img.shields.io/badge/License-Apache--2.0-green" alt="License: Apache-2.0" /></a>
   </p>
 </div>
@@ -31,7 +31,7 @@ pip install --pre "rattlecv[numpy]" # 含 NumPy NMS 与图像处理接口
 
 ## 功能清单
 
-下表列出 0.6.0a1 的 Python 顶层函数和类。使用 `adaptive_detect` 时，请运行 `pip install --pre "rattlecv[adaptive]"` 安装 NumPy（无需 Numba）。
+下表列出 0.6.0a2 的 Python 顶层函数和类。使用 `adaptive_detect` 时，请运行 `pip install --pre "rattlecv[adaptive]"` 安装 NumPy（无需 Numba）。
 
 | 任务 | Python 接口 |
 | --- | --- |
@@ -157,7 +157,7 @@ RattleCV 是独立的 Bazel 模块。脚本检查六个库及两个命令行程�
 
 ## 调用示例
 
-### NumPy 接口、常驻 `ExtraWorker` 与 `imgproc` 算子（0.6.0a1）
+### NumPy 接口、常驻 `ExtraWorker` 与 `imgproc` 算子（0.6.0a2）
 
 使用 `python3 -m pip install --upgrade --pre --only-binary=rattlecv "rattlecv[numpy]"` 安装或升级，需 NumPy >=1.24。[CPU 对照实验](benchmarks/opencv-cpu.md) · [OpenCV 对标优化路线图](docs/opencv-cpu-roadmap.md) · [逐像素规格](vision/specs/Lib.antt)
 
