@@ -380,11 +380,9 @@ def warp_affine(image, matrix, dsize, border_value=0, *, worker=None):
     M = np.asarray(matrix, dtype=np.float64)
     if M.shape != (2, 3):
         raise ValueError("matrix must have shape (2, 3)")
-    M3 = np.vstack([M, [0.0, 0.0, 1.0]])
-    inv = np.linalg.inv(M3)[:2, :]
-    q16 = np.rint(inv * 65536.0).astype(np.int64)
+    q16 = np.rint(M * 65536.0).astype(np.int64)
     if np.any(q16 < -(1 << 31)) or np.any(q16 >= (1 << 31)):
-        raise ValueError("inverse affine coefficients overflow int32 Q16")
+        raise ValueError("affine coefficients overflow int32 Q16")
     a, b, tx = int(q16[0, 0]), int(q16[0, 1]), int(q16[0, 2])
     c_val, d_val, ty = int(q16[1, 0]), int(q16[1, 1]), int(q16[1, 2])
 
@@ -399,7 +397,7 @@ def warp_affine(image, matrix, dsize, border_value=0, *, worker=None):
         raise ValueError("border_value must be in [0, 255]")
 
     payload = b"".join(
-        struct.pack("<5H6iH", 26, sw, sh, dw, dh, a, b, tx, c_val, d_val, ty, v) + plane.tobytes()
+        struct.pack("<5H6iH", 73, sw, sh, dw, dh, a, b, tx, c_val, d_val, ty, v) + plane.tobytes()
         for plane, v in zip(planes, vals)
     )
     out_planes = np.empty((len(planes), dh, dw), dtype=np.uint8)
@@ -417,15 +415,12 @@ def letterbox(image, dsize=(640, 640), color=114, *, swap_rb=False, worker=None)
     np = _import_numpy()
     src, sw, sh = _check_u8_hw_or_hwc(np, image)
     dw, dh = operator.index(dsize[0]), operator.index(dsize[1])
+    if not (1 <= dw <= 8192 and 1 <= dh <= 8192):
+        raise ValueError("dsize dimensions must be in [1, 8192]")
+    geom_buf = np.empty(6, dtype="<u2")
+    _exec(struct.pack("<5H", 74, sw, sh, dw, dh), geom_buf, worker)
+    nw, nh, left, top, right, bottom = (int(v) for v in geom_buf)
     scale = min(dw / sw, dh / sh)
-    nw = max(1, int(round(sw * scale)))
-    nh = max(1, int(round(sh * scale)))
-    pad_w = dw - nw
-    pad_h = dh - nh
-    left = pad_w // 2
-    right = pad_w - left
-    top = pad_h // 2
-    bottom = pad_h - top
     # Fast single-pass fused HWC3 path (1 IPC roundtrip, zero intermediate allocation)
     if src.ndim == 3 and src.shape[2] == 3:
         if isinstance(color, (int, np.integer)) and not isinstance(color, (bool, np.bool_)):
@@ -790,21 +785,35 @@ def connected_components(image, *, worker=None):
 
 
 def connected_components_with_stats(image, *, worker=None):
-    """Verified 4-connected components with OpenCV-style stats (x, y, w, h, area) and centroids."""
+    """Verified 4-connected components with Rattle-computed stats (x, y, w, h, area) and centroids."""
     np = _import_numpy()
-    num_labels, labels = connected_components(image, worker=worker)
-    stats = np.zeros((num_labels, 5), dtype=np.int32)
+    src, sw, sh = _check_u8_hw_or_hwc(np, image, allow_channels=(1,))
+    plane = np.ascontiguousarray(src if src.ndim == 2 else src[:, :, 0])
+    header = struct.pack("<3H", 72, sw, sh)
+    n_pix = sw * sh
+    if worker is not None:
+        rh, body = worker.exchange_var(
+            header,
+            memoryview(plane).cast("B"),
+            4,
+            lambda b: n_pix * 4 + struct.unpack("<I", b)[0] * 7 * 8,
+        )
+        num_labels = int(struct.unpack("<I", rh)[0])
+    else:
+        full = _run(header + plane.tobytes())
+        if len(full) < 4:
+            raise RuntimeError("truncated connected_components_with_stats response")
+        num_labels = int(struct.unpack("<I", full[:4])[0])
+        body = full[4:]
+    lbl_end = n_pix * 4
+    labels = np.frombuffer(body[:lbl_end], dtype="<u4").reshape(sh, sw).astype(np.uint32, copy=True)
+    raw_stats = np.frombuffer(body[lbl_end:], dtype="<u8").reshape(num_labels, 7)
+    stats = raw_stats[:, :5].astype(np.int32, copy=True)
     centroids = np.zeros((num_labels, 2), dtype=np.float64)
-    ys, xs = np.indices(labels.shape)
-    for lbl in range(num_labels):
-        mask = labels == lbl
-        area = int(np.count_nonzero(mask))
-        if area > 0:
-            my, mx = ys[mask], xs[mask]
-            x0, x1 = int(mx.min()), int(mx.max())
-            y0, y1 = int(my.min()), int(my.max())
-            stats[lbl] = (x0, y0, x1 - x0 + 1, y1 - y0 + 1, area)
-            centroids[lbl] = (float(mx.mean()), float(my.mean()))
+    areas = raw_stats[:, 4].astype(np.float64)
+    nz = areas > 0
+    centroids[nz, 0] = raw_stats[nz, 5].astype(np.float64) / areas[nz]
+    centroids[nz, 1] = raw_stats[nz, 6].astype(np.float64) / areas[nz]
     return num_labels, labels, stats, centroids
 
 
@@ -844,9 +853,12 @@ def morphology_ex(image, op, ksize=3, *, worker=None):
     if op == MORPH_CLOSE:
         return erode_fn(dilate_fn(image, worker=worker), worker=worker)
     if op == MORPH_GRADIENT:
-        d = dilate_fn(image, worker=worker)
-        e = erode_fn(image, worker=worker)
-        return np.subtract(d, e, dtype=np.uint8)
+        d = np.ascontiguousarray(dilate_fn(image, worker=worker))
+        e = np.ascontiguousarray(erode_fn(image, worker=worker))
+        out = np.empty_like(d)
+        payload = struct.pack("<HI", 71, d.nbytes) + d.tobytes() + e.tobytes()
+        _exec(payload, out, worker)
+        return out
     raise ValueError("op must be MORPH_OPEN, MORPH_CLOSE, or MORPH_GRADIENT")
 
 

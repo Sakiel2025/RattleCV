@@ -12,7 +12,7 @@
 | --- | --- | --- | --- | --- |
 | **P1.1** | `cvextra` 每图启进程开销 | `_resize.py` / `_extra.py` 每次调用都 `subprocess.run` 启动新 `cvextra` 进程；1080p→640×640 三通道 Resize 耗时 17–19 ms（OpenCV 0.48–0.76 ms） | 为 `cvextra` 引入常驻 `ExtraWorker`（基于 `socketpair` + C 桥接 `librcv.so` 零拷贝读写），支持在 `cv.resize(..., worker=...)` 及其他算子中复用 | ✅ 已完成 |
 | **P1.2** | `resize` 内核标量重复除法与 IO 开销 | `resize_nearest_gray` / `resize_bilinear_gray` 内层循环重复计算行偏移与 x 方向除法；`cvextra` 逐字节 `input.byte()` 读入 | 提升 `cvextra` 为 64KB 批量读缓冲；新增预计算 x 映射表 `fill_nearest_lut` / `fill_bilinear_center_lut`；新增原生 HWC3 内核 + C 侧零拷贝 `rcv_exchange_hdr_bytes` | ✅ 已完成 |
-| **P1.3** | 进程内零拷贝与 SIMD/多线程 | 跨进程 IPC 仍有 6MB 拷贝开销；Rattle 后端尚无显式 AVX2/NEON SIMD 与多线程并行原语 | 短期已完成常驻 Worker + 零拷贝头/体直发；长期需等待 Rattle 上游支持 `cdylib`/C ABI 导出、共享内存 `mmap` 与 SIMD 内建 | 📋 长期规划（受上游工具链限制） |
+| **P1.3** | 进程内零拷贝与 SIMD / 原生多线程 | 跨进程 IPC 仍有图像拷贝开销；此前未显式使用 Rattle 原生 SIMD 与线程库 | 经核查上游 Rattle `3237c1496`：**已原生支持** `std::simd`（`u8x32` 等）、`std::thread` 及 C ABI 共享库（`extern "C"` / `rattle_exports` / `rattle_join`，但外部调用导出需 `proved = False`）。已优先落地 Rattle 原生 AVX2 `u8x32` SIMD（保留 `proved = True`）于 `threshold_binary`、`saturating_sub`（形态学梯度）、`erode_3x3`、`dilate_3x3`（`objdump` 已实证生成 `%ymm` AVX2 指令） | ✅ SIMD 已落地（`proved = True`）；C ABI 进程内调用受限于外部导出 `proved = False`，暂保留 Verified IPC |
 
 ### 2. 算子覆盖面与核心数据结构
 

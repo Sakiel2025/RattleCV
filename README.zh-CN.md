@@ -55,12 +55,13 @@ pip install --pre "rattlecv[numpy]" # 含 NumPy NMS 与图像处理接口
 - `brief_descriptors` / `orb_descriptors` 输出 256-bit（32 字节）二进制描述子（ORB 使用 16 离散方向灰度质心旋转）；`match_hamming` 支持 `max_dist` 与纯整数 Lowe 比率检验；`optical_flow_bm` 与 `optical_flow_lk` 分别提供整像素 SAD 块匹配和 Q4（1/16 像素）定点迭代 Lucas-Kanade 稀疏光流。
 - 图像编解码支持 P5/P6 PNM（PGM/PPM）、24-bit 无压缩 BMP 与 RGB/RGBA QOI；所有解析器均为 `#[total]` 零越界实现，畸形或截断输入安全抛出 `ValueError`。
 - `ExtraWorker(shm_bytes=...)` 支持基于 Linux `memfd` 的共享内存传输，`ExtraWorkerPool` 通过多常驻进程实现多帧批处理与单图条带并行（调度与内存映射位于形式化证明边界之外）。
+- `threshold_binary`、`erode_3x3`、`dilate_3x3` 与形态学梯度（`saturating_sub`）已接入 Rattle 原生 `std::simd`（`u8x32`）向量化内核（保留 `proved = True` 并生成 AVX2 `%ymm` 指令）。
 
-**各算子的证明范围不同。** [视觉算子源码](vision/src/lib.rt)中，直方图契约保证各桶计数之和等于像素数。FAST-9 和连通域标记的后置条件只规定输出长度。连通域统计量和质心由 Python 使用 NumPy 计算。
+**各算子的证明范围不同。** [视觉算子源码](vision/src/lib.rt)中，直方图契约保证各桶计数之和等于像素数。FAST-9 和连通域标记的后置条件只规定输出长度。连通域外接框、面积与坐标和由 Rattle 整数内核计算，Python 仅做最终浮点质心除法。
 
 **Rattle 层还提供**[矩阵乘法与转置、三维向量点积与叉积、针孔相机投影](vision/src/lib.rt)以及[一维卡尔曼滤波](tracker/src/lib.rt)。这些功能没有独立的 Python 顶层接口。
 
-**功能边界**　RattleCV 处理内存中的图像和检测结果，内置轻量图像编解码（P5/P6 PNM、24-bit 无压缩 BMP、RGB/RGBA QOI），目前不提供 JPEG/PNG 等复杂格式编解码、视频采集与文件读写（`videoio`）、图形窗口（`highgui`）、神经网络推理（`dnn`）以及内核级 SIMD / GPU 加速。
+**功能边界**　RattleCV 的主要计算机视觉内核使用 Rattle 实现，Python 和 C 负责接口绑定、任务调度、数据传输及部分辅助计算（如透视矩阵求逆、浮点质心与自适应 NMS 回退）。RattleCV 内置轻量图像编解码（P5/P6 PNM、24-bit 无压缩 BMP、RGB/RGBA QOI），目前不提供 JPEG/PNG 等复杂格式编解码、视频采集与文件读写（`videoio`）、图形窗口（`highgui`）、神经网络推理（`dnn`）或 GPU 加速。Rattle 上游已支持 C ABI 共享库（`extern "C"`），但外部调用路径需 `proved = False`，因此 RattleCV 采用独立的已验证可执行文件 + IPC 以保留完整可执行程序证明。
 
 ## 证明范围
 
@@ -88,7 +89,7 @@ pip install --pre "rattlecv[numpy]" # 含 NumPy NMS 与图像处理接口
 | **1. Contract** | `rattlecv`、`sort`、`pipeline`、`metrics`、`vision`、`tracker`、`cli`、`extra_cli` 各模块中的 `requires`、`ensures` 与 `#[total]` 契约 | `scripts/verify.sh` 构建时自动校验 |
 | **2. MIR** | 构建检查已声明的证明义务，脚本检查六个库的 `.typing` 文件是否非空。 | `scripts/verify.sh --negative` 另做 27 项反向测试。 |
 | **3. x86 bytes** | 两个 CLI 均须为可执行的静态 PIE x86-64 ELF，且不能存在对应的 `.unproved` 文件。 | `scripts/verify.sh` 在对应的 `.verdict` 文件存在且非空时逐字节比对。 |
-| **4. x86 model** | 对选定输入逐字节比较 `x86-run` 和原生执行结果，另核对 `cvpipe` 的四帧解码结果与 `cvextra`（含 `op 33–70`）的末尾输出字节是否符合预期。 | [模型检查脚本](scripts/verify-x86-model.sh) |
+| **4. x86 model** | 对选定输入逐字节比较 `x86-run` 和原生执行结果，另核对 `cvpipe` 的四帧解码结果与 `cvextra`（含 `op 33–74`）的末尾输出字节是否符合预期。 | [模型检查脚本](scripts/verify-x86-model.sh) |
 
 ## 自适应精度判定
 
@@ -152,7 +153,7 @@ export RATTLE_ROOT=/path/to/rattle/rattle
 bash scripts/verify.sh --negative
 ```
 
-RattleCV 是独立的 Bazel 模块。脚本检查六个库及两个命令行程序（以 Rattle 官方 `o3 = True, whole_program = True` 构建并保留完整形式化证明），运行五个测试套共二十项 Rattle 测试并确认二十七个故意改错的版本会被拒绝。只有反例会使用临时源码副本。详见[验证说明](docs/verification.md)。
+RattleCV 是独立的 Bazel 模块。脚本检查六个库及两个命令行程序（以 Rattle 官方 `o3 = True, whole_program = True` 构建并保留完整形式化证明），运行五个测试套共二十一项 Rattle 测试并确认二十七个故意改错的版本会被拒绝。只有反例会使用临时源码副本。详见[验证说明](docs/verification.md)。
 
 ## 调用示例
 

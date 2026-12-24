@@ -1,5 +1,6 @@
 #![targets("x86_64-linux")]
 ghost { from RattleIntegers.Integer use ◌/ℤ◌, neg_ℤ };
+use std::simd::prelude::*;
 use rattlecv::Rect;
 
 // ============================================================
@@ -4991,6 +4992,313 @@ pub fn decode_qoi(buf: &[u8], dst: &mut [u8]) -> Option<(usize, usize, usize)>
     Some((w, h, ch))
 }
 
+// ============================================================
+// 13. Rattle Native SIMD Kernels (std::simd u8x32) &
+//     Verified Auxiliary CV Math (Stats, Matrix Inverse, Letterbox)
+// ============================================================
+
+// Verified AVX2/SIMD u8x32 binary threshold (32 pixels per vector step + scalar tail).
+#[total]
+pub fn threshold_binary_simd_u8(src: &[u8], n: usize, thresh: u8, maxval: u8, dst: &mut [u8])
+    requires { (n ≤ 67108864) × (length src.now ≡ n) × (length dst.old ≡ n) }
+    ensures { length dst.new ≡ n }
+{
+    let v_thresh = u8x32::splat(thresh);
+    let v_max = u8x32::splat(maxval);
+    let v_zero = u8x32::splat(0);
+    let mut i: usize = 0;
+    while i + 32 <= n {
+        let v = u8x32::from_slice(&src[i..(i + 32)]);
+        let out_v = v.simd_gt(v_thresh).select(v_max, v_zero);
+        out_v.copy_to_slice(&mut dst[i..(i + 32)]);
+        i += 32;
+    }
+    while i < n {
+        prove! { i < n };
+        dst[i] = if src[i] > thresh { maxval } else { 0 };
+        i += 1;
+    }
+}
+
+// Verified AVX2/SIMD u8x32 saturating subtraction: dst[i] = a[i].saturating_sub(b[i]).
+// Used directly for verified morphological gradient (dilate - erode) without NumPy.
+#[total]
+pub fn saturating_sub_simd_u8(a: &[u8], b: &[u8], n: usize, dst: &mut [u8])
+    requires { (n ≤ 201326592) × (length a.now ≡ n) × (length b.now ≡ n) × (length dst.old ≡ n) }
+    ensures { length dst.new ≡ n }
+{
+    let mut i: usize = 0;
+    while i + 32 <= n {
+        let va = u8x32::from_slice(&a[i..(i + 32)]);
+        let vb = u8x32::from_slice(&b[i..(i + 32)]);
+        va.saturating_sub(vb).copy_to_slice(&mut dst[i..(i + 32)]);
+        i += 32;
+    }
+    while i < n {
+        prove! { i < n };
+        dst[i] = a[i].saturating_sub(b[i]);
+        i += 1;
+    }
+}
+
+// Verified SIMD-accelerated 3x3 morphological erosion (u8x32 interior + scalar border).
+#[total]
+pub fn erode_3x3_simd_gray(src: &[u8], w: usize, h: usize, dst: &mut [u8])
+    requires {
+        (0 < w) × (0 < h) × (w ≤ 8192) × (h ≤ 8192)
+        × (length src.now ≡ w * h) × (length dst.old ≡ w * h)
+    }
+    ensures { length dst.new ≡ w * h }
+{
+    if w < 35 || h < 3 {
+        erode_3x3_gray(src, w, h, dst);
+        return;
+    }
+    // Top and bottom rows via scalar border-replicated helper
+    let mut bx: usize = 0;
+    while bx < w {
+        dst[bx] = erode_3x3_at(src, w, h, bx, 0);
+        let bot = (h - 1) * w + bx;
+        prove! { bot < w * h };
+        dst[bot] = erode_3x3_at(src, w, h, bx, h - 1);
+        bx += 1;
+    }
+    // Interior rows: SIMD u8x32 across [1 .. w - 1]
+    let mut y: usize = 1;
+    while y + 1 < h {
+        let r0 = (y - 1) * w;
+        let r1 = y * w;
+        let r2 = (y + 1) * w;
+        prove! { r1 < w * h × r1 + w - 1 < w * h };
+        dst[r1] = erode_3x3_at(src, w, h, 0, y);
+        let mut x: usize = 1;
+        while x + 33 <= w {
+            let p00 = u8x32::from_slice(&src[(r0 + x - 1)..(r0 + x + 31)]);
+            let p01 = u8x32::from_slice(&src[(r0 + x)..(r0 + x + 32)]);
+            let p02 = u8x32::from_slice(&src[(r0 + x + 1)..(r0 + x + 33)]);
+            let p10 = u8x32::from_slice(&src[(r1 + x - 1)..(r1 + x + 31)]);
+            let p11 = u8x32::from_slice(&src[(r1 + x)..(r1 + x + 32)]);
+            let p12 = u8x32::from_slice(&src[(r1 + x + 1)..(r1 + x + 33)]);
+            let p20 = u8x32::from_slice(&src[(r2 + x - 1)..(r2 + x + 31)]);
+            let p21 = u8x32::from_slice(&src[(r2 + x)..(r2 + x + 32)]);
+            let p22 = u8x32::from_slice(&src[(r2 + x + 1)..(r2 + x + 33)]);
+            let m0 = p00.simd_min(p01).simd_min(p02);
+            let m1 = p10.simd_min(p11).simd_min(p12);
+            let m2 = p20.simd_min(p21).simd_min(p22);
+            m0.simd_min(m1).simd_min(m2).copy_to_slice(&mut dst[(r1 + x)..(r1 + x + 32)]);
+            x += 32;
+        }
+        while x < w {
+            let d_idx = r1 + x;
+            prove! { d_idx < w * h };
+            dst[d_idx] = erode_3x3_at(src, w, h, x, y);
+            x += 1;
+        }
+        y += 1;
+    }
+}
+
+// Verified SIMD-accelerated 3x3 morphological dilation (u8x32 interior + scalar border).
+#[total]
+pub fn dilate_3x3_simd_gray(src: &[u8], w: usize, h: usize, dst: &mut [u8])
+    requires {
+        (0 < w) × (0 < h) × (w ≤ 8192) × (h ≤ 8192)
+        × (length src.now ≡ w * h) × (length dst.old ≡ w * h)
+    }
+    ensures { length dst.new ≡ w * h }
+{
+    if w < 35 || h < 3 {
+        dilate_3x3_gray(src, w, h, dst);
+        return;
+    }
+    let mut bx: usize = 0;
+    while bx < w {
+        dst[bx] = dilate_3x3_at(src, w, h, bx, 0);
+        let bot = (h - 1) * w + bx;
+        prove! { bot < w * h };
+        dst[bot] = dilate_3x3_at(src, w, h, bx, h - 1);
+        bx += 1;
+    }
+    let mut y: usize = 1;
+    while y + 1 < h {
+        let r0 = (y - 1) * w;
+        let r1 = y * w;
+        let r2 = (y + 1) * w;
+        prove! { r1 < w * h × r1 + w - 1 < w * h };
+        dst[r1] = dilate_3x3_at(src, w, h, 0, y);
+        let mut x: usize = 1;
+        while x + 33 <= w {
+            let p00 = u8x32::from_slice(&src[(r0 + x - 1)..(r0 + x + 31)]);
+            let p01 = u8x32::from_slice(&src[(r0 + x)..(r0 + x + 32)]);
+            let p02 = u8x32::from_slice(&src[(r0 + x + 1)..(r0 + x + 33)]);
+            let p10 = u8x32::from_slice(&src[(r1 + x - 1)..(r1 + x + 31)]);
+            let p11 = u8x32::from_slice(&src[(r1 + x)..(r1 + x + 32)]);
+            let p12 = u8x32::from_slice(&src[(r1 + x + 1)..(r1 + x + 33)]);
+            let p20 = u8x32::from_slice(&src[(r2 + x - 1)..(r2 + x + 31)]);
+            let p21 = u8x32::from_slice(&src[(r2 + x)..(r2 + x + 32)]);
+            let p22 = u8x32::from_slice(&src[(r2 + x + 1)..(r2 + x + 33)]);
+            let m0 = p00.simd_max(p01).simd_max(p02);
+            let m1 = p10.simd_max(p11).simd_max(p12);
+            let m2 = p20.simd_max(p21).simd_max(p22);
+            m0.simd_max(m1).simd_max(m2).copy_to_slice(&mut dst[(r1 + x)..(r1 + x + 32)]);
+            x += 32;
+        }
+        while x < w {
+            let d_idx = r1 + x;
+            prove! { d_idx < w * h };
+            dst[d_idx] = dilate_3x3_at(src, w, h, x, y);
+            x += 1;
+        }
+        y += 1;
+    }
+}
+
+// Verified pure-integer connected-component statistics in O(w*h) without NumPy.
+// For each label l in 0..num_labels, writes 7 u64 values into out_stats[l*7 .. l*7+7]:
+//   [left, top, width, height, area, sum_x, sum_y]
+#[total]
+pub fn connected_components_stats_gray(
+    labels: &[u32],
+    w: usize,
+    h: usize,
+    num_labels: usize,
+    out_stats: &mut [u64],
+)
+    requires {
+        (0 < w) × (0 < h) × (w ≤ 8192) × (h ≤ 8192)
+        × (0 < num_labels) × (num_labels ≤ 67108865)
+        × (length labels.now ≡ w * h)
+        × (length out_stats.old ≡ num_labels * 7)
+    }
+    ensures { length out_stats.new ≡ num_labels * 7 }
+{
+    let mut l: usize = 0;
+    while l < num_labels {
+        let base = l * 7;
+        prove! { base + 6 < num_labels * 7 };
+        out_stats[base] = 8192;     // min_x
+        out_stats[base + 1] = 8192; // min_y
+        out_stats[base + 2] = 0;    // max_x
+        out_stats[base + 3] = 0;    // max_y
+        out_stats[base + 4] = 0;    // area
+        out_stats[base + 5] = 0;    // sum_x
+        out_stats[base + 6] = 0;    // sum_y
+        l += 1;
+    }
+    let mut y: usize = 0;
+    while y < h {
+        let row = y * w;
+        let mut x: usize = 0;
+        while x < w {
+            let idx = row + x;
+            prove! { idx < w * h };
+            let lbl = labels[idx] as usize;
+            if lbl < num_labels {
+                let base = lbl * 7;
+                prove! { base + 6 < num_labels * 7 };
+                let xu = x as u64;
+                let yu = y as u64;
+                if xu < out_stats[base] { out_stats[base] = xu; }
+                if yu < out_stats[base + 1] { out_stats[base + 1] = yu; }
+                if xu > out_stats[base + 2] { out_stats[base + 2] = xu; }
+                if yu > out_stats[base + 3] { out_stats[base + 3] = yu; }
+                if out_stats[base + 4] < 67108864 { out_stats[base + 4] += 1; }
+                if out_stats[base + 5] < 1000000000000 { out_stats[base + 5] += xu; }
+                if out_stats[base + 6] < 1000000000000 { out_stats[base + 6] += yu; }
+            }
+            x += 1;
+        }
+        y += 1;
+    }
+    // Convert (min_x, min_y, max_x, max_y) -> (left, top, width, height)
+    let mut k: usize = 0;
+    while k < num_labels {
+        let base = k * 7;
+        prove! { base + 6 < num_labels * 7 };
+        if out_stats[base + 4] == 0 {
+            out_stats[base] = 0;
+            out_stats[base + 1] = 0;
+            out_stats[base + 2] = 0;
+            out_stats[base + 3] = 0;
+        } else {
+            let min_x = out_stats[base];
+            let min_y = out_stats[base + 1];
+            let max_x = out_stats[base + 2];
+            let max_y = out_stats[base + 3];
+            out_stats[base + 2] = if max_x >= min_x && max_x < 65535 { max_x - min_x + 1 } else { 0 };
+            out_stats[base + 3] = if max_y >= min_y && max_y < 65535 { max_y - min_y + 1 } else { 0 };
+        }
+        k += 1;
+    }
+}
+
+// Verified exact integer letterbox geometry (replaces Python float min(dw/sw, dh/sh)).
+// Returns (nw, nh, pad_left, pad_top, pad_right, pad_bottom).
+#[total]
+pub fn letterbox_geometry(sw: usize, sh: usize, dw: usize, dh: usize) -> (usize, usize, usize, usize, usize, usize)
+    requires { (0 < sw) × (0 < sh) × (0 < dw) × (0 < dh) × (sw ≤ 8192) × (sh ≤ 8192) × (dw ≤ 8192) × (dh ≤ 8192) }
+    ensures {
+        (0 < result.0) × (0 < result.1)
+        × (result.2 + result.0 + result.4 ≡ dw)
+        × (result.3 + result.1 + result.5 ≡ dh)
+    }
+{
+    // Compare dw/sw vs dh/sh via exact cross-multiplication: dw*sh <= dh*sw
+    let (nw_raw, nh_raw) = if dw * sh <= dh * sw {
+        let nh_calc = (sh * dw + sw / 2) / sw;
+        (dw, if nh_calc == 0 { 1 } else if nh_calc > dh { dh } else { nh_calc })
+    } else {
+        let nw_calc = (sw * dh + sh / 2) / sh;
+        (if nw_calc == 0 { 1 } else if nw_calc > dw { dw } else { nw_calc }, dh)
+    };
+    let pad_w = dw - nw_raw;
+    let pad_h = dh - nh_raw;
+    let left = pad_w / 2;
+    let right = pad_w - left;
+    let top = pad_h / 2;
+    let bottom = pad_h - top;
+    (nw_raw, nh_raw, left, top, right, bottom)
+}
+
+// Verified pure-integer Q16 2x3 affine matrix inversion (replaces np.linalg.inv in warp_affine).
+// Given forward Q16 matrix [[m00, m01, m02], [m10, m11, m12]], returns inverse Q16 (a, b, tx, c, d, ty).
+#[total]
+pub fn invert_affine_2x3_q16(
+    m00: i64,
+    m01: i64,
+    m02: i64,
+    m10: i64,
+    m11: i64,
+    m12: i64,
+) -> Option<(i32, i32, i32, i32, i32, i32)> {
+    let a00 = clamp_i64(m00, -1000000000, 1000000000) as i128;
+    let a01 = clamp_i64(m01, -1000000000, 1000000000) as i128;
+    let a02 = clamp_i64(m02, -1000000000, 1000000000) as i128;
+    let a10 = clamp_i64(m10, -1000000000, 1000000000) as i128;
+    let a11 = clamp_i64(m11, -1000000000, 1000000000) as i128;
+    let a12 = clamp_i64(m12, -1000000000, 1000000000) as i128;
+    let p1 = clamp_i128(a00 * a11, -1000000000000000000000, 1000000000000000000000);
+    let p2 = clamp_i128(a01 * a10, -1000000000000000000000, 1000000000000000000000);
+    let det = p1 - p2;
+    if det == 0 {
+        return None;
+    }
+    let scale: i128 = 4294967296; // 65536 * 65536
+    let ia = clamp_i128((a11 * scale) / det, -2147483647, 2147483647) as i32;
+    let ib = clamp_i128(((-a01) * scale) / det, -2147483647, 2147483647) as i32;
+    let ic = clamp_i128(((-a10) * scale) / det, -2147483647, 2147483647) as i32;
+    let id = clamp_i128((a00 * scale) / det, -2147483647, 2147483647) as i32;
+    let t_x_num = clamp_i128(a01 * a12, -1000000000000000000000, 1000000000000000000000)
+        - clamp_i128(a11 * a02, -1000000000000000000000, 1000000000000000000000);
+    let t_y_num = clamp_i128(a10 * a02, -1000000000000000000000, 1000000000000000000000)
+        - clamp_i128(a00 * a12, -1000000000000000000000, 1000000000000000000000);
+    let tx_s = clamp_i128(t_x_num, -1000000000000000000000, 1000000000000000000000) * 65536;
+    let ty_s = clamp_i128(t_y_num, -1000000000000000000000, 1000000000000000000000) * 65536;
+    let itx = clamp_i128(tx_s / det, -2147483647, 2147483647) as i32;
+    let ity = clamp_i128(ty_s / det, -2147483647, 2147483647) as i32;
+    Some((ia, ib, itx, ic, id, ity))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -5262,5 +5570,61 @@ mod tests {
         assert!(decode_pnm_header(&bad).is_none());
         assert!(decode_bmp_header(&bad).is_none());
         assert!(decode_qoi_header(&bad).is_none());
+    }
+
+    #[test]
+    fn test_simd_and_aux_math() {
+        // 1. SIMD u8x32 threshold_binary matches scalar on 40 elements (32 SIMD + 8 tail)
+        let mut src40: [u8; 40] = [0; 40];
+        let mut dst_simd: [u8; 40] = [0; 40];
+        let mut dst_scal: [u8; 40] = [0; 40];
+        for i in 0..40 {
+            src40[i] = (i * 6) as u8;
+        }
+        threshold_binary_simd_u8(&src40, 40, 100, 255, &mut dst_simd);
+        threshold_binary_gray(&src40, 40, 100, 255, &mut dst_scal);
+        for i in 0..40 {
+            assert!(dst_simd[i] == dst_scal[i]);
+        }
+
+        // 2. SIMD u8x32 saturating_sub
+        let mut b40: [u8; 40] = [0; 40];
+        let mut sub40: [u8; 40] = [0; 40];
+        for i in 0..40 { b40[i] = 50; }
+        saturating_sub_simd_u8(&src40, &b40, 40, &mut sub40);
+        assert!(sub40[0] == 0 && sub40[10] == 10 && sub40[39] == 184);
+
+        // 3. SIMD erode/dilate 3x3 matches scalar on 36x4 image
+        let mut img: [u8; 144] = [0; 144];
+        for i in 0..144 { img[i] = ((i * 17 + 3) % 256) as u8; }
+        let mut e_simd: [u8; 144] = [0; 144];
+        let mut e_scal: [u8; 144] = [0; 144];
+        let mut d_simd: [u8; 144] = [0; 144];
+        let mut d_scal: [u8; 144] = [0; 144];
+        erode_3x3_simd_gray(&img, 36, 4, &mut e_simd);
+        erode_3x3_gray(&img, 36, 4, &mut e_scal);
+        dilate_3x3_simd_gray(&img, 36, 4, &mut d_simd);
+        dilate_3x3_gray(&img, 36, 4, &mut d_scal);
+        for i in 0..144 {
+            assert!(e_simd[i] == e_scal[i] && d_simd[i] == d_scal[i]);
+        }
+
+        // 4. Connected components stats
+        let lbls: [u32; 6] = [0, 1, 1, 0, 0, 1];
+        let mut stats: [u64; 14] = [0; 14];
+        connected_components_stats_gray(&lbls, 3, 2, 2, &mut stats);
+        // label 1 at (1,0), (2,0), (2,1): left=1, top=0, w=2, h=2, area=3, sum_x=5, sum_y=1
+        assert!(stats[7] == 1 && stats[8] == 0 && stats[9] == 2 && stats[10] == 2 && stats[11] == 3 && stats[12] == 5 && stats[13] == 1);
+
+        // 5. Letterbox geometry & affine inverse
+        let (nw, nh, l, t, r, b) = letterbox_geometry(1920, 1080, 640, 640);
+        assert!(nw == 640 && nh == 360 && l == 0 && r == 0 && t == 140 && b == 140);
+        // Forward translation (+10, -5) -> inverse (-10, +5) in Q16
+        let inv = invert_affine_2x3_q16(65536, 0, 655360, 0, 65536, -327680);
+        let ok_inv = match inv {
+            Some((a, b0, tx, c0, d, ty)) => a == 65536 && b0 == 0 && tx == -655360 && c0 == 0 && d == 65536 && ty == 327680,
+            None => false,
+        };
+        assert!(ok_inv);
     }
 }

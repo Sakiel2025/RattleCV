@@ -141,9 +141,14 @@ extra_payload = (
     + struct.pack("<HI", 70, 26) + (
         b"qoif" + struct.pack(">IIBB", 1, 1, 3, 0) + bytes([254, 10, 20, 30, 0, 0, 0, 0, 0, 0, 0, 1])
     )
+    # op 71-74: SIMD saturating_sub, connected_components_with_stats, Rattle affine inv+warp, letterbox_geometry
+    + struct.pack("<HI", 71, 4) + bytes([100, 50, 20, 10]) + bytes([40, 60, 20, 5])
+    + struct.pack("<3H", 72, 3, 2) + bytes([0, 255, 255, 0, 0, 255])
+    + struct.pack("<5H6iH", 73, 2, 2, 2, 2, 65536, 0, 0, 0, 65536, 0, 0) + bytes([10, 20, 30, 40])
+    + struct.pack("<5H", 74, 1920, 1080, 640, 640)
     + struct.pack("<H", 0)
 )
 extra_out = run_and_compare("cvextra", cvextra, extra_payload)
-assert extra_out[-3:] == bytes([10, 20, 30]), f"unexpected tail output: {extra_out[-3:]!r}"
-print("x86-model passed: cvextra matched native output on GIoU/DIoU/Soft-NMS/Adaptive and op 33-70.")
+assert extra_out[-12:] == struct.pack("<6H", 640, 360, 0, 140, 0, 140), f"unexpected tail output: {extra_out[-12:]!r}"
+print("x86-model passed: cvextra matched native output on GIoU/DIoU/Soft-NMS/Adaptive and op 33-74.")
 PY

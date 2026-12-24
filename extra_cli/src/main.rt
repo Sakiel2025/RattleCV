@@ -17,6 +17,7 @@ use vision::{
     clahe_gray,
     clip_rect,
     connected_components_4_gray,
+    connected_components_stats_gray,
     conv3x3_image_i32,
     copy_make_border_constant_gray,
     copy_make_border_hwc3,
@@ -30,6 +31,7 @@ use vision::{
     decode_qoi_header,
     dilate_3x3_gray,
     dilate_3x3_hwc3,
+    dilate_3x3_simd_gray,
     dilate_5x5_gray,
     encode_bmp_rgb24,
     encode_pnm,
@@ -37,6 +39,7 @@ use vision::{
     equalize_hist_gray,
     erode_3x3_gray,
     erode_3x3_hwc3,
+    erode_3x3_simd_gray,
     erode_5x5_gray,
     fast9_detect_gray,
     fill_bilinear_center_lut,
@@ -53,6 +56,8 @@ use vision::{
     gaussian_blur_3x3_hwc3,
     hsv_to_rgb_image,
     integral_image_u64,
+    invert_affine_2x3_q16,
+    letterbox_geometry,
     letterbox_unmap_rect,
     match_hamming_256,
     median_blur_3x3_gray,
@@ -82,9 +87,11 @@ use vision::{
     rotate_90_cw_gray,
     rotate_90_cw_hwc3,
     rotate_90_cw_u16,
+    saturating_sub_simd_u8,
     sobel_mag_3x3_gray,
     swap_rb_image,
     threshold_binary_gray,
+    threshold_binary_simd_u8,
     threshold_binary_u16,
     undistort_5param_bilinear_gray,
     undistort_bilinear_gray,
@@ -1039,6 +1046,117 @@ fn handle_v06(op: u16, input: &mut Input, scratch: &mut Scratch) -> Option<()> {
         let Ok(()) = io::write_all(1, scratch.dst.as_slice()) else { return None; };
         return Some(());
     }
+    // op 71: saturating_sub_simd_u8 (verified SIMD saturating subtraction for morphological gradient)
+    if op == 71 {
+        let n = input.u32_word()? as usize;
+        if n == 0 || n > 201326592 { return None; }
+        let a = input.read_bytes(n)?;
+        let b = input.read_bytes(n)?;
+        ensure_u8(&mut scratch.dst, n)?;
+        if a.len() != n || b.len() != n || scratch.dst.len() != n { return None; }
+        saturating_sub_simd_u8(a.as_slice(), b.as_slice(), n, scratch.dst.as_mut_slice());
+        let Ok(()) = io::write_all(1, scratch.dst.as_slice()) else { return None; };
+        return Some(());
+    }
+    // op 72: connected_components_4_with_stats -> [u32 num_labels][u32 labels[w*h]][u64 stats[num_labels*7]]
+    if op == 72 {
+        let w = input.word()? as usize;
+        let h = input.word()? as usize;
+        if w == 0 || h == 0 || w > 8192 || h > 8192 { return None; }
+        let n = w * h;
+        read_into_u8(input, &mut scratch.src, n)?;
+        let mut labels = Vec::new();
+        for _ in 0..n { labels.push(0u32); }
+        let mut parent = Vec::new();
+        for _ in 0..(n + 1) { parent.push(0u32); }
+        if scratch.src.len() != n || labels.len() != n || parent.len() != n + 1 { return None; }
+        let num_labels = connected_components_4_gray(scratch.src.as_slice(), w, h, parent.as_mut_slice(), labels.as_mut_slice()) as usize;
+        if num_labels == 0 || num_labels > n + 1 || num_labels > 67108865 { return None; }
+        let mut stats = Vec::new();
+        for _ in 0..(num_labels * 7) { stats.push(0u64); }
+        if stats.len() != num_labels * 7 { return None; }
+        connected_components_stats_gray(labels.as_slice(), w, h, num_labels, stats.as_mut_slice());
+        let hdr_b = (num_labels as u32).to_le_bytes();
+        let Ok(()) = io::write_all(1, &hdr_b) else { return None; };
+        ensure_u8(&mut scratch.dst, n * 4)?;
+        for i in 0..n {
+            if i >= labels.len() || i * 4 + 3 >= scratch.dst.len() { return None; }
+            let b = labels[i].to_le_bytes();
+            scratch.dst[i * 4] = b[0];
+            scratch.dst[i * 4 + 1] = b[1];
+            scratch.dst[i * 4 + 2] = b[2];
+            scratch.dst[i * 4 + 3] = b[3];
+        }
+        let Ok(()) = io::write_all(1, scratch.dst.as_slice()) else { return None; };
+        let stat_bytes = num_labels * 7 * 8;
+        ensure_u8(&mut scratch.dst, stat_bytes)?;
+        for i in 0..(num_labels * 7) {
+            if i >= stats.len() || i * 8 + 7 >= scratch.dst.len() { return None; }
+            let b = stats[i].to_le_bytes();
+            scratch.dst[i * 8] = b[0];
+            scratch.dst[i * 8 + 1] = b[1];
+            scratch.dst[i * 8 + 2] = b[2];
+            scratch.dst[i * 8 + 3] = b[3];
+            scratch.dst[i * 8 + 4] = b[4];
+            scratch.dst[i * 8 + 5] = b[5];
+            scratch.dst[i * 8 + 6] = b[6];
+            scratch.dst[i * 8 + 7] = b[7];
+        }
+        let Ok(()) = io::write_all(1, scratch.dst.as_slice()) else { return None; };
+        return Some(());
+    }
+    // op 73: warp_affine_forward (inverts Q16 2x3 matrix in Rattle, then warps)
+    if op == 73 {
+        let sw = input.word()? as usize;
+        let sh = input.word()? as usize;
+        let dw = input.word()? as usize;
+        let dh = input.word()? as usize;
+        let m00 = input.i32_word()? as i64;
+        let m01 = input.i32_word()? as i64;
+        let m02 = input.i32_word()? as i64;
+        let m10 = input.i32_word()? as i64;
+        let m11 = input.i32_word()? as i64;
+        let m12 = input.i32_word()? as i64;
+        let border = input.word()?;
+        if sw == 0 || sh == 0 || dw == 0 || dh == 0 || sw > 8192 || sh > 8192 || dw > 8192 || dh > 8192 || border > 255 {
+            return None;
+        }
+        let Some((a, b, tx, c, d, ty)) = invert_affine_2x3_q16(m00, m01, m02, m10, m11, m12) else {
+            return None;
+        };
+        read_into_u8(input, &mut scratch.src, sw * sh)?;
+        ensure_u8(&mut scratch.dst, dw * dh)?;
+        if scratch.src.len() != sw * sh || scratch.dst.len() != dw * dh { return None; }
+        warp_affine_bilinear_gray(
+            scratch.src.as_slice(), sw, sh, scratch.dst.as_mut_slice(), dw, dh,
+            a, b, tx, c, d, ty, border as u8,
+        );
+        let Ok(()) = io::write_all(1, scratch.dst.as_slice()) else { return None; };
+        return Some(());
+    }
+    // op 74: letterbox_geometry -> [u16 nw, nh, left, top, right, bottom]
+    if op == 74 {
+        let sw = input.word()? as usize;
+        let sh = input.word()? as usize;
+        let dw = input.word()? as usize;
+        let dh = input.word()? as usize;
+        if sw == 0 || sh == 0 || dw == 0 || dh == 0 || sw > 8192 || sh > 8192 || dw > 8192 || dh > 8192 {
+            return None;
+        }
+        let (nw, nh, left, top, right, bottom) = letterbox_geometry(sw, sh, dw, dh);
+        if nw > 8192 || nh > 8192 || left > 8192 || top > 8192 || right > 8192 || bottom > 8192 {
+            return None;
+        }
+        let b0 = (nw as u16).to_le_bytes();
+        let b1 = (nh as u16).to_le_bytes();
+        let b2 = (left as u16).to_le_bytes();
+        let b3 = (top as u16).to_le_bytes();
+        let b4 = (right as u16).to_le_bytes();
+        let b5 = (bottom as u16).to_le_bytes();
+        let out: [u8; 12] = [b0[0], b0[1], b1[0], b1[1], b2[0], b2[1], b3[0], b3[1], b4[0], b4[1], b5[0], b5[1]];
+        let Ok(()) = io::write_all(1, &out) else { return None; };
+        return Some(());
+    }
     // op 90: SHM-backed zero-socket-payload dispatch over inherited memfd (pread64/pwrite64)
     if op == 90 {
         let inner = input.word()?;
@@ -1134,9 +1252,9 @@ fn handle_v06(op: u16, input: &mut Input, scratch: &mut Scratch) -> Option<()> {
             } else if inner == 27 {
                 sobel_mag_3x3_gray(scratch.src.as_slice(), w, h, scratch.dst.as_mut_slice());
             } else if inner == 23 {
-                erode_3x3_gray(scratch.src.as_slice(), w, h, scratch.dst.as_mut_slice());
+                erode_3x3_simd_gray(scratch.src.as_slice(), w, h, scratch.dst.as_mut_slice());
             } else {
-                dilate_3x3_gray(scratch.src.as_slice(), w, h, scratch.dst.as_mut_slice());
+                dilate_3x3_simd_gray(scratch.src.as_slice(), w, h, scratch.dst.as_mut_slice());
             }
             shm_write_all(shm_fd, out_off, scratch.dst.as_slice())?;
             return write_u16(0);
@@ -1161,7 +1279,7 @@ fn handle_v06(op: u16, input: &mut Input, scratch: &mut Scratch) -> Option<()> {
             shm_read_into(shm_fd, in_off, &mut scratch.src, w * h)?;
             ensure_u8(&mut scratch.dst, w * h)?;
             if scratch.src.len() != w * h || scratch.dst.len() != w * h { return None; }
-            threshold_binary_gray(scratch.src.as_slice(), w * h, thresh as u8, maxval as u8, scratch.dst.as_mut_slice());
+            threshold_binary_simd_u8(scratch.src.as_slice(), w * h, thresh as u8, maxval as u8, scratch.dst.as_mut_slice());
             shm_write_all(shm_fd, out_off, scratch.dst.as_slice())?;
             return write_u16(0);
         }
@@ -1268,7 +1386,7 @@ fn handle(op: u16, input: &mut Input, scratch: &mut Scratch) -> Option<()> {
         let src = input.read_bytes(n)?;
         let mut dst = alloc_zeros_u8(n)?;
         if src.len() != n || dst.len() != n { return None; }
-        threshold_binary_gray(src.as_slice(), n, thresh as u8, maxval as u8, dst.as_mut_slice());
+        threshold_binary_simd_u8(src.as_slice(), n, thresh as u8, maxval as u8, dst.as_mut_slice());
         let Ok(()) = io::write_all(1, dst.as_slice()) else { return None; };
         return Some(());
     }
@@ -1395,9 +1513,9 @@ fn handle(op: u16, input: &mut Input, scratch: &mut Scratch) -> Option<()> {
         if op == 22 {
             gaussian_blur_3x3_gray(src.as_slice(), w, h, dst.as_mut_slice());
         } else if op == 23 {
-            erode_3x3_gray(src.as_slice(), w, h, dst.as_mut_slice());
+            erode_3x3_simd_gray(src.as_slice(), w, h, dst.as_mut_slice());
         } else {
-            dilate_3x3_gray(src.as_slice(), w, h, dst.as_mut_slice());
+            dilate_3x3_simd_gray(src.as_slice(), w, h, dst.as_mut_slice());
         }
         let Ok(()) = io::write_all(1, dst.as_slice()) else { return None; };
         return Some(());

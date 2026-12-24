@@ -55,12 +55,13 @@ The table lists the top-level Python functions and classes in 0.6.0a1. For `adap
 - `brief_descriptors` / `orb_descriptors` extract 256-bit (32-byte) binary descriptors (ORB uses 16-bin intensity-centroid rotation). `match_hamming` supports `max_dist` and an integer Lowe's ratio test. `optical_flow_bm` and `optical_flow_lk` provide integer SAD block-matching and Q4 (1/16 px) fixed-point iterative Lucas-Kanade sparse optical flow.
 - Image codecs support P5/P6 PNM (PGM/PPM), 24-bit uncompressed BMP, and RGB/RGBA QOI; all decoders are `#[total]` and bounds-checked so malformed or truncated inputs safely raise `ValueError`.
 - `ExtraWorker(shm_bytes=...)` enables Linux `memfd` shared-memory transport, and `ExtraWorkerPool` runs multiple persistent workers in parallel for multi-frame batches and strip-parallel single-image filters (scheduling and memory mapping sit outside the formal proof boundary).
+- `threshold_binary`, `erode_3x3`, `dilate_3x3` and morphological gradient (`saturating_sub`) use native Rattle `std::simd` (`u8x32`) vector kernels while preserving `proved = True` (emitting AVX2 `%ymm` instructions).
 
-**Proof scope varies by function.** In [the vision kernels](vision/src/lib.rt), the histogram contract states that bin counts sum to the pixel count. The FAST-9 and connected-component postconditions specify output length only. Python computes component statistics and centroids with NumPy.
+**Proof scope varies by function.** In [the vision kernels](vision/src/lib.rt), the histogram contract states that bin counts sum to the pixel count. The FAST-9 and connected-component postconditions specify output length only. Connected-component bounding boxes, areas and coordinate sums are computed by a verified Rattle integer kernel, with Python performing only the final float centroid division.
 
 **Additional Rattle APIs** include [matrix multiplication and transpose, 3D dot and cross products, and pinhole projection](vision/src/lib.rt), plus the [one-dimensional Kalman filter](tracker/src/lib.rt). These have no standalone top-level Python bindings.
 
-**Current scope.** RattleCV processes images and detections in memory and includes lightweight codecs (P5/P6 PNM, 24-bit uncompressed BMP, and RGB/RGBA QOI). It does not currently provide JPEG/PNG codecs, video capture or file I/O (`videoio`), GUI windows (`highgui`), neural network inference (`dnn`), or kernel-level SIMD / GPU acceleration.
+**Current scope.** RattleCV implements its primary computer vision kernels in Rattle, with Python and C providing bindings, orchestration, transport, and selected auxiliary computations (such as perspective matrix inversion, float centroids, and adaptive NMS fallback). RattleCV includes lightweight codecs (P5/P6 PNM, 24-bit uncompressed BMP, and RGB/RGBA QOI), and does not currently provide JPEG/PNG codecs, video capture or file I/O (`videoio`), GUI windows (`highgui`), neural network inference (`dnn`), or GPU acceleration. Upstream Rattle supports C ABI shared libraries (`extern "C"`), but foreign-called exports require `proved = False`; RattleCV uses standalone verified executables over IPC to preserve full executable proofs.
 
 ## What is verified?
 
@@ -88,7 +89,7 @@ The integer kernel compares `intersection × q > union × p` without floating-po
 | **1. Contract** | `requires`, `ensures` and `#[total]` clauses across `rattlecv`, `sort`, `pipeline`, `metrics`, `vision`, `tracker`, `cli`, `extra_cli` | Checked on build via `scripts/verify.sh` |
 | **2. MIR** | The build checks the declared proof obligations. The script checks for nonempty `.typing` files for six libraries. | `scripts/verify.sh --negative` adds 27 negative controls. |
 | **3. x86 bytes** | Both CLIs must be executable static-PIE x86-64 ELFs with no adjacent `.unproved` file. | `scripts/verify.sh` compares each executable with its `.verdict` file when that file exists and is nonempty. |
-| **4. x86 model** | On selected inputs, `x86-run` and native execution must produce identical bytes. The script also checks four decoded `cvpipe` frames and the trailing bytes of `cvextra` (including `op 33–70`) against expected values. | [Model checks](scripts/verify-x86-model.sh) |
+| **4. x86 model** | On selected inputs, `x86-run` and native execution must produce identical bytes. The script also checks four decoded `cvpipe` frames and the trailing bytes of `cvextra` (including `op 33–74`) against expected values. | [Model checks](scripts/verify-x86-model.sh) |
 
 ## Adaptive precision NMS
 
@@ -152,7 +153,7 @@ export RATTLE_ROOT=/path/to/rattle/rattle
 bash scripts/verify.sh --negative
 ```
 
-RattleCV is an independent Bazel module. The script checks all six libraries and both CLIs (built with Rattle `o3 = True, whole_program = True` while preserving full formal verdicts), runs twenty Rattle tests across five suites and checks twenty-seven deliberate errors. Only the negative controls use temporary source copies. See [verification notes](docs/verification.en.md).
+RattleCV is an independent Bazel module. The script checks all six libraries and both CLIs (built with Rattle `o3 = True, whole_program = True` while preserving full formal verdicts), runs twenty-one Rattle tests across five suites and checks twenty-seven deliberate errors. Only the negative controls use temporary source copies. See [verification notes](docs/verification.en.md).
 
 ## Python
 
