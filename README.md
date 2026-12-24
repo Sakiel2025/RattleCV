@@ -48,7 +48,7 @@ The table lists the top-level Python functions and classes in 0.6.0a2. For `adap
 | Edges and corners | `sobel_mag_3x3`, `canny`, `fast_corners` |
 | Descriptors, matching and optical flow | `brief_descriptors`, `orb_descriptors`, `match_hamming`, `optical_flow_bm`, `optical_flow_lk` |
 | Lightweight image codecs | `encode_pnm`, `decode_pnm`, `encode_bmp`, `decode_bmp`, `encode_qoi`, `decode_qoi` |
-| Pixel-level core ops & drawing | `absdiff`, `bitwise_and`, `bitwise_or`, `bitwise_xor`, `bitwise_not`, `in_range`, `lut`, `add_weighted`, `count_non_zero`, `min_max_loc`, `draw_rect`, `draw_line`, `draw_circle` |
+| Pixel-level core ops & drawing (`main`, unreleased) | `absdiff`, `bitwise_and`, `bitwise_or`, `bitwise_xor`, `bitwise_not`, `in_range`, `lut`, `add_weighted`, `count_non_zero`, `min_max_loc`, `draw_rect`, `draw_line`, `draw_circle` |
 | Batch processing, workers, SHM and parallelism | `Frame`, `run_batch`, `Worker`, `ExtraWorker`, `ExtraWorkerPool`, `command`, `encode` |
 
 - `detect` processes candidate boxes. `soft_nms_score` updates one candidate’s score against one retained box. The GIoU and DIoU tests compare the metric with `p/q - 1`, while the IoU test uses `p/q`.
