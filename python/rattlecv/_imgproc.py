@@ -1546,3 +1546,164 @@ def sobel(image, dx=1, dy=0, ksize=3, border_type=2, border_value=0, *, worker=N
         _exec(hdr + p.tobytes(), o, worker)
         out_planes.append(o.astype(np.int32, copy=False))
     return out_planes[0] if src.ndim == 2 else np.stack(out_planes, axis=2)
+
+
+# ============================================================
+# Multi-Scale Pyramid: pyr_down, harris_response,
+# orb_detect_and_compute (multi-scale + Harris), optical_flow_pyr_lk
+# ============================================================
+
+def pyr_down(image, *, worker=None):
+    """Verified 2x Gaussian pyramid downsampling (5x5 [1,4,6,4,1]/16, BORDER_REFLECT_101)."""
+    np = _import_numpy()
+    src, sw, sh = _check_u8_hw_or_hwc(np, image, allow_channels=(1, 3, 4), min_side=2)
+    dw, dh = (sw + 1) // 2, (sh + 1) // 2
+    planes = [np.ascontiguousarray(src)] if src.ndim == 2 else [np.ascontiguousarray(src[:, :, c]) for c in range(src.shape[2])]
+    hdr = struct.pack("<3H", 97, sw, sh)
+    out_planes = []
+    for p in planes:
+        o = np.empty((dh, dw), dtype=np.uint8)
+        _exec(hdr + p.tobytes(), o, worker)
+        out_planes.append(o)
+    return out_planes[0] if src.ndim == 2 else np.stack(out_planes, axis=2)
+
+
+def harris_response(image, keypoints, *, worker=None):
+    """Verified integer Harris corner response R = 25*det - tr^2 for (N, 2) (x, y) keypoints."""
+    np = _import_numpy()
+    src, sw, sh = _check_u8_hw_or_hwc(np, image, allow_channels=(1,))
+    pts = np.asarray(keypoints, dtype=np.int64)
+    if pts.size == 0:
+        return np.empty(0, dtype=np.int64)
+    if pts.ndim != 2 or pts.shape[1] != 2:
+        raise ValueError("keypoints must have shape (N, 2)")
+    n_pts = len(pts)
+    if n_pts > 65535:
+        raise ValueError("at most 65535 keypoints supported")
+    pts_u16 = np.ascontiguousarray(np.clip(pts, 0, 65535), dtype="<u2")
+    src_c = np.ascontiguousarray(src)
+    out = np.empty(n_pts, dtype="<i8")
+    payload = struct.pack("<4H", 98, sw, sh, n_pts) + pts_u16.tobytes() + src_c.tobytes()
+    _exec(payload, out, worker)
+    return out.astype(np.int64, copy=False)
+
+
+def orb_detect_and_compute(image, nfeatures=500, nlevels=4, fast_threshold=20, *, worker=None):
+    """Multi-scale pyramid ORB: verified pyr_down + FAST-9 + Harris response ranking + oriented BRIEF-256.
+    Returns (keypoints, descriptors):
+      keypoints: (M, 4) int64 [x_lvl0, y_lvl0, level, harris_score]
+      descriptors: (M, 32) uint8 256-bit binary descriptors
+    """
+    np = _import_numpy()
+    src, sw, sh = _check_u8_hw_or_hwc(np, image, allow_channels=(1,))
+    if nfeatures <= 0 or nlevels < 1 or nlevels > 8:
+        raise ValueError("nfeatures must be > 0 and nlevels in [1, 8]")
+    levels = [np.ascontiguousarray(src)]
+    for _ in range(1, nlevels):
+        prev = levels[-1]
+        if prev.shape[0] < 36 or prev.shape[1] < 36:
+            break
+        levels.append(pyr_down(prev, worker=worker))
+
+    all_kps = []
+    all_descs = []
+    per_level_cap = max(1, (int(nfeatures) * 2 + len(levels) - 1) // len(levels))
+    for lvl, img_l in enumerate(levels):
+        lh, lw = img_l.shape
+        mask = fast_corners(img_l, threshold=fast_threshold, worker=worker)
+        ys, xs = np.nonzero(mask)
+        if len(xs) == 0:
+            continue
+        # Keep interior points with margin >= 16 for 31x31 ORB patch
+        valid = (xs >= 16) & (xs < lw - 16) & (ys >= 16) & (ys < lh - 16)
+        xs, ys = xs[valid], ys[valid]
+        if len(xs) == 0:
+            continue
+        pts_l = np.column_stack((xs, ys))
+        if len(pts_l) > 65535:
+            pts_l = pts_l[:65535]
+        scores = harris_response(img_l, pts_l, worker=worker)
+        order = np.argsort(-scores, kind="stable")[:per_level_cap]
+        pts_top = pts_l[order]
+        scores_top = scores[order]
+        desc_l = orb_descriptors(img_l, pts_top, worker=worker)
+        scale = 1 << lvl
+        kp_l = np.column_stack((
+            pts_top[:, 0] * scale,
+            pts_top[:, 1] * scale,
+            np.full(len(pts_top), lvl, dtype=np.int64),
+            scores_top,
+        ))
+        all_kps.append(kp_l)
+        all_descs.append(desc_l)
+
+    if not all_kps:
+        return np.empty((0, 4), dtype=np.int64), np.empty((0, 32), dtype=np.uint8)
+    kps = np.vstack(all_kps)
+    descs = np.vstack(all_descs)
+    if len(kps) > nfeatures:
+        top = np.argsort(-kps[:, 3], kind="stable")[:nfeatures]
+        kps = kps[top]
+        descs = descs[top]
+    return kps, descs
+
+
+def optical_flow_pyr_lk(prev, curr, points, max_level=3, win_radius=4, max_iters=10, *, worker=None):
+    """Multi-scale coarse-to-fine Pyramidal Lucas-Kanade optical flow (verified pyr_down + Q4 LK).
+    Tracks large displacements across pyramid levels max_level..0.
+    Returns (next_pts_float64 (N, 2), status_uint8 (N,)).
+    """
+    np = _import_numpy()
+    p0, sw, sh = _check_u8_hw_or_hwc(np, prev, allow_channels=(1,))
+    p1, sw2, sh2 = _check_u8_hw_or_hwc(np, curr, allow_channels=(1,))
+    if sw != sw2 or sh != sh2:
+        raise ValueError("prev and curr must have identical shape")
+    pts = np.asarray(points, dtype=np.float64)
+    if pts.size == 0:
+        return np.empty((0, 2), dtype=np.float64), np.empty(0, dtype=np.uint8)
+    if pts.ndim != 2 or pts.shape[1] != 2:
+        raise ValueError("points must have shape (N, 2)")
+    n_pts = len(pts)
+    if n_pts > 16384 or not (0 <= max_level <= 6) or not (1 <= win_radius <= 8) or not (1 <= max_iters <= 30):
+        raise ValueError("invalid pyr_lk parameters")
+
+    pyr0 = [np.ascontiguousarray(p0)]
+    pyr1 = [np.ascontiguousarray(p1)]
+    for _ in range(max_level):
+        if pyr0[-1].shape[0] < 16 or pyr0[-1].shape[1] < 16:
+            break
+        pyr0.append(pyr_down(pyr0[-1], worker=worker))
+        pyr1.append(pyr_down(pyr1[-1], worker=worker))
+
+    dx_q4 = np.zeros(n_pts, dtype="<i2")
+    dy_q4 = np.zeros(n_pts, dtype="<i2")
+    status = np.ones(n_pts, dtype=np.uint8)
+    raw_out = np.empty(n_pts * 5, dtype=np.uint8)
+
+    for lvl in range(len(pyr0) - 1, -1, -1):
+        img0 = pyr0[lvl]
+        img1 = pyr1[lvl]
+        lh, lw = img0.shape
+        scale = float(1 << lvl)
+        pts_l = np.rint(pts / scale).astype(np.int64)
+        pts_l[:, 0] = np.clip(pts_l[:, 0], 0, lw - 1)
+        pts_l[:, 1] = np.clip(pts_l[:, 1], 0, lh - 1)
+        pts_u16 = np.ascontiguousarray(pts_l, dtype="<u2")
+        payload = (
+            struct.pack("<6H", 99, lw, lh, n_pts, int(win_radius), int(max_iters))
+            + pts_u16.tobytes()
+            + dx_q4.tobytes()
+            + dy_q4.tobytes()
+            + img0.tobytes()
+            + img1.tobytes()
+        )
+        _exec(payload, raw_out, worker)
+        dx_q4 = np.frombuffer(raw_out, dtype="<i2", count=n_pts, offset=0).copy()
+        dy_q4 = np.frombuffer(raw_out, dtype="<i2", count=n_pts, offset=n_pts * 2).copy()
+        status = raw_out[n_pts * 4 : n_pts * 5].copy()
+        if lvl > 0:
+            dx_q4 = np.clip(dx_q4.astype(np.int32) * 2, -16384, 16384).astype("<i2")
+            dy_q4 = np.clip(dy_q4.astype(np.int32) * 2, -16384, 16384).astype("<i2")
+
+    next_pts = pts + np.column_stack((dx_q4.astype(np.float64) / 16.0, dy_q4.astype(np.float64) / 16.0))
+    return next_pts, status

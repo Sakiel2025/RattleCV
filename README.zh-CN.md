@@ -46,7 +46,7 @@ pip install --pre "rattlecv[numpy]" # 含 NumPy NMS 与图像处理接口
 | 直方图、对比度增强与积分图 | `calc_hist`, `equalize_hist`, `clahe`, `integral` |
 | 形态学运算 | `erode_3x3`, `dilate_3x3`, `erode_5x5`, `dilate_5x5`, `morphology_ex` |
 | 边缘与角点检测 | `sobel_mag_3x3`, `canny`, `fast_corners` |
-| 特征描述子、匹配与定点光流 | `brief_descriptors`, `orb_descriptors`, `match_hamming`, `optical_flow_bm`, `optical_flow_lk` |
+| 特征描述子、匹配与定点光流 | `brief_descriptors`, `orb_descriptors`, `orb_detect_and_compute`（`main` 多尺度金字塔 + Harris 排序）, `match_hamming`, `optical_flow_bm`, `optical_flow_lk`, `optical_flow_pyr_lk`（`main` 多层金字塔）, `pyr_down`, `harris_response` |
 | 轻量图像编解码 | `encode_pnm`, `decode_pnm`, `encode_bmp`, `decode_bmp`, `encode_qoi`, `decode_qoi` |
 | 像素级核心算术、掩码与基础绘图（`main` 未发版） | `absdiff`, `bitwise_and`, `bitwise_or`, `bitwise_xor`, `bitwise_not`, `in_range`, `lut`, `add_weighted`, `count_non_zero`, `min_max_loc`, `draw_rect`, `draw_line`, `draw_circle` |
 | 任意奇数核滤波、自定义形态学与 5 边界（`main` 未发版） | `get_structuring_element`, `erode`, `dilate`, `get_gaussian_kernel`, `gaussian_blur`, `box_blur`, `median_blur`, `sobel`（支持 `BORDER_CONSTANT/REPLICATE/REFLECT_101/REFLECT/WRAP` 与 `MORPH_RECT/CROSS/ELLIPSE`） |
@@ -91,7 +91,7 @@ pip install --pre "rattlecv[numpy]" # 含 NumPy NMS 与图像处理接口
 | **1. Contract** | `rattlecv`、`sort`、`pipeline`、`metrics`、`vision`、`tracker`、`cli`、`extra_cli` 各模块中的 `requires`、`ensures` 与 `#[total]` 契约 | `scripts/verify.sh` 构建时自动校验 |
 | **2. MIR** | 构建检查已声明的证明义务，脚本检查六个库的 `.typing` 文件是否非空。 | `scripts/verify.sh --negative` 另做 27 项反向测试。 |
 | **3. x86 bytes** | 两个 CLI 均须为可执行的静态 PIE x86-64 ELF，且不能存在对应的 `.unproved` 文件。 | `scripts/verify.sh` 在对应的 `.verdict` 文件存在且非空时逐字节比对。 |
-| **4. x86 model** | 对选定输入逐字节比较 `x86-run` 和原生执行结果，另核对 `cvpipe` 的四帧解码结果与 `cvextra`（含 `op 33–88, 91–96`）的末尾输出字节是否符合预期。 | [模型检查脚本](scripts/verify-x86-model.sh) |
+| **4. x86 model** | 对选定输入逐字节比较 `x86-run` 和原生执行结果，另核对 `cvpipe` 的四帧解码结果与 `cvextra`（含 `op 33–88, 91–99`）的末尾输出字节是否符合预期。 | [模型检查脚本](scripts/verify-x86-model.sh) |
 
 ## 自适应精度判定
 

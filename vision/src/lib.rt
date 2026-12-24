@@ -5855,6 +5855,34 @@ mod tests {
         let mut s_dst: [i32; 25] = [0; 25];
         sobel_sep_i32_gray(&flat, 5, 5, 1, 0, 5, 2, 0, &mut s_tmp, &mut s_dst);
         assert!(s_dst[12] == 0);
+
+        // 8. pyr_down_2x_gray (6x6 flat -> 3x3 flat)
+        let flat36: [u8; 36] = [140; 36];
+        let mut pd9: [u8; 9] = [0; 9];
+        pyr_down_2x_gray(&flat36, 6, 6, &mut pd9);
+        assert!(pd9[0] == 140 && pd9[4] == 140 && pd9[8] == 140);
+
+        // 9. harris_response_pts_gray on corner vs flat region
+        let mut corner_img: [u8; 64] = [0; 64]; // 8x8: bright 4x4 quadrant in bottom-right
+        for cy in 4..8 {
+            for cx in 4..8 {
+                corner_img[cy * 8 + cx] = 200;
+            }
+        }
+        let h_pts: [u16; 4] = [4, 4, 1, 1];
+        let mut h_scores: [i64; 2] = [0; 2];
+        harris_response_pts_gray(&corner_img, 8, 8, &h_pts, 2, &mut h_scores);
+        assert!(h_scores[0] > h_scores[1] && h_scores[1] == 0);
+
+        // 10. optical_flow_lk_init_gray with initial guess
+        let mut lk_dx: [i16; 1] = [0];
+        let mut lk_dy: [i16; 1] = [0];
+        let mut lk_st: [u8; 1] = [0];
+        let init_dx: [i16; 1] = [0];
+        let init_dy: [i16; 1] = [0];
+        let p1: [u16; 2] = [4, 4];
+        optical_flow_lk_init_gray(&corner_img, &corner_img, 8, 8, &p1, &init_dx, &init_dy, 1, 2, 5, &mut lk_dx, &mut lk_dy, &mut lk_st);
+        assert!(lk_st[0] == 1 && lk_dx[0] == 0 && lk_dy[0] == 0);
     }
 }
 
@@ -6912,5 +6940,268 @@ pub fn sobel_sep_i32_gray(
             x2 += 1;
         }
         y2 += 1;
+    }
+}
+
+// ============================================================
+// 16. Multi-Scale Pyramid Building Blocks:
+//     pyr_down_2x_gray, harris_response_pts_gray, optical_flow_lk_init_gray
+// ============================================================
+
+// Verified 2x Gaussian pyramid downsampling (5x5 [1,4,6,4,1]/16 kernel, BORDER_REFLECT_101).
+// Output dimensions: dw = (sw + 1) / 2, dh = (sh + 1) / 2 (matches cv2.pyrDown).
+#[total]
+pub fn pyr_down_2x_gray(src: &[u8], sw: usize, sh: usize, dst: &mut [u8])
+    requires {
+        (2 ≤ sw) × (2 ≤ sh) × (sw ≤ 8192) × (sh ≤ 8192)
+        × (length src.now ≡ sw * sh)
+        × (length dst.old ≡ ((sw + 1) / 2) * ((sh + 1) / 2))
+    }
+    ensures { length dst.new ≡ ((sw + 1) / 2) * ((sh + 1) / 2) }
+{
+    let dw = (sw + 1) / 2;
+    let dh = (sh + 1) / 2;
+    let wts: [u32; 5] = [1, 4, 6, 4, 1];
+    let mut dy: usize = 0;
+    while dy < dh {
+        let cy = (dy * 2) as i32;
+        let drow = dy * dw;
+        let mut dx: usize = 0;
+        while dx < dw {
+            let cx = (dx * 2) as i32;
+            let mut acc: u32 = 0;
+            let mut ky: usize = 0;
+            while ky < 5 {
+                let sy_opt = border_index_verified(cy + (ky as i32) - 2, sh, 2);
+                let sy: usize = match sy_opt { Some(v) => if v < sh { v } else { 0 }, None => 0 };
+                let srow = sy * sw;
+                let wy = wts[ky];
+                let mut row_acc: u32 = 0;
+                let mut kx: usize = 0;
+                while kx < 5 {
+                    let sx_opt = border_index_verified(cx + (kx as i32) - 2, sw, 2);
+                    let sx: usize = match sx_opt { Some(v) => if v < sw { v } else { 0 }, None => 0 };
+                    let sidx = srow + sx;
+                    prove! { sidx < sw * sh };
+                    row_acc += (src[sidx] as u32) * wts[kx];
+                    kx += 1;
+                }
+                acc += row_acc * wy;
+                ky += 1;
+            }
+            let out_idx = drow + dx;
+            prove! { out_idx < dw * dh };
+            let q = (acc + 128) / 256;
+            dst[out_idx] = if q > 255 { 255 } else { q as u8 };
+            dx += 1;
+        }
+        dy += 1;
+    }
+}
+
+// Verified exact integer Harris corner response for a list of (x, y) keypoints (3x3 window).
+// Computes R = 25 * (Sxx * Syy - Sxy^2) - (Sxx + Syy)^2 (equivalent to k = 0.04, zero float).
+#[total]
+pub fn harris_response_pts_gray(
+    img: &[u8],
+    w: usize,
+    h: usize,
+    pts: &[u16],
+    n_pts: usize,
+    out_scores: &mut [i64],
+)
+    requires {
+        (0 < w) × (0 < h) × (w ≤ 8192) × (h ≤ 8192)
+        × (n_pts ≤ 65535)
+        × (length img.now ≡ w * h)
+        × (length pts.now ≡ n_pts * 2)
+        × (length out_scores.old ≡ n_pts)
+    }
+    ensures { length out_scores.new ≡ n_pts }
+{
+    let mut k: usize = 0;
+    while k < n_pts {
+        let kx_idx = k * 2;
+        let ky_idx = kx_idx + 1;
+        prove! { (kx_idx < n_pts * 2) × (ky_idx < n_pts * 2) };
+        let px = (if (pts[kx_idx] as usize) < w { pts[kx_idx] as usize } else { w - 1 }) as i32;
+        let py = (if (pts[ky_idx] as usize) < h { pts[ky_idx] as usize } else { h - 1 }) as i32;
+        let mut sxx: i64 = 0;
+        let mut syy: i64 = 0;
+        let mut sxy: i64 = 0;
+        let mut wy: usize = 0;
+        while wy < 3 {
+            let dy = (wy as i32) - 1;
+            let mut wx: usize = 0;
+            while wx < 3 {
+                let dx = (wx as i32) - 1;
+                let gx = (sample_clamped_i32(img, w, h, px + dx + 1, py + dy) as i64)
+                    - (sample_clamped_i32(img, w, h, px + dx - 1, py + dy) as i64);
+                let gy = (sample_clamped_i32(img, w, h, px + dx, py + dy + 1) as i64)
+                    - (sample_clamped_i32(img, w, h, px + dx, py + dy - 1) as i64);
+                let xx = clamp_i64(gx * gx, 0, 300000);
+                let yy = clamp_i64(gy * gy, 0, 300000);
+                let xy = clamp_i64(gx * gy, -300000, 300000);
+                sxx += xx;
+                syy += yy;
+                sxy += xy;
+                wx += 1;
+            }
+            wy += 1;
+        }
+        // sxx, syy in [0, 2700000]; sxy in [-2700000, 2700000]
+        // det <= 7.29e12, 25*det <= 1.82e14, tr^2 <= 2.92e13 (all well inside i64!)
+        let det = sxx * syy - sxy * sxy;
+        let tr = sxx + syy;
+        prove! { k < n_pts };
+        out_scores[k] = 25 * det - tr * tr;
+        k += 1;
+    }
+}
+
+// Verified Q4 (1/16 px) iterative Lucas-Kanade refinement starting from initial displacement guesses
+// (init_dx_q4, init_dy_q4). Building block for coarse-to-fine multi-scale Pyramidal LK.
+#[total]
+pub fn optical_flow_lk_init_gray(
+    prev: &[u8],
+    curr: &[u8],
+    w: usize,
+    h: usize,
+    pts: &[u16],
+    init_dx_q4: &[i16],
+    init_dy_q4: &[i16],
+    n_pts: usize,
+    win_r: usize,
+    max_iters: usize,
+    out_dx_q4: &mut [i16],
+    out_dy_q4: &mut [i16],
+    out_status: &mut [u8],
+)
+    requires {
+        (0 < w) × (0 < h) × (w ≤ 8192) × (h ≤ 8192)
+        × (n_pts ≤ 16384)
+        × (0 < win_r) × (win_r ≤ 8)
+        × (0 < max_iters) × (max_iters ≤ 30)
+        × (length prev.now ≡ w * h)
+        × (length curr.now ≡ w * h)
+        × (length pts.now ≡ n_pts * 2)
+        × (length init_dx_q4.now ≡ n_pts)
+        × (length init_dy_q4.now ≡ n_pts)
+        × (length out_dx_q4.old ≡ n_pts)
+        × (length out_dy_q4.old ≡ n_pts)
+        × (length out_status.old ≡ n_pts)
+    }
+    ensures {
+        (length out_dx_q4.new ≡ n_pts)
+        × (length out_dy_q4.new ≡ n_pts)
+        × (length out_status.new ≡ n_pts)
+    }
+{
+    let win_d = 2 * win_r + 1;
+    let mut k: usize = 0;
+    while k < n_pts {
+        let kx_idx = k * 2;
+        let ky_idx = kx_idx + 1;
+        prove! { kx_idx < n_pts * 2 × ky_idx < n_pts * 2 };
+        let rx = pts[kx_idx] as usize;
+        let ry = pts[ky_idx] as usize;
+        let px = (if rx < w { rx } else { w - 1 }) as i32;
+        let py = (if ry < h { ry } else { h - 1 }) as i32;
+
+        let mut gxx: i64 = 0;
+        let mut gxy: i64 = 0;
+        let mut gyy: i64 = 0;
+        let mut wy_u: usize = 0;
+        while wy_u < win_d {
+            let wy = (wy_u as i32) - (win_r as i32);
+            let mut wx_u: usize = 0;
+            while wx_u < win_d {
+                let wx = (wx_u as i32) - (win_r as i32);
+                let gx = (sample_clamped_i32(prev, w, h, px + wx + 1, py + wy) as i64)
+                    - (sample_clamped_i32(prev, w, h, px + wx - 1, py + wy) as i64);
+                let gy = (sample_clamped_i32(prev, w, h, px + wx, py + wy + 1) as i64)
+                    - (sample_clamped_i32(prev, w, h, px + wx, py + wy - 1) as i64);
+                let gxx_t = clamp_i64(gx * gx, 0, 300000);
+                let gxy_t = clamp_i64(gx * gy, -300000, 300000);
+                let gyy_t = clamp_i64(gy * gy, 0, 300000);
+                if gxx < 200000000 { gxx += gxx_t; }
+                if gxy > -200000000 && gxy < 200000000 { gxy += gxy_t; }
+                if gyy < 200000000 { gyy += gyy_t; }
+                wx_u += 1;
+            }
+            wy_u += 1;
+        }
+        let det: i128 = (gxx as i128) * (gyy as i128) - (gxy as i128) * (gxy as i128);
+        prove! { k < n_pts };
+        let ix0 = init_dx_q4[k] as i32;
+        let iy0 = init_dy_q4[k] as i32;
+        let mut ux_q4: i32 = if ix0 < -16384 { -16384 } else if ix0 > 16384 { 16384 } else { ix0 };
+        let mut uy_q4: i32 = if iy0 < -16384 { -16384 } else if iy0 > 16384 { 16384 } else { iy0 };
+        if det <= 256 {
+            out_dx_q4[k] = ux_q4 as i16;
+            out_dy_q4[k] = uy_q4 as i16;
+            out_status[k] = 0;
+        } else {
+            let mut ok: u8 = 1;
+            let mut it: usize = 0;
+            while it < max_iters {
+                let mut bx: i64 = 0;
+                let mut by: i64 = 0;
+                let mut iy_u: usize = 0;
+                while iy_u < win_d {
+                    let wy = (iy_u as i32) - (win_r as i32);
+                    let mut ix_u: usize = 0;
+                    while ix_u < win_d {
+                        let wx = (ix_u as i32) - (win_r as i32);
+                        let gx = (sample_clamped_i32(prev, w, h, px + wx + 1, py + wy) as i64)
+                            - (sample_clamped_i32(prev, w, h, px + wx - 1, py + wy) as i64);
+                        let gy = (sample_clamped_i32(prev, w, h, px + wx, py + wy + 1) as i64)
+                            - (sample_clamped_i32(prev, w, h, px + wx, py + wy - 1) as i64);
+                        let p_q4 = (sample_clamped_i32(prev, w, h, px + wx, py + wy) as i64) * 16;
+                        let c_q4 = sample_bilinear_q4(curr, w, h, (px + wx) * 16 + ux_q4, (py + wy) * 16 + uy_q4);
+                        let e_q4 = p_q4 - c_q4;
+                        let bx_t = clamp_i64(gx * e_q4, -2000000, 2000000);
+                        let by_t = clamp_i64(gy * e_q4, -2000000, 2000000);
+                        if bx > -1000000000 && bx < 1000000000 { bx += bx_t; }
+                        if by > -1000000000 && by < 1000000000 { by += by_t; }
+                        ix_u += 1;
+                    }
+                    iy_u += 1;
+                }
+                let p_gyy_bx = clamp_i128((gyy as i128) * (bx as i128), -1000000000000000000000, 1000000000000000000000);
+                let p_gxy_by = clamp_i128((gxy as i128) * (by as i128), -1000000000000000000000, 1000000000000000000000);
+                let p_gxx_by = clamp_i128((gxx as i128) * (by as i128), -1000000000000000000000, 1000000000000000000000);
+                let p_gxy_bx = clamp_i128((gxy as i128) * (bx as i128), -1000000000000000000000, 1000000000000000000000);
+                let num_x: i128 = 2 * (p_gyy_bx - p_gxy_by);
+                let num_y: i128 = 2 * (p_gxx_by - p_gxy_bx);
+                let step_x = clamp_i128(num_x / det, -512, 512) as i32;
+                let step_y = clamp_i128(num_y / det, -512, 512) as i32;
+                let nx = ux_q4 + step_x;
+                let ny = uy_q4 + step_y;
+                if nx < -16384 || nx > 16384 || ny < -16384 || ny > 16384 {
+                    ok = 0;
+                    it = max_iters;
+                } else {
+                    ux_q4 = nx;
+                    uy_q4 = ny;
+                    let abs_sx = if step_x < 0 { -step_x } else { step_x };
+                    let abs_sy = if step_y < 0 { -step_y } else { step_y };
+                    if abs_sx == 0 && abs_sy == 0 {
+                        it = max_iters;
+                    } else {
+                        it += 1;
+                    }
+                }
+            }
+            let final_x = px * 16 + ux_q4;
+            let final_y = py * 16 + uy_q4;
+            if final_x < 0 || final_x >= (w as i32) * 16 || final_y < 0 || final_y >= (h as i32) * 16 {
+                ok = 0;
+            }
+            out_dx_q4[k] = ux_q4 as i16;
+            out_dy_q4[k] = uy_q4 as i16;
+            out_status[k] = ok;
+        }
+        k += 1;
     }
 }

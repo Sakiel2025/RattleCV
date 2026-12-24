@@ -46,7 +46,7 @@ The table lists the top-level Python functions and classes in 0.6.0a2. For `adap
 | Histograms, contrast and integral images | `calc_hist`, `equalize_hist`, `clahe`, `integral` |
 | Morphology | `erode_3x3`, `dilate_3x3`, `erode_5x5`, `dilate_5x5`, `morphology_ex` |
 | Edges and corners | `sobel_mag_3x3`, `canny`, `fast_corners` |
-| Descriptors, matching and optical flow | `brief_descriptors`, `orb_descriptors`, `match_hamming`, `optical_flow_bm`, `optical_flow_lk` |
+| Descriptors, matching and optical flow | `brief_descriptors`, `orb_descriptors`, `orb_detect_and_compute` (`main`, multi-scale pyramid + Harris ranking), `match_hamming`, `optical_flow_bm`, `optical_flow_lk`, `optical_flow_pyr_lk` (`main`, multi-level pyramid), `pyr_down`, `harris_response` |
 | Lightweight image codecs | `encode_pnm`, `decode_pnm`, `encode_bmp`, `decode_bmp`, `encode_qoi`, `decode_qoi` |
 | Pixel-level core ops & drawing (`main`, unreleased) | `absdiff`, `bitwise_and`, `bitwise_or`, `bitwise_xor`, `bitwise_not`, `in_range`, `lut`, `add_weighted`, `count_non_zero`, `min_max_loc`, `draw_rect`, `draw_line`, `draw_circle` |
 | Arbitrary odd-kernel filters & custom morphology (`main`, unreleased) | `get_structuring_element`, `erode`, `dilate`, `get_gaussian_kernel`, `gaussian_blur`, `box_blur`, `median_blur`, `sobel` (`BORDER_CONSTANT/REPLICATE/REFLECT_101/REFLECT/WRAP`, `MORPH_RECT/CROSS/ELLIPSE`) |
@@ -91,7 +91,7 @@ The integer kernel compares `intersection × q > union × p` without floating-po
 | **1. Contract** | `requires`, `ensures` and `#[total]` clauses across `rattlecv`, `sort`, `pipeline`, `metrics`, `vision`, `tracker`, `cli`, `extra_cli` | Checked on build via `scripts/verify.sh` |
 | **2. MIR** | The build checks the declared proof obligations. The script checks for nonempty `.typing` files for six libraries. | `scripts/verify.sh --negative` adds 27 negative controls. |
 | **3. x86 bytes** | Both CLIs must be executable static-PIE x86-64 ELFs with no adjacent `.unproved` file. | `scripts/verify.sh` compares each executable with its `.verdict` file when that file exists and is nonempty. |
-| **4. x86 model** | On selected inputs, `x86-run` and native execution must produce identical bytes. The script also checks four decoded `cvpipe` frames and the trailing bytes of `cvextra` (including `op 33–88, 91–96`) against expected values. | [Model checks](scripts/verify-x86-model.sh) |
+| **4. x86 model** | On selected inputs, `x86-run` and native execution must produce identical bytes. The script also checks four decoded `cvpipe` frames and the trailing bytes of `cvextra` (including `op 33–88, 91–99`) against expected values. | [Model checks](scripts/verify-x86-model.sh) |
 
 ## Adaptive precision NMS
 

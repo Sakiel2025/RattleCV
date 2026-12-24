@@ -60,6 +60,7 @@ from ._imgproc import (
     gaussian_blur_3x3,
     get_gaussian_kernel,
     get_structuring_element,
+    harris_response,
     hsv_to_rgb,
     in_range,
     integral,
@@ -74,8 +75,11 @@ from ._imgproc import (
     nv12_to_rgb,
     optical_flow_bm,
     optical_flow_lk,
+    optical_flow_pyr_lk,
     orb_descriptors,
+    orb_detect_and_compute,
     otsu_threshold,
+    pyr_down,
     rect32_iou_above,
     rgb_to_gray,
     rgb_to_hsv,
@@ -205,6 +209,10 @@ __all__ = [
     "box_blur",
     "median_blur",
     "sobel",
+    "pyr_down",
+    "harris_response",
+    "orb_detect_and_compute",
+    "optical_flow_pyr_lk",
 ]
 
 

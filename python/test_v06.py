@@ -348,6 +348,57 @@ def test_arbitrary_odd_kernels_vs_opencv():
     print("  [PASS] Arbitrary odd kernels (morph 5x5/7x7, gaussian 7x7, box 5x5, median 5x5/7x7, sobel 3/5/7 0-diff vs cv2)")
 
 
+def test_multiscale_orb_and_pyr_lk():
+    # Build a rich 256x256 non-periodic textured scene (varied shapes + smooth blobs)
+    h, w = 256, 256
+    rng = np.random.default_rng(12345)
+    img0 = rng.integers(20, 60, size=(h, w), dtype=np.uint8)
+    for k in range(35):
+        cy = int(rng.integers(28, h - 28))
+        cx = int(rng.integers(28, w - 28))
+        sz = int(rng.integers(5, 16))
+        val = int(rng.integers(150, 250))
+        img0[cy - sz : cy + sz, cx - sz : cx + sz] = val
+    # Large 18-pixel shift (dx=+14, dy=-12): single-scale LK fails, 4-level PyrLK tracks accurately!
+    shift_x, shift_y = 14, -12
+    img1 = np.roll(np.roll(img0, shift_x, axis=1), shift_y, axis=0)
+
+    with cv.ExtraWorker() as ew:
+        # 1. pyr_down matches cv2.pyrDown within <= 1 LSB
+        pd = cv.pyr_down(img0, worker=ew)
+        assert pd.shape == (128, 128)
+        try:
+            import cv2  # type: ignore
+            cv_pd = cv2.pyrDown(img0)
+            assert int(np.max(np.abs(pd.astype(np.int16) - cv_pd.astype(np.int16)))) <= 1
+        except ImportError:
+            pass
+
+        # 2. Multi-scale ORB with Harris ranking across pyramid levels
+        kps0, des0 = cv.orb_detect_and_compute(img0, nfeatures=100, nlevels=3, fast_threshold=20, worker=ew)
+        kps1, des1 = cv.orb_detect_and_compute(img1, nfeatures=100, nlevels=3, fast_threshold=20, worker=ew)
+        assert len(kps0) >= 20 and des0.shape == (len(kps0), 32)
+        # Verify Harris scores are sorted descending
+        assert np.all(kps0[:-1, 3] >= kps0[1:, 3])
+        # Verify multi-scale levels are populated (> 1 distinct level)
+        assert len(set(kps0[:, 2].tolist())) >= 2
+        # Cross-image matching succeeds on shifted scene
+        m_idx, m_dist = cv.match_hamming(des0, des1, max_dist=32, ratio=0.85, worker=ew)
+        assert int(np.count_nonzero(m_idx >= 0)) >= 10
+
+        # 3. Pyramidal LK tracks large (+14, -12) px displacement accurately on top Harris corners!
+        pts = kps0[kps0[:, 2] == 0][:6, :2].astype(np.float64)
+        # Keep interior points away from wrap border
+        keep = (pts[:, 0] >= 40) & (pts[:, 0] <= w - 40) & (pts[:, 1] >= 40) & (pts[:, 1] <= h - 40)
+        pts = pts[keep][:4]
+        assert len(pts) >= 2
+        next_pts, status = cv.optical_flow_pyr_lk(img0, img1, pts, max_level=3, win_radius=5, max_iters=15, worker=ew)
+        assert int(status.sum()) == len(pts)
+        err = np.abs((next_pts - pts) - np.array([shift_x, shift_y]))
+        assert float(err.max()) < 0.75, f"pyr_lk tracking error too high: {err}"
+    print("  [PASS] Multi-scale pyramid ORB (Harris-ranked, multi-level) & Pyramidal LK (+14,-12 px large-shift tracking)")
+
+
 if __name__ == "__main__":
     test_brief_orb_and_hamming()
     test_optical_flow_bm_and_lk()
@@ -356,4 +407,5 @@ if __name__ == "__main__":
     test_homography_scale_invariance()
     test_core_pixel_and_drawing_ops()
     test_arbitrary_odd_kernels_vs_opencv()
+    test_multiscale_orb_and_pyr_lk()
     print("ALL v0.6 TESTS PASSED")
