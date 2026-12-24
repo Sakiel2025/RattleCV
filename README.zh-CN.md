@@ -55,13 +55,12 @@ pip install --pre "rattlecv[numpy]" # 含 NumPy NMS 与图像处理接口
 - `brief_descriptors` / `orb_descriptors` 输出 256-bit（32 字节）二进制描述子（ORB 使用 16 离散方向灰度质心旋转）；`match_hamming` 支持 `max_dist` 与纯整数 Lowe 比率检验；`optical_flow_bm` 与 `optical_flow_lk` 分别提供整像素 SAD 块匹配和 Q4（1/16 像素）定点迭代 Lucas-Kanade 稀疏光流。
 - 图像编解码支持 P5/P6 PNM（PGM/PPM）、24-bit 无压缩 BMP 与 RGB/RGBA QOI；所有解析器均为 `#[total]` 零越界实现，畸形或截断输入安全抛出 `ValueError`。
 - `ExtraWorker(shm_bytes=...)` 支持基于 Linux `memfd` 的共享内存传输，`ExtraWorkerPool` 通过多常驻进程实现多帧批处理与单图条带并行（调度与内存映射位于形式化证明边界之外）。
-- **暂不覆盖**：JPEG / 视频编解码（`videoio`）、GUI 窗口（`highgui`）、DNN 模型推理以及内核级 SIMD / GPU 加速。
 
 **各算子的证明范围不同。** [视觉算子源码](vision/src/lib.rt)中，直方图契约保证各桶计数之和等于像素数。FAST-9 和连通域标记的后置条件只规定输出长度。连通域统计量和质心由 Python 使用 NumPy 计算。
 
 **Rattle 层还提供**[矩阵乘法与转置、三维向量点积与叉积、针孔相机投影](vision/src/lib.rt)以及[一维卡尔曼滤波](tracker/src/lib.rt)。这些功能没有独立的 Python 顶层接口。
 
-**功能边界**　RattleCV 处理内存中的图像和检测结果，目前不提供图像文件编解码（`imgcodecs`）、视频采集与文件读写（`videoio`）、图形窗口（`highgui`）或神经网络推理（`dnn`）。
+**功能边界**　RattleCV 处理内存中的图像和检测结果，内置轻量图像编解码（P5/P6 PNM、24-bit 无压缩 BMP、RGB/RGBA QOI），目前不提供 JPEG/PNG 等复杂格式编解码、视频采集与文件读写（`videoio`）、图形窗口（`highgui`）、神经网络推理（`dnn`）以及内核级 SIMD / GPU 加速。
 
 ## 证明范围
 

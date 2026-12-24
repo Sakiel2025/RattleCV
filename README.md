@@ -55,13 +55,12 @@ The table lists the top-level Python functions and classes in 0.6.0a1. For `adap
 - `brief_descriptors` / `orb_descriptors` extract 256-bit (32-byte) binary descriptors (ORB uses 16-bin intensity-centroid rotation). `match_hamming` supports `max_dist` and an integer Lowe's ratio test. `optical_flow_bm` and `optical_flow_lk` provide integer SAD block-matching and Q4 (1/16 px) fixed-point iterative Lucas-Kanade sparse optical flow.
 - Image codecs support P5/P6 PNM (PGM/PPM), 24-bit uncompressed BMP, and RGB/RGBA QOI; all decoders are `#[total]` and bounds-checked so malformed or truncated inputs safely raise `ValueError`.
 - `ExtraWorker(shm_bytes=...)` enables Linux `memfd` shared-memory transport, and `ExtraWorkerPool` runs multiple persistent workers in parallel for multi-frame batches and strip-parallel single-image filters (scheduling and memory mapping sit outside the formal proof boundary).
-- **Out of scope**: JPEG / video codecs (`videoio`), GUI (`highgui`), DNN inference, and kernel-level SIMD / GPU acceleration.
 
 **Proof scope varies by function.** In [the vision kernels](vision/src/lib.rt), the histogram contract states that bin counts sum to the pixel count. The FAST-9 and connected-component postconditions specify output length only. Python computes component statistics and centroids with NumPy.
 
 **Additional Rattle APIs** include [matrix multiplication and transpose, 3D dot and cross products, and pinhole projection](vision/src/lib.rt), plus the [one-dimensional Kalman filter](tracker/src/lib.rt). These have no standalone top-level Python bindings.
 
-**Current scope.** RattleCV processes images and detections in memory. It does not currently provide image file codecs (`imgcodecs`), video capture or file I/O (`videoio`), GUI windows (`highgui`) or neural network inference (`dnn`).
+**Current scope.** RattleCV processes images and detections in memory and includes lightweight codecs (P5/P6 PNM, 24-bit uncompressed BMP, and RGB/RGBA QOI). It does not currently provide JPEG/PNG codecs, video capture or file I/O (`videoio`), GUI windows (`highgui`), neural network inference (`dnn`), or kernel-level SIMD / GPU acceleration.
 
 ## What is verified?
 
