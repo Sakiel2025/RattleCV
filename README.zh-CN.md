@@ -16,7 +16,7 @@
 > **仅支持具备 AVX2 指令集的 Linux x86-64（AMD64）环境。** PyPI 预编译包要求 glibc 2.28 及以上、Python 3.9 及以上。
 > Windows 用户请在符合上述要求的 WSL2 Linux 发行版内使用 Linux 的 Python 和 pip 安装、运行。暂不支持原生 Windows、macOS 或 ARM64。源码包不含 Rattle 可执行文件。
 
-**用 Rattle 和 AnTT 验证计算机视觉算法。** RattleCV 提供经过形式化验证的目标检测后处理流水线，支持置信度过滤和同类非极大值抑制（NMS）。它还提供图像预处理、滤波、几何变换、特征检测与目标跟踪算子。各算子的形式化证明范围因契约而异。
+**用 Rattle 和 AnTT 验证计算机视觉算法。** RattleCV 是一个核心视觉算法全部使用 Rattle 实现的计算机视觉库，通过 Python 提供易用接口，并使用轻量级 C 通信层连接计算后端。它提供经过形式化验证的目标检测后处理流水线（置信度过滤与同类 NMS），以及图像预处理、滤波、几何变换、特征检测、光流、轻量编解码与目标跟踪算子。各算子的形式化证明范围因契约而异。
 
 [功能清单](#功能清单) · [快速开始](#构建与验证) · [调用示例](#调用示例) · [证明范围](#证明范围) · [实验结果](#跟踪实验) · [中文教程](docs/tutorial/README.md) · [验证指南](docs/verification.md)
 
@@ -31,7 +31,7 @@ pip install --pre "rattlecv[numpy]" # 含 NumPy NMS 与图像处理接口
 
 ## 功能清单
 
-下表列出 0.6.0a1 的 Python 顶层函数和类。使用 `adaptive_detect` 时，请运行 `pip install --pre "rattlecv[adaptive]"` 安装 NumPy 和 Numba。
+下表列出 0.6.0a1 的 Python 顶层函数和类。使用 `adaptive_detect` 时，请运行 `pip install --pre "rattlecv[adaptive]"` 安装 NumPy（无需 Numba）。
 
 | 任务 | Python 接口 |
 | --- | --- |
@@ -57,7 +57,7 @@ pip install --pre "rattlecv[numpy]" # 含 NumPy NMS 与图像处理接口
 - `ExtraWorker(shm_bytes=...)` 支持基于 Linux `memfd` 的共享内存传输，`ExtraWorkerPool` 通过多常驻进程实现多帧批处理与单图条带并行（调度与内存映射位于形式化证明边界之外）。
 - `threshold_binary`、`erode_3x3`、`dilate_3x3` 与形态学梯度（`saturating_sub`）已接入 Rattle 原生 `std::simd`（`u8x32`）向量化内核（保留 `proved = True` 并生成 AVX2 `%ymm` 指令）。
 
-**各算子的证明范围不同。** [视觉算子源码](vision/src/lib.rt)中，直方图契约保证各桶计数之和等于像素数。FAST-9 和连通域标记的后置条件只规定输出长度。连通域外接框、面积与坐标和由 Rattle 整数内核计算，Python 仅做最终浮点质心除法。
+**各算子的证明范围不同。** [视觉算子源码](vision/src/lib.rt)中，直方图契约保证各桶计数之和等于像素数。FAST-9 和连通域标记的后置条件只规定输出长度。连通域外接框、面积与坐标和由 Rattle 整数内核计算，Python 仅做最终浮点质心除法。`adaptive_nms_f64` 与 72-limb `f64_exact_iou_above` 已证明全函数终止、无溢出、无越界与 `kept <= n`，其与精确有理数 NMS 的数学等价性及区间界无误抑制性质当前由独立的 `fractions.Fraction` 差分测试验证，尚未在 AnTT 中建立完整功能等价定理。
 
 **Rattle 层还提供**[矩阵乘法与转置、三维向量点积与叉积、针孔相机投影](vision/src/lib.rt)以及[一维卡尔曼滤波](tracker/src/lib.rt)。这些功能没有独立的 Python 顶层接口。
 

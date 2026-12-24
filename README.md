@@ -16,7 +16,7 @@
 > **Supported platform: Linux x86-64 (AMD64) with AVX2 only.** The PyPI wheel requires glibc 2.28 or later and Python 3.9+.
 > On Windows, install and run RattleCV inside a compatible WSL2 Linux distribution using its Python and pip. Native Windows, macOS and ARM64 are unsupported. The source distribution does not include the Rattle executables.
 
-**Computer vision with Rattle and AnTT.** RattleCV provides a formally verified pipeline for confidence filtering and class-aware non-maximum suppression (NMS). It also includes operators for image preprocessing, filtering, geometric transforms, feature detection and object tracking. Formal guarantees vary by operator.
+**Computer vision with Rattle and AnTT.** RattleCV is a computer vision library whose core algorithms are implemented entirely in Rattle, with Python bindings and a lightweight C transport layer. It provides a formally verified pipeline for confidence filtering and class-aware non-maximum suppression (NMS), alongside operators for image preprocessing, filtering, geometric transforms, feature detection, optical flow, lightweight codecs and object tracking. Formal guarantees vary by operator.
 
 [Feature coverage](#feature-coverage) · [Quick start](#verification) · [Python](#python) · [Proofs](#what-is-verified) · [Results](#soccernet-experiments) · [Tutorial](docs/tutorial/en/README.md) · [Verification guide](docs/verification.en.md)
 
@@ -31,7 +31,7 @@ pip install --pre "rattlecv[numpy]" # NumPy NMS and image processing
 
 ## Feature coverage
 
-The table lists the top-level Python functions and classes in 0.6.0a1. For `adaptive_detect`, install `pip install --pre "rattlecv[adaptive]"` (NumPy and Numba).
+The table lists the top-level Python functions and classes in 0.6.0a1. For `adaptive_detect`, install `pip install --pre "rattlecv[adaptive]"` (NumPy only; no Numba required).
 
 | Task | Python API |
 | --- | --- |
@@ -57,7 +57,7 @@ The table lists the top-level Python functions and classes in 0.6.0a1. For `adap
 - `ExtraWorker(shm_bytes=...)` enables Linux `memfd` shared-memory transport, and `ExtraWorkerPool` runs multiple persistent workers in parallel for multi-frame batches and strip-parallel single-image filters (scheduling and memory mapping sit outside the formal proof boundary).
 - `threshold_binary`, `erode_3x3`, `dilate_3x3` and morphological gradient (`saturating_sub`) use native Rattle `std::simd` (`u8x32`) vector kernels while preserving `proved = True` (emitting AVX2 `%ymm` instructions).
 
-**Proof scope varies by function.** In [the vision kernels](vision/src/lib.rt), the histogram contract states that bin counts sum to the pixel count. The FAST-9 and connected-component postconditions specify output length only. Connected-component bounding boxes, areas and coordinate sums are computed by a verified Rattle integer kernel, with Python performing only the final float centroid division.
+**Proof scope varies by function.** In [the vision kernels](vision/src/lib.rt), the histogram contract states that bin counts sum to the pixel count. The FAST-9 and connected-component postconditions specify output length only. Connected-component bounding boxes, areas and coordinate sums are computed by a verified Rattle integer kernel, with Python performing only the final float centroid division. For `adaptive_nms_f64` and 72-limb `f64_exact_iou_above`, AnTT proves totality, termination, overflow/bounds safety and `kept <= n`; mathematical equivalence to exact rational NMS and interval soundness are currently validated by independent `fractions.Fraction` differential tests rather than an end-to-end functional equivalence theorem.
 
 **Additional Rattle APIs** include [matrix multiplication and transpose, 3D dot and cross products, and pinhole projection](vision/src/lib.rt), plus the [one-dimensional Kalman filter](tracker/src/lib.rt). These have no standalone top-level Python bindings.
 
