@@ -578,6 +578,83 @@ def test_draw_text_and_branded_gui():
     print("  [PASS] Pure-Rattle draw_text (op 100), term_show (op 101) & native cvgui interactive APIs")
 
 
+def test_gui_debugging_suite():
+    import json
+    import tempfile
+    import urllib.request
+    from pathlib import Path
+
+    with cv.ExtraWorker() as ew:
+        try:
+            # 1. Remote serve + Pixel Inspector + QOI Frame History ring buffer (/hist/<win>/<idx>.bmp)
+            url = cv.serve(port=0, open_browser=False)
+            assert url.startswith("http://127.0.0.1:")
+            f0 = np.full((16, 24, 3), [10, 20, 30], dtype=np.uint8)
+            f1 = np.full((16, 24, 3), [40, 50, 60], dtype=np.uint8)
+            f2 = np.full((16, 24, 3), [70, 80, 90], dtype=np.uint8)
+            cv.imshow("HistWin", f0, inspect=True, history=4)
+            cv.imshow("HistWin", f1)
+            cv.imshow("HistWin", f2)
+            with urllib.request.urlopen(url + "api/state", timeout=5) as resp:
+                st = json.loads(resp.read().decode("utf-8"))
+                hw = st["windows"]["HistWin"]
+                assert hw["inspect"] == 1 and hw["history_cap"] == 4 and hw["history_len"] == 3
+            with urllib.request.urlopen(url + "hist/HistWin/1.bmp", timeout=5) as resp:
+                decoded_h1 = cv.decode_bmp(resp.read(), worker=ew)
+                assert np.array_equal(decoded_h1, f1)
+
+            # 2. Image Diff (verified Rattle op 102 + cv.compare)
+            ref = np.full((16, 16, 3), 100, dtype=np.uint8)
+            res = ref.copy()
+            res[3, 5, 0] = 112  # max_error = 12 at (5, 3)
+            stats = cv.compare("DiffTest", ref, res, threshold=1, gain=8, worker=ew)
+            assert stats["max_error"] == 12 and stats["max_loc"] == (5, 3) and stats["changed_pixels"] == 1
+            assert stats["exact_match_pct"] > 99.0 and stats["psnr"] > 40.0
+
+            # 3. Detection Inspector (verified adaptive NMS + suppression trace)
+            scene = np.full((64, 64, 3), 240, dtype=np.uint8)
+            boxes = [[4, 4, 30, 30], [5, 5, 31, 31], [40, 40, 60, 60], [10, 40, 25, 55]]
+            scores = [0.92, 0.81, 0.75, 0.10]
+            classes = [0, 0, 1, 0]
+            rep = cv.inspect_detections("DetTest", scene, boxes, scores, classes, iou_threshold=0.5, confidence=0.25, worker=ew)
+            assert rep["kept"] == [0, 2] and rep["suppressed_count"] == 1 and rep["filtered_count"] == 1
+
+            # 4. Tensor Viewer (float32 + NaN/Inf detection + 4D NCHW grid)
+            t4 = np.linspace(-2.0, 4.0, 1 * 4 * 8 * 8, dtype=np.float32).reshape(1, 4, 8, 8)
+            t4[0, 0, 1, 2] = np.nan
+            t4[0, 1, 0, 0] = np.inf
+            tstats = cv.tensor_view("FeatTest", t4)
+            assert tstats["nan_count"] == 1 and tstats["pos_inf_count"] == 1 and tstats["neg_inf_count"] == 0
+
+            # 5. Anomaly Capture (capture_on QOI clip) + Pipeline Inspector + Failure Replay (export_case / verify_case)
+            with tempfile.TemporaryDirectory() as td:
+                cv.capture_on("Track", f0, False, out_dir=td, before=2, after=1, worker=ew)
+                cv.capture_on("Track", f1, True, out_dir=td, before=2, after=1, worker=ew)
+                saved = cv.capture_on("Track", f2, False, out_dir=td, before=2, after=1, worker=ew)
+                assert saved is not None and (Path(saved) / "metadata.json").is_file()
+                assert len(list(Path(saved).glob("frame_*.qoi"))) == 3
+
+                with cv.pipeline("PipeTest", show=True) as p:
+                    g = p.step("Gray", cv.rgb_to_gray, ref, worker=ew)
+                    _ = p.step("Blur", cv.gaussian_blur, g, 3, worker=ew)
+                assert len(p.summary()) == 2 and p.summary()[0]["name"] == "Gray"
+
+                cdir = cv.export_case(
+                    Path(td) / "case_0001",
+                    name="resize_check",
+                    inputs={"img": ref},
+                    output=res,
+                    reference=ref,
+                    params={"ksize": 3},
+                    worker=ew,
+                )
+                assert cv.verify_case(cdir) is True
+                assert (Path(cdir) / "reproduce.py").is_file() and (Path(cdir) / "preview.bmp").is_file()
+        finally:
+            cv.destroy_all_windows()
+    print("  [PASS] RattleCV Debugging Suite (Pixel Inspector, QOI History, Diff op 102, Detection Inspector, Tensor Viewer, Pipeline, Serve, Export Case)")
+
+
 if __name__ == "__main__":
     test_brief_orb_and_hamming()
     test_optical_flow_bm_and_lk()
@@ -588,4 +665,5 @@ if __name__ == "__main__":
     test_arbitrary_odd_kernels_vs_opencv()
     test_multiscale_orb_and_pyr_lk()
     test_draw_text_and_branded_gui()
+    test_gui_debugging_suite()
     print("ALL v0.6 TESTS PASSED")

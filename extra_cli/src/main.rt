@@ -96,6 +96,7 @@ use vision::{
     draw_line_hwc3,
     draw_rect_hwc3,
     draw_text_5x7_hwc3,
+    diff_stats_and_heatmap_rgb,
     render_term_halfblock_ansi,
     in_range_u8,
     lut_u8,
@@ -1868,6 +1869,45 @@ fn handle_v06(op: u16, input: &mut Input, scratch: &mut Scratch) -> Option<()> {
         let len_bytes = (out_len as u32).to_le_bytes();
         let Ok(()) = io::write_all(1, &len_bytes) else { return None; };
         let Ok(()) = io::write_all(1, &scratch.dst.as_slice()[0..out_len]) else { return None; };
+        return Some(());
+    }
+    // op 102: diff_stats_and_heatmap_rgb (returns 33-byte stats header + 3*w*h heatmap bytes)
+    if op == 102 {
+        let w = input.word()? as usize;
+        let h = input.word()? as usize;
+        let thresh = input.word()?;
+        let gain = input.word()? as usize;
+        if w == 0 || h == 0 || w > 8192 || h > 8192 || thresh > 255 || gain < 1 || gain > 64 {
+            return None;
+        }
+        let n = 3 * w * h;
+        let mut img_a: Vec<u8> = Vec::with_capacity(n);
+        read_into_u8(input, &mut img_a, n)?;
+        read_into_u8(input, &mut scratch.src, n)?;
+        ensure_u8(&mut scratch.dst, n)?;
+        if img_a.len() != n || scratch.src.len() != n || scratch.dst.len() != n {
+            return None;
+        }
+        let (max_d, changed, sum_abs, sum_sq, max_x, max_y) = diff_stats_and_heatmap_rgb(
+            img_a.as_slice(), scratch.src.as_slice(), w, h, thresh as u8, gain, scratch.dst.as_mut_slice(),
+        );
+        let mut hdr = [0u8; 33];
+        hdr[0] = max_d;
+        let cb = changed.to_le_bytes();
+        let ab = sum_abs.to_le_bytes();
+        let sb = sum_sq.to_le_bytes();
+        let xb = (max_x as u32).to_le_bytes();
+        let yb = (max_y as u32).to_le_bytes();
+        hdr[1] = cb[0]; hdr[2] = cb[1]; hdr[3] = cb[2]; hdr[4] = cb[3];
+        hdr[5] = cb[4]; hdr[6] = cb[5]; hdr[7] = cb[6]; hdr[8] = cb[7];
+        hdr[9] = ab[0]; hdr[10] = ab[1]; hdr[11] = ab[2]; hdr[12] = ab[3];
+        hdr[13] = ab[4]; hdr[14] = ab[5]; hdr[15] = ab[6]; hdr[16] = ab[7];
+        hdr[17] = sb[0]; hdr[18] = sb[1]; hdr[19] = sb[2]; hdr[20] = sb[3];
+        hdr[21] = sb[4]; hdr[22] = sb[5]; hdr[23] = sb[6]; hdr[24] = sb[7];
+        hdr[25] = xb[0]; hdr[26] = xb[1]; hdr[27] = xb[2]; hdr[28] = xb[3];
+        hdr[29] = yb[0]; hdr[30] = yb[1]; hdr[31] = yb[2]; hdr[32] = yb[3];
+        let Ok(()) = io::write_all(1, &hdr) else { return None; };
+        let Ok(()) = io::write_all(1, scratch.dst.as_slice()) else { return None; };
         return Some(());
     }
     // op 90: SHM-backed zero-socket-payload dispatch over inherited memfd (pread64/pwrite64)

@@ -50,7 +50,8 @@ pip install --pre "rattlecv[numpy]" # 含 NumPy NMS 与图像处理接口
 | 轻量图像编解码 | `encode_pnm`, `decode_pnm`, `encode_bmp`, `decode_bmp`, `encode_qoi`, `decode_qoi` |
 | 像素级核心算术、掩码与基础绘图（`main` 未发版） | `absdiff`, `bitwise_and`, `bitwise_or`, `bitwise_xor`, `bitwise_not`, `in_range`, `lut`, `add_weighted`, `count_non_zero`, `min_max_loc`, `draw_rect`, `draw_line`, `draw_circle`, `draw_text` |
 | 任意奇数核滤波、自定义形态学与 5 边界（`main` 未发版） | `get_structuring_element`, `erode`, `dilate`, `get_gaussian_kernel`, `gaussian_blur`, `box_blur`, `median_blur`, `sobel`（支持 `BORDER_CONSTANT/REPLICATE/REFLECT_101/REFLECT/WRAP` 与 `MORPH_RECT/CROSS/ELLIPSE`） |
-| 纯 Rattle 原生可视化与终端预览（`main` 未发版） | `named_window`, `imshow`, `resize_window`, `move_window`, `set_window_title`, `set_window_property`, `get_window_property`, `get_window_image_rect`, `save_window_parameters`, `load_window_parameters`, `create_trackbar`, `get_trackbar_pos`, `set_trackbar_pos`, `set_trackbar_min`, `set_trackbar_max`, `create_button`, `display_overlay`, `display_status_bar`, `set_mouse_callback`, `select_roi`, `select_rois`, `wait_key`, `wait_key_ex`, `poll_key`, `current_ui_framework`, `start_window_thread`, `destroy_window`, `destroy_all_windows`, `term_show`（纯 Rattle `cvgui` 原生 HTTP + 实时多帧推流服务） |
+| 纯 Rattle 原生可视化与终端预览（`main` 未发版） | `named_window`, `imshow`（含 `inspect=True` 像素检查器、`history=N` QOI 历史帧回看与浮点归一化）, `resize_window`, `move_window`, `set_window_title`, `set_window_property`, `get_window_property`, `get_window_image_rect`, `save_window_parameters`, `load_window_parameters`, `create_trackbar`, `get_trackbar_pos`, `set_trackbar_pos`, `set_trackbar_min`, `set_trackbar_max`, `create_button`, `display_overlay`, `display_status_bar`, `set_mouse_callback`, `select_roi`, `select_rois`, `wait_key`, `wait_key_ex`, `poll_key`, `current_ui_framework`, `start_window_thread`, `destroy_window`, `destroy_all_windows`, `serve`, `enable_history`, `set_inspect`, `term_show` |
+| 交互式视觉调试与验证套件（`main` 未发版） | `diff_heatmap`（已验证 `op 102`）, `compare`（MAE/RMSE/PSNR/热力图）, `inspect_detections`（NMS 抑制原因与 FP32/精确 IoU 偏差分析）, `tensor_view`（浮点/多维张量与 NaN/Inf 定位）, `capture_on`（QOI 异常帧前后录制）, `pipeline`（分步耗时与可视化流水线）, `export_case`, `verify_case`（可复现错误包导出与校验） |
 | 批处理、常驻进程、共享内存与多核并行 | `Frame`, `run_batch`, `Worker`, `ExtraWorker`, `ExtraWorkerPool`, `command`, `encode` |
 
 - `detect` 接收已有候选框。`soft_nms_score` 根据一个已保留框更新一个候选框的分数。GIoU 和 DIoU 判断使用的阈值为 `p/q - 1`，IoU 判断使用 `p/q`。
@@ -92,7 +93,7 @@ pip install --pre "rattlecv[numpy]" # 含 NumPy NMS 与图像处理接口
 | **1. Contract** | `rattlecv`、`sort`、`pipeline`、`metrics`、`vision`、`tracker`、`cli`、`extra_cli` 各模块中的 `requires`、`ensures` 与 `#[total]` 契约 | `scripts/verify.sh` 构建时自动校验 |
 | **2. MIR** | 构建检查已声明的证明义务，脚本检查六个库的 `.typing` 文件是否非空。 | `scripts/verify.sh --negative` 另做 27 项反向测试。 |
 | **3. x86 bytes** | 三个 CLI（`cvpipe`、`cvextra`、`cvgui`）均须为可执行的静态 PIE x86-64 ELF，且不能存在对应的 `.unproved` 文件。 | `scripts/verify.sh` 在对应的 `.verdict` 文件存在且非空时逐字节比对。 |
-| **4. x86 model** | 对选定输入逐字节比较 `x86-run` 和原生执行结果，另核对 `cvpipe` 的四帧解码结果与 `cvextra`（含 `op 33–88, 91–101`）的末尾输出字节是否符合预期。 | [模型检查脚本](scripts/verify-x86-model.sh) |
+| **4. x86 model** | 对选定输入逐字节比较 `x86-run` 和原生执行结果，另核对 `cvpipe` 的四帧解码结果与 `cvextra`（含 `op 33–88, 91–102`）的末尾输出字节是否符合预期。 | [模型检查脚本](scripts/verify-x86-model.sh) |
 
 ## 自适应精度判定
 

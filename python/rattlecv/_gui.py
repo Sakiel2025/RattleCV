@@ -324,13 +324,89 @@ def named_window(winname, flags=WINDOW_AUTOSIZE):
     _GUI._send(struct.pack("<BH", 8, len(wb)) + wb + struct.pack("<i", int(flags)))
 
 
-def imshow(winname, image, *, meta=None, port=0, open_browser=False, worker=None):
-    """Display a uint8 HW (gray) or HWC3 (RGB) image in the pure-Rattle native WebGUI (`cvgui`)."""
+def serve(port=8765, host="127.0.0.1", open_browser=False):
+    """Start the Rattle `cvgui` server on a chosen local port and print an SSH tunnel hint.
+
+    Always binds to loopback (`127.0.0.1`) by default so remote servers stay private behind SSH forwarding.
+    """
+    _ = host  # cvgui binds loopback 127.0.0.1 for security
+    url = _GUI.ensure_started(port=int(port), open_browser=open_browser)
+    actual_port = int(url.rstrip("/").split(":")[-1])
+    print(f"[RattleCV Remote] SSH tunnel: ssh -L {actual_port}:127.0.0.1:{actual_port} <user>@<host>", flush=True)
+    return url
+
+
+def enable_history(winname, max_frames=120):
+    """Enable QOI-compressed frame history ring buffer (up to 600 frames) inside Rattle `cvgui`."""
+    wname = str(winname)
+    cap = max(0, min(600, int(max_frames)))
+    _GUI.ensure_started()
+    wb = wname.encode("utf-8")
+    _GUI._send(struct.pack("<BH", 18, len(wb)) + wb + struct.pack("<I", cap))
+    return cap
+
+
+def set_inspect(winname, enabled=True):
+    """Open or close the built-in Pixel Inspector side panel for a window."""
+    wname = str(winname)
+    _GUI.ensure_started()
+    wb = wname.encode("utf-8")
+    _GUI._send(struct.pack("<BH", 19, len(wb)) + wb + struct.pack("<B", 1 if enabled else 0))
+
+
+def _normalize_for_display(np, arr, normalize, colormap="turbo"):
+    """Convert float/int16/uint16/bool arrays into uint8 RGB/Gray for display while keeping uint8 untouched."""
+    if arr.dtype == np.uint8 and normalize is None:
+        return arr
+    if arr.dtype == np.bool_:
+        return (arr.astype(np.uint8) * 255)
+    f = arr.astype(np.float64, copy=False)
+    nan_mask = np.isnan(f)
+    inf_mask = np.isinf(f)
+    bad = nan_mask | inf_mask
+    finite = f[~bad]
+    if finite.size == 0:
+        norm = np.zeros(f.shape, dtype=np.float64)
+    else:
+        lo = float(finite.min())
+        hi = float(finite.max())
+        if hi > lo:
+            norm = np.clip((np.where(bad, lo, f) - lo) / (hi - lo), 0.0, 1.0)
+        else:
+            norm = np.zeros(f.shape, dtype=np.float64)
+    if arr.ndim == 3 and arr.shape[2] == 3:
+        out = np.round(norm * 255.0).astype(np.uint8)
+        if np.any(bad):
+            out[np.any(bad, axis=2)] = [255, 0, 255]
+        return out
+    if arr.ndim == 2:
+        if colormap == "gray":
+            u8 = np.round(norm * 255.0).astype(np.uint8)
+            if not np.any(bad):
+                return u8
+            rgb = np.stack([u8, u8, u8], axis=-1)
+            rgb[bad] = [255, 0, 255]
+            return rgb
+        # Clean perceptual thermal/turbo-like LUT (zero external deps)
+        t = norm
+        r = np.clip(np.round((0.15 + 1.65 * t - 0.8 * t * t) * 255.0), 0, 255).astype(np.uint8)
+        g = np.clip(np.round((np.sin(t * np.pi) * 0.92 + 0.08 * t) * 255.0), 0, 255).astype(np.uint8)
+        b = np.clip(np.round((0.55 + 0.45 * np.cos(t * np.pi)) * (1.0 - 0.7 * t) * 255.0), 0, 255).astype(np.uint8)
+        rgb = np.stack([r, g, b], axis=-1)
+        if np.any(bad):
+            rgb[bad] = [255, 0, 255]
+        return rgb
+    raise ValueError("imshow expects 2D (H, W) or 3D (H, W, 3) array; use tensor_view() for higher-rank tensors")
+
+
+def imshow(winname, image, *, meta=None, inspect=False, history=0, normalize=None, colormap="turbo", port=0, open_browser=False, worker=None):
+    """Display a uint8 or float/int/bool HW/HWC3 image in the pure-Rattle native WebGUI (`cvgui`)."""
     _ = worker
     np = _import_numpy()
-    arr = np.ascontiguousarray(image)
-    if arr.dtype != np.uint8:
-        raise ValueError("imshow expects a uint8 image")
+    raw = np.asarray(image)
+    if raw.dtype != np.uint8 and normalize is None:
+        normalize = "auto"
+    arr = np.ascontiguousarray(_normalize_for_display(np, raw, normalize, colormap=colormap))
     if arr.ndim == 2:
         h, w = arr.shape
         ch = 1
@@ -343,13 +419,24 @@ def imshow(winname, image, *, meta=None, port=0, open_browser=False, worker=None
 
     url = _GUI.ensure_started(port=port, open_browser=open_browser)
     wname = str(winname)
+    is_new = False
     with _GUI.lock:
+        if wname not in _GUI.win_meta:
+            is_new = True
         wm = _GUI.win_meta.setdefault(
             wname,
-            {"title": wname, "x": 0, "y": 0, "w": int(w), "h": int(h), "disp_w": 0, "disp_h": 0, "flags": WINDOW_AUTOSIZE, "fullscreen": 0},
+            {"title": wname, "x": 0, "y": 0, "w": int(w), "h": int(h), "disp_w": 0, "disp_h": 0, "flags": WINDOW_AUTOSIZE, "fullscreen": 0, "history": 0},
         )
         wm["w"] = int(w)
         wm["h"] = int(h)
+        prev_hist = int(wm.get("history", 0))
+    if is_new and int(history) > 0:
+        named_window(wname)
+    if int(history) > 0 and int(history) != prev_hist:
+        enable_history(wname, int(history))
+        with _GUI.lock:
+            if wname in _GUI.win_meta:
+                _GUI.win_meta[wname]["history"] = int(history)
     name_b = wname.encode("utf-8")
     meta_b = ("" if meta is None else str(meta)).encode("utf-8")
     if len(name_b) > 65535 or len(meta_b) > 65535:
@@ -363,6 +450,8 @@ def imshow(winname, image, *, meta=None, port=0, open_browser=False, worker=None
         + arr.tobytes()
     )
     _GUI._send(pkt)
+    if inspect:
+        set_inspect(wname, True)
     return url
 
 

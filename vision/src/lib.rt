@@ -5909,6 +5909,13 @@ mod tests {
         let mut ansi_buf: [u8; 256] = [0; 256];
         let ansi_len = render_term_halfblock_ansi(&rgb_tiny, 2, 2, &mut ansi_buf);
         assert!(ansi_len > 20 && ansi_buf[0] == 27);
+
+        // 13. Verified image diff stats & heatmap (op 102)
+        let mut rgb_tiny2: [u8; 3 * 2 * 2] = [255, 0, 0, 0, 255, 0, 0, 0, 255, 10, 20, 30];
+        rgb_tiny2[3] = 10; // pixel (1,0) differs by 10 in R
+        let mut hmap: [u8; 3 * 2 * 2] = [0; 3 * 2 * 2];
+        let stats = diff_stats_and_heatmap_rgb(&rgb_tiny, &rgb_tiny2, 2, 2, 1, 8, &mut hmap);
+        assert!(stats.0 == 10 && stats.1 == 1 && stats.2 == 10 && stats.3 == 100 && stats.4 == 1 && stats.5 == 0);
     }
 }
 
@@ -7606,4 +7613,84 @@ pub fn parse_http_content_length(buf: &[u8], hdr_end: usize) -> usize
         i += 1;
     }
     0
+}
+
+// Verified exact pixel-wise image difference analyzer & amplified heatmap renderer (op 102).
+// Compares two HWC3 RGB images of size (w, h), writes an amplified heatmap into `dst`,
+// and returns (max_diff, changed_pixels, sum_abs_all_ch, sum_sq_all_ch, max_x, max_y).
+#[total]
+pub fn diff_stats_and_heatmap_rgb(
+    a: &[u8],
+    b: &[u8],
+    w: usize,
+    h: usize,
+    thresh: u8,
+    gain: usize,
+    dst: &mut [u8],
+) -> (u8, u64, u64, u64, usize, usize)
+    requires {
+        (0 < w) × (0 < h) × (w ≤ 8192) × (h ≤ 8192)
+        × (1 ≤ gain) × (gain ≤ 64)
+        × (length a.now ≡ 3 * w * h)
+        × (length b.now ≡ 3 * w * h)
+        × (length dst.old ≡ 3 * w * h)
+    }
+    ensures { (length dst.new ≡ 3 * w * h) × (result.4 < w) × (result.5 < h) }
+{
+    let mut max_d: u8 = 0;
+    let mut changed: u64 = 0;
+    let mut sum_abs: u64 = 0;
+    let mut sum_sq: u64 = 0;
+    let mut max_x: usize = 0;
+    let mut max_y: usize = 0;
+    let mut y: usize = 0;
+    while y < h {
+        let row = y * w;
+        let mut x: usize = 0;
+        while x < w {
+            let base = (row + x) * 3;
+            prove! { base + 2 < 3 * w * h };
+            let dr = if a[base] >= b[base] { a[base] - b[base] } else { b[base] - a[base] };
+            let dg = if a[base + 1] >= b[base + 1] { a[base + 1] - b[base + 1] } else { b[base + 1] - a[base + 1] };
+            let db = if a[base + 2] >= b[base + 2] { a[base + 2] - b[base + 2] } else { b[base + 2] - a[base + 2] };
+            let pmax0 = if dr >= dg { dr } else { dg };
+            let pmax = if pmax0 >= db { pmax0 } else { db };
+            let dr64 = dr as u64;
+            let dg64 = dg as u64;
+            let db64 = db as u64;
+            sum_abs += dr64 + dg64 + db64;
+            sum_sq += dr64 * dr64 + dg64 * dg64 + db64 * db64;
+            if pmax >= thresh && pmax > 0 {
+                changed += 1;
+            }
+            if pmax > max_d {
+                max_d = pmax;
+                max_x = x;
+                max_y = y;
+            }
+            // Thermal false-color mapping: 0 -> dark charcoal, low -> teal, mid -> amber, high -> bright red-white
+            if pmax == 0 || pmax < thresh {
+                dst[base] = 24;
+                dst[base + 1] = 24;
+                dst[base + 2] = 27;
+            } else {
+                let scaled = (pmax as usize) * gain;
+                let v: u8 = if scaled >= 255 { 255 } else { scaled as u8 };
+                if v < 128 {
+                    let t = (v as usize) * 2;
+                    dst[base] = (15 + (t * 179) / 255) as u8;
+                    dst[base + 1] = (118 + (t * 52) / 255) as u8;
+                    dst[base + 2] = (110 - (t * 98) / 255) as u8;
+                } else {
+                    let t = ((v - 128) as usize) * 2;
+                    dst[base] = (194 + (t * 61) / 255) as u8;
+                    dst[base + 1] = (170 - (t * 110) / 255) as u8;
+                    dst[base + 2] = (12 + (t * 48) / 255) as u8;
+                }
+            }
+            x += 1;
+        }
+        y += 1;
+    }
+    (max_d, changed, sum_abs, sum_sq, max_x, max_y)
 }

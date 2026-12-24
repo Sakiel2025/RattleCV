@@ -10,7 +10,9 @@ use std::sync::{Arc, Mutex};
 use std::thread;
 use vision::{
     clamp_roi_rect,
+    decode_qoi,
     encode_bmp_rgb24,
+    encode_qoi,
     parse_http_content_length,
     parse_http_header_end,
     parse_http_request_line,
@@ -47,8 +49,11 @@ struct WindowEntry {
     flags: i32,
     fullscreen: u8,
     channels: u8,
+    inspect: u8,
+    history_cap: usize,
     version: u64,
     bmp: Vec<u8>,
+    history: Vec<Vec<u8>>,
     trackbars: Vec<Trackbar>,
 }
 
@@ -378,6 +383,12 @@ fn build_state_json(st: &GuiState) -> Vec<u8> {
         push_u64_dec(&mut out, w.fullscreen as u64);
         push_bytes(&mut out, b",\"channels\":");
         push_u64_dec(&mut out, w.channels as u64);
+        push_bytes(&mut out, b",\"inspect\":");
+        push_u64_dec(&mut out, w.inspect as u64);
+        push_bytes(&mut out, b",\"history_cap\":");
+        push_u64_dec(&mut out, w.history_cap as u64);
+        push_bytes(&mut out, b",\"history_len\":");
+        push_u64_dec(&mut out, w.history.len() as u64);
         push_bytes(&mut out, b",\"version\":");
         push_u64_dec(&mut out, w.version);
         push_bytes(&mut out, b",\"meta\":");
@@ -553,6 +564,64 @@ fn handle_client(
             } else {
                 write_http_response(&mut stream, b"404 Not Found", b"text/plain", b"not found");
             }
+            return;
+        }
+        if starts_with(path, b"/hist/") && ends_with(path, b".bmp") && path.len() > 11 {
+            // /hist/<enc_win>/<idx>.bmp
+            let inner = &path[6..(path.len() - 4)];
+            let mut slash: Option<usize> = None;
+            let mut si: usize = 0;
+            while si < inner.len() {
+                if inner[si] == 47 {
+                    slash = Some(si);
+                }
+                si += 1;
+            }
+            if let Some(sp) = slash {
+                if sp < inner.len() {
+                let win_name = url_decode(&inner[0..sp]);
+                let idx_slice = &inner[(sp + 1)..];
+                if let Some(idx_i) = parse_i32_ascii(idx_slice) {
+                    if idx_i >= 0 {
+                        let idx = idx_i as usize;
+                        let mut qoi_copy = Vec::new();
+                        let mut hw: usize = 0;
+                        let mut hh: usize = 0;
+                        {
+                            let g = state.lock();
+                            let mut i: usize = 0;
+                            while i < g.windows.len() {
+                                if bytes_eq(g.windows[i].name.as_slice(), win_name.as_slice()) {
+                                    if idx < g.windows[i].history.len() {
+                                        hw = g.windows[i].width;
+                                        hh = g.windows[i].height;
+                                        push_bytes(&mut qoi_copy, g.windows[i].history[idx].as_slice());
+                                    }
+                                    break;
+                                }
+                                i += 1;
+                            }
+                        }
+                        if qoi_copy.len() > 0 && hw > 0 && hh > 0 && hw <= 8192 && hh <= 8192 {
+                            let rgb_len = 3 * hw * hh;
+                            let mut rgb: Vec<u8> = Vec::with_capacity(rgb_len);
+                            let mut zi: usize = 0;
+                            while zi < rgb_len {
+                                rgb.push(0u8);
+                                zi += 1;
+                            }
+                            if decode_qoi(qoi_copy.as_slice(), rgb.as_mut_slice()).is_some() {
+                                if let Some(bmp) = encode_window_bmp(rgb.as_slice(), hw, hh, 3) {
+                                    write_http_response(&mut stream, b"200 OK", b"image/bmp", bmp.as_slice());
+                                    return;
+                                }
+                            }
+                        }
+                    }
+                }
+                }
+            }
+            write_http_response(&mut stream, b"404 Not Found", b"text/plain", b"not found");
             return;
         }
         if starts_with(path, b"/stream/") && path.len() > 8 {
@@ -741,6 +810,63 @@ fn handle_client(
 }
 
 #[unconfined]
+fn trim_history(hist: &mut Vec<Vec<u8>>, cap: usize) {
+    while hist.len() > cap && hist.len() > 0 {
+        hist.remove(0);
+    }
+}
+
+#[unconfined]
+fn push_history(hist: &mut Vec<Vec<u8>>, cap: usize, frame: Vec<u8>) {
+    if cap == 0 { return; }
+    while hist.len() >= cap && hist.len() > 0 {
+        hist.remove(0);
+    }
+    hist.push(frame);
+}
+
+#[unconfined]
+fn encode_window_qoi(pixels: &[u8], w: usize, h: usize, ch: u8) -> Option<Vec<u8>> {
+    if w == 0 || h == 0 || w > 8192 || h > 8192 { return None; }
+    let n_pix = w * h;
+    let max_out = 14 + n_pix * 5 + 8;
+    let mut out: Vec<u8> = Vec::with_capacity(max_out);
+    let mut z: usize = 0;
+    while z < max_out {
+        out.push(0u8);
+        z += 1;
+    }
+    if ch == 3 {
+        if pixels.len() != 3 * n_pix || out.len() != max_out { return None; }
+        let written = encode_qoi(pixels, w, h, 3, out.as_mut_slice());
+        if written <= out.len() {
+            let mut trimmed = Vec::with_capacity(written);
+            push_bytes(&mut trimmed, &out.as_slice()[0..written]);
+            return Some(trimmed);
+        }
+        return None;
+    }
+    if ch == 1 {
+        if pixels.len() != n_pix { return None; }
+        let mut rgb: Vec<u8> = Vec::with_capacity(3 * n_pix);
+        let mut i: usize = 0;
+        while i < n_pix {
+            let v = pixels[i];
+            rgb.push(v); rgb.push(v); rgb.push(v);
+            i += 1;
+        }
+        if rgb.len() != 3 * n_pix || out.len() != max_out { return None; }
+        let written = encode_qoi(rgb.as_slice(), w, h, 3, out.as_mut_slice());
+        if written <= out.len() {
+            let mut trimmed = Vec::with_capacity(written);
+            push_bytes(&mut trimmed, &out.as_slice()[0..written]);
+            return Some(trimmed);
+        }
+    }
+    None
+}
+
+#[unconfined]
 fn encode_window_bmp(pixels: &[u8], w: usize, h: usize, ch: u8) -> Option<Vec<u8>> {
     if w == 0 || h == 0 || w > 8192 || h > 8192 { return None; }
     let row_stride = ((w * 3 + 3) / 4) * 4;
@@ -844,6 +970,25 @@ fn main() -> u8 {
             let pix_len = (w as usize) * (h as usize) * (ch as usize);
             let Some(pixels) = read_vec_stdin(pix_len) else { break; };
             if let Some(bmp) = encode_window_bmp(pixels.as_slice(), w as usize, h as usize, ch) {
+                let mut need_qoi = false;
+                {
+                    let g = state.lock();
+                    let mut i: usize = 0;
+                    while i < g.windows.len() {
+                        if bytes_eq(g.windows[i].name.as_slice(), name.as_slice()) {
+                            if g.windows[i].history_cap > 0 {
+                                need_qoi = true;
+                            }
+                            break;
+                        }
+                        i += 1;
+                    }
+                }
+                let qoi_opt = if need_qoi {
+                    encode_window_qoi(pixels.as_slice(), w as usize, h as usize, ch)
+                } else {
+                    None
+                };
                 let mut g = state.lock();
                 let mut found_idx: Option<usize> = None;
                 let mut i: usize = 0;
@@ -861,6 +1006,12 @@ fn main() -> u8 {
                     g.windows[idx].channels = ch;
                     g.windows[idx].version = g.windows[idx].version.wrapping_add(1);
                     g.windows[idx].bmp = bmp;
+                    if let Some(qframe) = qoi_opt {
+                        let cap = g.windows[idx].history_cap;
+                        if idx < g.windows.len() {
+                            push_history(&mut g.windows[idx].history, cap, qframe);
+                        }
+                    }
                 } else {
                     let mut title = Vec::with_capacity(name.len());
                     push_bytes(&mut title, name.as_slice());
@@ -879,8 +1030,11 @@ fn main() -> u8 {
                         flags: 1,
                         fullscreen: 0,
                         channels: ch,
+                        inspect: 0,
+                        history_cap: 0,
                         version: 1,
                         bmp,
+                        history: Vec::new(),
                         trackbars: Vec::new(),
                     });
                 }
@@ -1006,8 +1160,11 @@ fn main() -> u8 {
                     flags,
                     fullscreen: 0,
                     channels: 3,
+                    inspect: 0,
+                    history_cap: 0,
                     version: 0,
                     bmp: Vec::new(),
+                    history: Vec::new(),
                     trackbars: Vec::new(),
                 });
             }
@@ -1163,6 +1320,38 @@ fn main() -> u8 {
                 } else {
                     g.windows[idx].status = txt;
                 }
+            }
+        } else if cmd == 18 {
+            // SET_HISTORY (max_frames capped at 600)
+            let Some(wlen) = read_u16_stdin() else { break; };
+            let Some(win) = read_vec_stdin(wlen as usize) else { break; };
+            let Some(cap_raw) = read_u32_stdin() else { break; };
+            let cap = if (cap_raw as usize) > 600 { 600 } else { cap_raw as usize };
+            let mut g = state.lock();
+            let mut i: usize = 0;
+            while i < g.windows.len() {
+                if bytes_eq(g.windows[i].name.as_slice(), win.as_slice()) {
+                    g.windows[i].history_cap = cap;
+                    if i < g.windows.len() {
+                        trim_history(&mut g.windows[i].history, cap);
+                    }
+                    break;
+                }
+                i += 1;
+            }
+        } else if cmd == 19 {
+            // SET_INSPECT
+            let Some(wlen) = read_u16_stdin() else { break; };
+            let Some(win) = read_vec_stdin(wlen as usize) else { break; };
+            let Some(flag) = read_u8_stdin() else { break; };
+            let mut g = state.lock();
+            let mut i: usize = 0;
+            while i < g.windows.len() {
+                if bytes_eq(g.windows[i].name.as_slice(), win.as_slice()) {
+                    g.windows[i].inspect = if flag != 0 { 1 } else { 0 };
+                    break;
+                }
+                i += 1;
             }
         } else {
             break;
@@ -1516,6 +1705,58 @@ const HTML_PAGE: &[u8] = br#"<!DOCTYPE html>
   .split-top { position: absolute; inset: 0; overflow: hidden; }
   .split-divider { position: absolute; top: 0; bottom: 0; width: 1.5px; background: var(--teal); pointer-events: none; }
   .split-slider { width: 100%; margin: 0; accent-color: var(--teal); }
+  .card-body { display: flex; align-items: stretch; }
+  .inspector {
+    width: 196px;
+    border-left: 1px solid var(--border);
+    padding: 8px;
+    background: #FCFCFA;
+    font-family: var(--mono);
+    font-size: 10px;
+    color: var(--ink);
+    display: none;
+    flex-direction: column;
+    gap: 5px;
+    flex-shrink: 0;
+  }
+  .inspector.open { display: flex; }
+  .insp-row { display: flex; justify-content: space-between; gap: 4px; }
+  .insp-lbl { color: var(--muted); }
+  .insp-grid {
+    margin-top: 3px;
+    font-size: 9px;
+    line-height: 1.35;
+    white-space: pre;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    padding: 4px;
+    overflow: hidden;
+  }
+  .insp-actions { display: flex; gap: 4px; margin-top: 2px; }
+  .mini-btn {
+    border: 1px solid var(--border-strong);
+    background: var(--surface);
+    color: var(--muted);
+    font-family: var(--mono);
+    font-size: 10px;
+    padding: 1px 5px;
+    border-radius: 4px;
+    cursor: pointer;
+  }
+  .mini-btn:hover { color: var(--ink); background: var(--paper); }
+  .mini-btn.active { background: var(--teal); color: #FFF; border-color: var(--teal); }
+  .hist-bar {
+    border-top: 1px solid var(--border);
+    padding: 5px 9px;
+    background: #FCFCFA;
+    display: none;
+    align-items: center;
+    gap: 5px;
+    font-family: var(--mono);
+    font-size: 10px;
+  }
+  .hist-bar input[type="range"] { flex: 1; height: 14px; accent-color: var(--teal); }
 </style>
 </head>
 <body class="fit-mode">
@@ -1536,6 +1777,7 @@ const HTML_PAGE: &[u8] = br#"<!DOCTYPE html>
       </div>
       <div class="btn-group" role="group">
         <button id="btnStream" class="btn" onclick="toggleStream()">Stream</button>
+        <button id="btnPause" class="btn" onclick="togglePause()">Pause</button>
       </div>
     </div>
   </header>
@@ -1548,12 +1790,19 @@ const state = {
   layout: 'grid',
   zoom: 'fit',
   stream: false,
+  paused: false,
+  blink: false,
+  blinkPhase: false,
   roiWindow: '',
   buttons: [],
   windows: {},
   order: [],
   versions: {},
   canvases: {},
+  inspectOpen: {},
+  inspectLock: {},
+  inspectSize: {},
+  histIdx: {},
   compareA: '',
   compareB: '',
   splitPct: 50,
@@ -1579,6 +1828,94 @@ function toggleStream() {
   state.stream = !state.stream;
   document.getElementById('btnStream').classList.toggle('active', state.stream);
   renderAll(true);
+}
+
+function togglePause() {
+  state.paused = !state.paused;
+  document.getElementById('btnPause').classList.toggle('active', state.paused);
+  if (!state.paused) pollOnce();
+}
+
+function rgbToHsv(r, g, b) {
+  const rf = r / 255, gf = g / 255, bf = b / 255;
+  const mx = Math.max(rf, gf, bf), mn = Math.min(rf, gf, bf), d = mx - mn;
+  let h = 0;
+  if (d > 0) {
+    if (mx === rf) h = 60 * (((gf - bf) / d) % 6);
+    else if (mx === gf) h = 60 * ((bf - rf) / d + 2);
+    else h = 60 * ((rf - gf) / d + 4);
+    if (h < 0) h += 360;
+  }
+  const s = mx === 0 ? 0 : Math.round((d / mx) * 255);
+  const v = Math.round(mx * 255);
+  return [Math.round(h / 2), s, v];
+}
+
+function updateInspector(name, x, y) {
+  const enc = encodeURIComponent(name);
+  const el = document.getElementById('insp-' + enc);
+  const entry = state.canvases[name];
+  if (!el || !el.classList.contains('open') || !entry) return;
+  const w = entry.c.width, h = entry.c.height;
+  const d = entry.ctx.getImageData(x, y, 1, 1).data;
+  const r = d[0], g = d[1], b = d[2];
+  const gray = (77 * r + 150 * g + 29 * b) >> 8;
+  const [hv, sv, vv] = rgbToHsv(r, g, b);
+  const hex = '#' + [r, g, b].map(v => v.toString(16).padStart(2, '0')).join('').toUpperCase();
+  const sz = state.inspectSize[name] || 5;
+  const rad = (sz - 1) >> 1;
+  const lines = [];
+  for (let dy = -rad; dy <= rad; dy++) {
+    const row = [];
+    for (let dx = -rad; dx <= rad; dx++) {
+      const sx = Math.min(w - 1, Math.max(0, x + dx));
+      const sy = Math.min(h - 1, Math.max(0, y + dy));
+      const p = entry.ctx.getImageData(sx, sy, 1, 1).data;
+      const gv = String((77 * p[0] + 150 * p[1] + 29 * p[2]) >> 8).padStart(3, ' ');
+      row.push(dx === 0 && dy === 0 ? `[${gv.trim()}]` : gv);
+    }
+    lines.push(row.join(' '));
+  }
+  const locked = state.inspectLock[name] ? 'LOCKED' : 'LIVE';
+  el.innerHTML = `
+    <div class="insp-row"><strong>Inspector</strong><span class="insp-lbl">${locked}</span></div>
+    <div class="insp-row"><span class="insp-lbl">XY</span><span>${x}, ${y}</span></div>
+    <div class="insp-row"><span class="insp-lbl">RGB</span><span>${r}, ${g}, ${b}</span></div>
+    <div class="insp-row"><span class="insp-lbl">HSV</span><span>${hv}, ${sv}, ${vv}</span></div>
+    <div class="insp-row"><span class="insp-lbl">Gray/Hex</span><span>${gray} ${hex}</span></div>
+    <div class="insp-actions">
+      <button class="mini-btn ${sz===3?'active':''}" onclick="state.inspectSize[${JSON.stringify(name)}]=3;updateInspector(${JSON.stringify(name)},${x},${y})">3x3</button>
+      <button class="mini-btn ${sz===5?'active':''}" onclick="state.inspectSize[${JSON.stringify(name)}]=5;updateInspector(${JSON.stringify(name)},${x},${y})">5x5</button>
+      <button class="mini-btn ${sz===7?'active':''}" onclick="state.inspectSize[${JSON.stringify(name)}]=7;updateInspector(${JSON.stringify(name)},${x},${y})">7x7</button>
+      <button class="mini-btn" onclick="navigator.clipboard&&navigator.clipboard.writeText('(${x},${y}) RGB(${r},${g},${b}) ${hex}')">Copy</button>
+    </div>
+    <div class="insp-grid">${lines.join('\n')}</div>
+  `;
+}
+
+function toggleInspect(name) {
+  state.inspectOpen[name] = !state.inspectOpen[name];
+  const enc = encodeURIComponent(name);
+  const el = document.getElementById('insp-' + enc);
+  const btn = document.getElementById('inspbtn-' + enc);
+  if (el) el.classList.toggle('open', !!state.inspectOpen[name]);
+  if (btn) btn.classList.toggle('active', !!state.inspectOpen[name]);
+}
+
+function setHistoryFrame(name, idx) {
+  const w = state.windows[name];
+  if (!w) return;
+  const enc = encodeURIComponent(name);
+  const imgEl = document.getElementById('img-' + enc);
+  if (idx === null || idx >= w.history_len - 1) {
+    state.histIdx[name] = null;
+    if (imgEl && w.version > 0) imgEl.src = `/img/${enc}.bmp?v=${w.version}`;
+  } else {
+    const clamped = Math.max(0, Math.min(w.history_len - 1, idx));
+    state.histIdx[name] = clamped;
+    if (imgEl) imgEl.src = `/hist/${enc}/${clamped}.bmp`;
+  }
+  renderGrid();
 }
 
 function escapeHtml(s) {
@@ -1642,6 +1979,9 @@ function onImgMove(name, ev) {
       box.style.height = Math.abs(y1 - state.drag.sy) + 'px';
     }
   }
+  if (!state.inspectLock[name]) {
+    updateInspector(name, x, y);
+  }
   const now = performance.now();
   if (now - lastMovePost > 33) {
     lastMovePost = now;
@@ -1653,6 +1993,10 @@ function onImgDown(name, ev) {
   const img = ev.currentTarget;
   if (!img.naturalWidth || !img.naturalHeight) return;
   const { x, y, rect } = imgCoords(img, ev);
+  if (state.inspectOpen[name] && state.roiWindow !== name && ev.button === 0) {
+    state.inspectLock[name] = !state.inspectLock[name];
+    updateInspector(name, x, y);
+  }
   if (state.roiWindow === name && ev.button === 0) {
     state.drag = { win: name, x0: x, y0: y, sx: ev.clientX - rect.left + 3, sy: ev.clientY - rect.top + 3 };
   }
@@ -1718,16 +2062,23 @@ function renderGrid() {
             <span id="title-${enc}">${escapeHtml(w.title || name)}</span>
             <span class="badge" id="dim-${enc}">${w.width}&times;${w.height}</span>
           </div>
-          <span class="badge badge-proved" id="meta-${enc}">${escapeHtml(w.meta || 'proved')}</span>
-        </div>
-        <div class="viewport-wrap">
-          <div class="frame-box">
-            <div class="frame-corners"></div>
-            <img class="frame-img" id="img-${enc}" alt="${escapeHtml(name)}" draggable="false" />
-            <div class="roi-rect" id="roi-${enc}"></div>
-            <div class="overlay-toast" id="ov-${enc}"></div>
+          <div style="display:inline-flex;align-items:center;gap:5px;">
+            <span class="badge badge-proved" id="meta-${enc}">${escapeHtml(w.meta || 'proved')}</span>
+            <button class="mini-btn" id="inspbtn-${enc}" title="Pixel Inspector">Inspect</button>
           </div>
         </div>
+        <div class="card-body">
+          <div class="viewport-wrap">
+            <div class="frame-box">
+              <div class="frame-corners"></div>
+              <img class="frame-img" id="img-${enc}" alt="${escapeHtml(name)}" draggable="false" />
+              <div class="roi-rect" id="roi-${enc}"></div>
+              <div class="overlay-toast" id="ov-${enc}"></div>
+            </div>
+          </div>
+          <aside class="inspector" id="insp-${enc}"><span class="insp-lbl">Hover image</span></aside>
+        </div>
+        <div class="hist-bar" id="hist-${enc}"></div>
         <div class="card-foot">
           <span class="probe"><span class="swatch" id="swatch-${enc}"></span><span id="probe-${enc}">${escapeHtml(w.status || '\u2014')}</span></span>
           <a class="dl-link" id="dl-${enc}" href="/img/${enc}.bmp?v=${w.version}" download="${escapeHtml(name)}.bmp">BMP</a>
@@ -1740,6 +2091,8 @@ function renderGrid() {
     app.appendChild(grid);
     for (const name of state.order) {
       const enc = encodeURIComponent(name);
+      const ibtn = document.getElementById('inspbtn-' + enc);
+      if (ibtn) ibtn.addEventListener('click', () => toggleInspect(name));
       const imgEl = document.getElementById('img-' + enc);
       imgEl.addEventListener('mousemove', (ev) => onImgMove(name, ev));
       imgEl.addEventListener('mousedown', (ev) => onImgDown(name, ev));
@@ -1788,9 +2141,50 @@ function renderGrid() {
         imgEl.style.height = '';
       }
     }
+    if (w.inspect && state.inspectOpen[name] === undefined) {
+      state.inspectOpen[name] = true;
+    }
+    const inspEl = document.getElementById('insp-' + enc);
+    const inspBtn = document.getElementById('inspbtn-' + enc);
+    if (inspEl) inspEl.classList.toggle('open', !!state.inspectOpen[name]);
+    if (inspBtn) inspBtn.classList.toggle('active', !!state.inspectOpen[name]);
+    const histEl = document.getElementById('hist-' + enc);
+    if (histEl) {
+      if (w.history_len > 1) {
+        histEl.style.display = 'flex';
+        const cur = state.histIdx[name] === null || state.histIdx[name] === undefined ? w.history_len - 1 : state.histIdx[name];
+        const isLive = state.histIdx[name] === null || state.histIdx[name] === undefined;
+        histEl.innerHTML = '';
+        const mkBtn = (txt, fn, active) => {
+          const b = document.createElement('button');
+          b.className = 'mini-btn' + (active ? ' active' : '');
+          b.textContent = txt;
+          b.addEventListener('click', fn);
+          return b;
+        };
+        histEl.appendChild(mkBtn('-10', () => setHistoryFrame(name, cur - 10), false));
+        histEl.appendChild(mkBtn('<', () => setHistoryFrame(name, cur - 1), false));
+        const rng = document.createElement('input');
+        rng.type = 'range';
+        rng.min = '0';
+        rng.max = String(w.history_len - 1);
+        rng.value = String(cur);
+        rng.addEventListener('input', () => setHistoryFrame(name, Number(rng.value)));
+        histEl.appendChild(rng);
+        histEl.appendChild(mkBtn('>', () => setHistoryFrame(name, cur + 1), false));
+        histEl.appendChild(mkBtn('+10', () => setHistoryFrame(name, cur + 10), false));
+        histEl.appendChild(mkBtn('LIVE', () => setHistoryFrame(name, null), isLive));
+        const cnt = document.createElement('span');
+        cnt.textContent = `${cur + 1}/${w.history_len}`;
+        histEl.appendChild(cnt);
+      } else {
+        histEl.style.display = 'none';
+      }
+    }
     const dlEl = document.getElementById('dl-' + enc);
-    if (w.version === 0) {
-      // named_window created before first imshow
+    const viewingHist = state.histIdx[name] !== null && state.histIdx[name] !== undefined;
+    if (w.version === 0 || viewingHist) {
+      // named_window before first imshow, or user is scrubbing history
     } else if (state.stream) {
       const sUrl = `/stream/${enc}`;
       if (state.versions[name] !== 'stream') {
@@ -1908,6 +2302,7 @@ function renderButtons() {
 }
 
 async function pollOnce() {
+  if (state.paused) return;
   try {
     const res = await fetch('/api/state', { cache: 'no-store' });
     if (!res.ok) throw new Error('HTTP ' + res.status);
