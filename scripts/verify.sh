@@ -89,6 +89,9 @@ if [[ ${1:-} == --negative ]]; then
     reject wrong_rgb_gray 's/77 \* (r as u32) + 150/77 * (r as u32) + 100/' 'goal returns' vision vision
     reject wrong_swap_rb 's/dst\[base\] = src\[base + 2\];/dst[base] = src[base];/' 'SwapRB|swap_rb|goal|grind|expected' vision vision
     reject wrong_box_blur 's/(sum \/ 9) as u8/(sum \/ 8) as u8/' 'box3x3_inner|goal returns|grind' vision vision
+    reject wrong_erode 's/min_u8(min_u8(m0, m1), m2)/max_u8(max_u8(m0, m1), m2)/' 'erode_3x3|goal returns|grind' vision vision
+    reject wrong_sobel 's/let mag = gx + gy;/let mag = gx;/' 'sobel_mag_3x3|goal returns|grind' vision vision
+    reject wrong_hist 's/hist\[v\] = cur + 1;/hist[v] = cur + 2;/' 'sum_list|calc_hist_u8|grind' vision vision
     reject duplicate_track 's/used\[j\] = true;/used[j] = false;/' 'expected type|grind|omega' tracker tracker
     reject kalman_var_grow 's/if raw > 0 { raw } else { 1 }/var_p + 1/' 'goal returns|overflow' tracker tracker
 fi

@@ -34,8 +34,33 @@ def resize(image, dsize, interpolation="bilinear", *, worker=None):
         raise ImportError("resize requires rattlecv[numpy]") from exc
 
     src = np.asarray(image)
+    if src.dtype == np.uint16:
+        if interpolation != "nearest":
+            raise ValueError("uint16 resize currently supports 'nearest' interpolation")
+        if src.ndim not in (2, 3) or (src.ndim == 3 and src.shape[2] not in (1, 3, 4)):
+            raise ValueError("expected HW or HWC with 1, 3 or 4 channels")
+        sh, sw = src.shape[:2]
+        dw, dh = dsize
+        if any(isinstance(x, (bool, np.bool_)) for x in (dw, dh)):
+            raise TypeError("dimensions must be integers")
+        dw, dh = operator.index(dw), operator.index(dh)
+        if not all(1 <= x <= 8192 for x in (sw, sh, dw, dh)):
+            raise ValueError("source and destination dimensions must be in [1, 8192]")
+        header = struct.pack("<6H", 60, 0, sw, sh, dw, dh)
+        planes = src[None] if src.ndim == 2 else np.moveaxis(src, 2, 0)
+        payload = b"".join(header + np.ascontiguousarray(p, dtype="<u2").tobytes() for p in planes)
+        out_planes = np.empty((len(planes), dh, dw), dtype="<u2")
+        if worker is not None:
+            worker.exchange_into(payload, out_planes)
+        else:
+            raw = _run(payload)
+            if len(raw) != out_planes.nbytes:
+                raise RuntimeError("incorrect cvextra u16 resize response size")
+            out_planes.view(dtype="u1").ravel()[:] = memoryview(raw).cast("B")
+        res = out_planes[0] if src.ndim == 2 else np.ascontiguousarray(np.moveaxis(out_planes, 0, 2))
+        return res.astype(np.uint16, copy=False)
     if src.dtype != np.uint8:
-        raise TypeError("expected uint8 image")
+        raise TypeError("expected uint8 or uint16 image")
     if src.ndim not in (2, 3) or (src.ndim == 3 and src.shape[2] not in (1, 3, 4)):
         raise ValueError("expected HW or HWC with 1, 3 or 4 channels")
     sh, sw = src.shape[:2]

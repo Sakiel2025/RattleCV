@@ -62,3 +62,16 @@ taskset -c 2 python3 benchmarks/opencv_cpu.py
 ```bash
 env -u PYTHONPATH OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 taskset -c 2 python3 benchmarks/resize_cpu.py
 ```
+
+
+## v0.5 常驻缓冲复用与融合算子实测（对比 OpenCV 5.1 单线程）
+
+在同一台 i9-14900HX（WSL2，`taskset -c 2`，OpenCV 5.1.0 单线程、禁用 OpenCL）上，引入 `cvextra` 常驻 `Scratch` 缓冲复用、原生 HWC3 内核与单次 IPC 融合 `letterbox(..., swap_rb=True)` 后，12 轮中位耗时如下：
+
+| 算子与输入规模 | RattleCV v0.5 (`ExtraWorker`) | OpenCV 5.1 单线程 | 备注 |
+| --- | ---: | ---: | --- |
+| 1080p×3 → 640×640×3 `linear_opencv` | **2.991 ms (~334 FPS)** | 0.629 ms | 较 v0.3/v0.4（4.83 ms）提速 **1.61×**，差距缩至 4.75× |
+| 1080p×3 → 640×640×3 融合 YOLO Letterbox（含 BGR→RGB + 缩放 + 填充） | **2.543 ms (~393 FPS)** | 0.901 ms | 单次 IPC 融合完成三步预处理，与 OpenCV 差距缩至 **2.82×** |
+| 720p×3 原生 HWC3 `gaussian_blur_3x3` | **6.529 ms** | 0.476 ms | 消除 Python 侧通道拆合 |
+| 720p 灰度 `median_blur_3x3` | **4.315 ms** | 0.121 ms | 与 `cv2.medianBlur(..., 3)` 逐字节一致 |
+| 720p 灰度 `integral`（u64 积分图） | **4.513 ms** | 0.115 ms | 与 `cv2.integral` 逐元素一致 |

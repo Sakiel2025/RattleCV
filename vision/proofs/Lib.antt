@@ -2,15 +2,14 @@ from RattleGenerated.Prelude use ThisTarget
 mod proofs ⦃this_target : ThisTarget⦄ where
 pub from Rattle.core.specs.Lemmas.Auto use auto as default_tactic
 use Rattle.vision.crate.needs as needs
-from Prim.Native.Nat use ℕ, ◌*◌, ◌≤◌, ◌-◌
-
+from Prim.Native.Nat use ℕ, min, max, ◌*◌, ◌/◌, ◌≤◌, ◌-◌, zero, suc
 from Prim.Native.Nat use ◌+◌, ◌<◌
 from native.List use get_elem?-eq-get_or, get_or, get_or-set-ne, get_or-set_same, length-set, length, set
 from std.List use List
 from std.Path use ◌≡◌, refl
 from std.Logic use inl, inr, ◌⊎◌
 use Rattle.vision.specs as specs
-from Rattle.vision.specs use Pixels, PixelsI32, ElemSpec, SwapRB
+from Rattle.vision.specs use Pixels, PixelsI32, ElemSpec, SwapRB, HsvSpec, Hwc3Nearest, Hwc4Nearest, sum_prefix, sum_list
 from RattleIntegers.Integer use ℤ, pos
 
 mul_le : (a A b B : ℕ) → a ≤ A → b ≤ B → a * b ≤ A * B
@@ -268,6 +267,14 @@ copy_roi_u8-prove h =
     let hd = index_bound _ _ _ _ h.d_idx.result h.loop-k-test.is h.loop-y-test.is (grind (h.d_idx.is, h.drow.is)) in
     (grind hs, grind hd)
 
+pub copy_roi_u16-prove {𝓁} : needs.copy_roi_u16-prove-goal {𝓁}
+copy_roi_u16-prove h =
+    let hcol : h.rx_off.result + h.loop-k.k < h.args.layout.now.stride = grind in
+    let hrow : h.args.ry + h.loop-y.y < h.args.layout.now.height = omega in
+    let hs = index_bound _ _ _ _ h.s_idx.result hcol hrow (grind (h.s_idx.is, h.srow.is)) in
+    let hd = index_bound _ _ _ _ h.d_idx.result h.loop-k-test.is h.loop-y-test.is (grind (h.d_idx.is, h.drow.is)) in
+    (grind hs, grind hd)
+
 pub copy_roi_u8-loop-k-preserved {𝓁} : needs.copy_roi_u8-loop-k-preserved-goal {𝓁}
 copy_roi_u8-loop-k-preserved h =
     (omega, grind length-set, refl,
@@ -279,3 +286,227 @@ threshold_binary_u16-loop-i-preserved h =
     (omega, grind length-set, refl,
      extend_elem _ _ _ _ _ omega h.i.is h.loop-i.invariant.3
          (grind (get_elem?-eq-get_or {A = ℕ} _ 0)))
+
+pub erode_3x3_at-returns {𝓁} : needs.erode_3x3_at-returns-goal {𝓁}
+erode_3x3_at-returns h =
+    let hym : h.if-y-gt0.ym ≡ specs.clamp_dec h.args.y =
+        elim h.if-y-gt0.branch [ inl w ↦ grind | inr w ↦ grind ] in
+    let hyp : h.if-y-h.yp ≡ specs.clamp_inc h.args.y h.args.h =
+        elim h.if-y-h.branch [ inl w ↦ grind | inr w ↦ grind ] in
+    let hxm : h.if-x-gt0.xm ≡ specs.clamp_dec h.args.x =
+        elim h.if-x-gt0.branch [ inl w ↦ grind | inr w ↦ grind ] in
+    let hxp : h.if-x-w.xp ≡ specs.clamp_inc h.args.x h.args.w =
+        elim h.if-x-w.branch [ inl w ↦ grind | inr w ↦ grind ] in
+    grind (hym, hyp, hxm, hxp, get_elem?-eq-get_or {A = ℕ} _ 0)
+
+pub erode_3x3_gray-loop-x-preserved {𝓁} : needs.erode_3x3_gray-loop-x-preserved-goal {𝓁}
+erode_3x3_gray-loop-x-preserved h =
+    (omega, grind length-set, refl,
+     extend_pixels _ _ _ _ _ _ _ _ h.loop-x-test.is omega (grind (h.d_idx.is, h.drow.is)) h.x.is h.loop-x.invariant.3
+         (grind (get_elem?-eq-get_or {A = ℕ} _ 0)))
+
+pub dilate_3x3_at-returns {𝓁} : needs.dilate_3x3_at-returns-goal {𝓁}
+dilate_3x3_at-returns h =
+    let hym : h.if-y-gt0.ym ≡ specs.clamp_dec h.args.y =
+        elim h.if-y-gt0.branch [ inl w ↦ grind | inr w ↦ grind ] in
+    let hyp : h.if-y-h.yp ≡ specs.clamp_inc h.args.y h.args.h =
+        elim h.if-y-h.branch [ inl w ↦ grind | inr w ↦ grind ] in
+    let hxm : h.if-x-gt0.xm ≡ specs.clamp_dec h.args.x =
+        elim h.if-x-gt0.branch [ inl w ↦ grind | inr w ↦ grind ] in
+    let hxp : h.if-x-w.xp ≡ specs.clamp_inc h.args.x h.args.w =
+        elim h.if-x-w.branch [ inl w ↦ grind | inr w ↦ grind ] in
+    grind (hym, hyp, hxm, hxp, get_elem?-eq-get_or {A = ℕ} _ 0)
+
+pub dilate_3x3_gray-loop-x-preserved {𝓁} : needs.dilate_3x3_gray-loop-x-preserved-goal {𝓁}
+dilate_3x3_gray-loop-x-preserved h =
+    (omega, grind length-set, refl,
+     extend_pixels _ _ _ _ _ _ _ _ h.loop-x-test.is omega (grind (h.d_idx.is, h.drow.is)) h.x.is h.loop-x.invariant.3
+         (grind (get_elem?-eq-get_or {A = ℕ} _ 0)))
+
+pub sobel_mag_3x3_at-returns {𝓁} : needs.sobel_mag_3x3_at-returns-goal {𝓁}
+sobel_mag_3x3_at-returns h =
+    let hym : h.if-y-gt0.ym ≡ specs.clamp_dec h.args.y =
+        elim h.if-y-gt0.branch [ inl w ↦ grind | inr w ↦ grind ] in
+    let hyp : h.if-y-h.yp ≡ specs.clamp_inc h.args.y h.args.h =
+        elim h.if-y-h.branch [ inl w ↦ grind | inr w ↦ grind ] in
+    let hxm : h.if-x-gt0.xm ≡ specs.clamp_dec h.args.x =
+        elim h.if-x-gt0.branch [ inl w ↦ grind | inr w ↦ grind ] in
+    let hxp : h.if-x-w.xp ≡ specs.clamp_inc h.args.x h.args.w =
+        elim h.if-x-w.branch [ inl w ↦ grind | inr w ↦ grind ] in
+    elim h.if-mag-lt255.branch [
+        inl w ↦ grind (hym, hyp, hxm, hxp, get_elem?-eq-get_or {A = ℕ} _ 0)
+      | inr w ↦ grind (hym, hyp, hxm, hxp, get_elem?-eq-get_or {A = ℕ} _ 0)
+    ]
+
+pub sobel_mag_3x3_gray-loop-x-preserved {𝓁} : needs.sobel_mag_3x3_gray-loop-x-preserved-goal {𝓁}
+sobel_mag_3x3_gray-loop-x-preserved h =
+    (omega, grind length-set, refl,
+     extend_pixels _ _ _ _ _ _ _ _ h.loop-x-test.is omega (grind (h.d_idx.is, h.drow.is)) h.x.is h.loop-x.invariant.3
+         (grind (get_elem?-eq-get_or {A = ℕ} _ 0)))
+
+extend_hsv : (hsv rgb : List ℕ) (i next base v0 v1 v2 : ℕ)
+    → base ≡ 3 * i → base + 2 < length hsv → next ≡ i + 1
+    → HsvSpec hsv rgb i
+    → v0 ≤ 179 → v1 ≤ 255
+    → v2 ≡ max (max (get_or rgb (3 * i) 0) (get_or rgb (3 * i + 1) 0)) (get_or rgb (3 * i + 2) 0)
+    → HsvSpec (set (set (set hsv base v0) (base + 1) v1) (base + 2) v2) rgb next
+extend_hsv hsv rgb i next base v0 v1 v2 hbase fits inc prev hv0 hv1 hv2 k before =
+    let cases : (k < i) ⊎ (k ≡ i) = omega in
+    elim cases [
+        inl earlier ↦
+            let old = prev k earlier in
+            (grind (get_or-set-ne, length-set, old.0),
+             grind (get_or-set-ne, length-set, old.1),
+             grind (get_or-set-ne, length-set, old.2))
+      | inr same ↦
+            (grind (get_or-set-ne, get_or-set_same, length-set),
+             grind (get_or-set-ne, get_or-set_same, length-set),
+             grind (get_or-set-ne, get_or-set_same, length-set))
+    ]
+
+pub rgb_to_hsv_image-loop-i-preserved {𝓁} : needs.rgb_to_hsv_image-loop-i-preserved-goal {𝓁}
+rgb_to_hsv_image-loop-i-preserved h =
+    (omega, grind length-set, refl,
+     extend_hsv _ _ _ _ _ _ _ _ h.base.is omega h.i.is h.loop-i.invariant.3
+         h.rgb_to_hsv_pixel-h.ensures.value.0
+         h.rgb_to_hsv_pixel-h.ensures.value.1
+         (grind (h.rgb_to_hsv_pixel-h.ensures.value.2, get_elem?-eq-get_or {A = ℕ} _ 0)))
+
+sum_zeros : (xs : List ℕ) (k : ℕ) → ((j : ℕ) → j < k → get_or xs j 0 ≡ 0) → sum_prefix xs k ≡ 0
+unfolding sum_prefix
+sum_zeros xs zero hz = refl
+sum_zeros xs (suc m) hz =
+    let hm : get_or xs m 0 ≡ 0 = hz m omega in
+    let hr : sum_prefix xs m ≡ 0 = sum_zeros xs m (λ j hj. hz j omega) in
+    grind (hm, hr)
+
+elem_le_sum : (xs : List ℕ) (k i : ℕ) → i < k → get_or xs i 0 ≤ sum_prefix xs k
+unfolding sum_prefix
+elem_le_sum xs zero i hi = omega
+elem_le_sum xs (suc m) i hi =
+    let cases : (i < m) ⊎ (i ≡ m) = omega in
+    elim cases [
+        inl earlier ↦ let hr = elem_le_sum xs m i earlier in omega hr
+      | inr same ↦ grind
+    ]
+
+sum_set_unchanged : (xs : List ℕ) (k i v : ℕ) → i < length xs → k ≤ i → sum_prefix (set xs i v) k ≡ sum_prefix xs k
+unfolding sum_prefix
+sum_set_unchanged xs zero i v hlen hle = refl
+sum_set_unchanged xs (suc m) i v hlen hle =
+    let hr = sum_set_unchanged xs m i v hlen omega in
+    grind (hr, get_or-set-ne)
+
+sum_set_inc : (xs : List ℕ) (k i : ℕ) → i < length xs → i < k → sum_prefix (set xs i (get_or xs i 0 + 1)) k ≡ sum_prefix xs k + 1
+unfolding sum_prefix
+sum_set_inc xs zero i hlen hi = omega
+sum_set_inc xs (suc m) i hlen hi =
+    let cases : (i < m) ⊎ (i ≡ m) = omega in
+    elim cases [
+        inl earlier ↦
+            let hr = sum_set_inc xs m i hlen earlier in
+            grind (hr, get_or-set-ne)
+      | inr same ↦
+            let hr = sum_set_unchanged xs m i (get_or xs i 0 + 1) hlen omega in
+            grind (hr, get_or-set_same)
+    ]
+
+pub calc_hist_u8-loop-b-preserved {𝓁} : needs.calc_hist_u8-loop-b-preserved-goal {𝓁}
+calc_hist_u8-loop-b-preserved h =
+    (omega, grind length-set, refl,
+     λ j hj.
+         let cases : (j < h.loop-b.b) ⊎ (j ≡ h.loop-b.b) = omega in
+         elim cases [
+             inl earlier ↦ let old = h.loop-b.invariant.3 j earlier in grind get_or-set-ne
+           | inr same ↦ grind get_or-set_same
+         ])
+
+pub calc_hist_u8-loop-i-init {𝓁} : needs.calc_hist_u8-loop-i-init-goal {𝓁}
+calc_hist_u8-loop-i-init h =
+    (omega, h.loop-b.invariant.1, h.loop-b.invariant.2,
+     sum_zeros h.loop-b.hist 256 (λ j hj. h.loop-b.invariant.3 j omega))
+
+pub calc_hist_u8-prove {𝓁} : needs.calc_hist_u8-prove-goal {𝓁}
+calc_hist_u8-prove h =
+    let le = elem_le_sum h.loop-i.hist 256 h.v.result omega in
+    grind (le, h.loop-i.invariant.3, get_elem?-eq-get_or {A = ℕ} _ 0)
+
+pub calc_hist_u8-loop-i-preserved {𝓁} : needs.calc_hist_u8-loop-i-preserved-goal {𝓁}
+calc_hist_u8-loop-i-preserved h =
+    let hs = sum_set_inc h.loop-i.hist 256 h.v.result omega omega in
+    (omega, grind length-set, refl,
+     grind (hs, h.loop-i.invariant.3, get_elem?-eq-get_or {A = ℕ} _ 0))
+
+extend_hwc3_nearest : (dst src x_lut : List ℕ) (sw sh dw dh x y db next v0 v1 v2 : ℕ)
+    → x < dw → db + 2 < length dst → db ≡ (y * dw + x) * 3 → next ≡ x + 1
+    → Hwc3Nearest dst src x_lut sw sh dw dh (y * dw + x)
+    → v0 ≡ get_or src (((y * sh) / dh * sw + min (get_or x_lut x 0) (sw - 1)) * 3) 0
+    → v1 ≡ get_or src (((y * sh) / dh * sw + min (get_or x_lut x 0) (sw - 1)) * 3 + 1) 0
+    → v2 ≡ get_or src (((y * sh) / dh * sw + min (get_or x_lut x 0) (sw - 1)) * 3 + 2) 0
+    → Hwc3Nearest (set (set (set dst db v0) (db + 1) v1) (db + 2) v2) src x_lut sw sh dw dh (y * dw + next)
+extend_hwc3_nearest dst src x_lut sw sh dw dh x y db next v0 v1 v2 hw fits hdb inc prev hv0 hv1 hv2 a b ha before =
+    let cases : (b * dw + a < y * dw + x) ⊎ (b * dw + a ≡ y * dw + x) = omega in
+    elim cases [
+        inl earlier ↦
+            let old = prev a b ha earlier in
+            (grind (get_or-set-ne, length-set, old.0),
+             grind (get_or-set-ne, length-set, old.1),
+             grind (get_or-set-ne, length-set, old.2))
+      | inr same ↦
+            let pair = unique_pixel dw a b x y ha hw same in
+            (grind (get_or-set-ne, get_or-set_same, length-set, pair),
+             grind (get_or-set-ne, get_or-set_same, length-set, pair),
+             grind (get_or-set-ne, get_or-set_same, length-set, pair))
+    ]
+
+pub resize_nearest_hwc3-loop-x-preserved {𝓁} : needs.resize_nearest_hwc3-loop-x-preserved-goal {𝓁}
+resize_nearest_hwc3-loop-x-preserved h =
+    let hsx : h.if-sx_raw-sw.sx ≡ min (get_or h.args.x_lut.now h.loop-x.x 0) (h.args.sw - 1) =
+        elim h.if-sx_raw-sw.branch [
+            inl w ↦ grind (get_elem?-eq-get_or {A = ℕ} _ 0)
+          | inr w ↦ grind (get_elem?-eq-get_or {A = ℕ} _ 0)
+        ] in
+    (omega, grind length-set, refl,
+     extend_hwc3_nearest _ _ _ _ _ _ _ _ _ _ _ _ _ _ h.loop-x-test.is omega (grind (h.d_base.is, h.drow.is)) h.x.is h.loop-x.invariant.3
+         (grind (hsx, h.s_base.is, h.srow.is, get_elem?-eq-get_or {A = ℕ} _ 0))
+         (grind (hsx, h.s_base.is, h.srow.is, get_elem?-eq-get_or {A = ℕ} _ 0))
+         (grind (hsx, h.s_base.is, h.srow.is, get_elem?-eq-get_or {A = ℕ} _ 0)))
+
+extend_hwc4_nearest : (dst src x_lut : List ℕ) (sw sh dw dh x y db next v0 v1 v2 v3 : ℕ)
+    → x < dw → db + 3 < length dst → db ≡ (y * dw + x) * 4 → next ≡ x + 1
+    → Hwc4Nearest dst src x_lut sw sh dw dh (y * dw + x)
+    → v0 ≡ get_or src (((y * sh) / dh * sw + min (get_or x_lut x 0) (sw - 1)) * 4) 0
+    → v1 ≡ get_or src (((y * sh) / dh * sw + min (get_or x_lut x 0) (sw - 1)) * 4 + 1) 0
+    → v2 ≡ get_or src (((y * sh) / dh * sw + min (get_or x_lut x 0) (sw - 1)) * 4 + 2) 0
+    → v3 ≡ get_or src (((y * sh) / dh * sw + min (get_or x_lut x 0) (sw - 1)) * 4 + 3) 0
+    → Hwc4Nearest (set (set (set (set dst db v0) (db + 1) v1) (db + 2) v2) (db + 3) v3) src x_lut sw sh dw dh (y * dw + next)
+extend_hwc4_nearest dst src x_lut sw sh dw dh x y db next v0 v1 v2 v3 hw fits hdb inc prev hv0 hv1 hv2 hv3 a b ha before =
+    let cases : (b * dw + a < y * dw + x) ⊎ (b * dw + a ≡ y * dw + x) = omega in
+    elim cases [
+        inl earlier ↦
+            let old = prev a b ha earlier in
+            (grind (get_or-set-ne, length-set, old.0),
+             grind (get_or-set-ne, length-set, old.1),
+             grind (get_or-set-ne, length-set, old.2),
+             grind (get_or-set-ne, length-set, old.3))
+      | inr same ↦
+            let pair = unique_pixel dw a b x y ha hw same in
+            (grind (get_or-set-ne, get_or-set_same, length-set, pair),
+             grind (get_or-set-ne, get_or-set_same, length-set, pair),
+             grind (get_or-set-ne, get_or-set_same, length-set, pair),
+             grind (get_or-set-ne, get_or-set_same, length-set, pair))
+    ]
+
+pub resize_nearest_hwc4-loop-x-preserved {𝓁} : needs.resize_nearest_hwc4-loop-x-preserved-goal {𝓁}
+resize_nearest_hwc4-loop-x-preserved h =
+    let hsx : h.if-sx_raw-sw.sx ≡ min (get_or h.args.x_lut.now h.loop-x.x 0) (h.args.sw - 1) =
+        elim h.if-sx_raw-sw.branch [
+            inl w ↦ grind (get_elem?-eq-get_or {A = ℕ} _ 0)
+          | inr w ↦ grind (get_elem?-eq-get_or {A = ℕ} _ 0)
+        ] in
+    (omega, grind length-set, refl,
+     extend_hwc4_nearest _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ h.loop-x-test.is omega (grind (h.d_base.is, h.drow.is)) h.x.is h.loop-x.invariant.3
+         (grind (hsx, h.s_base.is, h.srow.is, get_elem?-eq-get_or {A = ℕ} _ 0))
+         (grind (hsx, h.s_base.is, h.srow.is, get_elem?-eq-get_or {A = ℕ} _ 0))
+         (grind (hsx, h.s_base.is, h.srow.is, get_elem?-eq-get_or {A = ℕ} _ 0))
+         (grind (hsx, h.s_base.is, h.srow.is, get_elem?-eq-get_or {A = ℕ} _ 0)))
