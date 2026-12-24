@@ -5892,6 +5892,23 @@ mod tests {
         assert!(txt_canvas[(1 * 16 + 1) * 3] == 15 && txt_canvas[(1 * 16 + 1) * 3 + 1] == 118 && txt_canvas[(1 * 16 + 1) * 3 + 2] == 110);
         // Out-of-bounds origin must clip cleanly without panic
         draw_text_5x7_hwc3(&mut txt_canvas, 16, 12, -10, -5, &msg, 255, 0, 0, 2);
+
+        // 12. Verified ROI clamping, HTTP parsers, and ANSI TrueColor half-block renderer
+        let roi = clamp_roi_rect(10, 8, -2, 2, 16, 12);
+        assert!(roi.0 == 0 && roi.1 == 2 && roi.2 == 10 && roi.3 == 6);
+        let req = b"GET /img/Original.bmp?v=1 HTTP/1.1\r\nContent-Length: 42\r\n\r\nbody";
+        let rl = parse_http_request_line(req);
+        assert!(rl.is_some());
+        let he = parse_http_header_end(req);
+        assert!(he.is_some());
+        if let Some(end_pos) = he {
+            assert!(end_pos <= req.len());
+            assert!(parse_http_content_length(req, end_pos) == 42);
+        }
+        let rgb_tiny: [u8; 3 * 2 * 2] = [255, 0, 0, 0, 255, 0, 0, 0, 255, 10, 20, 30];
+        let mut ansi_buf: [u8; 256] = [0; 256];
+        let ansi_len = render_term_halfblock_ansi(&rgb_tiny, 2, 2, &mut ansi_buf);
+        assert!(ansi_len > 20 && ansi_buf[0] == 27);
     }
 }
 
@@ -7383,4 +7400,210 @@ pub fn draw_text_5x7_hwc3(
         }
         idx += 1;
     }
+}
+
+// ============================================================
+// 18. Verified GUI Protocol, ROI Clamping & ANSI Terminal Kernels
+// ============================================================
+
+// Verified ROI box normalization & clamping: maps any dragged (x0, y0) -> (x1, y1)
+// into guaranteed in-bounds (x, y, rw, rh) with x + rw <= w and y + rh <= h.
+#[total]
+pub fn clamp_roi_rect(
+    x0: i32,
+    y0: i32,
+    x1: i32,
+    y1: i32,
+    w: usize,
+    h: usize,
+) -> (usize, usize, usize, usize)
+    requires { (0 < w) × (0 < h) × (w ≤ 8192) × (h ≤ 8192) }
+    ensures { (result.0 + result.2 ≤ w) × (result.1 + result.3 ≤ h) }
+{
+    let lx_i = if x0 <= x1 { x0 } else { x1 };
+    let rx_i = if x0 <= x1 { x1 } else { x0 };
+    let ty_i = if y0 <= y1 { y0 } else { y1 };
+    let by_i = if y0 <= y1 { y1 } else { y0 };
+    let lx: usize = if lx_i <= 0 { 0 } else if (lx_i as usize) >= w { w } else { lx_i as usize };
+    let rx: usize = if rx_i <= 0 { 0 } else if (rx_i as usize) >= w { w } else { rx_i as usize };
+    let ty: usize = if ty_i <= 0 { 0 } else if (ty_i as usize) >= h { h } else { ty_i as usize };
+    let by: usize = if by_i <= 0 { 0 } else if (by_i as usize) >= h { h } else { by_i as usize };
+    let rw = if rx > lx { rx - lx } else { 0 };
+    let rh = if by > ty { by - ty } else { 0 };
+    (lx, ty, rw, rh)
+}
+
+#[total]
+fn write_u8_dec(val: u8, out: &mut [u8], pos: usize) -> usize
+    requires { pos + 3 ≤ length out.old }
+    ensures { (length out.new ≡ length out.old) × (pos < result) × (result ≤ pos + 3) }
+{
+    let v = val as usize;
+    if v >= 100 {
+        out[pos] = (48 + (v / 100)) as u8;
+        out[pos + 1] = (48 + ((v / 10) % 10)) as u8;
+        out[pos + 2] = (48 + (v % 10)) as u8;
+        pos + 3
+    } else if v >= 10 {
+        out[pos] = (48 + (v / 10)) as u8;
+        out[pos + 1] = (48 + (v % 10)) as u8;
+        pos + 2
+    } else {
+        out[pos] = (48 + v) as u8;
+        pos + 1
+    }
+}
+
+// Verified 24-bit ANSI TrueColor half-block ('▀', UTF-8 E2 96 80) terminal renderer.
+// Encodes an even-height HWC3 uint8 image into ANSI escape sequences with zero-OOB proof.
+// Each 2-row pixel pair emits <= 42 bytes; each row pair ends with "\x1b[0m\n" (5 bytes).
+#[total]
+pub fn render_term_halfblock_ansi(src: &[u8], w: usize, h: usize, out: &mut [u8]) -> usize
+    requires {
+        (0 < w) × (w ≤ 512)
+        × (2 ≤ h) × (h ≤ 512)
+        × (length src.now ≡ 3 * w * h)
+        × ((h / 2) * (w * 42 + 6) ≤ length out.old)
+    }
+    ensures { (length out.new ≡ length out.old) × (result ≤ length out.new) }
+{
+    let rows = h / 2;
+    let mut p: usize = 0;
+    let mut r: usize = 0;
+    while r < rows {
+        let y_top = r * 2;
+        let y_bot = y_top + 1;
+        let mut x: usize = 0;
+        while x < w {
+            let ti = (y_top * w + x) * 3;
+            let bi = (y_bot * w + x) * 3;
+            prove! { ti + 2 < 3 * w * h × bi + 2 < 3 * w * h };
+            prove! { p + 42 ≤ length out.old };
+            // "\x1b[38;2;"
+            out[p] = 27; out[p + 1] = 91; out[p + 2] = 51; out[p + 3] = 56;
+            out[p + 4] = 59; out[p + 5] = 50; out[p + 6] = 59;
+            p = write_u8_dec(src[ti], out, p + 7);
+            out[p] = 59;
+            p = write_u8_dec(src[ti + 1], out, p + 1);
+            out[p] = 59;
+            p = write_u8_dec(src[ti + 2], out, p + 1);
+            // "m\x1b[48;2;"
+            out[p] = 109; out[p + 1] = 27; out[p + 2] = 91; out[p + 3] = 52;
+            out[p + 4] = 56; out[p + 5] = 59; out[p + 6] = 50; out[p + 7] = 59;
+            p = write_u8_dec(src[bi], out, p + 8);
+            out[p] = 59;
+            p = write_u8_dec(src[bi + 1], out, p + 1);
+            out[p] = 59;
+            p = write_u8_dec(src[bi + 2], out, p + 1);
+            // "m\xE2\x96\x80" (m + UTF-8 '▀')
+            out[p] = 109; out[p + 1] = 0xE2; out[p + 2] = 0x96; out[p + 3] = 0x80;
+            p += 4;
+            x += 1;
+        }
+        prove! { p + 6 ≤ length out.old };
+        // "\x1b[0m"
+        out[p] = 27; out[p + 1] = 91; out[p + 2] = 48; out[p + 3] = 109;
+        p += 4;
+        if r + 1 < rows {
+            out[p] = 10;
+            p += 1;
+        }
+        r += 1;
+    }
+    p
+}
+
+// Verified zero-OOB HTTP/1.x request-line parser.
+// Returns Some((method, path_start, path_end)) where method is 1 (GET) or 2 (POST),
+// and path_start <= path_end <= buf.len() excludes any '?query' suffix.
+#[total]
+pub fn parse_http_request_line(buf: &[u8]) -> Option<(u8, usize, usize)> {
+    let n = buf.len();
+    if n < 14 { return None; }
+    let (method, path_start): (u8, usize) = if buf[0] == 71 && buf[1] == 69 && buf[2] == 84 && buf[3] == 32 {
+        (1, 4) // "GET "
+    } else if buf[0] == 80 && buf[1] == 79 && buf[2] == 83 && buf[3] == 84 && buf[4] == 32 {
+        (2, 5) // "POST "
+    } else {
+        return None;
+    };
+    let mut i = path_start;
+    while i < n {
+        let b = buf[i];
+        if b == 32 || b == 63 || b == 13 || b == 10 {
+            return Some((method, path_start, i));
+        }
+        i += 1;
+    }
+    None
+}
+
+// Verified zero-OOB HTTP header terminator finder ("\r\n\r\n").
+// Returns Some(body_offset) with body_offset <= buf.len().
+#[total]
+pub fn parse_http_header_end(buf: &[u8]) -> Option<usize> {
+    let n = buf.len();
+    if n < 4 { return None; }
+    let limit = n - 3;
+    let mut i: usize = 0;
+    while i < limit {
+        prove! { i + 3 < n };
+        if buf[i] == 13 && buf[i + 1] == 10 && buf[i + 2] == 13 && buf[i + 3] == 10 {
+            return Some(i + 4);
+        }
+        i += 1;
+    }
+    None
+}
+
+#[total]
+fn ascii_lower(b: u8) -> u8 {
+    if b >= 65 && b <= 90 { b + 32 } else { b }
+}
+
+// Verified zero-OOB case-insensitive Content-Length header parser (capped at 65536).
+#[total]
+pub fn parse_http_content_length(buf: &[u8], hdr_end: usize) -> usize
+    requires { hdr_end ≤ length buf.now }
+    ensures { result ≤ 65536 }
+{
+    if hdr_end < 16 { return 0; }
+    let target: [u8; 15] = [99, 111, 110, 116, 101, 110, 116, 45, 108, 101, 110, 103, 116, 104, 58]; // "content-length:"
+    let mut i: usize = 0;
+    while i + 15 < hdr_end {
+        let mut matched = true;
+        let mut j: usize = 0;
+        while j < 15 {
+            let idx = i + j;
+            prove! { idx < hdr_end };
+            if ascii_lower(buf[idx]) != target[j] {
+                matched = false;
+                j = 15;
+            } else {
+                j += 1;
+            }
+        }
+        if matched {
+            let mut p = i + 15;
+            while p < hdr_end && (buf[p] == 32 || buf[p] == 9) {
+                p += 1;
+            }
+            let mut val: usize = 0;
+            let mut digits: usize = 0;
+            while p < hdr_end && digits < 6 {
+                let b = buf[p];
+                if b >= 48 && b <= 57 {
+                    let next = val * 10 + ((b - 48) as usize);
+                    val = if next > 65536 { 65536 } else { next };
+                    p += 1;
+                    digits += 1;
+                } else {
+                    digits = 6;
+                }
+            }
+            return val;
+        }
+        i += 1;
+    }
+    0
 }

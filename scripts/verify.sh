@@ -19,14 +19,14 @@ case ${1:-} in
     *) echo "Unexpected option: $1" >&2; exit 2 ;;
 esac
 if [[ ${1:-} != --negative-only ]]; then
-    tests=( //rattlecv:suite //sort:suite //metrics:suite //vision:suite //tracker:suite //cli:cvpipe //extra_cli:cvextra )
+    tests=( //rattlecv:suite //sort:suite //metrics:suite //vision:suite //tracker:suite //cli:cvpipe //extra_cli:cvextra //gui_cli:cvgui )
     if [[ -n ${RATTLECV_DIFF_BASE:-} ]]; then
         selected=$(python3 scripts/affected_tests.py "$RATTLECV_DIFF_BASE" "$root" "${tests[@]}")
         if [[ -n $selected ]]; then mapfile -t tests <<< "$selected"; fi
     fi
     printf 'Testing %s\n' "${tests[@]}"
     bazel test "${opts[@]}" --nocache_test_results --test_output=all "${tests[@]}"
-    bazel build "${opts[@]}" //rattlecv:rattlecv //sort:ranking //pipeline:pipeline //metrics:metrics //vision:vision //tracker:tracker //cli:cvpipe //extra_cli:cvextra
+    bazel build "${opts[@]}" //rattlecv:rattlecv //sort:ranking //pipeline:pipeline //metrics:metrics //vision:vision //tracker:tracker //cli:cvpipe //extra_cli:cvextra //gui_cli:cvgui
 
     # Verify Step 2 (MIR / AnTT type-checked .typing theorem) and Step 3 (x86 bytes / verified static-pie ELF) artifacts.
     for theorem in \
@@ -41,7 +41,7 @@ if [[ ${1:-} != --negative-only ]]; then
             exit 1
         }
     done
-    for pair in "cli/cvpipe" "extra_cli/cvextra"; do
+    for pair in "cli/cvpipe" "extra_cli/cvextra" "gui_cli/cvgui"; do
         bin="bazel-bin/$pair"
         verdict="bazel-bin/$pair.verdict"
         [[ -x "$bin" ]] || {
@@ -63,7 +63,7 @@ if [[ ${1:-} != --negative-only ]]; then
             exit 1
         }
     done
-    echo "Verified MIR theorems and x86-64 verdict executables (cvpipe, cvextra)."
+    echo "Verified MIR theorems and x86-64 verdict executables (cvpipe, cvextra, cvgui)."
 fi
 
 # Optional negative controls. Each build must fail at the intended proof goal.

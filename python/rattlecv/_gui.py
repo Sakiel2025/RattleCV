@@ -1,23 +1,34 @@
-"""RattleCV branded highgui counterpart: verified-BMP WebGUI + TrueColor terminal preview.
+"""Thin Python IPC bindings for the pure-Rattle native GUI server (`cvgui`) and
+verified ANSI terminal preview (`op 101`).
 
-Zero third-party GUI dependencies (uses Python stdlib http.server + verified Rattle encode_bmp/resize).
-Works natively on Linux, WSL2, macOS, Windows, and headless SSH servers via port forwarding.
+Zero Python HTTP server or pixel loops:
+- HTTP/1.1 server, real-time multipart/x-mixed-replace BMP streaming, verified BMP encoding
+  (`encode_bmp_rgb24`), verified ROI clamping (`clamp_roi_rect`), and verified HTTP parsers
+  all execute inside the standalone Rattle binary `cvgui`.
+- `term_show` runs verified Rattle `resize` + `render_term_halfblock_ansi` (`op 101`).
 """
 
 from __future__ import annotations
 
-import json
+import os
 import queue
+import struct
+import subprocess
 import threading
-import time
-import urllib.parse
 import webbrowser
-from http import HTTPStatus
-from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
-from ._imgproc import encode_bmp
+from ._imgproc import _exec_var_encode
 from ._resize import resize
+
+# OpenCV-compatible mouse event constants
+EVENT_MOUSEMOVE = 0
+EVENT_LBUTTONDOWN = 1
+EVENT_RBUTTONDOWN = 2
+EVENT_LBUTTONUP = 4
+EVENT_RBUTTONUP = 5
+EVENT_LBUTTONDBLCLK = 7
+EVENT_MOUSEWHEEL = 10
 
 
 def _import_numpy():
@@ -43,773 +54,163 @@ def _find_logo_bytes() -> bytes | None:
     return None
 
 
-_HTML_PAGE = r"""<!DOCTYPE html>
-<html lang="en">
-<head>
-<meta charset="utf-8" />
-<meta name="viewport" content="width=device-width, initial-scale=1" />
-<title>RattleCV</title>
-<style>
-  :root {
-    --paper: #F7F6F2;
-    --surface: #FFFFFF;
-    --border: #E5E2D9;
-    --border-strong: #D4CFC3;
-    --ink: #18181B;
-    --muted: #71717A;
-    --teal: #0F766E;
-    --teal-soft: rgba(15, 118, 110, 0.09);
-    --accent: #C2410C;
-    --radius: 7px;
-    --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-    --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, Roboto, sans-serif;
-  }
-  * { box-sizing: border-box; }
-  html, body {
-    margin: 0;
-    padding: 0;
-    background-color: var(--paper);
-    color: var(--ink);
-    font-family: var(--sans);
-    min-height: 100vh;
-  }
-  /* Subtle small shrimp watermark (暗纹虾) */
-  .watermark-shrimp {
-    position: fixed;
-    right: 14px;
-    bottom: 12px;
-    width: 38px;
-    height: 38px;
-    image-rendering: pixelated;
-    opacity: 0.13;
-    filter: grayscale(100%) contrast(1.1);
-    pointer-events: none;
-    user-select: none;
-    z-index: 10;
-  }
-  header {
-    position: sticky;
-    top: 0;
-    z-index: 20;
-    height: 36px;
-    padding: 0 12px;
-    background: rgba(255, 255, 255, 0.90);
-    backdrop-filter: blur(6px);
-    border-bottom: 1px solid var(--border);
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 10px;
-  }
-  .brand {
-    display: flex;
-    align-items: center;
-    gap: 6px;
-    font-size: 12px;
-    font-weight: 600;
-    letter-spacing: -0.01em;
-    color: var(--ink);
-  }
-  .brand span { color: var(--teal); }
-  .dot {
-    width: 6px;
-    height: 6px;
-    border-radius: 50%;
-    background: var(--teal);
-    display: inline-block;
-  }
-  .dot.offline { background: var(--accent); }
-  .toolbar {
-    display: flex;
-    align-items: center;
-    gap: 6px;
-  }
-  .btn-group {
-    display: inline-flex;
-    border: 1px solid var(--border-strong);
-    border-radius: 5px;
-    overflow: hidden;
-    background: var(--surface);
-  }
-  .btn {
-    border: 0;
-    background: transparent;
-    color: var(--muted);
-    font-family: var(--sans);
-    font-size: 11px;
-    font-weight: 500;
-    padding: 2px 8px;
-    cursor: pointer;
-    line-height: 18px;
-  }
-  .btn:hover { background: var(--paper); color: var(--ink); }
-  .btn.active { background: var(--teal); color: #FFFFFF; }
-  main {
-    padding: 12px;
-  }
-  .empty {
-    background: var(--surface);
-    border: 1px dashed var(--border-strong);
-    border-radius: var(--radius);
-    padding: 24px 16px;
-    text-align: center;
-    font-size: 12px;
-    color: var(--muted);
-  }
-  .grid {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 12px;
-    align-items: flex-start;
-  }
-  .card {
-    background: var(--surface);
-    border: 1px solid var(--border);
-    border-radius: var(--radius);
-    overflow: hidden;
-    display: inline-flex;
-    flex-direction: column;
-    max-width: 100%;
-  }
-  .card-head {
-    padding: 5px 9px;
-    border-bottom: 1px solid var(--border);
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 8px;
-    white-space: nowrap;
-  }
-  .card-title {
-    font-weight: 600;
-    font-size: 12px;
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-  }
-  .badge {
-    font-family: var(--mono);
-    font-size: 10px;
-    color: var(--muted);
-    background: var(--paper);
-    border: 1px solid var(--border);
-    padding: 1px 5px;
-    border-radius: 4px;
-  }
-  .badge-proved {
-    color: var(--teal);
-    background: var(--teal-soft);
-    border-color: rgba(15, 118, 110, 0.22);
-  }
-  .viewport-wrap {
-    position: relative;
-    padding: 6px;
-    background: #FBFAF7;
-    display: flex;
-    justify-content: center;
-    align-items: center;
-    overflow: auto;
-  }
-  .frame-box {
-    position: relative;
-    display: inline-block;
-    line-height: 0;
-    padding: 3px;
-  }
-  .frame-box::before, .frame-box::after,
-  .frame-corners::before, .frame-corners::after {
-    content: "";
-    position: absolute;
-    width: 7px;
-    height: 7px;
-    border-color: var(--teal);
-    border-style: solid;
-    pointer-events: none;
-    opacity: 0.65;
-  }
-  .frame-box::before { top: 0; left: 0; border-width: 1.5px 0 0 1.5px; }
-  .frame-box::after { top: 0; right: 0; border-width: 1.5px 1.5px 0 0; }
-  .frame-corners::before { bottom: 0; left: 0; border-width: 0 0 1.5px 1.5px; }
-  .frame-corners::after { bottom: 0; right: 0; border-width: 0 1.5px 1.5px 0; }
-  .frame-img {
-    display: block;
-    background: #18181B;
-    cursor: crosshair;
-  }
-  .fit-mode .frame-img {
-    max-width: 46vw;
-    max-height: 68vh;
-    width: auto;
-    height: auto;
-  }
-  .pixel-mode .frame-img {
-    image-rendering: pixelated;
-  }
-  .card-foot {
-    padding: 4px 9px;
-    border-top: 1px solid var(--border);
-    background: var(--surface);
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 8px;
-    font-family: var(--mono);
-    font-size: 10px;
-    color: var(--muted);
-    min-height: 22px;
-  }
-  .probe {
-    display: inline-flex;
-    align-items: center;
-    gap: 5px;
-  }
-  .swatch {
-    width: 9px;
-    height: 9px;
-    border-radius: 2px;
-    border: 1px solid var(--border-strong);
-    display: inline-block;
-    background: transparent;
-  }
-  .dl-link {
-    color: var(--teal);
-    text-decoration: none;
-    font-weight: 600;
-  }
-  .dl-link:hover { text-decoration: underline; }
-  .trackbars {
-    border-top: 1px solid var(--border);
-    padding: 6px 9px 7px;
-    background: #FCFCFA;
-    display: flex;
-    flex-direction: column;
-    gap: 4px;
-  }
-  .tb-row {
-    display: grid;
-    grid-template-columns: 88px 1fr 32px;
-    align-items: center;
-    gap: 6px;
-    font-size: 11px;
-  }
-  .tb-name {
-    font-family: var(--mono);
-    color: var(--ink);
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-  .tb-row input[type="range"] {
-    width: 100%;
-    height: 14px;
-    accent-color: var(--teal);
-    cursor: pointer;
-  }
-  .tb-val {
-    font-family: var(--mono);
-    text-align: right;
-    color: var(--teal);
-    font-weight: 600;
-  }
-  .compare-panel {
-    display: inline-flex;
-    flex-direction: column;
-    background: var(--surface);
-    border: 1px solid var(--border);
-    border-radius: var(--radius);
-    overflow: hidden;
-    max-width: 100%;
-  }
-  .compare-bar {
-    padding: 5px 10px;
-    border-bottom: 1px solid var(--border);
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    font-size: 11px;
-  }
-  .compare-bar select {
-    font-family: var(--mono);
-    font-size: 11px;
-    padding: 2px 6px;
-    border-radius: 4px;
-    border: 1px solid var(--border-strong);
-    background: var(--paper);
-  }
-  .compare-stage {
-    padding: 8px;
-    background: #FBFAF7;
-    display: flex;
-    justify-content: center;
-  }
-  .split-box {
-    position: relative;
-    display: inline-block;
-    user-select: none;
-    line-height: 0;
-  }
-  .split-box img {
-    display: block;
-    max-width: 90vw;
-    max-height: 70vh;
-  }
-  .split-top {
-    position: absolute;
-    inset: 0;
-    overflow: hidden;
-  }
-  .split-divider {
-    position: absolute;
-    top: 0;
-    bottom: 0;
-    width: 1.5px;
-    background: var(--teal);
-    pointer-events: none;
-  }
-  .split-slider {
-    width: 100%;
-    margin: 0;
-    accent-color: var(--teal);
-  }
-</style>
-</head>
-<body class="fit-mode">
-  <header>
-    <div class="brand">
-      <span class="dot" id="statusDot"></span>
-      <div>Rattle<span>CV</span></div>
-    </div>
-    <div class="toolbar">
-      <div class="btn-group" role="group" aria-label="View mode">
-        <button id="btnGrid" class="btn active" onclick="setLayout('grid')">Grid</button>
-        <button id="btnCompare" class="btn" onclick="setLayout('compare')">Split</button>
-      </div>
-      <div class="btn-group" role="group" aria-label="Zoom mode">
-        <button id="btnFit" class="btn active" onclick="setZoom('fit')">Fit</button>
-        <button id="btnPixel" class="btn" onclick="setZoom('pixel')">1:1</button>
-      </div>
-    </div>
-  </header>
-
-  <main>
-    <div id="app"></div>
-  </main>
-
-  <img class="watermark-shrimp" src="/logo.png" alt="" onerror="this.style.display='none'" />
-
-<script>
-const state = {
-  layout: 'grid',
-  zoom: 'fit',
-  windows: {},
-  order: [],
-  versions: {},
-  canvases: {},
-  compareA: '',
-  compareB: '',
-  splitPct: 50,
-};
-
-function setLayout(mode) {
-  state.layout = mode;
-  document.getElementById('btnGrid').classList.toggle('active', mode === 'grid');
-  document.getElementById('btnCompare').classList.toggle('active', mode === 'compare');
-  renderAll(true);
-}
-
-function setZoom(mode) {
-  state.zoom = mode;
-  document.body.classList.toggle('fit-mode', mode === 'fit');
-  document.body.classList.toggle('pixel-mode', mode === 'pixel');
-  document.getElementById('btnFit').classList.toggle('active', mode === 'fit');
-  document.getElementById('btnPixel').classList.toggle('active', mode === 'pixel');
-}
-
-function escapeHtml(s) {
-  return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-}
-
-function loadCanvasForProbe(name, imgEl) {
-  try {
-    const c = document.createElement('canvas');
-    c.width = imgEl.naturalWidth;
-    c.height = imgEl.naturalHeight;
-    const ctx = c.getContext('2d', { willReadFrequently: true });
-    ctx.drawImage(imgEl, 0, 0);
-    state.canvases[name] = { c, ctx };
-  } catch (_) {}
-}
-
-function onImgMove(name, ev) {
-  const img = ev.currentTarget;
-  const probe = document.getElementById('probe-' + encodeURIComponent(name));
-  const swatch = document.getElementById('swatch-' + encodeURIComponent(name));
-  if (!probe || !img.naturalWidth || !img.naturalHeight) return;
-  const rect = img.getBoundingClientRect();
-  const x = Math.min(img.naturalWidth - 1, Math.max(0, Math.floor((ev.clientX - rect.left) * img.naturalWidth / rect.width)));
-  const y = Math.min(img.naturalHeight - 1, Math.max(0, Math.floor((ev.clientY - rect.top) * img.naturalHeight / rect.height)));
-  const entry = state.canvases[name];
-  if (entry) {
-    const d = entry.ctx.getImageData(x, y, 1, 1).data;
-    const hex = '#' + [d[0], d[1], d[2]].map(v => v.toString(16).padStart(2, '0')).join('').toUpperCase();
-    probe.textContent = `(${x},${y}) ${d[0]},${d[1]},${d[2]} ${hex}`;
-    if (swatch) swatch.style.backgroundColor = hex;
-  } else {
-    probe.textContent = `(${x},${y})`;
-  }
-}
-
-let tbTimers = {};
-function postTrackbar(winname, tbName, val, immediate) {
-  const key = winname + '::' + tbName;
-  const valEl = document.getElementById('tbval-' + encodeURIComponent(key));
-  if (valEl) valEl.textContent = String(val);
-  const send = () => {
-    fetch('/api/trackbar', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ window: winname, name: tbName, value: Number(val) }),
-    }).then(() => pollOnce()).catch(() => {});
-  };
-  clearTimeout(tbTimers[key]);
-  if (immediate) {
-    send();
-  } else {
-    tbTimers[key] = setTimeout(send, 45);
-  }
-}
-
-function renderGrid() {
-  const app = document.getElementById('app');
-  if (state.order.length === 0) {
-    app.innerHTML = `<div class="empty">No active windows</div>`;
-    return;
-  }
-  const existingGrid = app.querySelector('.grid');
-  const currentNames = state.order.join('\0');
-  if (!existingGrid || existingGrid.dataset.names !== currentNames) {
-    const grid = document.createElement('div');
-    grid.className = 'grid';
-    grid.dataset.names = currentNames;
-    for (const name of state.order) {
-      const w = state.windows[name];
-      const enc = encodeURIComponent(name);
-      const card = document.createElement('section');
-      card.className = 'card';
-      card.id = 'card-' + enc;
-      const metaHtml = w.meta ? `<span class="badge badge-proved" id="meta-${enc}">${escapeHtml(w.meta)}</span>` : `<span class="badge badge-proved" id="meta-${enc}">proved</span>`;
-      card.innerHTML = `
-        <div class="card-head">
-          <div class="card-title">
-            <span>${escapeHtml(name)}</span>
-            <span class="badge" id="dim-${enc}">${w.width}&times;${w.height}</span>
-          </div>
-          ${metaHtml}
-        </div>
-        <div class="viewport-wrap">
-          <div class="frame-box">
-            <div class="frame-corners"></div>
-            <img class="frame-img" id="img-${enc}" alt="${escapeHtml(name)}" />
-          </div>
-        </div>
-        <div class="card-foot">
-          <span class="probe"><span class="swatch" id="swatch-${enc}"></span><span id="probe-${enc}">&mdash;</span></span>
-          <a class="dl-link" id="dl-${enc}" href="/img/${enc}.bmp?v=${w.version}" download="${escapeHtml(name)}.bmp">BMP</a>
-        </div>
-        <div class="trackbars" id="tbs-${enc}" style="display:none"></div>
-      `;
-      grid.appendChild(card);
-    }
-    app.innerHTML = '';
-    app.appendChild(grid);
-    for (const name of state.order) {
-      const enc = encodeURIComponent(name);
-      const imgEl = document.getElementById('img-' + enc);
-      imgEl.addEventListener('mousemove', (ev) => onImgMove(name, ev));
-      imgEl.addEventListener('load', () => loadCanvasForProbe(name, imgEl));
-    }
-    state.versions = {};
-  }
-
-  for (const name of state.order) {
-    const w = state.windows[name];
-    const enc = encodeURIComponent(name);
-    const dimEl = document.getElementById('dim-' + enc);
-    if (dimEl) dimEl.innerHTML = `${w.width}&times;${w.height}`;
-    const metaEl = document.getElementById('meta-' + enc);
-    if (metaEl) metaEl.textContent = w.meta || 'proved';
-    if (state.versions[name] !== w.version) {
-      state.versions[name] = w.version;
-      const url = `/img/${enc}.bmp?v=${w.version}`;
-      const imgEl = document.getElementById('img-' + enc);
-      const dlEl = document.getElementById('dl-' + enc);
-      if (imgEl) imgEl.src = url;
-      if (dlEl) dlEl.href = url;
-    }
-    const tbsEl = document.getElementById('tbs-' + enc);
-    if (tbsEl) {
-      const tbs = w.trackbars || [];
-      if (tbs.length === 0) {
-        tbsEl.style.display = 'none';
-      } else {
-        tbsEl.style.display = 'flex';
-        const tbSig = tbs.map(t => `${t.name}:${t.max}`).join('|');
-        if (tbsEl.dataset.sig !== tbSig) {
-          tbsEl.dataset.sig = tbSig;
-          tbsEl.innerHTML = tbs.map(t => {
-            const k = encodeURIComponent(name + '::' + t.name);
-            return `<div class="tb-row">
-              <span class="tb-name" title="${escapeHtml(t.name)}">${escapeHtml(t.name)}</span>
-              <input type="range" min="0" max="${t.max}" value="${t.value}"
-                oninput="postTrackbar(${JSON.stringify(name)}, ${JSON.stringify(t.name)}, this.value, false)"
-                onchange="postTrackbar(${JSON.stringify(name)}, ${JSON.stringify(t.name)}, this.value, true)" />
-              <span class="tb-val" id="tbval-${k}">${t.value}</span>
-            </div>`;
-          }).join('');
-        }
-      }
-    }
-  }
-}
-
-function renderCompare() {
-  const app = document.getElementById('app');
-  if (state.order.length < 2) {
-    app.innerHTML = `<div class="empty">Need 2+ windows to split compare</div>`;
-    return;
-  }
-  if (!state.windows[state.compareA]) state.compareA = state.order[0];
-  if (!state.windows[state.compareB]) state.compareB = state.order[1];
-  const wA = state.windows[state.compareA];
-  const wB = state.windows[state.compareB];
-  const urlA = `/img/${encodeURIComponent(state.compareA)}.bmp?v=${wA.version}`;
-  const urlB = `/img/${encodeURIComponent(state.compareB)}.bmp?v=${wB.version}`;
-  const optsA = state.order.map(n => `<option value="${escapeHtml(n)}" ${n === state.compareA ? 'selected' : ''}>${escapeHtml(n)}</option>`).join('');
-  const optsB = state.order.map(n => `<option value="${escapeHtml(n)}" ${n === state.compareB ? 'selected' : ''}>${escapeHtml(n)}</option>`).join('');
-
-  app.innerHTML = `
-    <div class="compare-panel">
-      <div class="compare-bar">
-        <select onchange="state.compareA=this.value; renderCompare()">${optsA}</select>
-        <span>/</span>
-        <select onchange="state.compareB=this.value; renderCompare()">${optsB}</select>
-        <span style="margin-left:auto;font-family:var(--mono);color:var(--muted)" id="splitReadout">${state.splitPct}%</span>
-      </div>
-      <div class="compare-stage">
-        <div class="split-box">
-          <img src="${urlB}" alt="${escapeHtml(state.compareB)}" />
-          <div class="split-top" id="splitTop" style="clip-path: inset(0 ${100 - state.splitPct}% 0 0);">
-            <img src="${urlA}" alt="${escapeHtml(state.compareA)}" />
-          </div>
-          <div class="split-divider" id="splitDiv" style="left: ${state.splitPct}%;"></div>
-        </div>
-      </div>
-      <div style="padding: 4px 10px 8px;">
-        <input class="split-slider" type="range" min="0" max="100" value="${state.splitPct}"
-          oninput="state.splitPct=Number(this.value); document.getElementById('splitTop').style.clipPath='inset(0 '+(100-state.splitPct)+'% 0 0)'; document.getElementById('splitDiv').style.left=state.splitPct+'%'; document.getElementById('splitReadout').textContent=state.splitPct+'%';" />
-      </div>
-    </div>
-  `;
-}
-
-function renderAll(force) {
-  if (force) state.versions = {};
-  if (state.layout === 'compare') {
-    renderCompare();
-  } else {
-    renderGrid();
-  }
-}
-
-async function pollOnce() {
-  try {
-    const res = await fetch('/api/state', { cache: 'no-store' });
-    if (!res.ok) throw new Error('HTTP ' + res.status);
-    const data = await res.json();
-    state.windows = data.windows || {};
-    state.order = data.order || [];
-    document.getElementById('statusDot').classList.remove('offline');
-    renderAll(false);
-  } catch (_) {
-    document.getElementById('statusDot').classList.add('offline');
-  }
-}
-
-document.addEventListener('keydown', (ev) => {
-  if (ev.target && (ev.target.tagName === 'INPUT' || ev.target.tagName === 'SELECT')) return;
-  let code = -1;
-  if (ev.key === 'Escape') code = 27;
-  else if (ev.key === 'Enter') code = 13;
-  else if (ev.key === ' ') code = 32;
-  else if (ev.key.length === 1) code = ev.key.charCodeAt(0) & 0xFF;
-  if (code >= 0) {
-    fetch('/api/key', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ key: code }),
-    }).catch(() => {});
-  }
-});
-
-pollOnce();
-setInterval(pollOnce, 250);
-</script>
-</body>
-</html>
-"""
+def _find_cvgui_binary() -> str:
+    env = os.environ.get("RATTLECV_GUI_BIN")
+    if env and os.path.isfile(env):
+        return os.path.realpath(env)
+    here = Path(__file__).resolve()
+    candidates = [
+        here.parent / "_bin" / "cvgui",
+        here.parents[2] / "bazel-bin" / "gui_cli" / "cvgui",
+    ]
+    for path in candidates:
+        if path.is_file():
+            return os.path.realpath(str(path))
+    raise FileNotFoundError(
+        "Rattle cvgui binary not found. Build //gui_cli:cvgui or set RATTLECV_GUI_BIN."
+    )
 
 
-class _WindowEntry:
-    __slots__ = ("name", "bmp", "width", "height", "channels", "meta", "version", "updated_at")
-
-    def __init__(self, name: str, bmp: bytes, width: int, height: int, channels: int, meta: str, version: int):
-        self.name = name
-        self.bmp = bmp
-        self.width = width
-        self.height = height
-        self.channels = channels
-        self.meta = meta
-        self.version = version
-        self.updated_at = time.time()
+def _read_exact(stream, n: int) -> bytes | None:
+    buf = bytearray()
+    while len(buf) < n:
+        chunk = stream.read(n - len(buf))
+        if not chunk:
+            return None
+        buf.extend(chunk)
+    return bytes(buf)
 
 
-class _TrackbarEntry:
-    __slots__ = ("name", "value", "max_value", "on_change")
-
-    def __init__(self, name: str, value: int, max_value: int, on_change):
-        self.name = name
-        self.value = value
-        self.max_value = max_value
-        self.on_change = on_change
-
-
-class _ViewerState:
+class _RattleGuiClient:
     def __init__(self):
         self.lock = threading.Lock()
-        self.windows: dict[str, _WindowEntry] = {}
-        self.order: list[str] = []
-        self.trackbars: dict[str, dict[str, _TrackbarEntry]] = {}
-        self.keys: queue.Queue[int] = queue.Queue()
-        self.logo_bytes: bytes | None = _find_logo_bytes()
-        self.server: ThreadingHTTPServer | None = None
-        self.thread: threading.Thread | None = None
+        self.write_lock = threading.Lock()
+        self.proc: subprocess.Popen | None = None
+        self.reader: threading.Thread | None = None
         self.url: str | None = None
         self.announced = False
+        self.trackbar_vals: dict[str, dict[str, tuple[int, int]]] = {}
+        self.trackbar_cbs: dict[str, dict[str, object]] = {}
+        self.mouse_cbs: dict[str, tuple[object, object]] = {}
+        self.keys: queue.Queue[int] = queue.Queue()
+        self.roi_queue: queue.Queue[tuple[str, tuple[int, int, int, int]]] = queue.Queue()
 
-    def ensure_started(self, host: str = "127.0.0.1", port: int = 0, open_browser: bool = False) -> str:
-        with self.lock:
-            if self.server is not None and self.url is not None:
-                return self.url
+    def _send(self, data: bytes):
+        with self.write_lock:
+            if self.proc is None or self.proc.stdin is None:
+                raise RuntimeError("cvgui server is not running")
+            self.proc.stdin.write(data)
+            self.proc.stdin.flush()
 
-            viewer = self
-
-            class _Handler(BaseHTTPRequestHandler):
-                def log_message(self, format, *args):
+    def _read_loop(self, stdout):
+        try:
+            while True:
+                hdr = _read_exact(stdout, 1)
+                if not hdr:
                     return
-
-                def _send_bytes(self, body: bytes, content_type: str, status: int = HTTPStatus.OK):
-                    self.send_response(status)
-                    self.send_header("Content-Type", content_type)
-                    self.send_header("Content-Length", str(len(body)))
-                    self.send_header("Cache-Control", "no-store")
-                    self.end_headers()
-                    self.wfile.write(body)
-
-                def do_GET(self):
-                    parsed = urllib.parse.urlparse(self.path)
-                    path = parsed.path
-                    if path == "/" or path == "/index.html":
-                        self._send_bytes(_HTML_PAGE.encode("utf-8"), "text/html; charset=utf-8")
+                ev = hdr[0]
+                if ev == 2:
+                    # KEY
+                    b = _read_exact(stdout, 1)
+                    if not b:
                         return
-                    if path == "/logo.png":
-                        if viewer.logo_bytes is not None:
-                            self._send_bytes(viewer.logo_bytes, "image/png")
-                        else:
-                            self._send_bytes(b"", "text/plain", HTTPStatus.NOT_FOUND)
+                    self.keys.put(b[0])
+                elif ev == 3:
+                    # TRACKBAR
+                    wlen_b = _read_exact(stdout, 2)
+                    if not wlen_b:
                         return
-                    if path == "/api/state":
-                        with viewer.lock:
-                            win_json = {}
-                            for name in viewer.order:
-                                w = viewer.windows[name]
-                                tbs = [
-                                    {"name": tb.name, "value": tb.value, "max": tb.max_value}
-                                    for tb in viewer.trackbars.get(name, {}).values()
-                                ]
-                                win_json[name] = {
-                                    "width": w.width,
-                                    "height": w.height,
-                                    "channels": w.channels,
-                                    "meta": w.meta,
-                                    "version": w.version,
-                                    "trackbars": tbs,
-                                }
-                            payload = json.dumps({"order": list(viewer.order), "windows": win_json}).encode("utf-8")
-                        self._send_bytes(payload, "application/json; charset=utf-8")
+                    wlen = struct.unpack("<H", wlen_b)[0]
+                    wname = (_read_exact(stdout, wlen) or b"").decode("utf-8", errors="replace")
+                    tlen_b = _read_exact(stdout, 2)
+                    if not tlen_b:
                         return
-                    if path.startswith("/img/") and path.endswith(".bmp"):
-                        winname = urllib.parse.unquote(path[len("/img/") : -len(".bmp")])
-                        with viewer.lock:
-                            entry = viewer.windows.get(winname)
-                            bmp = entry.bmp if entry is not None else None
-                        if bmp is None:
-                            self._send_bytes(b"not found", "text/plain", HTTPStatus.NOT_FOUND)
-                        else:
-                            self._send_bytes(bmp, "image/bmp")
+                    tlen = struct.unpack("<H", tlen_b)[0]
+                    tname = (_read_exact(stdout, tlen) or b"").decode("utf-8", errors="replace")
+                    val_b = _read_exact(stdout, 4)
+                    if not val_b:
                         return
-                    self._send_bytes(b"not found", "text/plain", HTTPStatus.NOT_FOUND)
-
-                def do_POST(self):
-                    parsed = urllib.parse.urlparse(self.path)
-                    length = int(self.headers.get("Content-Length", "0"))
-                    raw = self.rfile.read(min(length, 65536)) if length > 0 else b"{}"
-                    try:
-                        data = json.loads(raw.decode("utf-8"))
-                    except Exception:
-                        self._send_bytes(b'{"ok":false}', "application/json", HTTPStatus.BAD_REQUEST)
+                    val = struct.unpack("<i", val_b)[0]
+                    cb = None
+                    with self.lock:
+                        cur = self.trackbar_vals.get(wname, {}).get(tname)
+                        if cur is not None:
+                            self.trackbar_vals[wname][tname] = (val, cur[1])
+                        cb = self.trackbar_cbs.get(wname, {}).get(tname)
+                    if cb is not None:
+                        try:
+                            cb(val)
+                        except Exception:
+                            pass
+                elif ev == 4:
+                    # MOUSE
+                    wlen_b = _read_exact(stdout, 2)
+                    if not wlen_b:
                         return
-
-                    if parsed.path == "/api/key":
-                        key = int(data.get("key", -1))
-                        if 0 <= key <= 255:
-                            viewer.keys.put(key)
-                        self._send_bytes(b'{"ok":true}', "application/json")
+                    wlen = struct.unpack("<H", wlen_b)[0]
+                    wname = (_read_exact(stdout, wlen) or b"").decode("utf-8", errors="replace")
+                    rest = _read_exact(stdout, 13)
+                    if not rest:
                         return
-
-                    if parsed.path == "/api/trackbar":
-                        winname = str(data.get("window", ""))
-                        tb_name = str(data.get("name", ""))
-                        val = int(data.get("value", 0))
-                        cb = None
-                        clamped = 0
-                        with viewer.lock:
-                            tb = viewer.trackbars.get(winname, {}).get(tb_name)
-                            if tb is not None:
-                                clamped = max(0, min(tb.max_value, val))
-                                tb.value = clamped
-                                cb = tb.on_change
+                    ev_t, mx, my, flags = struct.unpack("<B3i", rest)
+                    with self.lock:
+                        entry = self.mouse_cbs.get(wname)
+                    if entry is not None:
+                        cb, param = entry
                         if cb is not None:
                             try:
-                                cb(clamped)
+                                cb(ev_t, mx, my, flags, param)
                             except Exception:
                                 pass
-                        self._send_bytes(json.dumps({"ok": True, "value": clamped}).encode("utf-8"), "application/json")
+                elif ev == 5:
+                    # ROI
+                    wlen_b = _read_exact(stdout, 2)
+                    if not wlen_b:
                         return
+                    wlen = struct.unpack("<H", wlen_b)[0]
+                    wname = (_read_exact(stdout, wlen) or b"").decode("utf-8", errors="replace")
+                    rect_b = _read_exact(stdout, 16)
+                    if not rect_b:
+                        return
+                    rx, ry, rw, rh = struct.unpack("<4I", rect_b)
+                    self.roi_queue.put((wname, (int(rx), int(ry), int(rw), int(rh))))
+                else:
+                    return
+        except Exception:
+            return
 
-                    self._send_bytes(b'{"ok":false}', "application/json", HTTPStatus.NOT_FOUND)
-
-            srv = ThreadingHTTPServer((host, int(port)), _Handler)
-            srv.daemon_threads = True
-            actual_host, actual_port = srv.server_address[:2]
-            url = f"http://{actual_host}:{actual_port}/"
-            th = threading.Thread(target=srv.serve_forever, name="rattlecv-gui", daemon=True)
-            th.start()
-            self.server = srv
-            self.thread = th
+    def ensure_started(self, port: int = 0, open_browser: bool = False) -> str:
+        with self.lock:
+            if self.proc is not None and self.proc.poll() is None and self.url is not None:
+                return self.url
+            bin_path = _find_cvgui_binary()
+            proc = subprocess.Popen(
+                [bin_path],
+                stdin=subprocess.PIPE,
+                stdout=subprocess.PIPE,
+                stderr=subprocess.DEVNULL,
+                bufsize=0,
+            )
+            assert proc.stdin is not None and proc.stdout is not None
+            proc.stdin.write(struct.pack("<H", int(port)))
+            proc.stdin.flush()
+            ready = _read_exact(proc.stdout, 3)
+            if not ready or ready[0] != 1:
+                proc.kill()
+                raise RuntimeError("Failed to start Rattle cvgui native server")
+            actual_port = struct.unpack("<H", ready[1:3])[0]
+            url = f"http://127.0.0.1:{actual_port}/"
+            self.proc = proc
             self.url = url
+            logo = _find_logo_bytes()
+            if logo:
+                proc.stdin.write(struct.pack("<BI", 1, len(logo)) + logo)
+                proc.stdin.flush()
+            self.reader = threading.Thread(target=self._read_loop, args=(proc.stdout,), name="rattlecv-gui-ev", daemon=True)
+            self.reader.start()
             if not self.announced:
                 self.announced = True
-                print(f"[RattleCV GUI] Viewer running at {url}", flush=True)
+                print(f"[RattleCV GUI] Rattle native server running at {url}", flush=True)
             if open_browser:
                 try:
                     webbrowser.open(url)
@@ -819,59 +220,80 @@ class _ViewerState:
 
     def shutdown(self):
         with self.lock:
-            srv = self.server
-            self.server = None
-            self.thread = None
+            proc = self.proc
+            self.proc = None
+            self.reader = None
             self.url = None
             self.announced = False
-            self.windows.clear()
-            self.order.clear()
-            self.trackbars.clear()
+            self.trackbar_vals.clear()
+            self.trackbar_cbs.clear()
+            self.mouse_cbs.clear()
             while not self.keys.empty():
                 try:
                     self.keys.get_nowait()
                 except queue.Empty:
                     break
-        if srv is not None:
+            while not self.roi_queue.empty():
+                try:
+                    self.roi_queue.get_nowait()
+                except queue.Empty:
+                    break
+        if proc is not None:
             try:
-                srv.shutdown()
-                srv.server_close()
+                if proc.stdin is not None:
+                    proc.stdin.write(b"\xff")
+                    proc.stdin.flush()
+                    proc.stdin.close()
             except Exception:
                 pass
+            try:
+                proc.wait(timeout=1.5)
+            except Exception:
+                try:
+                    proc.kill()
+                except Exception:
+                    pass
 
 
-_VIEWER = _ViewerState()
+_GUI = _RattleGuiClient()
 
 
-def imshow(winname, image, *, meta=None, host="127.0.0.1", port=0, open_browser=False, worker=None):
-    """Display a uint8 HW (gray) or HWC3 (RGB) image in the RattleCV branded WebGUI.
+def imshow(winname, image, *, meta=None, port=0, open_browser=False, worker=None):
+    """Display a uint8 HW (gray) or HWC3 (RGB) image in the pure-Rattle native WebGUI (`cvgui`).
 
-    Frames are encoded by the formally verified Rattle ``encode_bmp`` kernel.
-    Returns the local viewer URL (e.g. ``http://127.0.0.1:<port>/``).
+    BMP encoding (`encode_bmp_rgb24`), HTTP serving, and real-time multipart streaming all run
+    directly inside the Rattle `cvgui` binary. Returns the local viewer URL.
     """
+    _ = worker
     np = _import_numpy()
-    arr = np.asarray(image)
+    arr = np.ascontiguousarray(image)
     if arr.dtype != np.uint8:
         raise ValueError("imshow expects a uint8 image")
     if arr.ndim == 2:
         h, w = arr.shape
         ch = 1
-        rgb = np.stack([arr, arr, arr], axis=-1)
     elif arr.ndim == 3 and arr.shape[2] == 3:
         h, w, ch = arr.shape
-        rgb = np.ascontiguousarray(arr)
     else:
         raise ValueError("imshow expects shape (H, W) or (H, W, 3)")
-    bmp = encode_bmp(rgb, worker=worker)
-    name = str(winname)
-    meta_str = "" if meta is None else str(meta)
-    with _VIEWER.lock:
-        prev = _VIEWER.windows.get(name)
-        ver = 1 if prev is None else prev.version + 1
-        _VIEWER.windows[name] = _WindowEntry(name, bmp, int(w), int(h), int(ch), meta_str, ver)
-        if name not in _VIEWER.order:
-            _VIEWER.order.append(name)
-    return _VIEWER.ensure_started(host=host, port=port, open_browser=open_browser)
+    if not (1 <= w <= 8192 and 1 <= h <= 8192):
+        raise ValueError("image dimensions must be in [1, 8192]")
+
+    url = _GUI.ensure_started(port=port, open_browser=open_browser)
+    name_b = str(winname).encode("utf-8")
+    meta_b = ("" if meta is None else str(meta)).encode("utf-8")
+    if len(name_b) > 65535 or len(meta_b) > 65535:
+        raise ValueError("window name or meta string too long")
+    pkt = (
+        struct.pack("<BH", 2, len(name_b))
+        + name_b
+        + struct.pack("<H", len(meta_b))
+        + meta_b
+        + struct.pack("<HHB", w, h, ch)
+        + arr.tobytes()
+    )
+    _GUI._send(pkt)
+    return url
 
 
 def create_trackbar(trackbar_name, winname, value, count, on_change=None):
@@ -880,64 +302,112 @@ def create_trackbar(trackbar_name, winname, value, count, on_change=None):
     val = max(0, min(max_val, int(value)))
     wname = str(winname)
     tname = str(trackbar_name)
-    with _VIEWER.lock:
-        _VIEWER.trackbars.setdefault(wname, {})[tname] = _TrackbarEntry(tname, val, max_val, on_change)
+    with _GUI.lock:
+        _GUI.trackbar_vals.setdefault(wname, {})[tname] = (val, max_val)
+        _GUI.trackbar_cbs.setdefault(wname, {})[tname] = on_change
+    _GUI.ensure_started()
+    wb = wname.encode("utf-8")
+    tb = tname.encode("utf-8")
+    pkt = struct.pack("<BH", 3, len(wb)) + wb + struct.pack("<H", len(tb)) + tb + struct.pack("<ii", val, max_val)
+    _GUI._send(pkt)
     return val
 
 
 def get_trackbar_pos(trackbar_name, winname):
     """Return the current integer value of a RattleCV GUI trackbar."""
-    with _VIEWER.lock:
-        tb = _VIEWER.trackbars.get(str(winname), {}).get(str(trackbar_name))
-        if tb is None:
+    with _GUI.lock:
+        cur = _GUI.trackbar_vals.get(str(winname), {}).get(str(trackbar_name))
+        if cur is None:
             raise KeyError(f"trackbar {trackbar_name!r} not found on window {winname!r}")
-        return tb.value
+        return cur[0]
 
 
 def set_trackbar_pos(trackbar_name, winname, pos):
     """Update a RattleCV GUI trackbar value programmatically."""
-    with _VIEWER.lock:
-        tb = _VIEWER.trackbars.get(str(winname), {}).get(str(trackbar_name))
-        if tb is None:
+    wname = str(winname)
+    tname = str(trackbar_name)
+    with _GUI.lock:
+        cur = _GUI.trackbar_vals.get(wname, {}).get(tname)
+        if cur is None:
             raise KeyError(f"trackbar {trackbar_name!r} not found on window {winname!r}")
-        tb.value = max(0, min(tb.max_value, int(pos)))
-        return tb.value
+        clamped = max(0, min(cur[1], int(pos)))
+        _GUI.trackbar_vals[wname][tname] = (clamped, cur[1])
+    wb = wname.encode("utf-8")
+    tb = tname.encode("utf-8")
+    pkt = struct.pack("<BH", 4, len(wb)) + wb + struct.pack("<H", len(tb)) + tb + struct.pack("<i", clamped)
+    _GUI._send(pkt)
+    return clamped
+
+
+def set_mouse_callback(winname, on_mouse, param=None):
+    """Register a mouse callback ``on_mouse(event, x, y, flags, param)`` (OpenCV setMouseCallback counterpart)."""
+    with _GUI.lock:
+        if on_mouse is None:
+            _GUI.mouse_cbs.pop(str(winname), None)
+        else:
+            _GUI.mouse_cbs[str(winname)] = (on_mouse, param)
+
+
+def select_roi(winname, image=None, *, timeout=None):
+    """Interactively drag a bounding box on ``winname`` in the RattleCV GUI (OpenCV selectROI counterpart).
+
+    Coordinates are normalized and clamped inside the verified Rattle ``clamp_roi_rect`` kernel.
+    Returns ``(x, y, w, h)`` (or ``(0, 0, 0, 0)`` on timeout).
+    """
+    wname = str(winname)
+    if image is not None:
+        imshow(wname, image)
+    else:
+        _GUI.ensure_started()
+    wb = wname.encode("utf-8")
+    _GUI._send(struct.pack("<BH", 6, len(wb)) + wb)
+    try:
+        while True:
+            got_win, rect = _GUI.roi_queue.get(block=True, timeout=timeout)
+            if got_win == wname:
+                return rect
+    except queue.Empty:
+        try:
+            _GUI._send(b"\x07")
+        except Exception:
+            pass
+        return (0, 0, 0, 0)
 
 
 def wait_key(delay=0):
-    """Wait for a key press captured in the RattleCV WebGUI.
-
-    ``delay <= 0`` waits indefinitely until a key arrives (or Ctrl-C).
-    ``delay > 0`` waits up to ``delay`` milliseconds and returns ``-1`` on timeout.
-    """
+    """Wait for a key press captured by the Rattle `cvgui` server (OpenCV waitKey counterpart)."""
     ms = int(delay)
     try:
         if ms <= 0:
-            return int(_VIEWER.keys.get(block=True))
-        return int(_VIEWER.keys.get(block=True, timeout=ms / 1000.0))
+            return int(_GUI.keys.get(block=True))
+        return int(_GUI.keys.get(block=True, timeout=ms / 1000.0))
     except queue.Empty:
         return -1
 
 
 def destroy_window(winname):
-    """Close a single window in the RattleCV WebGUI."""
-    name = str(winname)
-    with _VIEWER.lock:
-        _VIEWER.windows.pop(name, None)
-        _VIEWER.trackbars.pop(name, None)
-        if name in _VIEWER.order:
-            _VIEWER.order.remove(name)
+    """Close a single window in the Rattle `cvgui` server."""
+    wname = str(winname)
+    with _GUI.lock:
+        _GUI.trackbar_vals.pop(wname, None)
+        _GUI.trackbar_cbs.pop(wname, None)
+        _GUI.mouse_cbs.pop(wname, None)
+        running = _GUI.proc is not None and _GUI.proc.poll() is None
+    if running:
+        wb = wname.encode("utf-8")
+        _GUI._send(struct.pack("<BH", 5, len(wb)) + wb)
 
 
 def destroy_all_windows():
-    """Close all windows and shut down the local RattleCV WebGUI server."""
-    _VIEWER.shutdown()
+    """Close all windows and shut down the Rattle `cvgui` server."""
+    _GUI.shutdown()
 
 
 def term_show(image, width=64, *, worker=None):
     """Render a uint8 HW/HWC3 image to an ANSI 24-bit TrueColor half-block string for terminals.
 
-    Downscaling uses the formally verified Rattle ``resize`` kernel.
+    Both downscaling (`resize`) and ANSI escape rendering (`render_term_halfblock_ansi`, op 101)
+    execute in formally verified Rattle kernels.
     """
     np = _import_numpy()
     arr = np.asarray(image)
@@ -951,20 +421,10 @@ def term_show(image, width=64, *, worker=None):
         rgb = np.ascontiguousarray(arr)
     else:
         raise ValueError("term_show expects shape (H, W) or (H, W, 3)")
-    tw = max(1, min(int(width), w))
-    th = max(2, int(round(h * (tw / float(w)))))
+    tw = max(1, min(int(width), w, 512))
+    th = max(2, min(512, int(round(h * (tw / float(w))))))
     if th % 2 != 0:
-        th += 1
-    small = resize(rgb, (tw, th), interpolation="bilinear", worker=worker)
-    lines = []
-    for y in range(0, th, 2):
-        row_parts = []
-        top = small[y]
-        bot = small[y + 1]
-        for x in range(tw):
-            tr, tg, tb = int(top[x, 0]), int(top[x, 1]), int(top[x, 2])
-            br, bg, bb = int(bot[x, 0]), int(bot[x, 1]), int(bot[x, 2])
-            row_parts.append(f"\x1b[38;2;{tr};{tg};{tb}m\x1b[48;2;{br};{bg};{bb}m\u2580")
-        row_parts.append("\x1b[0m")
-        lines.append("".join(row_parts))
-    return "\n".join(lines)
+        th = th + 1 if th < 512 else 512
+    small = np.ascontiguousarray(resize(rgb, (tw, th), interpolation="bilinear", worker=worker))
+    raw = _exec_var_encode(struct.pack("<3H", 101, tw, th), small, worker)
+    return raw.decode("utf-8")

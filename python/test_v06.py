@@ -401,6 +401,8 @@ def test_multiscale_orb_and_pyr_lk():
 
 def test_draw_text_and_branded_gui():
     import json
+    import threading
+    import time
     import urllib.request
 
     # 1. Verified draw_text (op 100): exact glyph pixel + scale + out-of-bounds clipping
@@ -416,20 +418,33 @@ def test_draw_text_and_branded_gui():
         clipped = cv.draw_text(rendered, "CLIP", (-20, -10), (194, 65, 12), scale=2, worker=ew)
         assert clipped.shape == (24, 64, 3)
 
-        # 2. ANSI TrueColor terminal preview via verified resize
+        # 2. Pure-Rattle ANSI TrueColor terminal preview (resize + op 101)
         ansi = cv.term_show(rendered, width=16, worker=ew)
-        assert "\x1b[38;2;" in ansi and "\u2580" in ansi
+        assert "\x1b[38;2;" in ansi and "\u2580" in ansi and ansi.endswith("\x1b[0m")
 
-        # 3. Headless RattleCV branded WebGUI test (imshow, trackbars, BMP round-trip, wait_key)
+        # 3. Pure-Rattle native cvgui server end-to-end test
         try:
-            url = cv.imshow("TestScene", rendered, meta="proved = True · unit_test", port=0, open_browser=False, worker=ew)
+            url = cv.imshow("TestScene", rendered, meta="proved", port=0, open_browser=False)
             assert url.startswith("http://127.0.0.1:")
 
             seen_tb = []
-            cv.create_trackbar("thresh", "TestScene", 42, 255, lambda v: seen_tb.append(v))
+            tb_done = threading.Event()
+            def on_tb(v):
+                seen_tb.append(v)
+                tb_done.set()
+
+            cv.create_trackbar("thresh", "TestScene", 42, 255, on_tb)
             assert cv.get_trackbar_pos("thresh", "TestScene") == 42
             cv.set_trackbar_pos("thresh", "TestScene", 100)
             assert cv.get_trackbar_pos("thresh", "TestScene") == 100
+
+            seen_mouse = []
+            mouse_done = threading.Event()
+            def on_mouse(ev, x, y, flags, param):
+                seen_mouse.append((ev, x, y, flags, param))
+                mouse_done.set()
+
+            cv.set_mouse_callback("TestScene", on_mouse, param="tag")
 
             with urllib.request.urlopen(url, timeout=5) as resp:
                 html = resp.read().decode("utf-8")
@@ -447,29 +462,58 @@ def test_draw_text_and_branded_gui():
                 assert w_info["width"] == 64 and w_info["height"] == 24 and w_info["channels"] == 3
                 assert w_info["trackbars"][0]["name"] == "thresh" and w_info["trackbars"][0]["value"] == 100
 
-            # BMP served by GUI must round-trip losslessly through verified decode_bmp!
+            # BMP served by Rattle cvgui must round-trip losslessly through verified decode_bmp!
             with urllib.request.urlopen(url + "img/TestScene.bmp", timeout=5) as resp:
                 bmp_bytes = resp.read()
                 assert resp.status == 200 and bmp_bytes[:2] == b"BM"
                 decoded = cv.decode_bmp(bmp_bytes, worker=ew)
                 assert np.array_equal(decoded, rendered)
 
-            # POST /api/trackbar triggers Python callback
+            # Real-time multipart/x-mixed-replace stream pushes frames immediately
+            with urllib.request.urlopen(url + "stream/TestScene", timeout=5) as resp:
+                assert "multipart/x-mixed-replace" in resp.headers.get("Content-Type", "")
+                chunk1 = resp.read(256)
+                assert b"--rattleframe" in chunk1 and b"image/bmp" in chunk1
+
+            # POST /api/trackbar triggers Python callback via Rattle cvgui stdout event
             req = urllib.request.Request(
                 url + "api/trackbar",
-                data=json.dumps({"window": "TestScene", "name": "thresh", "value": 175}).encode("utf-8"),
-                headers={"Content-Type": "application/json"},
+                data=b"TestScene\nthresh\n175",
                 method="POST",
             )
             with urllib.request.urlopen(req, timeout=5) as resp:
                 assert resp.status == 200
-            assert seen_tb == [175] and cv.get_trackbar_pos("thresh", "TestScene") == 175
+            assert tb_done.wait(2.0) and seen_tb == [175] and cv.get_trackbar_pos("thresh", "TestScene") == 175
+
+            # POST /api/mouse triggers set_mouse_callback
+            req_m = urllib.request.Request(
+                url + "api/mouse",
+                data=f"TestScene\n{cv.EVENT_LBUTTONDOWN}\n12\n9\n1".encode("utf-8"),
+                method="POST",
+            )
+            with urllib.request.urlopen(req_m, timeout=5) as resp:
+                assert resp.status == 200
+            assert mouse_done.wait(2.0) and seen_mouse == [(cv.EVENT_LBUTTONDOWN, 12, 9, 1, "tag")]
+
+            # select_roi + POST /api/roi clamped by verified Rattle clamp_roi_rect!
+            roi_out = []
+            roi_th = threading.Thread(target=lambda: roi_out.append(cv.select_roi("TestScene", timeout=3.0)))
+            roi_th.start()
+            time.sleep(0.08)
+            req_r = urllib.request.Request(
+                url + "api/roi",
+                data=b"TestScene\n-10\n5\n200\n15",
+                method="POST",
+            )
+            with urllib.request.urlopen(req_r, timeout=5) as resp:
+                assert resp.status == 200
+            roi_th.join(timeout=3.0)
+            assert roi_out == [(0, 5, 64, 10)], f"unexpected clamped ROI: {roi_out}"
 
             # POST /api/key wakes up wait_key()
             req_k = urllib.request.Request(
                 url + "api/key",
-                data=json.dumps({"key": ord("q")}).encode("utf-8"),
-                headers={"Content-Type": "application/json"},
+                data=str(ord("q")).encode("utf-8"),
                 method="POST",
             )
             with urllib.request.urlopen(req_k, timeout=5) as resp:
@@ -478,7 +522,7 @@ def test_draw_text_and_branded_gui():
             assert cv.wait_key(20) == -1
         finally:
             cv.destroy_all_windows()
-    print("  [PASS] Verified draw_text (op 100), term_show & RattleCV Branded WebGUI (imshow/trackbar/wait_key/BMP/logo)")
+    print("  [PASS] Pure-Rattle draw_text (op 100), term_show (op 101) & cvgui (HTTP/stream/mouse/ROI/trackbar/wait_key)")
 
 
 if __name__ == "__main__":

@@ -50,7 +50,7 @@ pip install --pre "rattlecv[numpy]" # 含 NumPy NMS 与图像处理接口
 | 轻量图像编解码 | `encode_pnm`, `decode_pnm`, `encode_bmp`, `decode_bmp`, `encode_qoi`, `decode_qoi` |
 | 像素级核心算术、掩码与基础绘图（`main` 未发版） | `absdiff`, `bitwise_and`, `bitwise_or`, `bitwise_xor`, `bitwise_not`, `in_range`, `lut`, `add_weighted`, `count_non_zero`, `min_max_loc`, `draw_rect`, `draw_line`, `draw_circle`, `draw_text` |
 | 任意奇数核滤波、自定义形态学与 5 边界（`main` 未发版） | `get_structuring_element`, `erode`, `dilate`, `get_gaussian_kernel`, `gaussian_blur`, `box_blur`, `median_blur`, `sobel`（支持 `BORDER_CONSTANT/REPLICATE/REFLECT_101/REFLECT/WRAP` 与 `MORPH_RECT/CROSS/ELLIPSE`） |
-| RattleCV 特色可视化与终端预览（`main` 未发版） | `imshow`, `create_trackbar`, `get_trackbar_pos`, `set_trackbar_pos`, `wait_key`, `destroy_window`, `destroy_all_windows`, `term_show`（基于已验证 Rattle `encode_bmp` / `resize` 驱动，零额外 GUI 依赖，原生兼容 WSL2/SSH） |
+| 纯 Rattle 原生可视化与终端预览（`main` 未发版） | `imshow`, `create_trackbar`, `get_trackbar_pos`, `set_trackbar_pos`, `set_mouse_callback`, `select_roi`, `wait_key`, `destroy_window`, `destroy_all_windows`, `term_show`（纯 Rattle `cvgui` 原生 HTTP + 实时多帧推流服务，内置已验证 `encode_bmp` / `clamp_roi_rect` / HTTP 解析与 `op 101` 终端渲染） |
 | 批处理、常驻进程、共享内存与多核并行 | `Frame`, `run_batch`, `Worker`, `ExtraWorker`, `ExtraWorkerPool`, `command`, `encode` |
 
 - `detect` 接收已有候选框。`soft_nms_score` 根据一个已保留框更新一个候选框的分数。GIoU 和 DIoU 判断使用的阈值为 `p/q - 1`，IoU 判断使用 `p/q`。
@@ -64,7 +64,7 @@ pip install --pre "rattlecv[numpy]" # 含 NumPy NMS 与图像处理接口
 
 **Rattle 层还提供**[矩阵乘法与转置、三维向量点积与叉积、针孔相机投影](vision/src/lib.rt)以及[一维卡尔曼滤波](tracker/src/lib.rt)。这些功能没有独立的 Python 顶层接口。
 
-**功能边界**　RattleCV 的视觉计算内核（含常规 NMS、自适应精度 FP64 NMS 与精确 binary64 有理数 IoU、几何/滤波/形态学、ORB/光流与轻量编解码）使用 Rattle 实现，Python 和 C 负责接口绑定、参数量化、任务调度、数据传输及极少量接口适配计算（如连通域最终浮点质心除法与 Letterbox 返回的浮点比例）。RattleCV 内置轻量图像编解码（P5/P6 PNM、24-bit 无压缩 BMP、RGB/RGBA QOI）以及基于已验证 BMP 编码的零依赖 WebGUI / 终端预览（`imshow`、`create_trackbar`、`wait_key`、`term_show`，位于 `main` 未发版），目前不提供 JPEG/PNG 等复杂格式编解码、视频采集与文件读写（`videoio`）、神经网络推理（`dnn`）或 GPU 加速。Rattle 上游已支持 C ABI 共享库（`extern "C"`），但外部调用路径需 `proved = False`，因此 RattleCV 采用独立的已验证可执行文件 + IPC 以保留完整可执行程序证明。
+**功能边界**　RattleCV 的视觉计算内核（含常规 NMS、自适应精度 FP64 NMS 与精确 binary64 有理数 IoU、几何/滤波/形态学、ORB/光流与轻量编解码）使用 Rattle 实现，Python 和 C 负责接口绑定、参数量化、任务调度、数据传输及极少量接口适配计算（如连通域最终浮点质心除法与 Letterbox 返回的浮点比例）。RattleCV 内置轻量图像编解码（P5/P6 PNM、24-bit 无压缩 BMP、RGB/RGBA QOI）以及纯 Rattle 原生 WebGUI / 实时推流与终端预览（`cvgui` + `imshow`、`create_trackbar`、`set_mouse_callback`、`select_roi`、`wait_key`、`term_show`，位于 `main` 未发版），目前不提供 JPEG/PNG 等复杂格式编解码、视频采集与文件读写（`videoio`）、神经网络推理（`dnn`）或 GPU 加速。Rattle 上游已支持 C ABI 共享库（`extern "C"`），但外部调用路径需 `proved = False`，因此 RattleCV 采用独立的已验证可执行文件 + IPC 以保留完整可执行程序证明。
 
 ## 证明范围
 
@@ -91,8 +91,8 @@ pip install --pre "rattlecv[numpy]" # 含 NumPy NMS 与图像处理接口
 | --- | --- | --- |
 | **1. Contract** | `rattlecv`、`sort`、`pipeline`、`metrics`、`vision`、`tracker`、`cli`、`extra_cli` 各模块中的 `requires`、`ensures` 与 `#[total]` 契约 | `scripts/verify.sh` 构建时自动校验 |
 | **2. MIR** | 构建检查已声明的证明义务，脚本检查六个库的 `.typing` 文件是否非空。 | `scripts/verify.sh --negative` 另做 27 项反向测试。 |
-| **3. x86 bytes** | 两个 CLI 均须为可执行的静态 PIE x86-64 ELF，且不能存在对应的 `.unproved` 文件。 | `scripts/verify.sh` 在对应的 `.verdict` 文件存在且非空时逐字节比对。 |
-| **4. x86 model** | 对选定输入逐字节比较 `x86-run` 和原生执行结果，另核对 `cvpipe` 的四帧解码结果与 `cvextra`（含 `op 33–88, 91–100`）的末尾输出字节是否符合预期。 | [模型检查脚本](scripts/verify-x86-model.sh) |
+| **3. x86 bytes** | 三个 CLI（`cvpipe`、`cvextra`、`cvgui`）均须为可执行的静态 PIE x86-64 ELF，且不能存在对应的 `.unproved` 文件。 | `scripts/verify.sh` 在对应的 `.verdict` 文件存在且非空时逐字节比对。 |
+| **4. x86 model** | 对选定输入逐字节比较 `x86-run` 和原生执行结果，另核对 `cvpipe` 的四帧解码结果与 `cvextra`（含 `op 33–88, 91–101`）的末尾输出字节是否符合预期。 | [模型检查脚本](scripts/verify-x86-model.sh) |
 
 ## 自适应精度判定
 

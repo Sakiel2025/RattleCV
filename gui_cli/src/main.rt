@@ -1,0 +1,1556 @@
+#![targets("x86_64-linux")]
+// Pure-Rattle native GUI HTTP + real-time multipart stream server (cvgui).
+// All image BMP encoding, ROI clamping, and HTTP request/header parsing run in
+// formally verified #[total] kernels from the `vision` crate.
+
+use core::time::Duration;
+use std::io::{self, Read, Write};
+use std::net::{Ipv4Addr, SocketAddr, SocketAddrV4, TcpListener, TcpStream};
+use std::sync::{Arc, Mutex};
+use std::thread;
+use vision::{
+    clamp_roi_rect,
+    encode_bmp_rgb24,
+    parse_http_content_length,
+    parse_http_header_end,
+    parse_http_request_line,
+};
+
+#[derive(Drop)]
+struct Trackbar {
+    name: Vec<u8>,
+    value: i32,
+    max_value: i32,
+}
+
+#[derive(Drop)]
+struct WindowEntry {
+    name: Vec<u8>,
+    meta: Vec<u8>,
+    width: usize,
+    height: usize,
+    channels: u8,
+    version: u64,
+    bmp: Vec<u8>,
+    trackbars: Vec<Trackbar>,
+}
+
+#[derive(Drop)]
+struct GuiState {
+    windows: Vec<WindowEntry>,
+    logo: Vec<u8>,
+    roi_window: Vec<u8>,
+    shutdown: bool,
+}
+
+#[unconfined]
+fn read_exact_fd(fd: u32, buf: &mut [u8]) -> bool {
+    let mut off: usize = 0;
+    while off < buf.len() {
+        let Ok(n) = io::read(fd, &mut buf[off..]) else { return false; };
+        if n == 0 { return false; }
+        off += n;
+    }
+    true
+}
+
+#[unconfined]
+fn read_u8_stdin() -> Option<u8> {
+    let mut b = [0u8; 1];
+    if !read_exact_fd(0, &mut b) { return None; }
+    Some(b[0])
+}
+
+#[unconfined]
+fn read_u16_stdin() -> Option<u16> {
+    let mut b = [0u8; 2];
+    if !read_exact_fd(0, &mut b) { return None; }
+    Some(u16::from_le_bytes(b))
+}
+
+#[unconfined]
+fn read_u32_stdin() -> Option<u32> {
+    let mut b = [0u8; 4];
+    if !read_exact_fd(0, &mut b) { return None; }
+    Some(u32::from_le_bytes(b))
+}
+
+#[unconfined]
+fn read_i32_stdin() -> Option<i32> {
+    let mut b = [0u8; 4];
+    if !read_exact_fd(0, &mut b) { return None; }
+    Some(i32::from_le_bytes(b))
+}
+
+#[unconfined]
+fn read_vec_stdin(n: usize) -> Option<Vec<u8>> {
+    if n > 201326592 { return None; }
+    let mut v: Vec<u8> = Vec::with_capacity(n);
+    let mut i: usize = 0;
+    while i < n {
+        v.push(0u8);
+        i += 1;
+    }
+    if n > 0 && !read_exact_fd(0, v.as_mut_slice()) {
+        return None;
+    }
+    Some(v)
+}
+
+#[unconfined]
+fn emit_event(out_lock: &Mutex<()>, payload: &[u8]) {
+    let _g = out_lock.lock();
+    let _ = io::write_all(1, payload);
+}
+
+#[unconfined]
+fn push_u16_le(dst: &mut Vec<u8>, v: u16) {
+    let b = v.to_le_bytes();
+    dst.push(b[0]);
+    dst.push(b[1]);
+}
+
+#[unconfined]
+fn push_u32_le(dst: &mut Vec<u8>, v: u32) {
+    let b = v.to_le_bytes();
+    dst.push(b[0]);
+    dst.push(b[1]);
+    dst.push(b[2]);
+    dst.push(b[3]);
+}
+
+#[unconfined]
+fn push_i32_le(dst: &mut Vec<u8>, v: i32) {
+    let b = v.to_le_bytes();
+    dst.push(b[0]);
+    dst.push(b[1]);
+    dst.push(b[2]);
+    dst.push(b[3]);
+}
+
+#[unconfined]
+fn push_bytes(dst: &mut Vec<u8>, src: &[u8]) {
+    let mut i: usize = 0;
+    while i < src.len() {
+        dst.push(src[i]);
+        i += 1;
+    }
+}
+
+#[unconfined]
+fn push_u64_dec(dst: &mut Vec<u8>, mut v: u64) {
+    if v == 0 {
+        dst.push(48);
+        return;
+    }
+    let mut tmp = [0u8; 24];
+    let mut n: usize = 0;
+    while v > 0 && n < 24 {
+        tmp[n] = (48 + (v % 10)) as u8;
+        v /= 10;
+        n += 1;
+    }
+    while n > 0 {
+        n -= 1;
+        if n < 24 {
+            dst.push(tmp[n]);
+        }
+    }
+}
+
+#[unconfined]
+fn push_i32_dec(dst: &mut Vec<u8>, v: i32) {
+    if v < 0 {
+        dst.push(45);
+        let mag = -(v as i64);
+        push_u64_dec(dst, mag as u64);
+    } else {
+        push_u64_dec(dst, v as u64);
+    }
+}
+
+#[unconfined]
+fn push_json_escaped(dst: &mut Vec<u8>, s: &[u8]) {
+    dst.push(34); // '"'
+    let mut i: usize = 0;
+    while i < s.len() {
+        let c = s[i];
+        if c == 34 || c == 92 {
+            dst.push(92);
+            dst.push(c);
+        } else if c == 10 {
+            dst.push(92);
+            dst.push(110);
+        } else if c == 13 {
+            dst.push(92);
+            dst.push(114);
+        } else if c >= 32 {
+            dst.push(c);
+        }
+        i += 1;
+    }
+    dst.push(34);
+}
+
+#[unconfined]
+fn bytes_eq(a: &[u8], b: &[u8]) -> bool {
+    if a.len() != b.len() { return false; }
+    let mut i: usize = 0;
+    while i < a.len() {
+        if a[i] != b[i] { return false; }
+        i += 1;
+    }
+    true
+}
+
+#[unconfined]
+fn starts_with(a: &[u8], prefix: &[u8]) -> bool {
+    if a.len() < prefix.len() { return false; }
+    let mut i: usize = 0;
+    while i < prefix.len() {
+        if a[i] != prefix[i] { return false; }
+        i += 1;
+    }
+    true
+}
+
+#[unconfined]
+fn ends_with(a: &[u8], suffix: &[u8]) -> bool {
+    if a.len() < suffix.len() { return false; }
+    let off = a.len() - suffix.len();
+    let mut i: usize = 0;
+    while i < suffix.len() {
+        if a[off + i] != suffix[i] { return false; }
+        i += 1;
+    }
+    true
+}
+
+#[unconfined]
+fn hex_val(b: u8) -> Option<u8> {
+    if b >= 48 && b <= 57 { Some(b - 48) }
+    else if b >= 65 && b <= 70 { Some(b - 55) }
+    else if b >= 97 && b <= 102 { Some(b - 87) }
+    else { None }
+}
+
+#[unconfined]
+fn url_decode(src: &[u8]) -> Vec<u8> {
+    let mut out = Vec::with_capacity(src.len());
+    let mut i: usize = 0;
+    while i < src.len() {
+        if src[i] == 37 && i + 2 < src.len() {
+            if let (Some(hi), Some(lo)) = (hex_val(src[i + 1]), hex_val(src[i + 2])) {
+                out.push((hi << 4) | lo);
+                i += 3;
+                continue;
+            }
+        }
+        out.push(src[i]);
+        i += 1;
+    }
+    out
+}
+
+#[unconfined]
+fn parse_i32_ascii(s: &[u8]) -> Option<i32> {
+    if s.len() == 0 { return None; }
+    let mut i: usize = 0;
+    let mut neg = false;
+    if s[0] == 45 {
+        neg = true;
+        i = 1;
+    } else if s[0] == 43 {
+        i = 1;
+    }
+    if i >= s.len() { return None; }
+    let mut acc: i64 = 0;
+    while i < s.len() {
+        let b = s[i];
+        if b < 48 || b > 57 { return None; }
+        if acc < 0 || acc > 214748364 { return None; }
+        acc = acc * 10 + ((b - 48) as i64);
+        if acc > 2147483647 { return None; }
+        i += 1;
+    }
+    if acc < 0 || acc > 2147483647 { return None; }
+    if neg { Some((-acc) as i32) } else { Some(acc as i32) }
+}
+
+#[unconfined]
+fn split_lines(body: &[u8]) -> Vec<Vec<u8>> {
+    let mut lines: Vec<Vec<u8>> = Vec::new();
+    let mut cur: Vec<u8> = Vec::new();
+    let mut i: usize = 0;
+    while i < body.len() {
+        let b = body[i];
+        if b == 10 {
+            lines.push(cur);
+            cur = Vec::new();
+        } else if b != 13 {
+            cur.push(b);
+        }
+        i += 1;
+    }
+    if cur.len() > 0 || lines.len() == 0 {
+        lines.push(cur);
+    }
+    lines
+}
+
+#[unconfined]
+fn write_http_response(stream: &mut TcpStream, status: &[u8], content_type: &[u8], body: &[u8]) {
+    let mut hdr = Vec::with_capacity(160);
+    push_bytes(&mut hdr, b"HTTP/1.1 ");
+    push_bytes(&mut hdr, status);
+    push_bytes(&mut hdr, b"\r\nContent-Type: ");
+    push_bytes(&mut hdr, content_type);
+    push_bytes(&mut hdr, b"\r\nContent-Length: ");
+    push_u64_dec(&mut hdr, body.len() as u64);
+    push_bytes(&mut hdr, b"\r\nCache-Control: no-store\r\nConnection: close\r\n\r\n");
+    let _ = stream.write_all(hdr.as_slice());
+    if body.len() > 0 {
+        let _ = stream.write_all(body);
+    }
+}
+
+#[unconfined]
+fn build_state_json(st: &GuiState) -> Vec<u8> {
+    let mut out = Vec::with_capacity(1024);
+    push_bytes(&mut out, b"{\"roi\":");
+    push_json_escaped(&mut out, st.roi_window.as_slice());
+    push_bytes(&mut out, b",\"order\":[");
+    let mut i: usize = 0;
+    while i < st.windows.len() {
+        if i > 0 { out.push(44); }
+        push_json_escaped(&mut out, st.windows[i].name.as_slice());
+        i += 1;
+    }
+    push_bytes(&mut out, b"],\"windows\":{");
+    let mut j: usize = 0;
+    while j < st.windows.len() {
+        if j > 0 { out.push(44); }
+        let w = &st.windows[j];
+        push_json_escaped(&mut out, w.name.as_slice());
+        push_bytes(&mut out, b":{\"width\":");
+        push_u64_dec(&mut out, w.width as u64);
+        push_bytes(&mut out, b",\"height\":");
+        push_u64_dec(&mut out, w.height as u64);
+        push_bytes(&mut out, b",\"channels\":");
+        push_u64_dec(&mut out, w.channels as u64);
+        push_bytes(&mut out, b",\"version\":");
+        push_u64_dec(&mut out, w.version);
+        push_bytes(&mut out, b",\"meta\":");
+        push_json_escaped(&mut out, w.meta.as_slice());
+        push_bytes(&mut out, b",\"trackbars\":[");
+        let mut t: usize = 0;
+        while t < w.trackbars.len() {
+            if t > 0 { out.push(44); }
+            let tb = &w.trackbars[t];
+            push_bytes(&mut out, b"{\"name\":");
+            push_json_escaped(&mut out, tb.name.as_slice());
+            push_bytes(&mut out, b",\"value\":");
+            push_i32_dec(&mut out, tb.value);
+            push_bytes(&mut out, b",\"max\":");
+            push_i32_dec(&mut out, tb.max_value);
+            out.push(125); // '}'
+            t += 1;
+        }
+        push_bytes(&mut out, b"]}");
+        j += 1;
+    }
+    push_bytes(&mut out, b"}}");
+    out
+}
+
+#[unconfined]
+fn serve_mjpeg_bmp_stream(
+    mut stream: TcpStream,
+    win_name: Vec<u8>,
+    state: Arc<Mutex<GuiState>>,
+) {
+    let hdr = b"HTTP/1.1 200 OK\r\nContent-Type: multipart/x-mixed-replace; boundary=rattleframe\r\nCache-Control: no-store\r\nConnection: close\r\n\r\n";
+    if stream.write_all(hdr).is_err() {
+        return;
+    }
+    let mut last_ver: u64 = 0;
+    loop {
+        let mut frame: Vec<u8> = Vec::new();
+        let mut found = false;
+        let mut stop = false;
+        {
+            let guard = state.lock();
+            if guard.shutdown {
+                stop = true;
+            } else {
+                let mut i: usize = 0;
+                while i < guard.windows.len() {
+                    if bytes_eq(guard.windows[i].name.as_slice(), win_name.as_slice()) {
+                        found = true;
+                        if guard.windows[i].version != last_ver {
+                            last_ver = guard.windows[i].version;
+                            push_bytes(&mut frame, guard.windows[i].bmp.as_slice());
+                        }
+                        break;
+                    }
+                    i += 1;
+                }
+            }
+        }
+        if stop || !found {
+            return;
+        }
+        if frame.len() > 0 {
+            let mut part = Vec::with_capacity(96);
+            push_bytes(&mut part, b"--rattleframe\r\nContent-Type: image/bmp\r\nContent-Length: ");
+            push_u64_dec(&mut part, frame.len() as u64);
+            push_bytes(&mut part, b"\r\n\r\n");
+            if stream.write_all(part.as_slice()).is_err() { return; }
+            if stream.write_all(frame.as_slice()).is_err() { return; }
+            if stream.write_all(b"\r\n").is_err() { return; }
+            let _ = stream.flush();
+        } else {
+            thread::sleep(Duration::from_millis(8));
+        }
+    }
+}
+
+#[unconfined]
+fn handle_client(
+    mut stream: TcpStream,
+    state: Arc<Mutex<GuiState>>,
+    out_lock: Arc<Mutex<()>>,
+) {
+    let _ = stream.set_read_timeout(Some(Duration::from_secs(3)));
+    let mut req: Vec<u8> = Vec::with_capacity(1024);
+    let mut chunk = [0u8; 2048];
+    let mut hdr_end: Option<usize> = None;
+    let mut content_len: usize = 0;
+    loop {
+        let Ok(n) = stream.read(&mut chunk) else { return; };
+        if n == 0 { break; }
+        push_bytes(&mut req, &chunk[0..n]);
+        if hdr_end.is_none() {
+            if let Some(he) = parse_http_header_end(req.as_slice()) {
+                if he <= req.len() {
+                    content_len = parse_http_content_length(req.as_slice(), he);
+                    hdr_end = Some(he);
+                }
+            }
+        }
+        if let Some(he) = hdr_end {
+            if he <= 131072 && content_len <= 65536 && req.len() >= he + content_len {
+                break;
+            }
+        }
+        if req.len() > 131072 {
+            write_http_response(&mut stream, b"413 Payload Too Large", b"text/plain", b"too large");
+            return;
+        }
+    }
+    let Some(he) = hdr_end else { return; };
+    let Some((method, ps, pe)) = parse_http_request_line(req.as_slice()) else {
+        write_http_response(&mut stream, b"400 Bad Request", b"text/plain", b"bad request");
+        return;
+    };
+    if ps > pe || pe > req.len() || he > req.len() || he > 131072 || content_len > 65536 {
+        return;
+    }
+    let path = &req.as_slice()[ps..pe];
+    let body_end = if he + content_len <= req.len() { he + content_len } else { req.len() };
+    let body = &req.as_slice()[he..body_end];
+
+    if method == 1 {
+        // GET
+        if bytes_eq(path, b"/") || bytes_eq(path, b"/index.html") {
+            write_http_response(&mut stream, b"200 OK", b"text/html; charset=utf-8", HTML_PAGE);
+            return;
+        }
+        if bytes_eq(path, b"/logo.png") {
+            let mut logo_copy = Vec::new();
+            {
+                let g = state.lock();
+                push_bytes(&mut logo_copy, g.logo.as_slice());
+            }
+            if logo_copy.len() > 0 {
+                write_http_response(&mut stream, b"200 OK", b"image/png", logo_copy.as_slice());
+            } else {
+                write_http_response(&mut stream, b"404 Not Found", b"text/plain", b"");
+            }
+            return;
+        }
+        if bytes_eq(path, b"/api/state") {
+            let json = {
+                let g = state.lock();
+                build_state_json(&*g)
+            };
+            write_http_response(&mut stream, b"200 OK", b"application/json; charset=utf-8", json.as_slice());
+            return;
+        }
+        if starts_with(path, b"/img/") && ends_with(path, b".bmp") && path.len() > 9 {
+            let enc = &path[5..(path.len() - 4)];
+            let name = url_decode(enc);
+            let mut bmp_copy = Vec::new();
+            {
+                let g = state.lock();
+                let mut i: usize = 0;
+                while i < g.windows.len() {
+                    if bytes_eq(g.windows[i].name.as_slice(), name.as_slice()) {
+                        push_bytes(&mut bmp_copy, g.windows[i].bmp.as_slice());
+                        break;
+                    }
+                    i += 1;
+                }
+            }
+            if bmp_copy.len() > 0 {
+                write_http_response(&mut stream, b"200 OK", b"image/bmp", bmp_copy.as_slice());
+            } else {
+                write_http_response(&mut stream, b"404 Not Found", b"text/plain", b"not found");
+            }
+            return;
+        }
+        if starts_with(path, b"/stream/") && path.len() > 8 {
+            let enc = &path[8..];
+            let name = url_decode(enc);
+            serve_mjpeg_bmp_stream(stream, name, state);
+            return;
+        }
+        write_http_response(&mut stream, b"404 Not Found", b"text/plain", b"not found");
+        return;
+    }
+
+    if method == 2 {
+        // POST
+        if bytes_eq(path, b"/api/key") {
+            let lines = split_lines(body);
+            if lines.len() >= 1 {
+                if let Some(code) = parse_i32_ascii(lines[0].as_slice()) {
+                    if code >= 0 && code <= 255 {
+                        let ev = [2u8, code as u8];
+                        emit_event(&*out_lock, &ev);
+                    }
+                }
+            }
+            write_http_response(&mut stream, b"200 OK", b"application/json", b"{\"ok\":true}");
+            return;
+        }
+        if bytes_eq(path, b"/api/trackbar") {
+            let lines = split_lines(body);
+            if lines.len() >= 3 {
+                if let Some(raw_val) = parse_i32_ascii(lines[2].as_slice()) {
+                    let win = &lines[0];
+                    let tb = &lines[1];
+                    let mut clamped = raw_val;
+                    let mut found = false;
+                    {
+                        let mut g = state.lock();
+                        let mut i: usize = 0;
+                        while i < g.windows.len() {
+                            if bytes_eq(g.windows[i].name.as_slice(), win.as_slice()) {
+                                let mut t: usize = 0;
+                                while t < g.windows[i].trackbars.len() {
+                                    if bytes_eq(g.windows[i].trackbars[t].name.as_slice(), tb.as_slice()) {
+                                        let mx = g.windows[i].trackbars[t].max_value;
+                                        clamped = if raw_val < 0 { 0 } else if raw_val > mx { mx } else { raw_val };
+                                        g.windows[i].trackbars[t].value = clamped;
+                                        found = true;
+                                        break;
+                                    }
+                                    t += 1;
+                                }
+                                break;
+                            }
+                            i += 1;
+                        }
+                    }
+                    if found && win.len() <= 65535 && tb.len() <= 65535 {
+                        let mut ev = Vec::with_capacity(9 + win.len() + tb.len());
+                        ev.push(3u8);
+                        push_u16_le(&mut ev, win.len() as u16);
+                        push_bytes(&mut ev, win.as_slice());
+                        push_u16_le(&mut ev, tb.len() as u16);
+                        push_bytes(&mut ev, tb.as_slice());
+                        push_i32_le(&mut ev, clamped);
+                        emit_event(&*out_lock, ev.as_slice());
+                    }
+                }
+            }
+            write_http_response(&mut stream, b"200 OK", b"application/json", b"{\"ok\":true}");
+            return;
+        }
+        if bytes_eq(path, b"/api/mouse") {
+            let lines = split_lines(body);
+            if lines.len() >= 5 {
+                let win = &lines[0];
+                if let (Some(ev_t), Some(mx), Some(my), Some(flags)) = (
+                    parse_i32_ascii(lines[1].as_slice()),
+                    parse_i32_ascii(lines[2].as_slice()),
+                    parse_i32_ascii(lines[3].as_slice()),
+                    parse_i32_ascii(lines[4].as_slice()),
+                ) {
+                    if ev_t >= 0 && ev_t <= 255 && win.len() <= 65535 {
+                        let mut ev = Vec::with_capacity(16 + win.len());
+                        ev.push(4u8);
+                        push_u16_le(&mut ev, win.len() as u16);
+                        push_bytes(&mut ev, win.as_slice());
+                        ev.push(ev_t as u8);
+                        push_i32_le(&mut ev, mx);
+                        push_i32_le(&mut ev, my);
+                        push_i32_le(&mut ev, flags);
+                        emit_event(&*out_lock, ev.as_slice());
+                    }
+                }
+            }
+            write_http_response(&mut stream, b"200 OK", b"application/json", b"{\"ok\":true}");
+            return;
+        }
+        if bytes_eq(path, b"/api/roi") {
+            let lines = split_lines(body);
+            if lines.len() >= 5 {
+                let win = &lines[0];
+                if let (Some(x0), Some(y0), Some(x1), Some(y1)) = (
+                    parse_i32_ascii(lines[1].as_slice()),
+                    parse_i32_ascii(lines[2].as_slice()),
+                    parse_i32_ascii(lines[3].as_slice()),
+                    parse_i32_ascii(lines[4].as_slice()),
+                ) {
+                    let mut dims: Option<(usize, usize)> = None;
+                    {
+                        let mut g = state.lock();
+                        let mut i: usize = 0;
+                        while i < g.windows.len() {
+                            if bytes_eq(g.windows[i].name.as_slice(), win.as_slice()) {
+                                dims = Some((g.windows[i].width, g.windows[i].height));
+                                break;
+                            }
+                            i += 1;
+                        }
+                        if bytes_eq(g.roi_window.as_slice(), win.as_slice()) {
+                            g.roi_window = Vec::new();
+                        }
+                    }
+                    if let Some((w, h)) = dims {
+                        if w > 0 && h > 0 && w <= 8192 && h <= 8192 && win.len() <= 65535 {
+                            let (rx, ry, rw, rh) = clamp_roi_rect(x0, y0, x1, y1, w, h);
+                            let mut ev = Vec::with_capacity(19 + win.len());
+                            ev.push(5u8);
+                            push_u16_le(&mut ev, win.len() as u16);
+                            push_bytes(&mut ev, win.as_slice());
+                            push_u32_le(&mut ev, rx as u32);
+                            push_u32_le(&mut ev, ry as u32);
+                            push_u32_le(&mut ev, rw as u32);
+                            push_u32_le(&mut ev, rh as u32);
+                            emit_event(&*out_lock, ev.as_slice());
+                        }
+                    }
+                }
+            }
+            write_http_response(&mut stream, b"200 OK", b"application/json", b"{\"ok\":true}");
+            return;
+        }
+        write_http_response(&mut stream, b"404 Not Found", b"text/plain", b"not found");
+        return;
+    }
+    write_http_response(&mut stream, b"405 Method Not Allowed", b"text/plain", b"");
+}
+
+#[unconfined]
+fn encode_window_bmp(pixels: &[u8], w: usize, h: usize, ch: u8) -> Option<Vec<u8>> {
+    if w == 0 || h == 0 || w > 8192 || h > 8192 { return None; }
+    let row_stride = ((w * 3 + 3) / 4) * 4;
+    let bmp_len = 54 + row_stride * h;
+    let mut out: Vec<u8> = Vec::with_capacity(bmp_len);
+    let mut z: usize = 0;
+    while z < bmp_len {
+        out.push(0u8);
+        z += 1;
+    }
+    if ch == 3 {
+        if pixels.len() != 3 * w * h || out.len() != bmp_len { return None; }
+        let written = encode_bmp_rgb24(pixels, w, h, out.as_mut_slice());
+        if written != bmp_len { return None; }
+        return Some(out);
+    }
+    if ch == 1 {
+        if pixels.len() != w * h { return None; }
+        let mut rgb: Vec<u8> = Vec::with_capacity(3 * w * h);
+        let mut i: usize = 0;
+        while i < pixels.len() {
+            let v = pixels[i];
+            rgb.push(v);
+            rgb.push(v);
+            rgb.push(v);
+            i += 1;
+        }
+        if rgb.len() != 3 * w * h || out.len() != bmp_len { return None; }
+        let written = encode_bmp_rgb24(rgb.as_slice(), w, h, out.as_mut_slice());
+        if written != bmp_len { return None; }
+        return Some(out);
+    }
+    None
+}
+
+#[unconfined]
+fn main() -> u8 {
+    let Some(req_port) = read_u16_stdin() else { return 2; };
+    let addr = SocketAddr::V4(SocketAddrV4::new(Ipv4Addr::new(127, 0, 0, 1), req_port));
+    let Ok(listener) = TcpListener::bind(addr) else { return 3; };
+    let Ok(local) = listener.local_addr() else { return 4; };
+    let actual_port = local.port();
+
+    let state = Arc::new(Mutex::new(GuiState {
+        windows: Vec::new(),
+        logo: Vec::new(),
+        roi_window: Vec::new(),
+        shutdown: false,
+    }));
+    let out_lock = Arc::new(Mutex::new(()));
+
+    let mut ready = [1u8, 0u8, 0u8];
+    let pb = actual_port.to_le_bytes();
+    ready[1] = pb[0];
+    ready[2] = pb[1];
+    emit_event(&*out_lock, &ready);
+
+    let srv_state = Arc::clone(&state);
+    let srv_out = Arc::clone(&out_lock);
+    let _ = thread::Builder::new().spawn(move || {
+        loop {
+            let Ok((stream, _peer)) = listener.accept() else {
+                thread::sleep(Duration::from_millis(5));
+                continue;
+            };
+            {
+                let g = srv_state.lock();
+                if g.shutdown {
+                    return;
+                }
+            }
+            let c_state = Arc::clone(&srv_state);
+            let c_out = Arc::clone(&srv_out);
+            let _ = thread::Builder::new().spawn(move || {
+                handle_client(stream, c_state, c_out);
+            });
+        }
+    });
+
+    loop {
+        let Some(cmd) = read_u8_stdin() else { break; };
+        if cmd == 255 {
+            break;
+        }
+        if cmd == 1 {
+            // SET_LOGO
+            let Some(n) = read_u32_stdin() else { break; };
+            let Some(logo) = read_vec_stdin(n as usize) else { break; };
+            let mut g = state.lock();
+            g.logo = logo;
+        } else if cmd == 2 {
+            // IMSHOW
+            let Some(nlen) = read_u16_stdin() else { break; };
+            let Some(name) = read_vec_stdin(nlen as usize) else { break; };
+            let Some(mlen) = read_u16_stdin() else { break; };
+            let Some(meta) = read_vec_stdin(mlen as usize) else { break; };
+            let Some(w) = read_u16_stdin() else { break; };
+            let Some(h) = read_u16_stdin() else { break; };
+            let Some(ch) = read_u8_stdin() else { break; };
+            let pix_len = (w as usize) * (h as usize) * (ch as usize);
+            let Some(pixels) = read_vec_stdin(pix_len) else { break; };
+            if let Some(bmp) = encode_window_bmp(pixels.as_slice(), w as usize, h as usize, ch) {
+                let mut g = state.lock();
+                let mut found_idx: Option<usize> = None;
+                let mut i: usize = 0;
+                while i < g.windows.len() {
+                    if bytes_eq(g.windows[i].name.as_slice(), name.as_slice()) {
+                        found_idx = Some(i);
+                        break;
+                    }
+                    i += 1;
+                }
+                if let Some(idx) = found_idx {
+                    g.windows[idx].meta = meta;
+                    g.windows[idx].width = w as usize;
+                    g.windows[idx].height = h as usize;
+                    g.windows[idx].channels = ch;
+                    g.windows[idx].version = g.windows[idx].version.wrapping_add(1);
+                    g.windows[idx].bmp = bmp;
+                } else {
+                    g.windows.push(WindowEntry {
+                        name,
+                        meta,
+                        width: w as usize,
+                        height: h as usize,
+                        channels: ch,
+                        version: 1,
+                        bmp,
+                        trackbars: Vec::new(),
+                    });
+                }
+            }
+        } else if cmd == 3 {
+            // CREATE_TRACKBAR
+            let Some(wlen) = read_u16_stdin() else { break; };
+            let Some(win) = read_vec_stdin(wlen as usize) else { break; };
+            let Some(tlen) = read_u16_stdin() else { break; };
+            let Some(tb) = read_vec_stdin(tlen as usize) else { break; };
+            let Some(val) = read_i32_stdin() else { break; };
+            let Some(max_v) = read_i32_stdin() else { break; };
+            let mx = if max_v < 0 { 0 } else { max_v };
+            let clamped = if val < 0 { 0 } else if val > mx { mx } else { val };
+            let mut g = state.lock();
+            let mut i: usize = 0;
+            while i < g.windows.len() {
+                if bytes_eq(g.windows[i].name.as_slice(), win.as_slice()) {
+                    let mut updated = false;
+                    let mut t: usize = 0;
+                    while t < g.windows[i].trackbars.len() {
+                        if bytes_eq(g.windows[i].trackbars[t].name.as_slice(), tb.as_slice()) {
+                            g.windows[i].trackbars[t].value = clamped;
+                            if t < g.windows[i].trackbars.len() {
+                                g.windows[i].trackbars[t].max_value = mx;
+                            }
+                            updated = true;
+                            break;
+                        }
+                        t += 1;
+                    }
+                    if !updated {
+                        g.windows[i].trackbars.push(Trackbar {
+                            name: tb,
+                            value: clamped,
+                            max_value: mx,
+                        });
+                    }
+                    break;
+                }
+                i += 1;
+            }
+        } else if cmd == 4 {
+            // SET_TRACKBAR
+            let Some(wlen) = read_u16_stdin() else { break; };
+            let Some(win) = read_vec_stdin(wlen as usize) else { break; };
+            let Some(tlen) = read_u16_stdin() else { break; };
+            let Some(tb) = read_vec_stdin(tlen as usize) else { break; };
+            let Some(val) = read_i32_stdin() else { break; };
+            let mut g = state.lock();
+            let mut i: usize = 0;
+            while i < g.windows.len() {
+                if bytes_eq(g.windows[i].name.as_slice(), win.as_slice()) {
+                    let mut t: usize = 0;
+                    while t < g.windows[i].trackbars.len() {
+                        if bytes_eq(g.windows[i].trackbars[t].name.as_slice(), tb.as_slice()) {
+                            let mx = g.windows[i].trackbars[t].max_value;
+                            g.windows[i].trackbars[t].value = if val < 0 { 0 } else if val > mx { mx } else { val };
+                            break;
+                        }
+                        t += 1;
+                    }
+                    break;
+                }
+                i += 1;
+            }
+        } else if cmd == 5 {
+            // DESTROY_WINDOW
+            let Some(wlen) = read_u16_stdin() else { break; };
+            let Some(win) = read_vec_stdin(wlen as usize) else { break; };
+            let mut g = state.lock();
+            let mut i: usize = 0;
+            while i < g.windows.len() {
+                if bytes_eq(g.windows[i].name.as_slice(), win.as_slice()) {
+                    g.windows.remove(i);
+                    break;
+                }
+                i += 1;
+            }
+        } else if cmd == 6 {
+            // START_ROI
+            let Some(wlen) = read_u16_stdin() else { break; };
+            let Some(win) = read_vec_stdin(wlen as usize) else { break; };
+            let mut g = state.lock();
+            g.roi_window = win;
+        } else if cmd == 7 {
+            // CANCEL_ROI
+            let mut g = state.lock();
+            g.roi_window = Vec::new();
+        } else {
+            break;
+        }
+    }
+
+    {
+        let mut g = state.lock();
+        g.shutdown = true;
+    }
+    0
+}
+
+const HTML_PAGE: &[u8] = br#"<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>RattleCV</title>
+<style>
+  :root {
+    --paper: #F7F6F2;
+    --surface: #FFFFFF;
+    --border: #E5E2D9;
+    --border-strong: #D4CFC3;
+    --ink: #18181B;
+    --muted: #71717A;
+    --teal: #0F766E;
+    --teal-soft: rgba(15, 118, 110, 0.09);
+    --accent: #C2410C;
+    --radius: 7px;
+    --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, Roboto, sans-serif;
+  }
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0;
+    padding: 0;
+    background-color: var(--paper);
+    color: var(--ink);
+    font-family: var(--sans);
+    min-height: 100vh;
+  }
+  .watermark-shrimp {
+    position: fixed;
+    right: 14px;
+    bottom: 12px;
+    width: 38px;
+    height: 38px;
+    image-rendering: pixelated;
+    opacity: 0.13;
+    filter: grayscale(100%) contrast(1.1);
+    pointer-events: none;
+    user-select: none;
+    z-index: 10;
+  }
+  header {
+    position: sticky;
+    top: 0;
+    z-index: 20;
+    height: 36px;
+    padding: 0 12px;
+    background: rgba(255, 255, 255, 0.90);
+    backdrop-filter: blur(6px);
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+  }
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: -0.01em;
+    color: var(--ink);
+  }
+  .brand span { color: var(--teal); }
+  .dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: var(--teal);
+    display: inline-block;
+  }
+  .dot.offline { background: var(--accent); }
+  .toolbar {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .btn-group {
+    display: inline-flex;
+    border: 1px solid var(--border-strong);
+    border-radius: 5px;
+    overflow: hidden;
+    background: var(--surface);
+  }
+  .btn {
+    border: 0;
+    background: transparent;
+    color: var(--muted);
+    font-family: var(--sans);
+    font-size: 11px;
+    font-weight: 500;
+    padding: 2px 8px;
+    cursor: pointer;
+    line-height: 18px;
+  }
+  .btn:hover { background: var(--paper); color: var(--ink); }
+  .btn.active { background: var(--teal); color: #FFFFFF; }
+  main { padding: 12px; }
+  .empty {
+    background: var(--surface);
+    border: 1px dashed var(--border-strong);
+    border-radius: var(--radius);
+    padding: 24px 16px;
+    text-align: center;
+    font-size: 12px;
+    color: var(--muted);
+  }
+  .grid {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    align-items: flex-start;
+  }
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    overflow: hidden;
+    display: inline-flex;
+    flex-direction: column;
+    max-width: 100%;
+  }
+  .card.roi-active {
+    border-color: var(--teal);
+    box-shadow: 0 0 0 2px rgba(15, 118, 110, 0.18);
+  }
+  .card-head {
+    padding: 5px 9px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    white-space: nowrap;
+  }
+  .card-title {
+    font-weight: 600;
+    font-size: 12px;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .badge {
+    font-family: var(--mono);
+    font-size: 10px;
+    color: var(--muted);
+    background: var(--paper);
+    border: 1px solid var(--border);
+    padding: 1px 5px;
+    border-radius: 4px;
+  }
+  .badge-proved {
+    color: var(--teal);
+    background: var(--teal-soft);
+    border-color: rgba(15, 118, 110, 0.22);
+  }
+  .viewport-wrap {
+    position: relative;
+    padding: 6px;
+    background: #FBFAF7;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    overflow: auto;
+  }
+  .frame-box {
+    position: relative;
+    display: inline-block;
+    line-height: 0;
+    padding: 3px;
+  }
+  .frame-box::before, .frame-box::after,
+  .frame-corners::before, .frame-corners::after {
+    content: "";
+    position: absolute;
+    width: 7px;
+    height: 7px;
+    border-color: var(--teal);
+    border-style: solid;
+    pointer-events: none;
+    opacity: 0.65;
+  }
+  .frame-box::before { top: 0; left: 0; border-width: 1.5px 0 0 1.5px; }
+  .frame-box::after { top: 0; right: 0; border-width: 1.5px 1.5px 0 0; }
+  .frame-corners::before { bottom: 0; left: 0; border-width: 0 0 1.5px 1.5px; }
+  .frame-corners::after { bottom: 0; right: 0; border-width: 0 1.5px 1.5px 0; }
+  .frame-img {
+    display: block;
+    background: #18181B;
+    cursor: crosshair;
+    user-select: none;
+    -webkit-user-drag: none;
+  }
+  .fit-mode .frame-img {
+    max-width: 46vw;
+    max-height: 68vh;
+    width: auto;
+    height: auto;
+  }
+  .pixel-mode .frame-img { image-rendering: pixelated; }
+  .roi-rect {
+    position: absolute;
+    border: 1.5px dashed var(--teal);
+    background: rgba(15, 118, 110, 0.16);
+    pointer-events: none;
+    display: none;
+  }
+  .card-foot {
+    padding: 4px 9px;
+    border-top: 1px solid var(--border);
+    background: var(--surface);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    font-family: var(--mono);
+    font-size: 10px;
+    color: var(--muted);
+    min-height: 22px;
+  }
+  .probe { display: inline-flex; align-items: center; gap: 5px; }
+  .swatch {
+    width: 9px;
+    height: 9px;
+    border-radius: 2px;
+    border: 1px solid var(--border-strong);
+    display: inline-block;
+    background: transparent;
+  }
+  .dl-link { color: var(--teal); text-decoration: none; font-weight: 600; }
+  .dl-link:hover { text-decoration: underline; }
+  .trackbars {
+    border-top: 1px solid var(--border);
+    padding: 6px 9px 7px;
+    background: #FCFCFA;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+  .tb-row {
+    display: grid;
+    grid-template-columns: 88px 1fr 32px;
+    align-items: center;
+    gap: 6px;
+    font-size: 11px;
+  }
+  .tb-name {
+    font-family: var(--mono);
+    color: var(--ink);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .tb-row input[type="range"] {
+    width: 100%;
+    height: 14px;
+    accent-color: var(--teal);
+    cursor: pointer;
+  }
+  .tb-val {
+    font-family: var(--mono);
+    text-align: right;
+    color: var(--teal);
+    font-weight: 600;
+  }
+  .compare-panel {
+    display: inline-flex;
+    flex-direction: column;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    overflow: hidden;
+    max-width: 100%;
+  }
+  .compare-bar {
+    padding: 5px 10px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 11px;
+  }
+  .compare-bar select {
+    font-family: var(--mono);
+    font-size: 11px;
+    padding: 2px 6px;
+    border-radius: 4px;
+    border: 1px solid var(--border-strong);
+    background: var(--paper);
+  }
+  .compare-stage {
+    padding: 8px;
+    background: #FBFAF7;
+    display: flex;
+    justify-content: center;
+  }
+  .split-box { position: relative; display: inline-block; user-select: none; line-height: 0; }
+  .split-box img { display: block; max-width: 90vw; max-height: 70vh; }
+  .split-top { position: absolute; inset: 0; overflow: hidden; }
+  .split-divider { position: absolute; top: 0; bottom: 0; width: 1.5px; background: var(--teal); pointer-events: none; }
+  .split-slider { width: 100%; margin: 0; accent-color: var(--teal); }
+</style>
+</head>
+<body class="fit-mode">
+  <header>
+    <div class="brand">
+      <span class="dot" id="statusDot"></span>
+      <div>Rattle<span>CV</span></div>
+    </div>
+    <div class="toolbar">
+      <div class="btn-group" role="group">
+        <button id="btnGrid" class="btn active" onclick="setLayout('grid')">Grid</button>
+        <button id="btnCompare" class="btn" onclick="setLayout('compare')">Split</button>
+      </div>
+      <div class="btn-group" role="group">
+        <button id="btnFit" class="btn active" onclick="setZoom('fit')">Fit</button>
+        <button id="btnPixel" class="btn" onclick="setZoom('pixel')">1:1</button>
+      </div>
+      <div class="btn-group" role="group">
+        <button id="btnStream" class="btn" onclick="toggleStream()">Stream</button>
+      </div>
+    </div>
+  </header>
+
+  <main><div id="app"></div></main>
+  <img class="watermark-shrimp" src="/logo.png" alt="" onerror="this.style.display='none'" />
+
+<script>
+const state = {
+  layout: 'grid',
+  zoom: 'fit',
+  stream: false,
+  roiWindow: '',
+  windows: {},
+  order: [],
+  versions: {},
+  canvases: {},
+  compareA: '',
+  compareB: '',
+  splitPct: 50,
+  drag: null,
+};
+
+function setLayout(mode) {
+  state.layout = mode;
+  document.getElementById('btnGrid').classList.toggle('active', mode === 'grid');
+  document.getElementById('btnCompare').classList.toggle('active', mode === 'compare');
+  renderAll(true);
+}
+
+function setZoom(mode) {
+  state.zoom = mode;
+  document.body.classList.toggle('fit-mode', mode === 'fit');
+  document.body.classList.toggle('pixel-mode', mode === 'pixel');
+  document.getElementById('btnFit').classList.toggle('active', mode === 'fit');
+  document.getElementById('btnPixel').classList.toggle('active', mode === 'pixel');
+}
+
+function toggleStream() {
+  state.stream = !state.stream;
+  document.getElementById('btnStream').classList.toggle('active', state.stream);
+  renderAll(true);
+}
+
+function escapeHtml(s) {
+  return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+
+function imgCoords(img, ev) {
+  const rect = img.getBoundingClientRect();
+  const x = Math.min(img.naturalWidth - 1, Math.max(0, Math.floor((ev.clientX - rect.left) * img.naturalWidth / rect.width)));
+  const y = Math.min(img.naturalHeight - 1, Math.max(0, Math.floor((ev.clientY - rect.top) * img.naturalHeight / rect.height)));
+  return { x, y, rect };
+}
+
+function loadCanvasForProbe(name, imgEl) {
+  try {
+    const c = document.createElement('canvas');
+    c.width = imgEl.naturalWidth;
+    c.height = imgEl.naturalHeight;
+    const ctx = c.getContext('2d', { willReadFrequently: true });
+    ctx.drawImage(imgEl, 0, 0);
+    state.canvases[name] = { c, ctx };
+  } catch (_) {}
+}
+
+let lastMovePost = 0;
+function postMouse(name, evType, x, y, flags) {
+  fetch('/api/mouse', {
+    method: 'POST',
+    body: `${name}\n${evType}\n${x}\n${y}\n${flags}`,
+  }).catch(() => {});
+}
+
+function onImgMove(name, ev) {
+  const img = ev.currentTarget;
+  const probe = document.getElementById('probe-' + encodeURIComponent(name));
+  const swatch = document.getElementById('swatch-' + encodeURIComponent(name));
+  if (!img.naturalWidth || !img.naturalHeight) return;
+  const { x, y, rect } = imgCoords(img, ev);
+  if (probe) {
+    const entry = state.canvases[name];
+    if (entry) {
+      const d = entry.ctx.getImageData(x, y, 1, 1).data;
+      const hex = '#' + [d[0], d[1], d[2]].map(v => v.toString(16).padStart(2, '0')).join('').toUpperCase();
+      probe.textContent = `(${x},${y}) ${d[0]},${d[1]},${d[2]} ${hex}`;
+      if (swatch) swatch.style.backgroundColor = hex;
+    } else {
+      probe.textContent = `(${x},${y})`;
+    }
+  }
+  if (state.drag && state.drag.win === name) {
+    const box = document.getElementById('roi-' + encodeURIComponent(name));
+    if (box) {
+      const x1 = ev.clientX - rect.left + 3;
+      const y1 = ev.clientY - rect.top + 3;
+      const lx = Math.min(state.drag.sx, x1);
+      const ty = Math.min(state.drag.sy, y1);
+      box.style.display = 'block';
+      box.style.left = lx + 'px';
+      box.style.top = ty + 'px';
+      box.style.width = Math.abs(x1 - state.drag.sx) + 'px';
+      box.style.height = Math.abs(y1 - state.drag.sy) + 'px';
+    }
+  }
+  const now = performance.now();
+  if (now - lastMovePost > 33) {
+    lastMovePost = now;
+    postMouse(name, 0, x, y, ev.buttons || 0);
+  }
+}
+
+function onImgDown(name, ev) {
+  const img = ev.currentTarget;
+  if (!img.naturalWidth || !img.naturalHeight) return;
+  const { x, y, rect } = imgCoords(img, ev);
+  if (state.roiWindow === name && ev.button === 0) {
+    state.drag = { win: name, x0: x, y0: y, sx: ev.clientX - rect.left + 3, sy: ev.clientY - rect.top + 3 };
+  }
+  const evType = ev.button === 2 ? 2 : 1;
+  postMouse(name, evType, x, y, ev.buttons || 0);
+}
+
+function onImgUp(name, ev) {
+  const img = ev.currentTarget;
+  if (!img.naturalWidth || !img.naturalHeight) return;
+  const { x, y } = imgCoords(img, ev);
+  if (state.drag && state.drag.win === name) {
+    const d = state.drag;
+    state.drag = null;
+    const box = document.getElementById('roi-' + encodeURIComponent(name));
+    if (box) box.style.display = 'none';
+    fetch('/api/roi', {
+      method: 'POST',
+      body: `${name}\n${d.x0}\n${d.y0}\n${x}\n${y}`,
+    }).then(() => pollOnce()).catch(() => {});
+  }
+  const evType = ev.button === 2 ? 5 : 4;
+  postMouse(name, evType, x, y, ev.buttons || 0);
+}
+
+let tbTimers = {};
+function postTrackbar(winname, tbName, val, immediate) {
+  const key = winname + '::' + tbName;
+  const valEl = document.getElementById('tbval-' + encodeURIComponent(key));
+  if (valEl) valEl.textContent = String(val);
+  const send = () => {
+    fetch('/api/trackbar', {
+      method: 'POST',
+      body: `${winname}\n${tbName}\n${val}`,
+    }).then(() => pollOnce()).catch(() => {});
+  };
+  clearTimeout(tbTimers[key]);
+  if (immediate) send();
+  else tbTimers[key] = setTimeout(send, 35);
+}
+
+function renderGrid() {
+  const app = document.getElementById('app');
+  if (state.order.length === 0) {
+    app.innerHTML = `<div class="empty">No active windows</div>`;
+    return;
+  }
+  const existingGrid = app.querySelector('.grid');
+  const currentNames = state.order.join('\0');
+  if (!existingGrid || existingGrid.dataset.names !== currentNames) {
+    const grid = document.createElement('div');
+    grid.className = 'grid';
+    grid.dataset.names = currentNames;
+    for (const name of state.order) {
+      const w = state.windows[name];
+      const enc = encodeURIComponent(name);
+      const card = document.createElement('section');
+      card.className = 'card';
+      card.id = 'card-' + enc;
+      card.innerHTML = `
+        <div class="card-head">
+          <div class="card-title">
+            <span>${escapeHtml(name)}</span>
+            <span class="badge" id="dim-${enc}">${w.width}&times;${w.height}</span>
+          </div>
+          <span class="badge badge-proved" id="meta-${enc}">${escapeHtml(w.meta || 'proved')}</span>
+        </div>
+        <div class="viewport-wrap">
+          <div class="frame-box">
+            <div class="frame-corners"></div>
+            <img class="frame-img" id="img-${enc}" alt="${escapeHtml(name)}" draggable="false" />
+            <div class="roi-rect" id="roi-${enc}"></div>
+          </div>
+        </div>
+        <div class="card-foot">
+          <span class="probe"><span class="swatch" id="swatch-${enc}"></span><span id="probe-${enc}">&mdash;</span></span>
+          <a class="dl-link" id="dl-${enc}" href="/img/${enc}.bmp?v=${w.version}" download="${escapeHtml(name)}.bmp">BMP</a>
+        </div>
+        <div class="trackbars" id="tbs-${enc}" style="display:none"></div>
+      `;
+      grid.appendChild(card);
+    }
+    app.innerHTML = '';
+    app.appendChild(grid);
+    for (const name of state.order) {
+      const enc = encodeURIComponent(name);
+      const imgEl = document.getElementById('img-' + enc);
+      imgEl.addEventListener('mousemove', (ev) => onImgMove(name, ev));
+      imgEl.addEventListener('mousedown', (ev) => onImgDown(name, ev));
+      imgEl.addEventListener('mouseup', (ev) => onImgUp(name, ev));
+      imgEl.addEventListener('dblclick', (ev) => {
+        const { x, y } = imgCoords(imgEl, ev);
+        postMouse(name, 7, x, y, 0);
+      });
+      imgEl.addEventListener('wheel', (ev) => {
+        const { x, y } = imgCoords(imgEl, ev);
+        postMouse(name, 10, x, y, ev.deltaY < 0 ? 120 : -120);
+      }, { passive: true });
+      imgEl.addEventListener('contextmenu', (ev) => ev.preventDefault());
+      imgEl.addEventListener('load', () => loadCanvasForProbe(name, imgEl));
+    }
+    state.versions = {};
+  }
+
+  for (const name of state.order) {
+    const w = state.windows[name];
+    const enc = encodeURIComponent(name);
+    const card = document.getElementById('card-' + enc);
+    if (card) card.classList.toggle('roi-active', state.roiWindow === name);
+    const dimEl = document.getElementById('dim-' + enc);
+    if (dimEl) dimEl.innerHTML = `${w.width}&times;${w.height}`;
+    const metaEl = document.getElementById('meta-' + enc);
+    if (metaEl) metaEl.textContent = state.roiWindow === name ? 'drag ROI' : (w.meta || 'proved');
+    const imgEl = document.getElementById('img-' + enc);
+    const dlEl = document.getElementById('dl-' + enc);
+    if (state.stream) {
+      const sUrl = `/stream/${enc}`;
+      if (state.versions[name] !== 'stream') {
+        state.versions[name] = 'stream';
+        if (imgEl) imgEl.src = sUrl;
+      }
+    } else if (state.versions[name] !== w.version) {
+      state.versions[name] = w.version;
+      const url = `/img/${enc}.bmp?v=${w.version}`;
+      if (imgEl) imgEl.src = url;
+      if (dlEl) dlEl.href = url;
+    }
+    const tbsEl = document.getElementById('tbs-' + enc);
+    if (tbsEl) {
+      const tbs = w.trackbars || [];
+      if (tbs.length === 0) {
+        tbsEl.style.display = 'none';
+      } else {
+        tbsEl.style.display = 'flex';
+        const tbSig = tbs.map(t => `${t.name}:${t.max}`).join('|');
+        if (tbsEl.dataset.sig !== tbSig) {
+          tbsEl.dataset.sig = tbSig;
+          tbsEl.innerHTML = tbs.map(t => {
+            const k = encodeURIComponent(name + '::' + t.name);
+            return `<div class="tb-row">
+              <span class="tb-name" title="${escapeHtml(t.name)}">${escapeHtml(t.name)}</span>
+              <input type="range" min="0" max="${t.max}" value="${t.value}"
+                oninput="postTrackbar(${JSON.stringify(name)}, ${JSON.stringify(t.name)}, this.value, false)"
+                onchange="postTrackbar(${JSON.stringify(name)}, ${JSON.stringify(t.name)}, this.value, true)" />
+              <span class="tb-val" id="tbval-${k}">${t.value}</span>
+            </div>`;
+          }).join('');
+        }
+      }
+    }
+  }
+}
+
+function renderCompare() {
+  const app = document.getElementById('app');
+  if (state.order.length < 2) {
+    app.innerHTML = `<div class="empty">Need 2+ windows to split compare</div>`;
+    return;
+  }
+  if (!state.windows[state.compareA]) state.compareA = state.order[0];
+  if (!state.windows[state.compareB]) state.compareB = state.order[1];
+  const wA = state.windows[state.compareA];
+  const wB = state.windows[state.compareB];
+  const urlA = `/img/${encodeURIComponent(state.compareA)}.bmp?v=${wA.version}`;
+  const urlB = `/img/${encodeURIComponent(state.compareB)}.bmp?v=${wB.version}`;
+  const optsA = state.order.map(n => `<option value="${escapeHtml(n)}" ${n === state.compareA ? 'selected' : ''}>${escapeHtml(n)}</option>`).join('');
+  const optsB = state.order.map(n => `<option value="${escapeHtml(n)}" ${n === state.compareB ? 'selected' : ''}>${escapeHtml(n)}</option>`).join('');
+  app.innerHTML = `
+    <div class="compare-panel">
+      <div class="compare-bar">
+        <select onchange="state.compareA=this.value; renderCompare()">${optsA}</select>
+        <span>/</span>
+        <select onchange="state.compareB=this.value; renderCompare()">${optsB}</select>
+        <span style="margin-left:auto;font-family:var(--mono);color:var(--muted)" id="splitReadout">${state.splitPct}%</span>
+      </div>
+      <div class="compare-stage">
+        <div class="split-box">
+          <img src="${urlB}" alt="${escapeHtml(state.compareB)}" />
+          <div class="split-top" id="splitTop" style="clip-path: inset(0 ${100 - state.splitPct}% 0 0);">
+            <img src="${urlA}" alt="${escapeHtml(state.compareA)}" />
+          </div>
+          <div class="split-divider" id="splitDiv" style="left: ${state.splitPct}%;"></div>
+        </div>
+      </div>
+      <div style="padding: 4px 10px 8px;">
+        <input class="split-slider" type="range" min="0" max="100" value="${state.splitPct}"
+          oninput="state.splitPct=Number(this.value); document.getElementById('splitTop').style.clipPath='inset(0 '+(100-state.splitPct)+'% 0 0)'; document.getElementById('splitDiv').style.left=state.splitPct+'%'; document.getElementById('splitReadout').textContent=state.splitPct+'%';" />
+      </div>
+    </div>
+  `;
+}
+
+function renderAll(force) {
+  if (force) state.versions = {};
+  if (state.layout === 'compare') renderCompare();
+  else renderGrid();
+}
+
+async function pollOnce() {
+  try {
+    const res = await fetch('/api/state', { cache: 'no-store' });
+    if (!res.ok) throw new Error('HTTP ' + res.status);
+    const data = await res.json();
+    state.roiWindow = data.roi || '';
+    state.windows = data.windows || {};
+    state.order = data.order || [];
+    document.getElementById('statusDot').classList.remove('offline');
+    renderAll(false);
+  } catch (_) {
+    document.getElementById('statusDot').classList.add('offline');
+  }
+}
+
+document.addEventListener('keydown', (ev) => {
+  if (ev.target && (ev.target.tagName === 'INPUT' || ev.target.tagName === 'SELECT')) return;
+  let code = -1;
+  if (ev.key === 'Escape') code = 27;
+  else if (ev.key === 'Enter') code = 13;
+  else if (ev.key === ' ') code = 32;
+  else if (ev.key.length === 1) code = ev.key.charCodeAt(0) & 0xFF;
+  if (code >= 0) {
+    fetch('/api/key', { method: 'POST', body: String(code) }).catch(() => {});
+  }
+});
+
+pollOnce();
+setInterval(pollOnce, 200);
+</script>
+</body>
+</html>
+"#;

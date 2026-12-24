@@ -96,6 +96,7 @@ use vision::{
     draw_line_hwc3,
     draw_rect_hwc3,
     draw_text_5x7_hwc3,
+    render_term_halfblock_ansi,
     in_range_u8,
     lut_u8,
     min_max_loc_gray,
@@ -1851,6 +1852,22 @@ fn handle_v06(op: u16, input: &mut Input, scratch: &mut Scratch) -> Option<()> {
             text.as_slice(), r as u8, g as u8, b as u8, scale,
         );
         let Ok(()) = io::write_all(1, scratch.src.as_slice()) else { return None; };
+        return Some(());
+    }
+    // op 101: render_term_halfblock_ansi (returns u32 byte_len + ANSI UTF-8 bytes)
+    if op == 101 {
+        let w = input.word()? as usize;
+        let h = input.word()? as usize;
+        if w == 0 || w > 512 || h < 2 || h > 512 { return None; }
+        read_into_u8(input, &mut scratch.src, 3 * w * h)?;
+        let cap = (h / 2) * (w * 42 + 6);
+        ensure_u8(&mut scratch.dst, cap)?;
+        if scratch.src.len() != 3 * w * h || scratch.dst.len() != cap { return None; }
+        let out_len = render_term_halfblock_ansi(scratch.src.as_slice(), w, h, scratch.dst.as_mut_slice());
+        if out_len > scratch.dst.len() || out_len > 0x7FFFFFFF { return None; }
+        let len_bytes = (out_len as u32).to_le_bytes();
+        let Ok(()) = io::write_all(1, &len_bytes) else { return None; };
+        let Ok(()) = io::write_all(1, &scratch.dst.as_slice()[0..out_len]) else { return None; };
         return Some(());
     }
     // op 90: SHM-backed zero-socket-payload dispatch over inherited memfd (pread64/pwrite64)
