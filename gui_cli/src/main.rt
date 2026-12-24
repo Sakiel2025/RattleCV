@@ -1580,14 +1580,18 @@ const HTML_PAGE: &[u8] = br#"<!DOCTYPE html>
     top: 8px;
     left: 50%;
     transform: translateX(-50%);
-    background: rgba(24, 24, 27, 0.82);
+    background: rgba(24, 24, 27, 0.86);
     color: #FFFFFF;
     font-family: var(--mono);
-    font-size: 11px;
-    padding: 3px 9px;
+    font-size: 10px;
+    line-height: 1.35;
+    padding: 4px 8px;
     border-radius: 5px;
     pointer-events: none;
-    white-space: nowrap;
+    max-width: 94%;
+    white-space: normal;
+    text-align: center;
+    word-break: break-word;
     display: none;
   }
   .btn-bar {
@@ -2152,31 +2156,50 @@ function renderGrid() {
     if (histEl) {
       if (w.history_len > 1) {
         histEl.style.display = 'flex';
-        const cur = state.histIdx[name] === null || state.histIdx[name] === undefined ? w.history_len - 1 : state.histIdx[name];
         const isLive = state.histIdx[name] === null || state.histIdx[name] === undefined;
-        histEl.innerHTML = '';
-        const mkBtn = (txt, fn, active) => {
-          const b = document.createElement('button');
-          b.className = 'mini-btn' + (active ? ' active' : '');
-          b.textContent = txt;
-          b.addEventListener('click', fn);
-          return b;
-        };
-        histEl.appendChild(mkBtn('-10', () => setHistoryFrame(name, cur - 10), false));
-        histEl.appendChild(mkBtn('<', () => setHistoryFrame(name, cur - 1), false));
-        const rng = document.createElement('input');
-        rng.type = 'range';
-        rng.min = '0';
-        rng.max = String(w.history_len - 1);
-        rng.value = String(cur);
-        rng.addEventListener('input', () => setHistoryFrame(name, Number(rng.value)));
-        histEl.appendChild(rng);
-        histEl.appendChild(mkBtn('>', () => setHistoryFrame(name, cur + 1), false));
-        histEl.appendChild(mkBtn('+10', () => setHistoryFrame(name, cur + 10), false));
-        histEl.appendChild(mkBtn('LIVE', () => setHistoryFrame(name, null), isLive));
-        const cnt = document.createElement('span');
-        cnt.textContent = `${cur + 1}/${w.history_len}`;
-        histEl.appendChild(cnt);
+        const cur = isLive ? w.history_len - 1 : Math.min(w.history_len - 1, state.histIdx[name]);
+        if (histEl.dataset.ready !== '1') {
+          histEl.dataset.ready = '1';
+          histEl.innerHTML = '';
+          const mkBtn = (txt, fn) => {
+            const b = document.createElement('button');
+            b.className = 'mini-btn';
+            b.textContent = txt;
+            b.addEventListener('click', fn);
+            return b;
+          };
+          const getCur = () => {
+            const ww = state.windows[name];
+            const len = ww ? ww.history_len : 1;
+            const hi = state.histIdx[name];
+            return hi === null || hi === undefined ? len - 1 : hi;
+          };
+          histEl.appendChild(mkBtn('-10', () => setHistoryFrame(name, getCur() - 10)));
+          histEl.appendChild(mkBtn('<', () => setHistoryFrame(name, getCur() - 1)));
+          const rng = document.createElement('input');
+          rng.type = 'range';
+          rng.min = '0';
+          rng.id = 'histrng-' + enc;
+          rng.addEventListener('input', () => setHistoryFrame(name, Number(rng.value)));
+          histEl.appendChild(rng);
+          histEl.appendChild(mkBtn('>', () => setHistoryFrame(name, getCur() + 1)));
+          histEl.appendChild(mkBtn('+10', () => setHistoryFrame(name, getCur() + 10)));
+          const liveBtn = mkBtn('LIVE', () => setHistoryFrame(name, null));
+          liveBtn.id = 'histlive-' + enc;
+          histEl.appendChild(liveBtn);
+          const cnt = document.createElement('span');
+          cnt.id = 'histcnt-' + enc;
+          histEl.appendChild(cnt);
+        }
+        const rng = document.getElementById('histrng-' + enc);
+        if (rng) {
+          rng.max = String(w.history_len - 1);
+          if (document.activeElement !== rng) rng.value = String(cur);
+        }
+        const liveBtn = document.getElementById('histlive-' + enc);
+        if (liveBtn) liveBtn.classList.toggle('active', isLive);
+        const cnt = document.getElementById('histcnt-' + enc);
+        if (cnt) cnt.textContent = `${cur + 1}/${w.history_len}`;
       } else {
         histEl.style.display = 'none';
       }
