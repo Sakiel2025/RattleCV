@@ -575,7 +575,7 @@ def test_draw_text_and_branded_gui():
                 assert st2["buttons"][0]["name"] == "Toggle" and st2["buttons"][0]["state"] == 1
         finally:
             cv.destroy_all_windows()
-    print("  [PASS] Pure-Rattle draw_text (op 100), term_show (op 101) & full 28/28 OpenCV highgui API on cvgui")
+    print("  [PASS] Pure-Rattle draw_text (op 100), term_show (op 101) & native cvgui interactive APIs")
 
 
 if __name__ == "__main__":

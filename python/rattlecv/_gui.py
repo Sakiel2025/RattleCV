@@ -1,13 +1,8 @@
 """Thin Python IPC bindings for the pure-Rattle native GUI server (`cvgui`) and
 verified ANSI terminal preview (`op 101`).
 
-Covers all 28 OpenCV `highgui` APIs:
-  named_window, imshow, destroy_window, destroy_all_windows, resize_window, move_window,
-  set_window_title, set_window_property, get_window_property, get_window_image_rect,
-  create_trackbar, get_trackbar_pos, set_trackbar_pos, set_trackbar_min, set_trackbar_max,
-  set_mouse_callback, select_roi, select_rois, create_button, display_overlay,
-  display_status_bar, wait_key, wait_key_ex, poll_key, current_ui_framework,
-  start_window_thread, save_window_parameters, load_window_parameters, plus term_show.
+Provides interactive window management, live streaming, trackbars, buttons, overlays,
+status bars, mouse callbacks, ROI selection, keyboard capture, and terminal preview.
 """
 
 from __future__ import annotations
