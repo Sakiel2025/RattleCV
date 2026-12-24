@@ -16,7 +16,7 @@
 > **Supported platform: Linux x86-64 (AMD64) with AVX2 only.** The PyPI wheel requires glibc 2.28 or later and Python 3.9+.
 > On Windows, install and run RattleCV inside a compatible WSL2 Linux distribution using its Python and pip. Native Windows, macOS and ARM64 are unsupported. The source distribution does not include the Rattle executables.
 
-**Verified object detection post-processing in Rattle.** Given candidate boxes, class IDs and confidence scores, RattleCV returns the original indices of the detections that survive filtering and class-aware non-maximum suppression (NMS).
+**Computer vision with Rattle and AnTT.** RattleCV provides a formally verified pipeline for confidence filtering and class-aware non-maximum suppression (NMS). It also includes operators for image preprocessing, filtering, geometric transforms, feature detection and object tracking. Formal guarantees vary by operator.
 
 [Feature coverage](#feature-coverage) · [Quick start](#verification) · [Python](#python) · [Proofs](#what-is-verified) · [Results](#soccernet-experiments) · [Tutorial](docs/tutorial/en/README.md) · [Verification guide](docs/verification.en.md)
 
@@ -54,6 +54,8 @@ The table lists the top-level Python functions and classes in 0.5.0a1. For `adap
 **Proof scope varies by function.** In [the vision kernels](vision/src/lib.rt), the histogram contract states that bin counts sum to the pixel count. The FAST-9 and connected-component postconditions specify output length only. Python computes component statistics and centroids with NumPy.
 
 **Additional Rattle APIs** include [matrix multiplication and transpose, 3D dot and cross products, and pinhole projection](vision/src/lib.rt), plus the [one-dimensional Kalman filter](tracker/src/lib.rt). These have no standalone top-level Python bindings.
+
+**Current scope.** RattleCV processes images and detections in memory. It does not currently provide image file codecs (`imgcodecs`), video capture or file I/O (`videoio`), GUI windows (`highgui`) or neural network inference (`dnn`).
 
 ## What is verified?
 
@@ -155,7 +157,7 @@ Install with `python3 -m pip install --upgrade --pre --only-binary=rattlecv "rat
 
 `nms` consumes integer xyxy boxes, scores and optional class IDs in [0,65535] (and `rect32_iou_above` supports 32-bit coordinates via `u128` exact arithmetic). A persistent `Worker` avoids starting a process per frame. Keep the scores in their original integer scale. Floating-point inputs are rejected to avoid silent rounding.
 
-`resize` accepts uint8 HW or HWC arrays (1, 3 or 4 channels) up to **8192×8192**. Input requirements vary by operator. For example, `canny`, `calc_hist`, `connected_components` and `fast_corners` require single-channel uint8 images. The following operations also support `uint16` images — `threshold_binary`, `resize("nearest")`, `crop_roi`, `flip`, and `rotate`. `resize` supports `nearest` (native zero-split HWC3 & HWC4), `bilinear`, `linear_opencv` / `bilinear_center`, `area` (downsampling only), and `cubic` (OpenCV `a = -0.75`).
+`resize` accepts uint8 HW or HWC arrays (1, 3 or 4 channels) up to **8192×8192**. Input requirements vary by operator. For example, `canny`, `calc_hist`, `connected_components` and `fast_corners` require single-channel uint8 images. The following operations also support `uint16` images — `threshold_binary`, `resize("nearest")`, `crop_roi`, `flip`, and `rotate`. `resize` supports `nearest` (native zero-split HWC3 & HWC4), `bilinear`, `linear_opencv` / `bilinear_center`, `area` (neither dimension may increase), and `cubic` (OpenCV `a = -0.75`).
 
 CPU image operations support strided multichannel views in `crop_roi`, constant, replicate and reflect-101 borders in `gaussian_blur_3x3`, and five distortion coefficients in `undistort` (`k1, k2, p1, p2, k3`). The histogram proof establishes `sum(hist) == n` for n pixels.
 

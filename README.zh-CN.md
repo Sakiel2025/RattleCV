@@ -16,7 +16,7 @@
 > **仅支持具备 AVX2 指令集的 Linux x86-64（AMD64）环境。** PyPI 预编译包要求 glibc 2.28 及以上、Python 3.9 及以上。
 > Windows 用户请在符合上述要求的 WSL2 Linux 发行版内使用 Linux 的 Python 和 pip 安装、运行。暂不支持原生 Windows、macOS 或 ARM64。源码包不含 Rattle 可执行文件。
 
-**用 Rattle 和 AnTT 验证目标检测后处理。** 输入候选框坐标、类别和置信度，RattleCV 会返回通过置信度过滤和同类非极大值抑制（NMS）的原始下标。项目还研究了坐标量化何时会改变抑制结果，并提供八章中文教程。
+**用 Rattle 和 AnTT 验证计算机视觉算法。** RattleCV 提供经过形式化验证的目标检测后处理流水线，支持置信度过滤和同类非极大值抑制（NMS）。它还提供图像预处理、滤波、几何变换、特征检测与目标跟踪算子。各算子的形式化证明范围因契约而异。
 
 [功能清单](#功能清单) · [快速开始](#构建与验证) · [调用示例](#调用示例) · [证明范围](#证明范围) · [实验结果](#跟踪实验) · [中文教程](docs/tutorial/README.md) · [验证指南](docs/verification.md)
 
@@ -54,6 +54,8 @@ pip install --pre "rattlecv[numpy]" # 含 NumPy NMS 与图像处理接口
 **各算子的证明范围不同。** [视觉算子源码](vision/src/lib.rt)中，直方图契约保证各桶计数之和等于像素数。FAST-9 和连通域标记的后置条件只规定输出长度。连通域统计量和质心由 Python 使用 NumPy 计算。
 
 **Rattle 层还提供**[矩阵乘法与转置、三维向量点积与叉积、针孔相机投影](vision/src/lib.rt)以及[一维卡尔曼滤波](tracker/src/lib.rt)。这些功能没有独立的 Python 顶层接口。
+
+**功能边界**　RattleCV 处理内存中的图像和检测结果，目前不提供图像文件编解码（`imgcodecs`）、视频采集与文件读写（`videoio`）、图形窗口（`highgui`）或神经网络推理（`dnn`）。
 
 ## 证明范围
 
@@ -155,7 +157,7 @@ RattleCV 是独立的 Bazel 模块。脚本检查六个库及两个命令行程�
 
 `nms` 接收半开区间 xyxy 框、分数和可选类别，均为 0–65535 的整数（另提供 `rect32_iou_above` 支持 32 位坐标 `u128` 精确交并比比较）。视频逐帧调用时复用 `Worker`，避免每帧启动进程。浮点输入会被拒绝，以免隐式取整改变结果。
 
-`resize` 接受最大 **8192×8192** 的 uint8 灰度图或 HWC 数组（1、3、4 通道）。其他算子的输入要求各异。例如，`canny`、`calc_hist`、`connected_components` 和 `fast_corners` 仅接受单通道 uint8 图像。 `threshold_binary`、`resize("nearest")`、`crop_roi`、`flip`、`rotate` 支持 `uint16` 深度/HDR 图像。`resize` 支持 `nearest`（原生 HWC3/HWC4 零拆合核）、`bilinear`、`linear_opencv` / `bilinear_center`、`area`（仅缩小或保持尺寸）及 `cubic`（OpenCV `a = -0.75`）。
+`resize` 接受最大 **8192×8192** 的 uint8 灰度图或 HWC 数组（1、3、4 通道）。其他算子的输入要求各异。例如，`canny`、`calc_hist`、`connected_components` 和 `fast_corners` 仅接受单通道 uint8 图像。`threshold_binary`、`resize("nearest")`、`crop_roi`、`flip`、`rotate` 支持 `uint16` 深度/HDR 图像。`resize` 支持 `nearest`（原生 HWC3/HWC4 零拆合核）、`bilinear`、`linear_opencv` / `bilinear_center`、`area`（宽度和高度均不得增大）及 `cubic`（OpenCV `a = -0.75`）。
 
 `crop_roi` 支持带行步长的多通道视图。`gaussian_blur_3x3` 支持常量填充、边缘复制和 REFLECT_101 镜像填充。`undistort` 使用五个畸变系数（`k1, k2, p1, p2, k3`）。直方图守恒定理证明了输入包含 n 个像素时，`sum(hist) == n`。
 
