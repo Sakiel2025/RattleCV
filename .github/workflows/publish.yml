@@ -4,16 +4,98 @@ on:
   release:
     types: [published]
   workflow_dispatch:
+    inputs:
+      version:
+        description: 'Python version, for example 0.7.0a1 (run from main)'
+        type: string
+        required: true
+      dry_run:
+        description: 'Validate only, without pushing or publishing'
+        type: boolean
+        default: true
+
+concurrency:
+  group: rattlecv-release
+  cancel-in-progress: false
 
 permissions:
   contents: read
 
 jobs:
   validate:
+    if: github.event_name == 'release' || github.ref == 'refs/heads/main'
     uses: ./.github/workflows/verify.yml
+    with:
+      version: ${{ inputs.version || '' }}
+
+  source:
+    needs: validate
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    env:
+      VERSION: ${{ inputs.version || github.ref_name }}
+      EXPECTED: ${{ needs.validate.outputs.revision }}
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Verify the candidate and create the registry archive
+        run: |
+          if [[ "$GITHUB_EVENT_NAME" == release ]]; then
+            VERSION="${VERSION#v}"
+          else
+            python3 scripts/release.py prepare "$VERSION"
+          fi
+          test "$(git rev-parse HEAD)" = "$EXPECTED"
+          python3 scripts/release.py archive "$VERSION"
+          echo "VERSION=$VERSION" >> "$GITHUB_ENV"
+          echo "Verified commit: $EXPECTED" >> "$GITHUB_STEP_SUMMARY"
+          cat release-assets/*.sha256 >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: registry-source
+          path: release-assets/
+          if-no-files-found: error
+          overwrite: true
+      - name: Publish verified commit, tag and release assets
+        if: github.event_name == 'release' || !inputs.dry_run
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          gh auth setup-git
+          tag="v$VERSION"
+          if [[ "$GITHUB_EVENT_NAME" == release ]]; then
+            tag="$GITHUB_REF_NAME"
+          elif ! git show-ref --verify --quiet "refs/tags/$tag"; then
+            test "$(git ls-remote origin refs/heads/main | cut -f1)" = "$GITHUB_SHA"
+            git push --atomic origin "HEAD:refs/heads/main" "HEAD:refs/tags/$tag"
+          else
+            test "$(git rev-parse "refs/tags/$tag^{commit}")" = "$EXPECTED"
+            git merge-base --is-ancestor "$EXPECTED" origin/main
+          fi
+          if gh release view "$tag" >/dev/null 2>&1; then
+            mkdir existing
+            for file in release-assets/*; do
+              name=${file##*/}
+              if gh release download "$tag" --pattern "$name" --dir existing; then
+                cmp "$file" "existing/$name"
+              else
+                gh release upload "$tag" "$file"
+              fi
+            done
+          else
+            [[ "$GITHUB_EVENT_NAME" != release ]]
+            flags=()
+            if [[ "$VERSION" =~ (a|b|rc)[0-9]+$ ]]; then flags+=(--prerelease); fi
+            gh release create "$tag" --verify-tag --generate-notes --title "$tag" "${flags[@]}" release-assets/*
+          fi
 
   publish:
-    needs: validate
+    needs: [validate, source]
+    if: github.event_name == 'release' || !inputs.dry_run
     runs-on: ubuntu-24.04
     permissions:
       contents: read
