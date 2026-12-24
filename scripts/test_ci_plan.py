@@ -8,11 +8,60 @@ from unittest.mock import patch
 
 from affected_tests import select
 
-from ci_plan import INIT, MODULE, NOTE, TOML, classify, git, plan, versions
+from ci_plan import (INIT, MODULE, NOTE, TOML, classify, git, plan, versions,
+                     workflow_display_only, python_format_only)
 from check_ci import check_inventory
 
 FIRST = 'module(name = "rattlecv", version = "0.6.0-alpha.2")\n'
 DEPS = 'bazel_dep(name = "rattle")\n'
+WORKFLOW = ".github/workflows/example.yml"
+EXAMPLE = """name: Publish to PyPI
+on:
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: Validate only
+        default: false
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Run tests
+        run: |
+          # Part of the script
+          echo hello
+      - uses: actions/checkout@v4
+        with:
+          name: artifact
+"""
+
+
+class PresentationTests(unittest.TestCase):
+    def test_static_labels_comments_and_layout(self):
+        for old, new in [("Publish to PyPI", "Release RattleCV"), ("Run tests", "测试"),
+                         ("Validate only", "'Preview only'"), ("jobs:", "# note\n\njobs:"),
+                         ("contents: read", "contents: read  # unchanged")]:
+            with self.subTest(new=new):
+                self.assertTrue(workflow_display_only(EXAMPLE, EXAMPLE.replace(old, new)))
+
+    def test_non_display_changes(self):
+        for old, new in [("false", "true"), ("false", "'false'"), ("read", "write"),
+                         ("artifact", "other"), ("hello", "changed"), ("@v4", "@v5"),
+                         ("Part of the script", "changed"), ("ubuntu-24.04", "windows-latest"),
+                         ("Run tests", "${{ github.actor }}"), ("jobs:", "name: duplicate\njobs:"),
+                         ("jobs:", "jobs: ["), ("Run tests", "&label Run tests"),
+                         ("workflow_dispatch:", "workflow_call:")]:
+            with self.subTest(new=new):
+                updated = EXAMPLE.replace("Publish to PyPI", "New title").replace(old, new)
+                self.assertFalse(workflow_display_only(EXAMPLE, updated))
+
+    def test_python_source(self):
+        self.assertTrue(python_format_only("x=1", "# explanation\nx = 1"))
+        self.assertFalse(python_format_only("x=1", "x=2"))
+        self.assertFalse(python_format_only("x='#a'", "x='#b'"))
+        self.assertFalse(python_format_only("x=1", "# coding: latin-1\nx=1"))
 
 
 class DependencyTests(unittest.TestCase):
@@ -67,6 +116,29 @@ class PlannerTests(unittest.TestCase):
     def test_first_module_version(self):
         tip = self.commit({MODULE: NOTE + FIRST + DEPS})
         self.assertEqual(classify(self.base, tip), "light")
+
+    def test_workflow_mixed_changes(self):
+        base = self.commit({WORKFLOW: EXAMPLE})
+        tip = self.commit({WORKFLOW: EXAMPLE.replace("Publish to PyPI", "Release RattleCV"),
+                           "benchmarks/report.md": "# report"})
+        self.assertEqual(classify(base, tip), "light")
+        code = self.commit({"native/bridge.c": "/* changed */"})
+        self.assertEqual(classify(base, code), "runtime")
+        proof = self.commit({"vision/specs/Lib.antt": "changed"})
+        self.assertEqual(classify(base, proof), "full")
+
+    def test_metadata_and_dependencies(self):
+        original = Path(TOML).read_text()
+        for extra, expected in [("# docs\n", "light"), ('description = "CV"\n', "runtime"),
+                                ('dependencies = ["numpy"]\n', "full")]:
+            tip = self.commit({TOML: original + extra})
+            self.assertEqual(classify(self.base, tip), expected)
+
+    def test_python_comment_vs_code(self):
+        doc = self.commit({"python/test_existing.py": "# note\npass"})
+        self.assertEqual(classify(self.base, doc), "light")
+        code = self.commit({"python/test_existing.py": "assert True"})
+        self.assertEqual(classify(self.base, code), "runtime")
 
     def test_next_version_and_tag(self):
         base = self.commit({MODULE: FIRST + DEPS})

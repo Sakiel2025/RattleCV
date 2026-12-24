@@ -35,6 +35,13 @@ jobs:
         run: python3 scripts/release.py prepare "$VERSION"
       - id: revision
         run: echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+      - name: Ensure the workflow parser is available
+        run: |
+          if ! python3 -I -c 'import yaml'; then
+            python3 -m venv "$RUNNER_TEMP/plan-env"
+            "$RUNNER_TEMP/plan-env/bin/pip" install --only-binary=:all: PyYAML==6.0.2
+            echo "$RUNNER_TEMP/plan-env/bin" >> "$GITHUB_PATH"
+          fi
       - name: Select verification scope
         id: select
         env:
