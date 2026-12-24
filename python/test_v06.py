@@ -212,9 +212,24 @@ def test_shm_and_worker_pool():
         print(f"         1080p->640x640 fused letterbox (4x-pool batch): {ms_lb4:.2f}ms/frame (~{1000.0/ms_lb4:.0f} FPS)")
 
 
+def test_homography_scale_invariance():
+    # Regression test: H with c22 == 0 must be scale-invariant for H, 1024*H, and -7*H.
+    x = np.arange(64, dtype=np.uint8).reshape(8, 8)
+    H = np.array([[1.0, 0.0, 0.0], [0.0, 0.0, 1.0], [0.0, 1.0, 0.0]])
+    with cv.ExtraWorker() as ew:
+        a = cv.warp_perspective(x, H, (8, 8), worker=ew)
+        b = cv.warp_perspective(x, 1024.0 * H, (8, 8), worker=ew)
+        c = cv.warp_perspective(x, -7.0 * H, (8, 8), worker=ew)
+        assert np.array_equal(a, b), "warp_perspective not scale-invariant for 1024*H when c22==0"
+        assert np.array_equal(a, c), "warp_perspective not scale-invariant for -7*H when c22==0"
+        assert int(np.count_nonzero(b)) == 56
+    print("  [PASS] Homography scale invariance (c22 == 0: H == 1024*H == -7*H)")
+
+
 if __name__ == "__main__":
     test_brief_orb_and_hamming()
     test_optical_flow_bm_and_lk()
     test_verified_codecs()
     test_shm_and_worker_pool()
+    test_homography_scale_invariance()
     print("ALL v0.6 TESTS PASSED")

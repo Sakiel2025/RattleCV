@@ -1121,7 +1121,7 @@ pub fn warp_perspective_bilinear_gray(
             let wz = mul_i32_i128(h20, xi) + bz;
             let d_idx = drow + x;
             prove! { d_idx < dw * dh };
-            if wz > 0 {
+            if wz != 0 {
                 let sx_q16 = (wx * 65536) / wz;
                 let sy_q16 = (wy * 65536) / wz;
                 if sx_q16 >= 0 && sy_q16 >= 0 {
@@ -5369,11 +5369,23 @@ pub fn invert_homography_3x3_q16(
     if det == 0 {
         return None;
     }
-    let denom = if c22 != 0 { c22 } else { clamp_i128(det, -10000000000000000000000000000000000, 10000000000000000000000000000000000) };
+    // Scale-invariant normalization:
+    // - If c22 != 0, normalize by c22 so inv[2,2] == 65536 (matches OpenCV/NumPy).
+    // - If c22 == 0, normalize by max(|c_ij|) (also degree-2 in H), so H and k*H produce identical Q16 inverses.
+    let mut max_c: i128 = 0;
+    let abs00 = if c00 < 0 { -c00 } else { c00 }; if abs00 > max_c { max_c = abs00; }
+    let abs01 = if c01 < 0 { -c01 } else { c01 }; if abs01 > max_c { max_c = abs01; }
+    let abs02 = if c02 < 0 { -c02 } else { c02 }; if abs02 > max_c { max_c = abs02; }
+    let abs10 = if c10 < 0 { -c10 } else { c10 }; if abs10 > max_c { max_c = abs10; }
+    let abs11 = if c11 < 0 { -c11 } else { c11 }; if abs11 > max_c { max_c = abs11; }
+    let abs12 = if c12 < 0 { -c12 } else { c12 }; if abs12 > max_c { max_c = abs12; }
+    let abs20 = if c20 < 0 { -c20 } else { c20 }; if abs20 > max_c { max_c = abs20; }
+    let abs21 = if c21 < 0 { -c21 } else { c21 }; if abs21 > max_c { max_c = abs21; }
+    let denom = if c22 != 0 { c22 } else { max_c };
     if denom == 0 {
         return None;
     }
-    let num_scale: i128 = if c22 != 0 { 65536 } else { 4294967296 };
+    let num_scale: i128 = 65536;
     let i00 = clamp_i128(div_round_i128(c00 * num_scale, denom), -2147483647, 2147483647) as i32;
     let i01 = clamp_i128(div_round_i128(c01 * num_scale, denom), -2147483647, 2147483647) as i32;
     let i02 = clamp_i128(div_round_i128(c02 * num_scale, denom), -2147483647, 2147483647) as i32;
@@ -5724,5 +5736,13 @@ mod tests {
             None => false,
         };
         assert!(ok_hinv);
+        // Scale-invariance regression when c22 == 0: H = [[1,0,0],[0,0,1],[0,1,0]] vs 1024*H
+        let h_a = invert_homography_3x3_q16(65536, 0, 0, 0, 0, 65536, 0, 65536, 0);
+        let h_b = invert_homography_3x3_q16(67108864, 0, 0, 0, 0, 67108864, 0, 67108864, 0);
+        let ok_scale = match (h_a, h_b) {
+            (Some(a), Some(b)) => a.0 == b.0 && a.5 == b.5 && a.7 == b.7 && a.0 == -65536 && a.5 == -65536 && a.7 == -65536,
+            _ => false,
+        };
+        assert!(ok_scale);
     }
 }
