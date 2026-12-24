@@ -1,4 +1,5 @@
-module(name = "rattlecv")
+# The version in pyproject.toml, written the way Bazel sorts before 0.6.0. It would sort 0.6.0a2 after 0.6.0.
+module(name = "rattlecv", version = "0.6.0-alpha.2")
 bazel_dep(name = "rattle")
 bazel_dep(name = "rules_rust", version = "0.74.0")
 # Match upstream Rattle 3237c1496. Only the root configures rules_rust.
