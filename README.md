@@ -61,7 +61,7 @@ The table lists the top-level Python functions and classes in 0.6.0a1. For `adap
 
 **Additional Rattle APIs** include [matrix multiplication and transpose, 3D dot and cross products, and pinhole projection](vision/src/lib.rt), plus the [one-dimensional Kalman filter](tracker/src/lib.rt). These have no standalone top-level Python bindings.
 
-**Current scope.** RattleCV implements its primary computer vision kernels in Rattle, with Python and C providing bindings, orchestration, transport, and selected auxiliary computations (such as perspective matrix inversion, float centroids, and adaptive NMS fallback). RattleCV includes lightweight codecs (P5/P6 PNM, 24-bit uncompressed BMP, and RGB/RGBA QOI), and does not currently provide JPEG/PNG codecs, video capture or file I/O (`videoio`), GUI windows (`highgui`), neural network inference (`dnn`), or GPU acceleration. Upstream Rattle supports C ABI shared libraries (`extern "C"`), but foreign-called exports require `proved = False`; RattleCV uses standalone verified executables over IPC to preserve full executable proofs.
+**Current scope.** RattleCV implements its primary computer vision kernels in Rattle, with Python and C providing bindings, orchestration, transport, and limited auxiliary logic (such as final float centroid division, the returned letterbox float scale, and `adaptive.py`'s full FP64 adaptive NMS scan/sort/interval/refinement pipeline). RattleCV includes lightweight codecs (P5/P6 PNM, 24-bit uncompressed BMP, and RGB/RGBA QOI), and does not currently provide JPEG/PNG codecs, video capture or file I/O (`videoio`), GUI windows (`highgui`), neural network inference (`dnn`), or GPU acceleration. Upstream Rattle supports C ABI shared libraries (`extern "C"`), but foreign-called exports require `proved = False`; RattleCV uses standalone verified executables over IPC to preserve full executable proofs.
 
 ## What is verified?
 
@@ -89,7 +89,7 @@ The integer kernel compares `intersection × q > union × p` without floating-po
 | **1. Contract** | `requires`, `ensures` and `#[total]` clauses across `rattlecv`, `sort`, `pipeline`, `metrics`, `vision`, `tracker`, `cli`, `extra_cli` | Checked on build via `scripts/verify.sh` |
 | **2. MIR** | The build checks the declared proof obligations. The script checks for nonempty `.typing` files for six libraries. | `scripts/verify.sh --negative` adds 27 negative controls. |
 | **3. x86 bytes** | Both CLIs must be executable static-PIE x86-64 ELFs with no adjacent `.unproved` file. | `scripts/verify.sh` compares each executable with its `.verdict` file when that file exists and is nonempty. |
-| **4. x86 model** | On selected inputs, `x86-run` and native execution must produce identical bytes. The script also checks four decoded `cvpipe` frames and the trailing bytes of `cvextra` (including `op 33–74`) against expected values. | [Model checks](scripts/verify-x86-model.sh) |
+| **4. x86 model** | On selected inputs, `x86-run` and native execution must produce identical bytes. The script also checks four decoded `cvpipe` frames and the trailing bytes of `cvextra` (including `op 33–76`) against expected values. | [Model checks](scripts/verify-x86-model.sh) |
 
 ## Adaptive precision NMS
 

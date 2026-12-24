@@ -251,8 +251,8 @@ class ExtraWorker:
         aligned_in = (in_nbytes + 63) & ~63
         return aligned_in + out_nbytes <= self.shm_bytes
 
-    def exchange_shm_into(self, inner_op, params_bytes, in_arr, out_arr):
-        """Transfer in_arr -> memfd -> cvextra(op=90) -> memfd -> out_arr with 2-byte socket ACK."""
+    def exchange_shm_into(self, inner_op, params_bytes, in_arr, out_arr, ack_len=2):
+        """Transfer in_arr -> memfd -> cvextra(op=90) -> memfd -> out_arr with ack_len-byte socket ACK."""
         in_len = in_arr.nbytes
         out_len = out_arr.nbytes
         in_off = 0
@@ -260,8 +260,8 @@ class ExtraWorker:
         if not self.has_shm or out_off + out_len > self.shm_bytes:
             raise ValueError("shm buffer too small or disabled")
         ctrl = struct.pack("<HHHII", 90, inner_op, self._shm_fd, in_off, out_off) + params_bytes
-        ack = bytearray(2)
-        ack_arr = (c.c_char * 2).from_buffer(ack)
+        ack = bytearray(ack_len)
+        ack_arr = (c.c_char * ack_len).from_buffer(ack)
         ctrl_ptr = c.cast(c.c_char_p(ctrl), c.c_void_p)
         with self.lock:
             if self.sock.fileno() < 0 or self._shm_mm is None:
@@ -273,13 +273,14 @@ class ExtraWorker:
                 ctrl_ptr,
                 len(ctrl),
                 c.cast(ack_arr, c.c_void_p),
-                2,
+                ack_len,
             )
             if rc < 0:
                 self.close()
                 raise OSError(-rc, "cvextra shm exchange failed")
             out_view = memoryview(out_arr).cast("B")
             out_view[:] = mm[out_off : out_off + out_len]
+        return bytes(ack)
 
     def close(self):
         with self.lock:

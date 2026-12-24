@@ -61,7 +61,7 @@ pip install --pre "rattlecv[numpy]" # 含 NumPy NMS 与图像处理接口
 
 **Rattle 层还提供**[矩阵乘法与转置、三维向量点积与叉积、针孔相机投影](vision/src/lib.rt)以及[一维卡尔曼滤波](tracker/src/lib.rt)。这些功能没有独立的 Python 顶层接口。
 
-**功能边界**　RattleCV 的主要计算机视觉内核使用 Rattle 实现，Python 和 C 负责接口绑定、任务调度、数据传输及部分辅助计算（如透视矩阵求逆、浮点质心与自适应 NMS 回退）。RattleCV 内置轻量图像编解码（P5/P6 PNM、24-bit 无压缩 BMP、RGB/RGBA QOI），目前不提供 JPEG/PNG 等复杂格式编解码、视频采集与文件读写（`videoio`）、图形窗口（`highgui`）、神经网络推理（`dnn`）或 GPU 加速。Rattle 上游已支持 C ABI 共享库（`extern "C"`），但外部调用路径需 `proved = False`，因此 RattleCV 采用独立的已验证可执行文件 + IPC 以保留完整可执行程序证明。
+**功能边界**　RattleCV 的主要计算机视觉内核使用 Rattle 实现，Python 和 C 负责接口绑定、任务调度、数据传输及少量辅助计算（如浮点质心除法、Letterbox 返回比例以及 `adaptive.py` 完整的浮点自适应精度 NMS 扫描、排序、区间判定与精确回退流程）。RattleCV 内置轻量图像编解码（P5/P6 PNM、24-bit 无压缩 BMP、RGB/RGBA QOI），目前不提供 JPEG/PNG 等复杂格式编解码、视频采集与文件读写（`videoio`）、图形窗口（`highgui`）、神经网络推理（`dnn`）或 GPU 加速。Rattle 上游已支持 C ABI 共享库（`extern "C"`），但外部调用路径需 `proved = False`，因此 RattleCV 采用独立的已验证可执行文件 + IPC 以保留完整可执行程序证明。
 
 ## 证明范围
 
@@ -89,7 +89,7 @@ pip install --pre "rattlecv[numpy]" # 含 NumPy NMS 与图像处理接口
 | **1. Contract** | `rattlecv`、`sort`、`pipeline`、`metrics`、`vision`、`tracker`、`cli`、`extra_cli` 各模块中的 `requires`、`ensures` 与 `#[total]` 契约 | `scripts/verify.sh` 构建时自动校验 |
 | **2. MIR** | 构建检查已声明的证明义务，脚本检查六个库的 `.typing` 文件是否非空。 | `scripts/verify.sh --negative` 另做 27 项反向测试。 |
 | **3. x86 bytes** | 两个 CLI 均须为可执行的静态 PIE x86-64 ELF，且不能存在对应的 `.unproved` 文件。 | `scripts/verify.sh` 在对应的 `.verdict` 文件存在且非空时逐字节比对。 |
-| **4. x86 model** | 对选定输入逐字节比较 `x86-run` 和原生执行结果，另核对 `cvpipe` 的四帧解码结果与 `cvextra`（含 `op 33–74`）的末尾输出字节是否符合预期。 | [模型检查脚本](scripts/verify-x86-model.sh) |
+| **4. x86 model** | 对选定输入逐字节比较 `x86-run` 和原生执行结果，另核对 `cvpipe` 的四帧解码结果与 `cvextra`（含 `op 33–76`）的末尾输出字节是否符合预期。 | [模型检查脚本](scripts/verify-x86-model.sh) |
 
 ## 自适应精度判定
 

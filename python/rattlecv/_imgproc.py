@@ -417,11 +417,8 @@ def letterbox(image, dsize=(640, 640), color=114, *, swap_rb=False, worker=None)
     dw, dh = operator.index(dsize[0]), operator.index(dsize[1])
     if not (1 <= dw <= 8192 and 1 <= dh <= 8192):
         raise ValueError("dsize dimensions must be in [1, 8192]")
-    geom_buf = np.empty(6, dtype="<u2")
-    _exec(struct.pack("<5H", 74, sw, sh, dw, dh), geom_buf, worker)
-    nw, nh, left, top, right, bottom = (int(v) for v in geom_buf)
     scale = min(dw / sw, dh / sh)
-    # Fast single-pass fused HWC3 path (1 IPC roundtrip, zero intermediate allocation)
+    # Fast single-IPC fused HWC3 path (Rattle computes geometry + swap_rb + resize + pad in 1 request)
     if src.ndim == 3 and src.shape[2] == 3:
         if isinstance(color, (int, np.integer)) and not isinstance(color, (bool, np.bool_)):
             p0 = p1 = p2 = int(color)
@@ -433,14 +430,27 @@ def letterbox(image, dsize=(640, 640), color=114, *, swap_rb=False, worker=None)
         out = np.empty((dh, dw, 3), dtype=np.uint8)
         if worker is not None:
             if getattr(worker, "can_use_shm", None) and worker.can_use_shm(src_c.nbytes, out.nbytes):
-                params = struct.pack("<12H", sw, sh, dw, dh, nw, nh, top, left, p0, p1, p2, 1 if swap_rb else 0)
-                worker.exchange_shm_into(43, params, src_c, out)
+                params = struct.pack("<8H", sw, sh, dw, dh, p0, p1, p2, 1 if swap_rb else 0)
+                meta = worker.exchange_shm_into(76, params, src_c, out, ack_len=4)
+                left, top = struct.unpack("<2H", meta)
                 return out, scale, (left, top)
-            header = struct.pack("<13H", 43, sw, sh, dw, dh, nw, nh, top, left, p0, p1, p2, 1 if swap_rb else 0)
-            worker.exchange_hdr_into(header, src_c, out)
+            header = struct.pack("<9H", 76, sw, sh, dw, dh, p0, p1, p2, 1 if swap_rb else 0)
+            meta, body = worker.exchange_var(
+                header, memoryview(src_c).cast("B"), 4, lambda _: out.nbytes
+            )
+            left, top = struct.unpack("<2H", meta)
+            out.reshape(-1)[:] = np.frombuffer(body, dtype=np.uint8)
             return out, scale, (left, top)
-        header = struct.pack("<13H", 43, sw, sh, dw, dh, nw, nh, top, left, p0, p1, p2, 1 if swap_rb else 0)
-        return _exec(header + src_c.tobytes(), out, None), scale, (left, top)
+        header = struct.pack("<9H", 76, sw, sh, dw, dh, p0, p1, p2, 1 if swap_rb else 0)
+        raw = _run(header + src_c.tobytes())
+        if len(raw) != 4 + out.nbytes:
+            raise RuntimeError("incorrect cvextra fused letterbox response size")
+        left, top = struct.unpack("<2H", raw[:4])
+        out.reshape(-1)[:] = np.frombuffer(raw[4:], dtype=np.uint8)
+        return out, scale, (left, top)
+    geom_buf = np.empty(6, dtype="<u2")
+    _exec(struct.pack("<5H", 74, sw, sh, dw, dh), geom_buf, worker)
+    nw, nh, left, top, right, bottom = (int(v) for v in geom_buf)
     resized = src if (nw == sw and nh == sh) else resize(src, (nw, nh), "linear_opencv", worker=worker)
     padded = copy_make_border(resized, top, bottom, left, right, value=color, worker=worker)
     return padded, scale, (left, top)
@@ -491,13 +501,10 @@ def warp_perspective(image, matrix, dsize, border_value=0, *, worker=None):
     H = np.asarray(matrix, dtype=np.float64)
     if H.shape != (3, 3):
         raise ValueError("matrix must have shape (3, 3)")
-    inv = np.linalg.inv(H)
-    if abs(inv[2, 2]) > 1e-12:
-        inv = inv / inv[2, 2]
-    q16 = np.rint(inv * 65536.0).astype(np.int64).ravel()
-    if np.any(q16 < -(1 << 31)) or np.any(q16 >= (1 << 31)):
-        raise ValueError("inverse homography coefficients overflow int32 Q16")
-    coeffs = [int(v) for v in q16]
+    q24 = np.rint(H * 16777216.0).astype(np.int64).ravel()
+    if np.any(np.abs(q24) > 1000000000000):
+        raise ValueError("homography coefficients exceed Q24 bounds")
+    coeffs = [int(v) for v in q24]
 
     planes = src[None] if src.ndim == 2 else np.moveaxis(src, 2, 0)
     if isinstance(border_value, (int, np.integer)) and not isinstance(border_value, (bool, np.bool_)):
@@ -510,7 +517,7 @@ def warp_perspective(image, matrix, dsize, border_value=0, *, worker=None):
         raise ValueError("border_value must be in [0, 255]")
 
     payload = b"".join(
-        struct.pack("<5H9iH", 29, sw, sh, dw, dh, *coeffs, v) + plane.tobytes()
+        struct.pack("<5H9qH", 75, sw, sh, dw, dh, *coeffs, v) + plane.tobytes()
         for plane, v in zip(planes, vals)
     )
     out_planes = np.empty((len(planes), dh, dw), dtype=np.uint8)

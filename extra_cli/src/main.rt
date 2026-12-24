@@ -57,6 +57,7 @@ use vision::{
     hsv_to_rgb_image,
     integral_image_u64,
     invert_affine_2x3_q16,
+    invert_homography_3x3_q16,
     letterbox_geometry,
     letterbox_unmap_rect,
     match_hamming_256,
@@ -1157,6 +1158,81 @@ fn handle_v06(op: u16, input: &mut Input, scratch: &mut Scratch) -> Option<()> {
         let Ok(()) = io::write_all(1, &out) else { return None; };
         return Some(());
     }
+    // op 75: warp_perspective_forward (inverts Q24 i64 3x3 homography in Rattle, then warps)
+    if op == 75 {
+        let sw = input.word()? as usize;
+        let sh = input.word()? as usize;
+        let dw = input.word()? as usize;
+        let dh = input.word()? as usize;
+        let b_h = input.read_bytes(72)?;
+        if b_h.len() != 72 { return None; }
+        let h00 = i64::from_le_bytes([b_h[0], b_h[1], b_h[2], b_h[3], b_h[4], b_h[5], b_h[6], b_h[7]]);
+        let h01 = i64::from_le_bytes([b_h[8], b_h[9], b_h[10], b_h[11], b_h[12], b_h[13], b_h[14], b_h[15]]);
+        let h02 = i64::from_le_bytes([b_h[16], b_h[17], b_h[18], b_h[19], b_h[20], b_h[21], b_h[22], b_h[23]]);
+        let h10 = i64::from_le_bytes([b_h[24], b_h[25], b_h[26], b_h[27], b_h[28], b_h[29], b_h[30], b_h[31]]);
+        let h11 = i64::from_le_bytes([b_h[32], b_h[33], b_h[34], b_h[35], b_h[36], b_h[37], b_h[38], b_h[39]]);
+        let h12 = i64::from_le_bytes([b_h[40], b_h[41], b_h[42], b_h[43], b_h[44], b_h[45], b_h[46], b_h[47]]);
+        let h20 = i64::from_le_bytes([b_h[48], b_h[49], b_h[50], b_h[51], b_h[52], b_h[53], b_h[54], b_h[55]]);
+        let h21 = i64::from_le_bytes([b_h[56], b_h[57], b_h[58], b_h[59], b_h[60], b_h[61], b_h[62], b_h[63]]);
+        let h22 = i64::from_le_bytes([b_h[64], b_h[65], b_h[66], b_h[67], b_h[68], b_h[69], b_h[70], b_h[71]]);
+        let border = input.word()?;
+        if sw == 0 || sh == 0 || dw == 0 || dh == 0 || sw > 8192 || sh > 8192 || dw > 8192 || dh > 8192 || border > 255 {
+            return None;
+        }
+        let Some((i00, i01, i02, i10, i11, i12, i20, i21, i22)) =
+            invert_homography_3x3_q16(h00, h01, h02, h10, h11, h12, h20, h21, h22)
+        else {
+            return None;
+        };
+        read_into_u8(input, &mut scratch.src, sw * sh)?;
+        ensure_u8(&mut scratch.dst, dw * dh)?;
+        if scratch.src.len() != sw * sh || scratch.dst.len() != dw * dh { return None; }
+        warp_perspective_bilinear_gray(
+            scratch.src.as_slice(), sw, sh, scratch.dst.as_mut_slice(), dw, dh,
+            i00, i01, i02, i10, i11, i12, i20, i21, i22, border as u8,
+        );
+        let Ok(()) = io::write_all(1, scratch.dst.as_slice()) else { return None; };
+        return Some(());
+    }
+    // op 76: fused_letterbox_auto_hwc3 (single-IPC: Rattle geometry + optional swap_rb + resize + pad)
+    // Output: [u16 left, u16 top][3*dw*dh bytes]
+    if op == 76 {
+        let sw = input.word()? as usize;
+        let sh = input.word()? as usize;
+        let dw = input.word()? as usize;
+        let dh = input.word()? as usize;
+        let pad0 = input.word()?;
+        let pad1 = input.word()?;
+        let pad2 = input.word()?;
+        let swap_flag = input.word()?;
+        if sw == 0 || sh == 0 || dw == 0 || dh == 0 || sw > 8192 || sh > 8192 || dw > 8192 || dh > 8192 {
+            return None;
+        }
+        if pad0 > 255 || pad1 > 255 || pad2 > 255 { return None; }
+        let (nw, nh, pad_left, pad_top, _, _) = letterbox_geometry(sw, sh, dw, dh);
+        if nw == 0 || nh == 0 || pad_left + nw > dw || pad_top + nh > dh || pad_left > 8192 || pad_top > 8192 {
+            return None;
+        }
+        read_into_u8(input, &mut scratch.src, 3 * sw * sh)?;
+        ensure_u8(&mut scratch.dst, 3 * dw * dh)?;
+        ensure_usize(&mut scratch.x0, nw)?;
+        ensure_usize(&mut scratch.x1, nw)?;
+        ensure_u16(&mut scratch.fx, nw)?;
+        if scratch.src.len() != 3 * sw * sh || scratch.dst.len() != 3 * dw * dh { return None; }
+        if scratch.x0.len() != nw || scratch.x1.len() != nw || scratch.fx.len() != nw { return None; }
+        fill_bilinear_center_lut(sw, nw, scratch.x0.as_mut_slice(), scratch.x1.as_mut_slice(), scratch.fx.as_mut_slice());
+        fused_letterbox_hwc3(
+            scratch.src.as_slice(), sw, sh, scratch.dst.as_mut_slice(), dw, dh,
+            nw, nh, pad_top, pad_left, pad0 as u8, pad1 as u8, pad2 as u8, swap_flag != 0,
+            scratch.x0.as_slice(), scratch.x1.as_slice(), scratch.fx.as_slice(),
+        );
+        let bl = (pad_left as u16).to_le_bytes();
+        let bt = (pad_top as u16).to_le_bytes();
+        let meta: [u8; 4] = [bl[0], bl[1], bt[0], bt[1]];
+        let Ok(()) = io::write_all(1, &meta) else { return None; };
+        let Ok(()) = io::write_all(1, scratch.dst.as_slice()) else { return None; };
+        return Some(());
+    }
     // op 90: SHM-backed zero-socket-payload dispatch over inherited memfd (pread64/pwrite64)
     if op == 90 {
         let inner = input.word()?;
@@ -1226,6 +1302,43 @@ fn handle_v06(op: u16, input: &mut Input, scratch: &mut Scratch) -> Option<()> {
             );
             shm_write_all(shm_fd, out_off, scratch.dst.as_slice())?;
             return write_u16(0);
+        }
+        if inner == 76 {
+            let sw = input.word()? as usize;
+            let sh = input.word()? as usize;
+            let dw = input.word()? as usize;
+            let dh = input.word()? as usize;
+            let pad0 = input.word()?;
+            let pad1 = input.word()?;
+            let pad2 = input.word()?;
+            let swap_flag = input.word()?;
+            if sw == 0 || sh == 0 || dw == 0 || dh == 0 || sw > 8192 || sh > 8192 || dw > 8192 || dh > 8192 {
+                return None;
+            }
+            if pad0 > 255 || pad1 > 255 || pad2 > 255 { return None; }
+            let (nw, nh, pad_left, pad_top, _, _) = letterbox_geometry(sw, sh, dw, dh);
+            if nw == 0 || nh == 0 || pad_left + nw > dw || pad_top + nh > dh || pad_left > 8192 || pad_top > 8192 {
+                return None;
+            }
+            shm_read_into(shm_fd, in_off, &mut scratch.src, 3 * sw * sh)?;
+            ensure_u8(&mut scratch.dst, 3 * dw * dh)?;
+            ensure_usize(&mut scratch.x0, nw)?;
+            ensure_usize(&mut scratch.x1, nw)?;
+            ensure_u16(&mut scratch.fx, nw)?;
+            if scratch.src.len() != 3 * sw * sh || scratch.dst.len() != 3 * dw * dh { return None; }
+            if scratch.x0.len() != nw || scratch.x1.len() != nw || scratch.fx.len() != nw { return None; }
+            fill_bilinear_center_lut(sw, nw, scratch.x0.as_mut_slice(), scratch.x1.as_mut_slice(), scratch.fx.as_mut_slice());
+            fused_letterbox_hwc3(
+                scratch.src.as_slice(), sw, sh, scratch.dst.as_mut_slice(), dw, dh,
+                nw, nh, pad_top, pad_left, pad0 as u8, pad1 as u8, pad2 as u8, swap_flag != 0,
+                scratch.x0.as_slice(), scratch.x1.as_slice(), scratch.fx.as_slice(),
+            );
+            shm_write_all(shm_fd, out_off, scratch.dst.as_slice())?;
+            let bl = (pad_left as u16).to_le_bytes();
+            let bt = (pad_top as u16).to_le_bytes();
+            let meta: [u8; 4] = [bl[0], bl[1], bt[0], bt[1]];
+            let Ok(()) = io::write_all(1, &meta) else { return None; };
+            return Some(());
         }
         if inner == 49 {
             let w = input.word()? as usize;

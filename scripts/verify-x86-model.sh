@@ -146,9 +146,11 @@ extra_payload = (
     + struct.pack("<3H", 72, 3, 2) + bytes([0, 255, 255, 0, 0, 255])
     + struct.pack("<5H6iH", 73, 2, 2, 2, 2, 65536, 0, 0, 0, 65536, 0, 0) + bytes([10, 20, 30, 40])
     + struct.pack("<5H", 74, 1920, 1080, 640, 640)
+    + struct.pack("<5H9qH", 75, 2, 2, 2, 2, 16777216, 0, 0, 0, 16777216, 0, 0, 0, 16777216, 0) + bytes([10, 20, 30, 40])
+    + struct.pack("<9H", 76, 2, 2, 4, 4, 114, 114, 114, 1) + bytes([10, 20, 30] * 4)
     + struct.pack("<H", 0)
 )
 extra_out = run_and_compare("cvextra", cvextra, extra_payload)
-assert extra_out[-12:] == struct.pack("<6H", 640, 360, 0, 140, 0, 140), f"unexpected tail output: {extra_out[-12:]!r}"
-print("x86-model passed: cvextra matched native output on GIoU/DIoU/Soft-NMS/Adaptive and op 33-74.")
+assert extra_out[-3:] == bytes([30, 20, 10]), f"unexpected tail output: {extra_out[-3:]!r}"
+print("x86-model passed: cvextra matched native output on GIoU/DIoU/Soft-NMS/Adaptive and op 33-76.")
 PY

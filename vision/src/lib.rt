@@ -5299,6 +5299,93 @@ pub fn invert_affine_2x3_q16(
     Some((ia, ib, itx, ic, id, ity))
 }
 
+#[total]
+fn mul_i128_bounded(a: i128, b: i128) -> i128
+    ensures { (neg_ℤ (pos 1000000000000000000000000) ≤ℤ result) × (result ≤ℤ pos 1000000000000000000000000) }
+{
+    let ac = clamp_i128(a, -1000000000000, 1000000000000);
+    let bc = clamp_i128(b, -1000000000000, 1000000000000);
+    clamp_i128(ac * bc, -1000000000000000000000000, 1000000000000000000000000)
+}
+
+#[total]
+fn cofactor_i128(a: i128, b: i128, c: i128, d: i128) -> i128
+    ensures { (neg_ℤ (pos 2000000000000000000000000) ≤ℤ result) × (result ≤ℤ pos 2000000000000000000000000) }
+{
+    mul_i128_bounded(a, b) - mul_i128_bounded(c, d)
+}
+
+#[total]
+fn div_round_i128(num: i128, den: i128) -> i128
+    requires {
+        (neg_ℤ (pos 10000000000000000000000000000000000) ≤ℤ num)
+        × (num ≤ℤ pos 10000000000000000000000000000000000)
+        × (neg_ℤ (pos 10000000000000000000000000000000000) ≤ℤ den)
+        × (den ≤ℤ pos 10000000000000000000000000000000000)
+        × (¬ (den ≡ pos 0))
+    }
+{
+    let same_sign = (num >= 0 && den > 0) || (num < 0 && den < 0);
+    let half = den / 2;
+    if same_sign {
+        (num + half) / den
+    } else {
+        (num - half) / den
+    }
+}
+
+// Verified pure-integer 3x3 homography inversion (scale-invariant input, e.g. Q16 or Q24 -> exact Q16 inverse).
+// Computes exact adjugate & determinant in i128 and normalizes by c22 (so inv[2,2] == 65536).
+#[total]
+pub fn invert_homography_3x3_q16(
+    h00: i64, h01: i64, h02: i64,
+    h10: i64, h11: i64, h12: i64,
+    h20: i64, h21: i64, h22: i64,
+) -> Option<(i32, i32, i32, i32, i32, i32, i32, i32, i32)> {
+    let a00 = clamp_i64(h00, -1000000000000, 1000000000000) as i128;
+    let a01 = clamp_i64(h01, -1000000000000, 1000000000000) as i128;
+    let a02 = clamp_i64(h02, -1000000000000, 1000000000000) as i128;
+    let a10 = clamp_i64(h10, -1000000000000, 1000000000000) as i128;
+    let a11 = clamp_i64(h11, -1000000000000, 1000000000000) as i128;
+    let a12 = clamp_i64(h12, -1000000000000, 1000000000000) as i128;
+    let a20 = clamp_i64(h20, -1000000000000, 1000000000000) as i128;
+    let a21 = clamp_i64(h21, -1000000000000, 1000000000000) as i128;
+    let a22 = clamp_i64(h22, -1000000000000, 1000000000000) as i128;
+
+    let c00 = cofactor_i128(a11, a22, a12, a21);
+    let c01 = cofactor_i128(a02, a21, a01, a22);
+    let c02 = cofactor_i128(a01, a12, a02, a11);
+    let c10 = cofactor_i128(a12, a20, a10, a22);
+    let c11 = cofactor_i128(a00, a22, a02, a20);
+    let c12 = cofactor_i128(a02, a10, a00, a12);
+    let c20 = cofactor_i128(a10, a21, a11, a20);
+    let c21 = cofactor_i128(a01, a20, a00, a21);
+    let c22 = cofactor_i128(a00, a11, a01, a10);
+
+    let d0 = clamp_i128(a00 * c00, -10000000000000000000000000000000000000, 10000000000000000000000000000000000000);
+    let d1 = clamp_i128(a01 * c10, -10000000000000000000000000000000000000, 10000000000000000000000000000000000000);
+    let d2 = clamp_i128(a02 * c20, -10000000000000000000000000000000000000, 10000000000000000000000000000000000000);
+    let det = d0 + d1 + d2;
+    if det == 0 {
+        return None;
+    }
+    let denom = if c22 != 0 { c22 } else { clamp_i128(det, -10000000000000000000000000000000000, 10000000000000000000000000000000000) };
+    if denom == 0 {
+        return None;
+    }
+    let num_scale: i128 = if c22 != 0 { 65536 } else { 4294967296 };
+    let i00 = clamp_i128(div_round_i128(c00 * num_scale, denom), -2147483647, 2147483647) as i32;
+    let i01 = clamp_i128(div_round_i128(c01 * num_scale, denom), -2147483647, 2147483647) as i32;
+    let i02 = clamp_i128(div_round_i128(c02 * num_scale, denom), -2147483647, 2147483647) as i32;
+    let i10 = clamp_i128(div_round_i128(c10 * num_scale, denom), -2147483647, 2147483647) as i32;
+    let i11 = clamp_i128(div_round_i128(c11 * num_scale, denom), -2147483647, 2147483647) as i32;
+    let i12 = clamp_i128(div_round_i128(c12 * num_scale, denom), -2147483647, 2147483647) as i32;
+    let i20 = clamp_i128(div_round_i128(c20 * num_scale, denom), -2147483647, 2147483647) as i32;
+    let i21 = clamp_i128(div_round_i128(c21 * num_scale, denom), -2147483647, 2147483647) as i32;
+    let i22 = clamp_i128(div_round_i128(c22 * num_scale, denom), -2147483647, 2147483647) as i32;
+    Some((i00, i01, i02, i10, i11, i12, i20, i21, i22))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -5626,5 +5713,16 @@ mod tests {
             None => false,
         };
         assert!(ok_inv);
+        // 3x3 Homography inverse of translation (+10, -5)
+        let hinv = invert_homography_3x3_q16(65536, 0, 655360, 0, 65536, -327680, 0, 0, 65536);
+        let ok_hinv = match hinv {
+            Some((i00, i01, i02, i10, i11, i12, i20, i21, i22)) => {
+                i00 == 65536 && i01 == 0 && i02 == -655360
+                && i10 == 0 && i11 == 65536 && i12 == 327680
+                && i20 == 0 && i21 == 0 && i22 == 65536
+            }
+            None => false,
+        };
+        assert!(ok_hinv);
     }
 }
