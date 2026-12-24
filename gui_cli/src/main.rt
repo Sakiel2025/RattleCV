@@ -20,15 +20,32 @@ use vision::{
 struct Trackbar {
     name: Vec<u8>,
     value: i32,
+    min_value: i32,
     max_value: i32,
+}
+
+#[derive(Drop)]
+struct ButtonEntry {
+    name: Vec<u8>,
+    kind: u8,
+    state: u8,
 }
 
 #[derive(Drop)]
 struct WindowEntry {
     name: Vec<u8>,
+    title: Vec<u8>,
     meta: Vec<u8>,
+    overlay: Vec<u8>,
+    status: Vec<u8>,
     width: usize,
     height: usize,
+    disp_w: i32,
+    disp_h: i32,
+    pos_x: i32,
+    pos_y: i32,
+    flags: i32,
+    fullscreen: u8,
     channels: u8,
     version: u64,
     bmp: Vec<u8>,
@@ -38,6 +55,7 @@ struct WindowEntry {
 #[derive(Drop)]
 struct GuiState {
     windows: Vec<WindowEntry>,
+    buttons: Vec<ButtonEntry>,
     logo: Vec<u8>,
     roi_window: Vec<u8>,
     shutdown: bool,
@@ -316,10 +334,24 @@ fn write_http_response(stream: &mut TcpStream, status: &[u8], content_type: &[u8
 
 #[unconfined]
 fn build_state_json(st: &GuiState) -> Vec<u8> {
-    let mut out = Vec::with_capacity(1024);
+    let mut out = Vec::with_capacity(1536);
     push_bytes(&mut out, b"{\"roi\":");
     push_json_escaped(&mut out, st.roi_window.as_slice());
-    push_bytes(&mut out, b",\"order\":[");
+    push_bytes(&mut out, b",\"buttons\":[");
+    let mut bi: usize = 0;
+    while bi < st.buttons.len() {
+        if bi > 0 { out.push(44); }
+        let btn = &st.buttons[bi];
+        push_bytes(&mut out, b"{\"name\":");
+        push_json_escaped(&mut out, btn.name.as_slice());
+        push_bytes(&mut out, b",\"kind\":");
+        push_u64_dec(&mut out, btn.kind as u64);
+        push_bytes(&mut out, b",\"state\":");
+        push_u64_dec(&mut out, btn.state as u64);
+        out.push(125);
+        bi += 1;
+    }
+    push_bytes(&mut out, b"],\"order\":[");
     let mut i: usize = 0;
     while i < st.windows.len() {
         if i > 0 { out.push(44); }
@@ -332,16 +364,28 @@ fn build_state_json(st: &GuiState) -> Vec<u8> {
         if j > 0 { out.push(44); }
         let w = &st.windows[j];
         push_json_escaped(&mut out, w.name.as_slice());
-        push_bytes(&mut out, b":{\"width\":");
+        push_bytes(&mut out, b":{\"title\":");
+        push_json_escaped(&mut out, w.title.as_slice());
+        push_bytes(&mut out, b",\"width\":");
         push_u64_dec(&mut out, w.width as u64);
         push_bytes(&mut out, b",\"height\":");
         push_u64_dec(&mut out, w.height as u64);
+        push_bytes(&mut out, b",\"disp_w\":");
+        push_i32_dec(&mut out, w.disp_w);
+        push_bytes(&mut out, b",\"disp_h\":");
+        push_i32_dec(&mut out, w.disp_h);
+        push_bytes(&mut out, b",\"fullscreen\":");
+        push_u64_dec(&mut out, w.fullscreen as u64);
         push_bytes(&mut out, b",\"channels\":");
         push_u64_dec(&mut out, w.channels as u64);
         push_bytes(&mut out, b",\"version\":");
         push_u64_dec(&mut out, w.version);
         push_bytes(&mut out, b",\"meta\":");
         push_json_escaped(&mut out, w.meta.as_slice());
+        push_bytes(&mut out, b",\"overlay\":");
+        push_json_escaped(&mut out, w.overlay.as_slice());
+        push_bytes(&mut out, b",\"status\":");
+        push_json_escaped(&mut out, w.status.as_slice());
         push_bytes(&mut out, b",\"trackbars\":[");
         let mut t: usize = 0;
         while t < w.trackbars.len() {
@@ -351,6 +395,8 @@ fn build_state_json(st: &GuiState) -> Vec<u8> {
             push_json_escaped(&mut out, tb.name.as_slice());
             push_bytes(&mut out, b",\"value\":");
             push_i32_dec(&mut out, tb.value);
+            push_bytes(&mut out, b",\"min\":");
+            push_i32_dec(&mut out, tb.min_value);
             push_bytes(&mut out, b",\"max\":");
             push_i32_dec(&mut out, tb.max_value);
             out.push(125); // '}'
@@ -525,9 +571,48 @@ fn handle_client(
             let lines = split_lines(body);
             if lines.len() >= 1 {
                 if let Some(code) = parse_i32_ascii(lines[0].as_slice()) {
-                    if code >= 0 && code <= 255 {
-                        let ev = [2u8, code as u8];
-                        emit_event(&*out_lock, &ev);
+                    if code >= 0 {
+                        let mut ev = Vec::with_capacity(5);
+                        ev.push(2u8);
+                        push_i32_le(&mut ev, code);
+                        emit_event(&*out_lock, ev.as_slice());
+                    }
+                }
+            }
+            write_http_response(&mut stream, b"200 OK", b"application/json", b"{\"ok\":true}");
+            return;
+        }
+        if bytes_eq(path, b"/api/button") {
+            let lines = split_lines(body);
+            if lines.len() >= 1 {
+                let bname = &lines[0];
+                let mut new_st: Option<u8> = None;
+                {
+                    let mut g = state.lock();
+                    let mut i: usize = 0;
+                    while i < g.buttons.len() {
+                        if bytes_eq(g.buttons[i].name.as_slice(), bname.as_slice()) {
+                            let cur = g.buttons[i].state;
+                            let nxt: u8 = if g.buttons[i].kind == 1 {
+                                if cur == 0 { 1 } else { 0 }
+                            } else {
+                                1
+                            };
+                            g.buttons[i].state = nxt;
+                            new_st = Some(nxt);
+                            break;
+                        }
+                        i += 1;
+                    }
+                }
+                if let Some(st_val) = new_st {
+                    if bname.len() <= 65535 {
+                        let mut ev = Vec::with_capacity(4 + bname.len());
+                        ev.push(6u8);
+                        push_u16_le(&mut ev, bname.len() as u16);
+                        push_bytes(&mut ev, bname.as_slice());
+                        ev.push(st_val);
+                        emit_event(&*out_lock, ev.as_slice());
                     }
                 }
             }
@@ -550,8 +635,9 @@ fn handle_client(
                                 let mut t: usize = 0;
                                 while t < g.windows[i].trackbars.len() {
                                     if bytes_eq(g.windows[i].trackbars[t].name.as_slice(), tb.as_slice()) {
+                                        let mn = g.windows[i].trackbars[t].min_value;
                                         let mx = g.windows[i].trackbars[t].max_value;
-                                        clamped = if raw_val < 0 { 0 } else if raw_val > mx { mx } else { raw_val };
+                                        clamped = if raw_val < mn { mn } else if raw_val > mx { mx } else { raw_val };
                                         g.windows[i].trackbars[t].value = clamped;
                                         found = true;
                                         break;
@@ -700,6 +786,7 @@ fn main() -> u8 {
 
     let state = Arc::new(Mutex::new(GuiState {
         windows: Vec::new(),
+        buttons: Vec::new(),
         logo: Vec::new(),
         roi_window: Vec::new(),
         shutdown: false,
@@ -775,11 +862,22 @@ fn main() -> u8 {
                     g.windows[idx].version = g.windows[idx].version.wrapping_add(1);
                     g.windows[idx].bmp = bmp;
                 } else {
+                    let mut title = Vec::with_capacity(name.len());
+                    push_bytes(&mut title, name.as_slice());
                     g.windows.push(WindowEntry {
                         name,
+                        title,
                         meta,
+                        overlay: Vec::new(),
+                        status: Vec::new(),
                         width: w as usize,
                         height: h as usize,
+                        disp_w: 0,
+                        disp_h: 0,
+                        pos_x: 0,
+                        pos_y: 0,
+                        flags: 1,
+                        fullscreen: 0,
                         channels: ch,
                         version: 1,
                         bmp,
@@ -818,6 +916,7 @@ fn main() -> u8 {
                         g.windows[i].trackbars.push(Trackbar {
                             name: tb,
                             value: clamped,
+                            min_value: 0,
                             max_value: mx,
                         });
                     }
@@ -839,8 +938,9 @@ fn main() -> u8 {
                     let mut t: usize = 0;
                     while t < g.windows[i].trackbars.len() {
                         if bytes_eq(g.windows[i].trackbars[t].name.as_slice(), tb.as_slice()) {
+                            let mn = g.windows[i].trackbars[t].min_value;
                             let mx = g.windows[i].trackbars[t].max_value;
-                            g.windows[i].trackbars[t].value = if val < 0 { 0 } else if val > mx { mx } else { val };
+                            g.windows[i].trackbars[t].value = if val < mn { mn } else if val > mx { mx } else { val };
                             break;
                         }
                         t += 1;
@@ -872,6 +972,198 @@ fn main() -> u8 {
             // CANCEL_ROI
             let mut g = state.lock();
             g.roi_window = Vec::new();
+        } else if cmd == 8 {
+            // NAMED_WINDOW
+            let Some(wlen) = read_u16_stdin() else { break; };
+            let Some(win) = read_vec_stdin(wlen as usize) else { break; };
+            let Some(flags) = read_i32_stdin() else { break; };
+            let mut g = state.lock();
+            let mut exists = false;
+            let mut i: usize = 0;
+            while i < g.windows.len() {
+                if bytes_eq(g.windows[i].name.as_slice(), win.as_slice()) {
+                    g.windows[i].flags = flags;
+                    exists = true;
+                    break;
+                }
+                i += 1;
+            }
+            if !exists {
+                let mut title = Vec::with_capacity(win.len());
+                push_bytes(&mut title, win.as_slice());
+                g.windows.push(WindowEntry {
+                    name: win,
+                    title,
+                    meta: Vec::new(),
+                    overlay: Vec::new(),
+                    status: Vec::new(),
+                    width: 0,
+                    height: 0,
+                    disp_w: 0,
+                    disp_h: 0,
+                    pos_x: 0,
+                    pos_y: 0,
+                    flags,
+                    fullscreen: 0,
+                    channels: 3,
+                    version: 0,
+                    bmp: Vec::new(),
+                    trackbars: Vec::new(),
+                });
+            }
+        } else if cmd == 9 {
+            // RESIZE_WINDOW
+            let Some(wlen) = read_u16_stdin() else { break; };
+            let Some(win) = read_vec_stdin(wlen as usize) else { break; };
+            let Some(dw) = read_i32_stdin() else { break; };
+            let Some(dh) = read_i32_stdin() else { break; };
+            let mut g = state.lock();
+            let mut i: usize = 0;
+            while i < g.windows.len() {
+                if bytes_eq(g.windows[i].name.as_slice(), win.as_slice()) {
+                    g.windows[i].disp_w = if dw > 0 { dw } else { 0 };
+                    if i < g.windows.len() {
+                        g.windows[i].disp_h = if dh > 0 { dh } else { 0 };
+                    }
+                    break;
+                }
+                i += 1;
+            }
+        } else if cmd == 10 {
+            // MOVE_WINDOW
+            let Some(wlen) = read_u16_stdin() else { break; };
+            let Some(win) = read_vec_stdin(wlen as usize) else { break; };
+            let Some(px) = read_i32_stdin() else { break; };
+            let Some(py) = read_i32_stdin() else { break; };
+            let mut g = state.lock();
+            let mut i: usize = 0;
+            while i < g.windows.len() {
+                if bytes_eq(g.windows[i].name.as_slice(), win.as_slice()) {
+                    g.windows[i].pos_x = px;
+                    if i < g.windows.len() {
+                        g.windows[i].pos_y = py;
+                    }
+                    break;
+                }
+                i += 1;
+            }
+        } else if cmd == 11 {
+            // SET_WINDOW_TITLE
+            let Some(wlen) = read_u16_stdin() else { break; };
+            let Some(win) = read_vec_stdin(wlen as usize) else { break; };
+            let Some(tlen) = read_u16_stdin() else { break; };
+            let Some(title) = read_vec_stdin(tlen as usize) else { break; };
+            let mut g = state.lock();
+            let mut found_idx: Option<usize> = None;
+            let mut i: usize = 0;
+            while i < g.windows.len() {
+                if bytes_eq(g.windows[i].name.as_slice(), win.as_slice()) {
+                    found_idx = Some(i);
+                    break;
+                }
+                i += 1;
+            }
+            if let Some(idx) = found_idx {
+                g.windows[idx].title = title;
+            }
+        } else if cmd == 12 {
+            // SET_WINDOW_PROP (prop_id 0 = FULLSCREEN)
+            let Some(wlen) = read_u16_stdin() else { break; };
+            let Some(win) = read_vec_stdin(wlen as usize) else { break; };
+            let Some(prop_id) = read_i32_stdin() else { break; };
+            let Some(prop_val) = read_i32_stdin() else { break; };
+            let mut g = state.lock();
+            let mut i: usize = 0;
+            while i < g.windows.len() {
+                if bytes_eq(g.windows[i].name.as_slice(), win.as_slice()) {
+                    if prop_id == 0 {
+                        g.windows[i].fullscreen = if prop_val != 0 { 1 } else { 0 };
+                    } else if prop_id == 1 {
+                        g.windows[i].flags = prop_val;
+                    }
+                    break;
+                }
+                i += 1;
+            }
+        } else if cmd == 13 || cmd == 14 {
+            // SET_TRACKBAR_MIN (13) / SET_TRACKBAR_MAX (14)
+            let Some(wlen) = read_u16_stdin() else { break; };
+            let Some(win) = read_vec_stdin(wlen as usize) else { break; };
+            let Some(tlen) = read_u16_stdin() else { break; };
+            let Some(tb) = read_vec_stdin(tlen as usize) else { break; };
+            let Some(bound) = read_i32_stdin() else { break; };
+            let mut g = state.lock();
+            let mut i: usize = 0;
+            while i < g.windows.len() {
+                if bytes_eq(g.windows[i].name.as_slice(), win.as_slice()) {
+                    let mut t: usize = 0;
+                    while t < g.windows[i].trackbars.len() {
+                        if bytes_eq(g.windows[i].trackbars[t].name.as_slice(), tb.as_slice()) {
+                            if cmd == 13 {
+                                g.windows[i].trackbars[t].min_value = bound;
+                                if t < g.windows[i].trackbars.len() && g.windows[i].trackbars[t].value < bound {
+                                    g.windows[i].trackbars[t].value = bound;
+                                }
+                            } else {
+                                g.windows[i].trackbars[t].max_value = bound;
+                                if t < g.windows[i].trackbars.len() && g.windows[i].trackbars[t].value > bound {
+                                    g.windows[i].trackbars[t].value = bound;
+                                }
+                            }
+                            break;
+                        }
+                        t += 1;
+                    }
+                    break;
+                }
+                i += 1;
+            }
+        } else if cmd == 15 {
+            // CREATE_BUTTON
+            let Some(blen) = read_u16_stdin() else { break; };
+            let Some(bname) = read_vec_stdin(blen as usize) else { break; };
+            let Some(kind) = read_u8_stdin() else { break; };
+            let Some(init_st) = read_u8_stdin() else { break; };
+            let mut g = state.lock();
+            let mut exists = false;
+            let mut i: usize = 0;
+            while i < g.buttons.len() {
+                if bytes_eq(g.buttons[i].name.as_slice(), bname.as_slice()) {
+                    g.buttons[i].kind = kind;
+                    if i < g.buttons.len() {
+                        g.buttons[i].state = init_st;
+                    }
+                    exists = true;
+                    break;
+                }
+                i += 1;
+            }
+            if !exists {
+                g.buttons.push(ButtonEntry { name: bname, kind, state: init_st });
+            }
+        } else if cmd == 16 || cmd == 17 {
+            // DISPLAY_OVERLAY (16) / DISPLAY_STATUS_BAR (17)
+            let Some(wlen) = read_u16_stdin() else { break; };
+            let Some(win) = read_vec_stdin(wlen as usize) else { break; };
+            let Some(tlen) = read_u16_stdin() else { break; };
+            let Some(txt) = read_vec_stdin(tlen as usize) else { break; };
+            let mut g = state.lock();
+            let mut found_idx: Option<usize> = None;
+            let mut i: usize = 0;
+            while i < g.windows.len() {
+                if bytes_eq(g.windows[i].name.as_slice(), win.as_slice()) {
+                    found_idx = Some(i);
+                    break;
+                }
+                i += 1;
+            }
+            if let Some(idx) = found_idx {
+                if cmd == 16 {
+                    g.windows[idx].overlay = txt;
+                } else {
+                    g.windows[idx].status = txt;
+                }
+            }
         } else {
             break;
         }
@@ -1094,6 +1386,42 @@ const HTML_PAGE: &[u8] = br#"<!DOCTYPE html>
     pointer-events: none;
     display: none;
   }
+  .overlay-toast {
+    position: absolute;
+    top: 8px;
+    left: 50%;
+    transform: translateX(-50%);
+    background: rgba(24, 24, 27, 0.82);
+    color: #FFFFFF;
+    font-family: var(--mono);
+    font-size: 11px;
+    padding: 3px 9px;
+    border-radius: 5px;
+    pointer-events: none;
+    white-space: nowrap;
+    display: none;
+  }
+  .btn-bar {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+  }
+  .user-btn {
+    border: 1px solid var(--border-strong);
+    background: var(--surface);
+    color: var(--ink);
+    font-family: var(--sans);
+    font-size: 11px;
+    padding: 2px 8px;
+    border-radius: 5px;
+    cursor: pointer;
+    line-height: 18px;
+  }
+  .user-btn.on {
+    background: var(--teal);
+    color: #FFFFFF;
+    border-color: var(--teal);
+  }
   .card-foot {
     padding: 4px 9px;
     border-top: 1px solid var(--border);
@@ -1197,6 +1525,7 @@ const HTML_PAGE: &[u8] = br#"<!DOCTYPE html>
       <div>Rattle<span>CV</span></div>
     </div>
     <div class="toolbar">
+      <div class="btn-bar" id="userButtons"></div>
       <div class="btn-group" role="group">
         <button id="btnGrid" class="btn active" onclick="setLayout('grid')">Grid</button>
         <button id="btnCompare" class="btn" onclick="setLayout('compare')">Split</button>
@@ -1220,6 +1549,7 @@ const state = {
   zoom: 'fit',
   stream: false,
   roiWindow: '',
+  buttons: [],
   windows: {},
   order: [],
   versions: {},
@@ -1385,7 +1715,7 @@ function renderGrid() {
       card.innerHTML = `
         <div class="card-head">
           <div class="card-title">
-            <span>${escapeHtml(name)}</span>
+            <span id="title-${enc}">${escapeHtml(w.title || name)}</span>
             <span class="badge" id="dim-${enc}">${w.width}&times;${w.height}</span>
           </div>
           <span class="badge badge-proved" id="meta-${enc}">${escapeHtml(w.meta || 'proved')}</span>
@@ -1395,10 +1725,11 @@ function renderGrid() {
             <div class="frame-corners"></div>
             <img class="frame-img" id="img-${enc}" alt="${escapeHtml(name)}" draggable="false" />
             <div class="roi-rect" id="roi-${enc}"></div>
+            <div class="overlay-toast" id="ov-${enc}"></div>
           </div>
         </div>
         <div class="card-foot">
-          <span class="probe"><span class="swatch" id="swatch-${enc}"></span><span id="probe-${enc}">&mdash;</span></span>
+          <span class="probe"><span class="swatch" id="swatch-${enc}"></span><span id="probe-${enc}">${escapeHtml(w.status || '\u2014')}</span></span>
           <a class="dl-link" id="dl-${enc}" href="/img/${enc}.bmp?v=${w.version}" download="${escapeHtml(name)}.bmp">BMP</a>
         </div>
         <div class="trackbars" id="tbs-${enc}" style="display:none"></div>
@@ -1432,13 +1763,35 @@ function renderGrid() {
     const enc = encodeURIComponent(name);
     const card = document.getElementById('card-' + enc);
     if (card) card.classList.toggle('roi-active', state.roiWindow === name);
+    const titleEl = document.getElementById('title-' + enc);
+    if (titleEl) titleEl.textContent = w.title || name;
     const dimEl = document.getElementById('dim-' + enc);
     if (dimEl) dimEl.innerHTML = `${w.width}&times;${w.height}`;
     const metaEl = document.getElementById('meta-' + enc);
     if (metaEl) metaEl.textContent = state.roiWindow === name ? 'drag ROI' : (w.meta || 'proved');
+    const ovEl = document.getElementById('ov-' + enc);
+    if (ovEl) {
+      if (w.overlay) { ovEl.textContent = w.overlay; ovEl.style.display = 'block'; }
+      else { ovEl.style.display = 'none'; }
+    }
+    if (w.status) {
+      const pEl = document.getElementById('probe-' + enc);
+      if (pEl && pEl.textContent === '\u2014') pEl.textContent = w.status;
+    }
     const imgEl = document.getElementById('img-' + enc);
+    if (imgEl) {
+      if (w.disp_w > 0 && w.disp_h > 0) {
+        imgEl.style.width = w.disp_w + 'px';
+        imgEl.style.height = w.disp_h + 'px';
+      } else {
+        imgEl.style.width = '';
+        imgEl.style.height = '';
+      }
+    }
     const dlEl = document.getElementById('dl-' + enc);
-    if (state.stream) {
+    if (w.version === 0) {
+      // named_window created before first imshow
+    } else if (state.stream) {
       const sUrl = `/stream/${enc}`;
       if (state.versions[name] !== 'stream') {
         state.versions[name] = 'stream';
@@ -1457,7 +1810,7 @@ function renderGrid() {
         tbsEl.style.display = 'none';
       } else {
         tbsEl.style.display = 'flex';
-        const tbSig = tbs.map(t => `${t.name}:${t.max}`).join('|');
+        const tbSig = tbs.map(t => `${t.name}:${t.min}:${t.max}`).join('|');
         if (tbsEl.dataset.sig !== tbSig) {
           tbsEl.dataset.sig = tbSig;
           tbsEl.innerHTML = '';
@@ -1471,7 +1824,7 @@ function renderGrid() {
             lbl.textContent = t.name;
             const inp = document.createElement('input');
             inp.type = 'range';
-            inp.min = '0';
+            inp.min = String(t.min ?? 0);
             inp.max = String(t.max);
             inp.value = String(t.value);
             inp.addEventListener('input', () => postTrackbar(name, t.name, inp.value, false));
@@ -1536,15 +1889,35 @@ function renderAll(force) {
   else renderGrid();
 }
 
+function renderButtons() {
+  const bar = document.getElementById('userButtons');
+  if (!bar) return;
+  const sig = state.buttons.map(b => `${b.name}:${b.kind}:${b.state}`).join('|');
+  if (bar.dataset.sig === sig) return;
+  bar.dataset.sig = sig;
+  bar.innerHTML = '';
+  for (const b of state.buttons) {
+    const el = document.createElement('button');
+    el.className = 'user-btn' + (b.kind === 1 && b.state ? ' on' : '');
+    el.textContent = b.name;
+    el.addEventListener('click', () => {
+      fetch('/api/button', { method: 'POST', body: b.name }).then(() => pollOnce()).catch(() => {});
+    });
+    bar.appendChild(el);
+  }
+}
+
 async function pollOnce() {
   try {
     const res = await fetch('/api/state', { cache: 'no-store' });
     if (!res.ok) throw new Error('HTTP ' + res.status);
     const data = await res.json();
     state.roiWindow = data.roi || '';
+    state.buttons = data.buttons || [];
     state.windows = data.windows || {};
     state.order = data.order || [];
     document.getElementById('statusDot').classList.remove('offline');
+    renderButtons();
     renderAll(false);
   } catch (_) {
     document.getElementById('statusDot').classList.add('offline');
@@ -1557,6 +1930,13 @@ document.addEventListener('keydown', (ev) => {
   if (ev.key === 'Escape') code = 27;
   else if (ev.key === 'Enter') code = 13;
   else if (ev.key === ' ') code = 32;
+  else if (ev.key === 'Backspace') code = 8;
+  else if (ev.key === 'Tab') code = 9;
+  else if (ev.key === 'ArrowLeft') code = 65361;
+  else if (ev.key === 'ArrowUp') code = 65362;
+  else if (ev.key === 'ArrowRight') code = 65363;
+  else if (ev.key === 'ArrowDown') code = 65364;
+  else if (ev.key === 'Delete') code = 65535;
   else if (ev.key.length === 1) code = ev.key.charCodeAt(0) & 0xFF;
   if (code >= 0) {
     fetch('/api/key', { method: 'POST', body: String(code) }).catch(() => {});

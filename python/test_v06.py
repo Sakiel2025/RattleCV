@@ -510,7 +510,7 @@ def test_draw_text_and_branded_gui():
             roi_th.join(timeout=3.0)
             assert roi_out == [(0, 5, 64, 10)], f"unexpected clamped ROI: {roi_out}"
 
-            # POST /api/key wakes up wait_key()
+            # POST /api/key wakes up wait_key() & wait_key_ex() (arrow key) & poll_key()
             req_k = urllib.request.Request(
                 url + "api/key",
                 data=str(ord("q")).encode("utf-8"),
@@ -519,10 +519,63 @@ def test_draw_text_and_branded_gui():
             with urllib.request.urlopen(req_k, timeout=5) as resp:
                 assert resp.status == 200
             assert cv.wait_key(500) == ord("q")
-            assert cv.wait_key(20) == -1
+            assert cv.poll_key() == -1
+
+            req_arr = urllib.request.Request(
+                url + "api/key",
+                data=b"65363",  # ArrowRight
+                method="POST",
+            )
+            with urllib.request.urlopen(req_arr, timeout=5) as resp:
+                assert resp.status == 200
+            assert cv.wait_key_ex(500) == 65363
+
+            # Full OpenCV highgui window management, trackbar min/max, overlay/status, buttons, save/load
+            assert cv.current_ui_framework() == "RATTLECV_NATIVE_WEBGUI"
+            assert cv.start_window_thread() == 0
+            cv.named_window("TestScene", cv.WINDOW_NORMAL)
+            cv.resize_window("TestScene", 320, 180)
+            cv.move_window("TestScene", 12, 34)
+            cv.set_window_title("TestScene", "Renamed")
+            cv.set_window_property("TestScene", cv.WND_PROP_FULLSCREEN, 1)
+            assert cv.get_window_property("TestScene", cv.WND_PROP_VISIBLE) == 1.0
+            assert cv.get_window_property("TestScene", cv.WND_PROP_FULLSCREEN) == 1.0
+            assert cv.get_window_image_rect("TestScene") == (12, 34, 320, 180)
+
+            cv.set_trackbar_min("thresh", "TestScene", 10)
+            cv.set_trackbar_max("thresh", "TestScene", 200)
+            cv.set_trackbar_pos("thresh", "TestScene", 5)
+            assert cv.get_trackbar_pos("thresh", "TestScene") == 10
+            cv.save_window_parameters("TestScene")
+            cv.set_trackbar_pos("thresh", "TestScene", 150)
+            cv.load_window_parameters("TestScene")
+            assert cv.get_trackbar_pos("thresh", "TestScene") == 10
+
+            cv.display_overlay("TestScene", "Hello Overlay", 0)
+            cv.display_status_bar("TestScene", "Ready", 0)
+
+            seen_btn = []
+            btn_done = threading.Event()
+            def on_btn(st_val, udata):
+                seen_btn.append((st_val, udata))
+                btn_done.set()
+
+            cv.create_button("Toggle", on_btn, "ctx", cv.QT_CHECKBOX, False)
+            req_b = urllib.request.Request(url + "api/button", data=b"Toggle", method="POST")
+            with urllib.request.urlopen(req_b, timeout=5) as resp:
+                assert resp.status == 200
+            assert btn_done.wait(2.0) and seen_btn == [(1, "ctx")]
+
+            with urllib.request.urlopen(url + "api/state", timeout=5) as resp:
+                st2 = json.loads(resp.read().decode("utf-8"))
+                w2 = st2["windows"]["TestScene"]
+                assert w2["title"] == "Renamed" and w2["disp_w"] == 320 and w2["disp_h"] == 180
+                assert w2["overlay"] == "Hello Overlay" and w2["status"] == "Ready"
+                assert w2["trackbars"][0]["min"] == 10 and w2["trackbars"][0]["max"] == 200
+                assert st2["buttons"][0]["name"] == "Toggle" and st2["buttons"][0]["state"] == 1
         finally:
             cv.destroy_all_windows()
-    print("  [PASS] Pure-Rattle draw_text (op 100), term_show (op 101) & cvgui (HTTP/stream/mouse/ROI/trackbar/wait_key)")
+    print("  [PASS] Pure-Rattle draw_text (op 100), term_show (op 101) & full 28/28 OpenCV highgui API on cvgui")
 
 
 if __name__ == "__main__":

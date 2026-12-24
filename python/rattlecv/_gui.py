@@ -1,11 +1,13 @@
 """Thin Python IPC bindings for the pure-Rattle native GUI server (`cvgui`) and
 verified ANSI terminal preview (`op 101`).
 
-Zero Python HTTP server or pixel loops:
-- HTTP/1.1 server, real-time multipart/x-mixed-replace BMP streaming, verified BMP encoding
-  (`encode_bmp_rgb24`), verified ROI clamping (`clamp_roi_rect`), and verified HTTP parsers
-  all execute inside the standalone Rattle binary `cvgui`.
-- `term_show` runs verified Rattle `resize` + `render_term_halfblock_ansi` (`op 101`).
+Covers all 28 OpenCV `highgui` APIs:
+  named_window, imshow, destroy_window, destroy_all_windows, resize_window, move_window,
+  set_window_title, set_window_property, get_window_property, get_window_image_rect,
+  create_trackbar, get_trackbar_pos, set_trackbar_pos, set_trackbar_min, set_trackbar_max,
+  set_mouse_callback, select_roi, select_rois, create_button, display_overlay,
+  display_status_bar, wait_key, wait_key_ex, poll_key, current_ui_framework,
+  start_window_thread, save_window_parameters, load_window_parameters, plus term_show.
 """
 
 from __future__ import annotations
@@ -20,6 +22,22 @@ from pathlib import Path
 
 from ._imgproc import _exec_var_encode
 from ._resize import resize
+
+# OpenCV-compatible window flags
+WINDOW_NORMAL = 0
+WINDOW_AUTOSIZE = 1
+WINDOW_FULLSCREEN = 1
+
+# OpenCV-compatible window property IDs
+WND_PROP_FULLSCREEN = 0
+WND_PROP_AUTOSIZE = 1
+WND_PROP_ASPECT_RATIO = 2
+WND_PROP_VISIBLE = 4
+WND_PROP_TOPMOST = 5
+
+# OpenCV-compatible button types
+QT_PUSH_BUTTON = 0
+QT_CHECKBOX = 1
 
 # OpenCV-compatible mouse event constants
 EVENT_MOUSEMOVE = 0
@@ -89,8 +107,13 @@ class _RattleGuiClient:
         self.reader: threading.Thread | None = None
         self.url: str | None = None
         self.announced = False
-        self.trackbar_vals: dict[str, dict[str, tuple[int, int]]] = {}
+        # Trackbar mirror: win -> tb -> [val, min_val, max_val]
+        self.trackbar_vals: dict[str, dict[str, list[int]]] = {}
         self.trackbar_cbs: dict[str, dict[str, object]] = {}
+        # Window mirror for instant getters & save/loadWindowParameters
+        self.win_meta: dict[str, dict[str, object]] = {}
+        self.saved_params: dict[str, dict[str, object]] = {}
+        self.button_cbs: dict[str, tuple[object, object]] = {}
         self.mouse_cbs: dict[str, tuple[object, object]] = {}
         self.keys: queue.Queue[int] = queue.Queue()
         self.roi_queue: queue.Queue[tuple[str, tuple[int, int, int, int]]] = queue.Queue()
@@ -110,11 +133,12 @@ class _RattleGuiClient:
                     return
                 ev = hdr[0]
                 if ev == 2:
-                    # KEY
-                    b = _read_exact(stdout, 1)
+                    # KEY (i32 LE)
+                    b = _read_exact(stdout, 4)
                     if not b:
                         return
-                    self.keys.put(b[0])
+                    code = struct.unpack("<i", b)[0]
+                    self.keys.put(code)
                 elif ev == 3:
                     # TRACKBAR
                     wlen_b = _read_exact(stdout, 2)
@@ -135,7 +159,7 @@ class _RattleGuiClient:
                     with self.lock:
                         cur = self.trackbar_vals.get(wname, {}).get(tname)
                         if cur is not None:
-                            self.trackbar_vals[wname][tname] = (val, cur[1])
+                            cur[0] = val
                         cb = self.trackbar_cbs.get(wname, {}).get(tname)
                     if cb is not None:
                         try:
@@ -174,6 +198,26 @@ class _RattleGuiClient:
                         return
                     rx, ry, rw, rh = struct.unpack("<4I", rect_b)
                     self.roi_queue.put((wname, (int(rx), int(ry), int(rw), int(rh))))
+                elif ev == 6:
+                    # BUTTON
+                    blen_b = _read_exact(stdout, 2)
+                    if not blen_b:
+                        return
+                    blen = struct.unpack("<H", blen_b)[0]
+                    bname = (_read_exact(stdout, blen) or b"").decode("utf-8", errors="replace")
+                    st_b = _read_exact(stdout, 1)
+                    if not st_b:
+                        return
+                    st_val = st_b[0]
+                    with self.lock:
+                        entry = self.button_cbs.get(bname)
+                    if entry is not None:
+                        cb, udata = entry
+                        if cb is not None:
+                            try:
+                                cb(int(st_val), udata)
+                            except Exception:
+                                pass
                 else:
                     return
         except Exception:
@@ -227,6 +271,8 @@ class _RattleGuiClient:
             self.announced = False
             self.trackbar_vals.clear()
             self.trackbar_cbs.clear()
+            self.win_meta.clear()
+            self.button_cbs.clear()
             self.mouse_cbs.clear()
             while not self.keys.empty():
                 try:
@@ -258,12 +304,33 @@ class _RattleGuiClient:
 _GUI = _RattleGuiClient()
 
 
-def imshow(winname, image, *, meta=None, port=0, open_browser=False, worker=None):
-    """Display a uint8 HW (gray) or HWC3 (RGB) image in the pure-Rattle native WebGUI (`cvgui`).
+def current_ui_framework():
+    """Return the active GUI backend name (OpenCV currentUIFramework counterpart)."""
+    return "RATTLECV_NATIVE_WEBGUI"
 
-    BMP encoding (`encode_bmp_rgb24`), HTTP serving, and real-time multipart streaming all run
-    directly inside the Rattle `cvgui` binary. Returns the local viewer URL.
-    """
+
+def start_window_thread():
+    """Eagerly start the Rattle `cvgui` server (OpenCV startWindowThread counterpart)."""
+    _GUI.ensure_started()
+    return 0
+
+
+def named_window(winname, flags=WINDOW_AUTOSIZE):
+    """Create a named window in the Rattle `cvgui` server (OpenCV namedWindow counterpart)."""
+    wname = str(winname)
+    _GUI.ensure_started()
+    with _GUI.lock:
+        wm = _GUI.win_meta.setdefault(
+            wname,
+            {"title": wname, "x": 0, "y": 0, "w": 0, "h": 0, "disp_w": 0, "disp_h": 0, "flags": int(flags), "fullscreen": 0},
+        )
+        wm["flags"] = int(flags)
+    wb = wname.encode("utf-8")
+    _GUI._send(struct.pack("<BH", 8, len(wb)) + wb + struct.pack("<i", int(flags)))
+
+
+def imshow(winname, image, *, meta=None, port=0, open_browser=False, worker=None):
+    """Display a uint8 HW (gray) or HWC3 (RGB) image in the pure-Rattle native WebGUI (`cvgui`)."""
     _ = worker
     np = _import_numpy()
     arr = np.ascontiguousarray(image)
@@ -280,7 +347,15 @@ def imshow(winname, image, *, meta=None, port=0, open_browser=False, worker=None
         raise ValueError("image dimensions must be in [1, 8192]")
 
     url = _GUI.ensure_started(port=port, open_browser=open_browser)
-    name_b = str(winname).encode("utf-8")
+    wname = str(winname)
+    with _GUI.lock:
+        wm = _GUI.win_meta.setdefault(
+            wname,
+            {"title": wname, "x": 0, "y": 0, "w": int(w), "h": int(h), "disp_w": 0, "disp_h": 0, "flags": WINDOW_AUTOSIZE, "fullscreen": 0},
+        )
+        wm["w"] = int(w)
+        wm["h"] = int(h)
+    name_b = wname.encode("utf-8")
     meta_b = ("" if meta is None else str(meta)).encode("utf-8")
     if len(name_b) > 65535 or len(meta_b) > 65535:
         raise ValueError("window name or meta string too long")
@@ -296,6 +371,123 @@ def imshow(winname, image, *, meta=None, port=0, open_browser=False, worker=None
     return url
 
 
+def resize_window(winname, width, height):
+    """Set explicit display dimensions for a window (OpenCV resizeWindow counterpart)."""
+    wname = str(winname)
+    dw, dh = int(width), int(height)
+    with _GUI.lock:
+        if wname in _GUI.win_meta:
+            _GUI.win_meta[wname]["disp_w"] = max(0, dw)
+            _GUI.win_meta[wname]["disp_h"] = max(0, dh)
+    _GUI.ensure_started()
+    wb = wname.encode("utf-8")
+    _GUI._send(struct.pack("<BH", 9, len(wb)) + wb + struct.pack("<ii", dw, dh))
+
+
+def move_window(winname, x, y):
+    """Record window coordinates (OpenCV moveWindow counterpart)."""
+    wname = str(winname)
+    px, py = int(x), int(y)
+    with _GUI.lock:
+        if wname in _GUI.win_meta:
+            _GUI.win_meta[wname]["x"] = px
+            _GUI.win_meta[wname]["y"] = py
+    _GUI.ensure_started()
+    wb = wname.encode("utf-8")
+    _GUI._send(struct.pack("<BH", 10, len(wb)) + wb + struct.pack("<ii", px, py))
+
+
+def set_window_title(winname, title):
+    """Update the displayed title of a window (OpenCV setWindowTitle counterpart)."""
+    wname = str(winname)
+    tstr = str(title)
+    with _GUI.lock:
+        if wname in _GUI.win_meta:
+            _GUI.win_meta[wname]["title"] = tstr
+    _GUI.ensure_started()
+    wb = wname.encode("utf-8")
+    tb = tstr.encode("utf-8")
+    _GUI._send(struct.pack("<BH", 11, len(wb)) + wb + struct.pack("<H", len(tb)) + tb)
+
+
+def set_window_property(winname, prop_id, prop_value):
+    """Set a window property (OpenCV setWindowProperty counterpart)."""
+    wname = str(winname)
+    pid, pval = int(prop_id), int(prop_value)
+    with _GUI.lock:
+        if wname in _GUI.win_meta:
+            if pid == WND_PROP_FULLSCREEN:
+                _GUI.win_meta[wname]["fullscreen"] = 1 if pval != 0 else 0
+            elif pid == WND_PROP_AUTOSIZE:
+                _GUI.win_meta[wname]["flags"] = pval
+    _GUI.ensure_started()
+    wb = wname.encode("utf-8")
+    _GUI._send(struct.pack("<BH", 12, len(wb)) + wb + struct.pack("<ii", pid, pval))
+
+
+def get_window_property(winname, prop_id):
+    """Query a window property (OpenCV getWindowProperty counterpart)."""
+    wname = str(winname)
+    pid = int(prop_id)
+    with _GUI.lock:
+        wm = _GUI.win_meta.get(wname)
+        if wm is None:
+            return -1.0
+        if pid == WND_PROP_VISIBLE:
+            return 1.0
+        if pid == WND_PROP_FULLSCREEN:
+            return float(wm["fullscreen"])
+        if pid == WND_PROP_AUTOSIZE:
+            return float(wm["flags"])
+        if pid == WND_PROP_ASPECT_RATIO:
+            w, h = int(wm["w"]), int(wm["h"])
+            return float(w) / float(h) if h > 0 else 0.0
+        return 0.0
+
+
+def get_window_image_rect(winname):
+    """Return ``(x, y, width, height)`` of a window (OpenCV getWindowImageRect counterpart)."""
+    with _GUI.lock:
+        wm = _GUI.win_meta.get(str(winname))
+        if wm is None:
+            return (0, 0, 0, 0)
+        w = int(wm["disp_w"]) or int(wm["w"])
+        h = int(wm["disp_h"]) or int(wm["h"])
+        return (int(wm["x"]), int(wm["y"]), w, h)
+
+
+def save_window_parameters(winname):
+    """Snapshot window geometry, title, and trackbars (OpenCV saveWindowParameters counterpart)."""
+    wname = str(winname)
+    with _GUI.lock:
+        wm = _GUI.win_meta.get(wname)
+        if wm is not None:
+            tbs = {k: list(v) for k, v in _GUI.trackbar_vals.get(wname, {}).items()}
+            _GUI.saved_params[wname] = {"meta": dict(wm), "trackbars": tbs}
+
+
+def load_window_parameters(winname):
+    """Restore window geometry, title, and trackbars (OpenCV loadWindowParameters counterpart)."""
+    wname = str(winname)
+    with _GUI.lock:
+        snap = _GUI.saved_params.get(wname)
+    if snap is None:
+        return
+    m = snap["meta"]
+    if m.get("disp_w") and m.get("disp_h"):
+        resize_window(wname, m["disp_w"], m["disp_h"])
+    move_window(wname, m.get("x", 0), m.get("y", 0))
+    if m.get("title"):
+        set_window_title(wname, m["title"])
+    for tb_name, vals in snap["trackbars"].items():
+        try:
+            set_trackbar_min(tb_name, wname, vals[1])
+            set_trackbar_max(tb_name, wname, vals[2])
+            set_trackbar_pos(tb_name, wname, vals[0])
+        except KeyError:
+            pass
+
+
 def create_trackbar(trackbar_name, winname, value, count, on_change=None):
     """Attach an interactive slider to a RattleCV GUI window (OpenCV createTrackbar counterpart)."""
     max_val = max(0, int(count))
@@ -303,7 +495,7 @@ def create_trackbar(trackbar_name, winname, value, count, on_change=None):
     wname = str(winname)
     tname = str(trackbar_name)
     with _GUI.lock:
-        _GUI.trackbar_vals.setdefault(wname, {})[tname] = (val, max_val)
+        _GUI.trackbar_vals.setdefault(wname, {})[tname] = [val, 0, max_val]
         _GUI.trackbar_cbs.setdefault(wname, {})[tname] = on_change
     _GUI.ensure_started()
     wb = wname.encode("utf-8")
@@ -330,13 +522,96 @@ def set_trackbar_pos(trackbar_name, winname, pos):
         cur = _GUI.trackbar_vals.get(wname, {}).get(tname)
         if cur is None:
             raise KeyError(f"trackbar {trackbar_name!r} not found on window {winname!r}")
-        clamped = max(0, min(cur[1], int(pos)))
-        _GUI.trackbar_vals[wname][tname] = (clamped, cur[1])
+        clamped = max(cur[1], min(cur[2], int(pos)))
+        cur[0] = clamped
     wb = wname.encode("utf-8")
     tb = tname.encode("utf-8")
     pkt = struct.pack("<BH", 4, len(wb)) + wb + struct.pack("<H", len(tb)) + tb + struct.pack("<i", clamped)
     _GUI._send(pkt)
     return clamped
+
+
+def set_trackbar_min(trackbar_name, winname, minval):
+    """Set the minimum value of a trackbar (OpenCV setTrackbarMin counterpart)."""
+    wname = str(winname)
+    tname = str(trackbar_name)
+    mv = int(minval)
+    with _GUI.lock:
+        cur = _GUI.trackbar_vals.get(wname, {}).get(tname)
+        if cur is None:
+            raise KeyError(f"trackbar {trackbar_name!r} not found on window {winname!r}")
+        cur[1] = mv
+        if cur[0] < mv:
+            cur[0] = mv
+    wb = wname.encode("utf-8")
+    tb = tname.encode("utf-8")
+    _GUI._send(struct.pack("<BH", 13, len(wb)) + wb + struct.pack("<H", len(tb)) + tb + struct.pack("<i", mv))
+
+
+def set_trackbar_max(trackbar_name, winname, maxval):
+    """Set the maximum value of a trackbar (OpenCV setTrackbarMax counterpart)."""
+    wname = str(winname)
+    tname = str(trackbar_name)
+    mv = int(maxval)
+    with _GUI.lock:
+        cur = _GUI.trackbar_vals.get(wname, {}).get(tname)
+        if cur is None:
+            raise KeyError(f"trackbar {trackbar_name!r} not found on window {winname!r}")
+        cur[2] = mv
+        if cur[0] > mv:
+            cur[0] = mv
+    wb = wname.encode("utf-8")
+    tb = tname.encode("utf-8")
+    _GUI._send(struct.pack("<BH", 14, len(wb)) + wb + struct.pack("<H", len(tb)) + tb + struct.pack("<i", mv))
+
+
+def create_button(bar_name, on_change=None, user_data=None, button_type=QT_PUSH_BUTTON, initial_button_state=False):
+    """Add an interactive push button or toggle checkbox to the toolbar (OpenCV createButton counterpart)."""
+    bname = str(bar_name)
+    kind = 1 if int(button_type) == QT_CHECKBOX else 0
+    init_st = 1 if initial_button_state else 0
+    with _GUI.lock:
+        _GUI.button_cbs[bname] = (on_change, user_data)
+    _GUI.ensure_started()
+    bb = bname.encode("utf-8")
+    _GUI._send(struct.pack("<BH", 15, len(bb)) + bb + struct.pack("<BB", kind, init_st))
+    return 1
+
+
+def display_overlay(winname, text, delayms=0):
+    """Display an overlay text banner over a window (OpenCV displayOverlay counterpart)."""
+    wname = str(winname)
+    _GUI.ensure_started()
+    wb = wname.encode("utf-8")
+    tb = str(text).encode("utf-8")
+    _GUI._send(struct.pack("<BH", 16, len(wb)) + wb + struct.pack("<H", len(tb)) + tb)
+    if int(delayms) > 0:
+        def _clear():
+            try:
+                _GUI._send(struct.pack("<BH", 16, len(wb)) + wb + struct.pack("<H", 0))
+            except Exception:
+                pass
+        t = threading.Timer(int(delayms) / 1000.0, _clear)
+        t.daemon = True
+        t.start()
+
+
+def display_status_bar(winname, text, delayms=0):
+    """Display text in a window's status bar footer (OpenCV displayStatusBar counterpart)."""
+    wname = str(winname)
+    _GUI.ensure_started()
+    wb = wname.encode("utf-8")
+    tb = str(text).encode("utf-8")
+    _GUI._send(struct.pack("<BH", 17, len(wb)) + wb + struct.pack("<H", len(tb)) + tb)
+    if int(delayms) > 0:
+        def _clear():
+            try:
+                _GUI._send(struct.pack("<BH", 17, len(wb)) + wb + struct.pack("<H", 0))
+            except Exception:
+                pass
+        t = threading.Timer(int(delayms) / 1000.0, _clear)
+        t.daemon = True
+        t.start()
 
 
 def set_mouse_callback(winname, on_mouse, param=None):
@@ -349,7 +624,7 @@ def set_mouse_callback(winname, on_mouse, param=None):
 
 
 def select_roi(winname, image=None, *, timeout=None):
-    """Interactively drag a bounding box on ``winname`` in the RattleCV GUI (OpenCV selectROI counterpart).
+    """Interactively drag a bounding box on ``winname`` (OpenCV selectROI counterpart).
 
     Coordinates are normalized and clamped inside the verified Rattle ``clamp_roi_rect`` kernel.
     Returns ``(x, y, w, h)`` (or ``(0, 0, 0, 0)`` on timeout).
@@ -374,13 +649,43 @@ def select_roi(winname, image=None, *, timeout=None):
         return (0, 0, 0, 0)
 
 
-def wait_key(delay=0):
-    """Wait for a key press captured by the Rattle `cvgui` server (OpenCV waitKey counterpart)."""
+def select_rois(winname, image=None, *, timeout=None):
+    """Interactively drag multiple ROIs until Esc/Enter or empty box (OpenCV selectROIs counterpart)."""
+    rois = []
+    if image is not None:
+        imshow(winname, image)
+    while True:
+        rect = select_roi(winname, timeout=timeout)
+        if rect[2] == 0 or rect[3] == 0:
+            break
+        rois.append(rect)
+        k = poll_key()
+        if k in (27, 13):
+            break
+    return rois
+
+
+def wait_key_ex(delay=0):
+    """Wait for a full keycode (including arrow/special keys) from `cvgui` (OpenCV waitKeyEx counterpart)."""
     ms = int(delay)
     try:
         if ms <= 0:
             return int(_GUI.keys.get(block=True))
         return int(_GUI.keys.get(block=True, timeout=ms / 1000.0))
+    except queue.Empty:
+        return -1
+
+
+def wait_key(delay=0):
+    """Wait for an 8-bit keycode from `cvgui` (OpenCV waitKey counterpart)."""
+    code = wait_key_ex(delay)
+    return -1 if code < 0 else (code & 0xFF)
+
+
+def poll_key():
+    """Non-blocking immediate key poll (OpenCV pollKey counterpart)."""
+    try:
+        return int(_GUI.keys.get_nowait()) & 0xFF
     except queue.Empty:
         return -1
 
@@ -391,6 +696,7 @@ def destroy_window(winname):
     with _GUI.lock:
         _GUI.trackbar_vals.pop(wname, None)
         _GUI.trackbar_cbs.pop(wname, None)
+        _GUI.win_meta.pop(wname, None)
         _GUI.mouse_cbs.pop(wname, None)
         running = _GUI.proc is not None and _GUI.proc.poll() is None
     if running:
