@@ -48,9 +48,15 @@ def rgb_to_gray(image, *, worker=None):
     sh, sw = src.shape[:2]
     if not (1 <= sw <= 8192 and 1 <= sh <= 8192):
         raise ValueError("dimensions must be in [1, 8192]")
-    payload = struct.pack("<3H", 10, sw, sh) + src.tobytes()
     out = np.empty((sh, sw), dtype=np.uint8)
-    return _exec(payload, out, worker)
+    if worker is not None:
+        if getattr(worker, "can_use_shm", None) and worker.can_use_shm(src.nbytes, out.nbytes):
+            worker.exchange_shm_into(10, struct.pack("<2H", sw, sh), src, out)
+            return out
+        worker.exchange_hdr_into(struct.pack("<3H", 10, sw, sh), src, out)
+        return out
+    payload = struct.pack("<3H", 10, sw, sh) + src.tobytes()
+    return _exec(payload, out, None)
 
 
 def swap_rb(image, *, worker=None):
@@ -189,6 +195,14 @@ def threshold_binary(image, thresh, maxval=255, *, worker=None):
     thresh, maxval = operator.index(thresh), operator.index(maxval)
     if not (0 <= thresh <= 255 and 0 <= maxval <= 255):
         raise ValueError("thresh and maxval must be in [0, 255]")
+    if worker is not None and src.ndim == 2:
+        src_c = np.ascontiguousarray(src)
+        out = np.empty((sh, sw), dtype=np.uint8)
+        if getattr(worker, "can_use_shm", None) and worker.can_use_shm(src_c.nbytes, out.nbytes):
+            worker.exchange_shm_into(15, struct.pack("<4H", sw, sh, thresh, maxval), src_c, out)
+            return out
+        worker.exchange_hdr_into(struct.pack("<5H", 15, sw, sh, thresh, maxval), src_c, out)
+        return out
     planes = src[None] if src.ndim == 2 else np.moveaxis(src, 2, 0)
     header = struct.pack("<5H", 15, sw, sh, thresh, maxval)
     payload = b"".join(header + plane.tobytes() for plane in planes)

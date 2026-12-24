@@ -153,6 +153,14 @@ def test_shm_and_worker_pool():
         lb_sock, _, _ = cv.letterbox(rgb, (160, 160), swap_rb=True, worker=w_sock)
         lb_shm, _, _ = cv.letterbox(rgb, (160, 160), swap_rb=True, worker=w_shm)
         assert np.array_equal(lb_sock, lb_shm)
+        assert np.array_equal(cv.gaussian_blur_3x3(rgb, worker=w_sock), cv.gaussian_blur_3x3(rgb, worker=w_shm))
+        assert np.array_equal(cv.gaussian_blur_3x3(gray, worker=w_sock), cv.gaussian_blur_3x3(gray, worker=w_shm))
+        assert np.array_equal(cv.median_blur_3x3(gray, worker=w_sock), cv.median_blur_3x3(gray, worker=w_shm))
+        assert np.array_equal(cv.sobel_mag_3x3(gray, worker=w_sock), cv.sobel_mag_3x3(gray, worker=w_shm))
+        assert np.array_equal(cv.erode_3x3(gray, worker=w_sock), cv.erode_3x3(gray, worker=w_shm))
+        assert np.array_equal(cv.dilate_3x3(gray, worker=w_sock), cv.dilate_3x3(gray, worker=w_shm))
+        assert np.array_equal(cv.rgb_to_gray(rgb, worker=w_sock), cv.rgb_to_gray(rgb, worker=w_shm))
+        assert np.array_equal(cv.threshold_binary(gray, 120, worker=w_sock), cv.threshold_binary(gray, 120, worker=w_shm))
 
         # 2. Strip-parallel 4-worker pool bit-exact equality against single worker
         assert np.array_equal(cv.gaussian_blur_3x3(rgb, worker=w_sock), pool.gaussian_blur_3x3(rgb))
