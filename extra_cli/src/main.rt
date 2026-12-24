@@ -98,6 +98,11 @@ use vision::{
     in_range_u8,
     lut_u8,
     min_max_loc_gray,
+    gaussian_kernel_1d_q15,
+    make_structuring_element_u8,
+    median_blur_hist_gray,
+    morph_kernel_gray,
+    sep_filter_1d_q15_gray,
     saturating_sub_simd_u8,
     sobel_mag_3x3_gray,
     swap_rb_image,
@@ -1527,6 +1532,131 @@ fn handle_v06(op: u16, input: &mut Input, scratch: &mut Scratch) -> Option<()> {
         if scratch.dst.len() != 3 * w * h { return None; }
         draw_circle_hwc3(scratch.dst.as_mut_slice(), w, h, cx, cy, radius, r as u8, g as u8, b as u8, filled != 0);
         let Ok(()) = io::write_all(1, scratch.dst.as_slice()) else { return None; };
+        return Some(());
+    }
+    // op 91: morph_kernel_gray (arbitrary odd kernel up to 63x63, custom mask, 5 border modes)
+    if op == 91 {
+        let w = input.word()? as usize;
+        let h = input.word()? as usize;
+        let kw = input.word()? as usize;
+        let kh = input.word()? as usize;
+        let is_dilate = input.word()?;
+        let border_mode = input.word()?;
+        let border_val = input.word()?;
+        if w == 0 || h == 0 || w > 8192 || h > 8192 || kw == 0 || kh == 0 || kw > 63 || kh > 63 || border_mode > 4 || border_val > 255 {
+            return None;
+        }
+        let mut mask: Vec<u8> = Vec::with_capacity(kw * kh);
+        read_into_u8(input, &mut mask, kw * kh)?;
+        read_into_u8(input, &mut scratch.src, w * h)?;
+        ensure_u8(&mut scratch.dst, w * h)?;
+        if mask.len() != kw * kh || scratch.src.len() != w * h || scratch.dst.len() != w * h { return None; }
+        morph_kernel_gray(
+            scratch.src.as_slice(), w, h, mask.as_slice(), kw, kh,
+            is_dilate != 0, border_mode as u8, border_val as u8, scratch.dst.as_mut_slice(),
+        );
+        let Ok(()) = io::write_all(1, scratch.dst.as_slice()) else { return None; };
+        return Some(());
+    }
+    // op 92: sep_filter_1d_q15_gray (arbitrary odd separable 1D convolution up to 63, 5 border modes)
+    if op == 92 {
+        let w = input.word()? as usize;
+        let h = input.word()? as usize;
+        let kw = input.word()? as usize;
+        let kh = input.word()? as usize;
+        let shift_x = input.word()? as u32;
+        let shift_y = input.word()? as u32;
+        let border_mode = input.word()?;
+        let border_val = input.word()?;
+        if w == 0 || h == 0 || w > 8192 || h > 8192 || kw == 0 || kh == 0 || kw > 63 || kh > 63 {
+            return None;
+        }
+        if shift_x > 24 || shift_y > 24 || border_mode > 4 || border_val > 255 {
+            return None;
+        }
+        let mut kx: Vec<i32> = Vec::with_capacity(kw);
+        let mut i: usize = 0;
+        while i < kw {
+            kx.push(input.i32_word()?);
+            i += 1;
+        }
+        let mut ky: Vec<i32> = Vec::with_capacity(kh);
+        let mut j: usize = 0;
+        while j < kh {
+            ky.push(input.i32_word()?);
+            j += 1;
+        }
+        read_into_u8(input, &mut scratch.src, w * h)?;
+        let mut tmp: Vec<i32> = Vec::with_capacity(w * h);
+        let mut ti: usize = 0;
+        while ti < w * h {
+            tmp.push(0i32);
+            ti += 1;
+        }
+        ensure_u8(&mut scratch.dst, w * h)?;
+        if kx.len() != kw || ky.len() != kh || scratch.src.len() != w * h || tmp.len() != w * h || scratch.dst.len() != w * h {
+            return None;
+        }
+        sep_filter_1d_q15_gray(
+            scratch.src.as_slice(), w, h,
+            kx.as_slice(), kw, ky.as_slice(), kh,
+            shift_x, shift_y, border_mode as u8, border_val as u8,
+            tmp.as_mut_slice(), scratch.dst.as_mut_slice(),
+        );
+        let Ok(()) = io::write_all(1, scratch.dst.as_slice()) else { return None; };
+        return Some(());
+    }
+    // op 93: median_blur_hist_gray (arbitrary odd ksize in 3..=31 via 256-bin sliding histogram)
+    if op == 93 {
+        let w = input.word()? as usize;
+        let h = input.word()? as usize;
+        let ksize = input.word()? as usize;
+        if w == 0 || h == 0 || w > 8192 || h > 8192 || ksize < 3 || ksize > 31 || ksize % 2 == 0 {
+            return None;
+        }
+        read_into_u8(input, &mut scratch.src, w * h)?;
+        ensure_u8(&mut scratch.dst, w * h)?;
+        if scratch.src.len() != w * h || scratch.dst.len() != w * h { return None; }
+        median_blur_hist_gray(scratch.src.as_slice(), w, h, ksize, scratch.dst.as_mut_slice());
+        let Ok(()) = io::write_all(1, scratch.dst.as_slice()) else { return None; };
+        return Some(());
+    }
+    // op 94: make_structuring_element_u8 (shape: 0=RECT, 1=CROSS, 2=ELLIPSE)
+    if op == 94 {
+        let shape = input.word()?;
+        let kw = input.word()? as usize;
+        let kh = input.word()? as usize;
+        if shape > 2 || kw == 0 || kh == 0 || kw > 63 || kh > 63 { return None; }
+        ensure_u8(&mut scratch.dst, kw * kh)?;
+        if scratch.dst.len() != kw * kh { return None; }
+        make_structuring_element_u8(shape as u8, kw, kh, scratch.dst.as_mut_slice());
+        let Ok(()) = io::write_all(1, scratch.dst.as_slice()) else { return None; };
+        return Some(());
+    }
+    // op 95: gaussian_kernel_1d_q15 ([u16 ksize][u32 sigma_q8] -> [ksize i32])
+    if op == 95 {
+        let ksize = input.word()? as usize;
+        let sigma_q8 = input.u32_word()?;
+        if ksize == 0 || ksize > 63 || ksize % 2 == 0 { return None; }
+        let mut out_k: Vec<i32> = Vec::with_capacity(ksize);
+        let mut i: usize = 0;
+        while i < ksize {
+            out_k.push(0i32);
+            i += 1;
+        }
+        if out_k.len() != ksize { return None; }
+        gaussian_kernel_1d_q15(ksize, sigma_q8, out_k.as_mut_slice());
+        let mut out_bytes: Vec<u8> = Vec::with_capacity(ksize * 4);
+        let mut j: usize = 0;
+        while j < ksize {
+            let b = out_k[j].to_le_bytes();
+            out_bytes.push(b[0]);
+            out_bytes.push(b[1]);
+            out_bytes.push(b[2]);
+            out_bytes.push(b[3]);
+            j += 1;
+        }
+        let Ok(()) = io::write_all(1, out_bytes.as_slice()) else { return None; };
         return Some(());
     }
     // op 90: SHM-backed zero-socket-payload dispatch over inherited memfd (pread64/pwrite64)

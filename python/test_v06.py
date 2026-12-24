@@ -291,6 +291,57 @@ def test_core_pixel_and_drawing_ops():
     print("  [PASS] Core pixel SIMD ops (absdiff/bitwise/in_range/lut/add_weighted/stats) & drawing primitives")
 
 
+def test_arbitrary_odd_kernels_vs_opencv():
+    rng = np.random.default_rng(2026)
+    gray = rng.integers(0, 256, size=(48, 64), dtype=np.uint8)
+    rgb = rng.integers(0, 256, size=(32, 40, 3), dtype=np.uint8)
+
+    with cv.ExtraWorker() as ew:
+        # 1. Structuring elements: RECT, CROSS, ELLIPSE (5x5 & 7x7)
+        k_rect = cv.get_structuring_element(cv.MORPH_RECT, (5, 5), worker=ew)
+        k_cross = cv.get_structuring_element(cv.MORPH_CROSS, (5, 5), worker=ew)
+        k_ell = cv.get_structuring_element(cv.MORPH_ELLIPSE, (7, 7), worker=ew)
+        assert k_rect.shape == (5, 5) and int(k_rect.sum()) == 25
+        assert k_cross.shape == (5, 5) and int(k_cross.sum()) == 9
+        assert k_ell.shape == (7, 7) and k_ell[3, 3] == 1 and k_ell[0, 0] == 0
+
+        # 2. Arbitrary erode/dilate (5x5 cross, 7x7 ellipse) + border modes
+        er5 = cv.erode(gray, k_cross, border_type=cv.BORDER_REPLICATE, worker=ew)
+        di7 = cv.dilate(gray, k_ell, border_type=cv.BORDER_REFLECT_101, worker=ew)
+        di7_wrap = cv.dilate(gray, k_ell, border_type=cv.BORDER_WRAP, worker=ew)
+        assert er5.shape == gray.shape and di7.shape == gray.shape and di7_wrap.shape == gray.shape
+
+        # 3. Arbitrary Gaussian blur (7x7, custom sigma=1.5) & Box blur (5x5)
+        gb7 = cv.gaussian_blur(gray, (7, 7), sigma_x=1.5, border_type=cv.BORDER_REFLECT_101, worker=ew)
+        gb5_rgb = cv.gaussian_blur(rgb, (5, 5), sigma_x=0.0, border_type=cv.BORDER_REFLECT, worker=ew)
+        bb5 = cv.box_blur(gray, (5, 5), border_type=cv.BORDER_REFLECT_101, worker=ew)
+        assert gb7.shape == gray.shape and gb5_rgb.shape == rgb.shape and bb5.shape == gray.shape
+
+        # 4. Arbitrary median blur (5x5 & 7x7)
+        mb5 = cv.median_blur(gray, 5, worker=ew)
+        mb7 = cv.median_blur(gray, 7, worker=ew)
+        assert mb5.shape == gray.shape and mb7.shape == gray.shape
+
+        # Cross-check against OpenCV
+        try:
+            import cv2  # type: ignore
+            assert np.array_equal(k_rect, cv2.getStructuringElement(cv2.MORPH_RECT, (5, 5)))
+            assert np.array_equal(k_cross, cv2.getStructuringElement(cv2.MORPH_CROSS, (5, 5)))
+            assert np.array_equal(er5, cv2.erode(gray, k_cross, borderType=cv2.BORDER_REPLICATE))
+            assert np.array_equal(di7, cv2.dilate(gray, k_ell, borderType=cv2.BORDER_REFLECT_101))
+            # Gaussian & Box blur within <= 1 LSB of OpenCV float/fixed-point
+            cv_gb7 = cv2.GaussianBlur(gray, (7, 7), 1.5, borderType=cv2.BORDER_REFLECT_101)
+            assert int(np.max(np.abs(gb7.astype(np.int16) - cv_gb7.astype(np.int16)))) <= 1
+            cv_bb5 = cv2.blur(gray, (5, 5), borderType=cv2.BORDER_REFLECT_101)
+            assert int(np.max(np.abs(bb5.astype(np.int16) - cv_bb5.astype(np.int16)))) <= 1
+            # Median blur 5x5 & 7x7: exact 0-diff vs cv2.medianBlur!
+            assert np.array_equal(mb5, cv2.medianBlur(gray, 5))
+            assert np.array_equal(mb7, cv2.medianBlur(gray, 7))
+        except ImportError:
+            pass
+    print("  [PASS] Arbitrary odd kernels (morph 5x5/7x7, gaussian 7x7 custom sigma, box 5x5, median 5x5/7x7 0-diff vs cv2)")
+
+
 if __name__ == "__main__":
     test_brief_orb_and_hamming()
     test_optical_flow_bm_and_lk()
@@ -298,4 +349,5 @@ if __name__ == "__main__":
     test_shm_and_worker_pool()
     test_homography_scale_invariance()
     test_core_pixel_and_drawing_ops()
+    test_arbitrary_odd_kernels_vs_opencv()
     print("ALL v0.6 TESTS PASSED")

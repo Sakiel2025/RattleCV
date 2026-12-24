@@ -164,9 +164,16 @@ extra_payload = (
     + struct.pack("<3H4i4H", 86, 4, 4, 1, 1, 2, 2, 10, 20, 30, 0) + bytes(48)
     + struct.pack("<3H4i3H", 87, 4, 4, 0, 0, 3, 3, 1, 2, 3) + bytes(48)
     + struct.pack("<3H2i5H", 88, 4, 4, 2, 2, 1, 7, 8, 9, 1) + bytes(48)
+    # op 91-95: arbitrary odd-kernel morph, separable filter, histogram median, structuring elem, gaussian kernel
+    + struct.pack("<8H", 91, 4, 4, 3, 3, 1, 2, 0) + bytes([0, 1, 0, 1, 1, 1, 0, 1, 0]) + bytes(range(16))
+    + struct.pack("<9H3i3i", 92, 4, 4, 3, 3, 15, 15, 2, 0, 8192, 16384, 8192, 8192, 16384, 8192) + bytes([100] * 16)
+    + struct.pack("<4H", 93, 4, 4, 3) + bytes([50] * 16)
+    + struct.pack("<4H", 94, 1, 3, 3)
+    + struct.pack("<HHI", 95, 5, 0)
     + struct.pack("<H", 0)
 )
 extra_out = run_and_compare("cvextra", cvextra, extra_payload)
-assert extra_out[-48:][:3] == bytes([0, 0, 0]) and extra_out[-48:][(2 * 4 + 2) * 3 : (2 * 4 + 2) * 3 + 3] == bytes([7, 8, 9]), f"unexpected tail output: {extra_out[-48:]!r}"
-print("x86-model passed: cvextra matched native output on GIoU/DIoU/Soft-NMS/Adaptive and op 33-88.")
+gk5 = struct.unpack("<5i", extra_out[-20:])
+assert sum(gk5) == 32768 and gk5[0] == gk5[4] and gk5[1] == gk5[3], f"unexpected tail output: {gk5!r}"
+print("x86-model passed: cvextra matched native output on GIoU/DIoU/Soft-NMS/Adaptive and op 33-88, 91-95.")
 PY

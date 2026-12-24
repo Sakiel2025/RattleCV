@@ -5802,6 +5802,51 @@ mod tests {
         draw_circle_hwc3(&mut canvas, 8, 8, 4, 4, 2, 250, 0, 0, true);
         assert!(canvas[(4 * 8 + 4) * 3] == 250);
     }
+
+    #[test]
+    fn test_arbitrary_odd_kernels_and_borders() {
+        // 1. Unified border mapping (len=4: 0,1,2,3)
+        assert!(border_index_verified(-1, 4, 0).is_none());
+        assert!(border_index_verified(-1, 4, 1) == Some(0));
+        assert!(border_index_verified(5, 4, 1) == Some(3));
+        assert!(border_index_verified(-1, 4, 2) == Some(1)); // REFLECT_101
+        assert!(border_index_verified(4, 4, 2) == Some(2));
+        assert!(border_index_verified(-1, 4, 3) == Some(0)); // REFLECT
+        assert!(border_index_verified(4, 4, 3) == Some(3));
+        assert!(border_index_verified(-1, 4, 4) == Some(3)); // WRAP
+        assert!(border_index_verified(4, 4, 4) == Some(0));
+
+        // 2. Structuring elements: 5x5 cross & ellipse
+        let mut cross: [u8; 25] = [0; 25];
+        make_structuring_element_u8(1, 5, 5, &mut cross);
+        assert!(cross[0] == 0 && cross[2] == 1 && cross[12] == 1 && cross[10] == 1 && cross[24] == 0);
+
+        // 3. Arbitrary 5x5 cross dilate on single center impulse
+        let mut img: [u8; 25] = [0; 25];
+        img[12] = 200;
+        let mut out: [u8; 25] = [0; 25];
+        morph_kernel_gray(&img, 5, 5, &cross, 5, 5, true, 0, 0, &mut out);
+        assert!(out[2] == 200 && out[12] == 200 && out[10] == 200 && out[0] == 0 && out[24] == 0);
+
+        // 4. Pure-Rattle fixed-point Gaussian kernel (ksize=5, sigma=0 -> default)
+        let mut gk: [i32; 5] = [0; 5];
+        gaussian_kernel_1d_q15(5, 0, &mut gk);
+        let gsum: i64 = (gk[0] as i64) + (gk[1] as i64) + (gk[2] as i64) + (gk[3] as i64) + (gk[4] as i64);
+        assert!(gsum == 32768);
+        assert!(gk[0] == gk[4] && gk[1] == gk[3] && gk[2] > gk[1] && gk[1] > gk[0]);
+
+        // 5. Separable filter (constant image stays constant)
+        let flat: [u8; 25] = [123; 25];
+        let mut tmp: [i32; 25] = [0; 25];
+        sep_filter_1d_q15_gray(&flat, 5, 5, &gk, 5, &gk, 5, 15, 15, 2, 0, &mut tmp, &mut out);
+        assert!(out[0] == 123 && out[12] == 123 && out[24] == 123);
+
+        // 6. Arbitrary 5x5 median blur removes single salt impulse
+        let mut salt: [u8; 25] = [50; 25];
+        salt[12] = 255;
+        median_blur_hist_gray(&salt, 5, 5, 5, &mut out);
+        assert!(out[12] == 50);
+    }
 }
 
 // ============================================================
@@ -6222,5 +6267,490 @@ pub fn draw_circle_hwc3(
             d += 2 * ((y as i64) - (x as i64)) + 1;
         }
         iter += 1;
+    }
+}
+
+// ============================================================
+// 15. Verified Arbitrary Odd-Kernel Filters, Custom Morphology
+//     & Unified 5-Mode Border Mapping
+// ============================================================
+
+// Unified OpenCV-compatible border index mapping.
+// mode: 0=CONSTANT (None), 1=REPLICATE, 2=REFLECT_101, 3=REFLECT, 4=WRAP.
+#[total]
+pub fn border_index_verified(coord: i32, len: usize, mode: u8) -> Option<usize>
+    requires {
+        (0 < len) × (len ≤ 8192)
+        × (neg_ℤ (pos 16384) ≤ℤ coord) × (coord ≤ℤ pos 16384)
+    }
+{
+    let li = len as i64;
+    let p = coord as i64;
+    if p >= 0 && p < li {
+        let u = p as usize;
+        if u < len { return Some(u); }
+        return Some(0);
+    }
+    if mode == 0 {
+        return None;
+    }
+    if mode == 1 {
+        return Some(if p < 0 { 0 } else { len - 1 });
+    }
+    if len == 1 {
+        return Some(0);
+    }
+    if mode == 4 {
+        let rem = ((p % li) + li) % li;
+        if rem >= 0 {
+            let u = rem as usize;
+            if u < len { return Some(u); }
+        }
+        return Some(0);
+    }
+    if mode == 3 {
+        let per = li * 2;
+        let rem = ((p % per) + per) % per;
+        let idx = if rem < li { rem } else { per - 1 - rem };
+        if idx >= 0 {
+            let u = idx as usize;
+            if u < len { return Some(u); }
+        }
+        return Some(0);
+    }
+    // mode == 2 (REFLECT_101, default)
+    let per = (li - 1) * 2;
+    let rem = ((p % per) + per) % per;
+    let idx = if rem < li { rem } else { per - rem };
+    if idx >= 0 {
+        let u = idx as usize;
+        if u < len { return Some(u); }
+    }
+    Some(0)
+}
+
+// Verified structuring element generator (shape: 0=RECT, 1=CROSS, 2=ELLIPSE).
+#[total]
+pub fn make_structuring_element_u8(shape: u8, kw: usize, kh: usize, out: &mut [u8])
+    requires { (0 < kw) × (0 < kh) × (kw ≤ 63) × (kh ≤ 63) × (length out.old ≡ kw * kh) }
+    ensures { length out.new ≡ kw * kh }
+{
+    let cx = kw / 2;
+    let cy = kh / 2;
+    let rx2: u64 = (cx as u64) * (cx as u64);
+    let ry2: u64 = (cy as u64) * (cy as u64);
+    let mut y: usize = 0;
+    while y < kh {
+        let row = y * kw;
+        let dy: u64 = if y >= cy { (y - cy) as u64 } else { (cy - y) as u64 };
+        let dy2 = dy * dy;
+        let mut x: usize = 0;
+        while x < kw {
+            let idx = row + x;
+            prove! { idx < kw * kh };
+            let v: u8 = if shape == 0 {
+                1
+            } else if shape == 1 {
+                if x == cx || y == cy { 1 } else { 0 }
+            } else {
+                let dx: u64 = if x >= cx { (x - cx) as u64 } else { (cx - x) as u64 };
+                let dx2 = dx * dx;
+                if rx2 == 0 && ry2 == 0 {
+                    1
+                } else if rx2 == 0 {
+                    if dy <= (cy as u64) { 1 } else { 0 }
+                } else if ry2 == 0 {
+                    if dx <= (cx as u64) { 1 } else { 0 }
+                } else if dx2 <= 1024 && dy2 <= 1024 && rx2 <= 1024 && ry2 <= 1024 {
+                    if dx2 * ry2 + dy2 * rx2 <= rx2 * ry2 { 1 } else { 0 }
+                } else {
+                    0
+                }
+            };
+            out[idx] = v;
+            x += 1;
+        }
+        y += 1;
+    }
+}
+
+// Verified arbitrary odd-kernel morphology (erode / dilate) with custom structuring element
+// and unified 5-mode border handling. Supports kw, kh in 1..=63.
+#[total]
+pub fn morph_kernel_gray(
+    src: &[u8],
+    w: usize,
+    h: usize,
+    mask: &[u8],
+    kw: usize,
+    kh: usize,
+    is_dilate: bool,
+    border_mode: u8,
+    border_val: u8,
+    dst: &mut [u8],
+)
+    requires {
+        (0 < w) × (0 < h) × (w ≤ 8192) × (h ≤ 8192)
+        × (0 < kw) × (0 < kh) × (kw ≤ 63) × (kh ≤ 63)
+        × (length src.now ≡ w * h)
+        × (length mask.now ≡ kw * kh)
+        × (length dst.old ≡ w * h)
+    }
+    ensures { length dst.new ≡ w * h }
+{
+    let rx = (kw / 2) as i32;
+    let ry = (kh / 2) as i32;
+    let mut y: usize = 0;
+    while y < h {
+        let row = y * w;
+        let mut x: usize = 0;
+        while x < w {
+            let mut acc: u8 = if is_dilate { 0 } else { 255 };
+            let mut any_hit = false;
+            let mut ky: usize = 0;
+            while ky < kh {
+                let sy_pos = (y as i32) + (ky as i32) - ry;
+                let sy_opt = border_index_verified(sy_pos, h, border_mode);
+                let krow = ky * kw;
+                let mut kx: usize = 0;
+                while kx < kw {
+                    let kidx = krow + kx;
+                    prove! { kidx < kw * kh };
+                    if mask[kidx] != 0 {
+                        any_hit = true;
+                        let v: u8 = match sy_opt {
+                            Some(sy) => {
+                                let sx_pos = (x as i32) + (kx as i32) - rx;
+                                match border_index_verified(sx_pos, w, border_mode) {
+                                    Some(sx) => {
+                                        if sy < h && sx < w {
+                                            let sidx = sy * w + sx;
+                                            prove! { sidx < w * h };
+                                            src[sidx]
+                                        } else {
+                                            border_val
+                                        }
+                                    }
+                                    None => border_val,
+                                }
+                            }
+                            None => border_val,
+                        };
+                        if is_dilate {
+                            if v > acc { acc = v; }
+                        } else {
+                            if v < acc { acc = v; }
+                        }
+                    }
+                    kx += 1;
+                }
+                ky += 1;
+            }
+            let out_idx = row + x;
+            prove! { out_idx < w * h };
+            dst[out_idx] = if any_hit { acc } else { src[out_idx] };
+            x += 1;
+        }
+        y += 1;
+    }
+}
+
+// Pure-integer Q20 approximation of exp(-x) for x_q20 = x * 2^20 >= 0.
+// Uses range reduction x = k*ln(2) + r (0 <= r < ln(2)) and 6-term Taylor series.
+#[total]
+fn exp_neg_q20(x_q20: u64) -> u64
+    ensures { result ≤ 1048576 }
+{
+    if x_q20 >= 20971520u64 {
+        return 0;
+    }
+    let ln2: u64 = 726817u64;
+    let k = x_q20 / ln2;
+    let r = x_q20 % ln2;
+    // r < 726817 < 2^20, so r*r < 5.3e11 < 2^40
+    let t1 = r;
+    let t2 = (r * r) / 2097152u64;
+    let t3 = (t2 * r) / 3145728u64;
+    let t4 = (t3 * r) / 4194304u64;
+    let t5 = (t4 * r) / 5242880u64;
+    let t6 = (t5 * r) / 6291456u64;
+    let pos_sum = 1048576u64 + t2 + t4 + t6;
+    let neg_sum = t1 + t3 + t5;
+    let er = if pos_sum > neg_sum { pos_sum - neg_sum } else { 0 };
+    let er_clamped = if er > 1048576u64 { 1048576u64 } else { er };
+    if k >= 21 {
+        0
+    } else {
+        er_clamped >> (k as u32)
+    }
+}
+
+// Pure-Rattle fixed-point 1D Gaussian kernel generator in Q15 (sum == 32768).
+// sigma_q8 == 0 uses OpenCV's formula: sigma = 0.3 * ((ksize - 1) * 0.5 - 1) + 0.8.
+#[total]
+pub fn gaussian_kernel_1d_q15(ksize: usize, sigma_q8: u32, out_k: &mut [i32])
+    requires { (0 < ksize) × (ksize ≤ 63) × (length out_k.old ≡ ksize) }
+    ensures { length out_k.new ≡ ksize }
+{
+    let center = ksize / 2;
+    // OpenCV default sigma in Q8: (0.3 * ((ksize - 1) / 2 - 1) + 0.8) * 256
+    // = (384 * (ksize - 1) + 2560) / 10 (wait: 0.15*(ksize-1) + 0.5 = (38.4*(ksize-1) + 128))
+    let sig_q8: u64 = if sigma_q8 > 0 {
+        sigma_q8 as u64
+    } else {
+        // 0.3 * ((ksize-1)*0.5 - 1) + 0.8 = 0.15*(ksize-1) + 0.5 -> *256 = (384*(ksize-1) + 1280) / 10
+        let km1 = (ksize - 1) as u64;
+        (384u64 * km1 + 1280u64) / 10u64
+    };
+    let s_eff: u64 = if sig_q8 < 16 { 16 } else if sig_q8 > 65536 { 65536 } else { sig_q8 };
+    let denom: u64 = 2u64 * s_eff * s_eff; // 2 * sigma^2 in Q16
+
+    let mut raw: [u64; 64] = [0u64; 64];
+    let mut sum: u64 = 0;
+    let mut i: usize = 0;
+    while i < ksize {
+        let d: u64 = if i >= center { (i - center) as u64 } else { (center - i) as u64 };
+        // x = d^2 / (2*sigma^2) = (d^2 * 2^16) / denom; in Q20: (d^2 * 2^36) / denom
+        // d <= 31 => d^2 <= 961; 961 * 2^36 < 6.6e13 < 2^46 (zero overflow!)
+        let x_q20 = (d * d * 68719476736u64) / denom;
+        let w_val = exp_neg_q20(x_q20);
+        raw[i] = w_val;
+        sum += w_val;
+        i += 1;
+    }
+
+    let safe_sum = if sum == 0 { 1 } else if sum > 100000000 { 100000000 } else { sum };
+    let mut q_sum: i32 = 0;
+    let mut j: usize = 0;
+    while j < ksize {
+        prove! { j < ksize };
+        let rj = if raw[j] <= 1048576u64 { raw[j] } else { 1048576u64 };
+        let wq_u = (rj * 32768u64 + safe_sum / 2) / safe_sum;
+        let wq: i32 = if wq_u <= 32768u64 { wq_u as i32 } else { 32768i32 };
+        out_k[j] = wq;
+        if q_sum < 1000000 {
+            q_sum += wq;
+        }
+        j += 1;
+    }
+    // Adjust center tap so exact sum == 32768
+    let diff: i64 = 32768i64 - (q_sum as i64);
+    prove! { center < ksize };
+    let nv = (out_k[center] as i64) + diff;
+    if nv >= 0 && nv <= 32768 {
+        out_k[center] = nv as i32;
+    }
+}
+
+// Verified arbitrary odd-kernel separable 1D convolution (horizontal + vertical)
+// with unified 5-mode border handling. Supports kw, kh in 1..=63.
+#[total]
+pub fn sep_filter_1d_q15_gray(
+    src: &[u8],
+    w: usize,
+    h: usize,
+    kx: &[i32],
+    kw: usize,
+    ky: &[i32],
+    kh: usize,
+    shift_x: u32,
+    shift_y: u32,
+    border_mode: u8,
+    border_val: u8,
+    tmp: &mut [i32],
+    dst: &mut [u8],
+)
+    requires {
+        (0 < w) × (0 < h) × (w ≤ 8192) × (h ≤ 8192)
+        × (0 < kw) × (0 < kh) × (kw ≤ 63) × (kh ≤ 63)
+        × (shift_x ≤ 24) × (shift_y ≤ 24)
+        × (length src.now ≡ w * h)
+        × (length kx.now ≡ kw)
+        × (length ky.now ≡ kh)
+        × (length tmp.old ≡ w * h)
+        × (length dst.old ≡ w * h)
+    }
+    ensures { (length tmp.new ≡ w * h) × (length dst.new ≡ w * h) }
+{
+    let rx = (kw / 2) as i32;
+    let ry = (kh / 2) as i32;
+    let div_x_raw: i64 = 1i64 << shift_x;
+    let div_x: i64 = if div_x_raw > 0 && div_x_raw <= 16777216 { div_x_raw } else { 1 };
+    let half_x: i64 = div_x / 2;
+    let div_y_raw: i64 = 1i64 << shift_y;
+    let div_y: i64 = if div_y_raw > 0 && div_y_raw <= 16777216 { div_y_raw } else { 1 };
+    let half_y: i64 = div_y / 2;
+
+    // Pass 1: horizontal
+    let mut y: usize = 0;
+    while y < h {
+        let row = y * w;
+        let mut x: usize = 0;
+        while x < w {
+            let mut acc: i64 = 0;
+            let mut j: usize = 0;
+            while j < kw {
+                prove! { j < kw };
+                let sx_pos = (x as i32) + (j as i32) - rx;
+                let pv: i64 = match border_index_verified(sx_pos, w, border_mode) {
+                    Some(sx) => {
+                        if sx < w {
+                            let sidx = row + sx;
+                            prove! { sidx < w * h };
+                            src[sidx] as i64
+                        } else {
+                            border_val as i64
+                        }
+                    }
+                    None => border_val as i64,
+                };
+                let wv = kx[j] as i64;
+                let wc = if wv > 1048576 { 1048576 } else if wv < -1048576 { -1048576 } else { wv };
+                let term = pv * wc;
+                if term >= -300000000 && term <= 300000000 {
+                    acc += term;
+                }
+                j += 1;
+            }
+            let q = if acc >= 0 { (acc + half_x) / div_x } else { -((-acc + half_x) / div_x) };
+            let qc = if q > 1000000 { 1000000 } else if q < -1000000 { -1000000 } else { q as i32 };
+            let tidx = row + x;
+            prove! { tidx < w * h };
+            tmp[tidx] = qc;
+            x += 1;
+        }
+        y += 1;
+    }
+
+    // Pass 2: vertical
+    let mut y2: usize = 0;
+    while y2 < h {
+        let row = y2 * w;
+        let mut x2: usize = 0;
+        while x2 < w {
+            let mut acc: i64 = 0;
+            let mut i: usize = 0;
+            while i < kh {
+                prove! { i < kh };
+                let sy_pos = (y2 as i32) + (i as i32) - ry;
+                let tv: i64 = match border_index_verified(sy_pos, h, border_mode) {
+                    Some(sy) => {
+                        if sy < h {
+                            let tidx = sy * w + x2;
+                            prove! { tidx < w * h };
+                            tmp[tidx] as i64
+                        } else {
+                            border_val as i64
+                        }
+                    }
+                    None => border_val as i64,
+                };
+                let wv = ky[i] as i64;
+                let wc = if wv > 1048576 { 1048576 } else if wv < -1048576 { -1048576 } else { wv };
+                let tc = if tv > 1000000 { 1000000 } else if tv < -1000000 { -1000000 } else { tv };
+                let term = tc * wc;
+                if term >= -1100000000000 && term <= 1100000000000 {
+                    acc += term;
+                }
+                i += 1;
+            }
+            let q = if acc >= 0 { (acc + half_y) / div_y } else { 0 };
+            let out_idx = row + x2;
+            prove! { out_idx < w * h };
+            dst[out_idx] = if q <= 0 { 0 } else if q >= 255 { 255 } else { q as u8 };
+            x2 += 1;
+        }
+        y2 += 1;
+    }
+}
+
+// Verified arbitrary odd-kernel median blur (ksize in 3..=31, BORDER_REPLICATE)
+// using a 256-bin sliding histogram (Huang's O(k) per-pixel algorithm).
+#[total]
+pub fn median_blur_hist_gray(src: &[u8], w: usize, h: usize, ksize: usize, dst: &mut [u8])
+    requires {
+        (0 < w) × (0 < h) × (w ≤ 8192) × (h ≤ 8192)
+        × (3 ≤ ksize) × (ksize ≤ 31)
+        × (length src.now ≡ w * h)
+        × (length dst.old ≡ w * h)
+    }
+    ensures { length dst.new ≡ w * h }
+{
+    let rad = (ksize / 2) as i32;
+    let half: u32 = ((ksize * ksize) / 2) as u32;
+    let mut y: usize = 0;
+    while y < h {
+        let row = y * w;
+        // Initialize 256-bin histogram for x = 0
+        let mut hist: [u32; 256] = [0u32; 256];
+        let mut ky: usize = 0;
+        while ky < ksize {
+            let sy_i = (y as i32) + (ky as i32) - rad;
+            let sy: usize = if sy_i < 0 { 0 } else if (sy_i as usize) >= h { h - 1 } else { sy_i as usize };
+            let srow = sy * w;
+            let mut kx: usize = 0;
+            while kx < ksize {
+                let sx_i = (kx as i32) - rad;
+                let sx: usize = if sx_i < 0 { 0 } else if (sx_i as usize) >= w { w - 1 } else { sx_i as usize };
+                let sidx = srow + sx;
+                prove! { sidx < w * h };
+                let bin = src[sidx] as usize;
+                prove! { bin < 256 };
+                if hist[bin] < 10000 {
+                    hist[bin] += 1;
+                }
+                kx += 1;
+            }
+            ky += 1;
+        }
+
+        let mut x: usize = 0;
+        while x < w {
+            // Find median from histogram
+            let mut acc: u32 = 0;
+            let mut med: u8 = 255;
+            let mut b: usize = 0;
+            while b < 256 {
+                let hb = if hist[b] <= 10000 { hist[b] } else { 10000 };
+                acc += hb;
+                if acc > half {
+                    med = b as u8;
+                    break;
+                }
+                b += 1;
+            }
+            let out_idx = row + x;
+            prove! { out_idx < w * h };
+            dst[out_idx] = med;
+
+            // Slide window right by 1 column: remove (x - rad), add (x + rad + 1)
+            if x + 1 < w {
+                let old_x_i = (x as i32) - rad;
+                let old_x: usize = if old_x_i < 0 { 0 } else if (old_x_i as usize) >= w { w - 1 } else { old_x_i as usize };
+                let new_x_i = (x as i32) + rad + 1;
+                let new_x: usize = if new_x_i < 0 { 0 } else if (new_x_i as usize) >= w { w - 1 } else { new_x_i as usize };
+                let mut sy_k: usize = 0;
+                while sy_k < ksize {
+                    let sy_i = (y as i32) + (sy_k as i32) - rad;
+                    let sy: usize = if sy_i < 0 { 0 } else if (sy_i as usize) >= h { h - 1 } else { sy_i as usize };
+                    let srow = sy * w;
+                    let old_idx = srow + old_x;
+                    let new_idx = srow + new_x;
+                    prove! { (old_idx < w * h) × (new_idx < w * h) };
+                    let bo = src[old_idx] as usize;
+                    let bn = src[new_idx] as usize;
+                    prove! { (bo < 256) × (bn < 256) };
+                    if hist[bo] > 0 {
+                        hist[bo] -= 1;
+                    }
+                    if hist[bn] < 10000 {
+                        hist[bn] += 1;
+                    }
+                    sy_k += 1;
+                }
+            }
+            x += 1;
+        }
+        y += 1;
     }
 }

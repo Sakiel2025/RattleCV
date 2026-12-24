@@ -1377,3 +1377,152 @@ def draw_circle(image, center, radius, color, filled=False, *, worker=None):
     out = np.empty_like(src_c)
     payload = struct.pack("<3H2i5H", 88, sw, sh, cx, cy, rad, r, g, b, 1 if filled else 0) + src_c.tobytes()
     return _exec(payload, out, worker)
+
+
+# ============================================================
+# Verified arbitrary odd-kernel filters, custom morphology
+# & unified 5-mode border handling (op 91-95)
+# ============================================================
+
+BORDER_REFLECT = 3
+BORDER_WRAP = 4
+
+MORPH_RECT = 0
+MORPH_CROSS = 1
+MORPH_ELLIPSE = 2
+
+
+def get_structuring_element(shape, ksize, *, worker=None):
+    """Verified structuring element generator (MORPH_RECT=0, MORPH_CROSS=1, MORPH_ELLIPSE=2).
+    ksize is (kw, kh) or odd int in [1, 63]. Returns uint8 (kh, kw) 0/1 mask.
+    """
+    np = _import_numpy()
+    if isinstance(ksize, (int, np.integer)):
+        kw = kh = int(ksize)
+    else:
+        kw, kh = int(ksize[0]), int(ksize[1])
+    sh = int(shape)
+    if not (0 <= sh <= 2 and 1 <= kw <= 63 and 1 <= kh <= 63):
+        raise ValueError("shape must be in 0..=2 and ksize in [1, 63]")
+    out = np.empty((kh, kw), dtype=np.uint8)
+    payload = struct.pack("<4H", 94, sh, kw, kh)
+    return _exec(payload, out, worker)
+
+
+def _morph_arbitrary(image, kernel, is_dilate, border_type, border_value, *, worker=None):
+    np = _import_numpy()
+    src, sw, sh = _check_u8_hw_or_hwc(np, image, allow_channels=(1, 3, 4))
+    kern = np.ascontiguousarray(kernel, dtype=np.uint8)
+    if kern.ndim != 2:
+        raise ValueError("kernel must be a 2D uint8 array")
+    kh, kw = kern.shape
+    if not (1 <= kw <= 63 and 1 <= kh <= 63 and kw % 2 == 1 and kh % 2 == 1):
+        raise ValueError("kernel dimensions must be odd and in [1, 63]")
+    bm = int(border_type)
+    bv = int(border_value)
+    if not (0 <= bm <= 4 and 0 <= bv <= 255):
+        raise ValueError("border_type must be in 0..=4 and border_value in [0, 255]")
+    kbytes = kern.tobytes()
+    planes = [np.ascontiguousarray(src)] if src.ndim == 2 else [np.ascontiguousarray(src[:, :, c]) for c in range(src.shape[2])]
+    hdr = struct.pack("<8H", 91, sw, sh, kw, kh, 1 if is_dilate else 0, bm, bv)
+    out_planes = []
+    for p in planes:
+        o = np.empty((sh, sw), dtype=np.uint8)
+        _exec(hdr + kbytes + p.tobytes(), o, worker)
+        out_planes.append(o)
+    return out_planes[0] if src.ndim == 2 else np.stack(out_planes, axis=2)
+
+
+def erode(image, kernel, border_type=1, border_value=255, *, worker=None):
+    """Verified arbitrary odd-kernel erosion (up to 63x63, custom structuring element, 5 border modes)."""
+    return _morph_arbitrary(image, kernel, False, border_type, border_value, worker=worker)
+
+
+def dilate(image, kernel, border_type=1, border_value=0, *, worker=None):
+    """Verified arbitrary odd-kernel dilation (up to 63x63, custom structuring element, 5 border modes)."""
+    return _morph_arbitrary(image, kernel, True, border_type, border_value, worker=worker)
+
+
+def get_gaussian_kernel(ksize, sigma=0.0, *, worker=None):
+    """Verified pure-Rattle 1D Gaussian kernel in Q15 (returns int32 array summing to 32768)."""
+    np = _import_numpy()
+    k = int(ksize)
+    if not (1 <= k <= 63 and k % 2 == 1):
+        raise ValueError("ksize must be odd and in [1, 63]")
+    sig_q8 = max(0, int(round(float(sigma) * 256.0)))
+    out = np.empty(k, dtype="<i4")
+    payload = struct.pack("<HHI", 95, k, sig_q8)
+    _exec(payload, out, worker)
+    return out
+
+
+def _sep_filter(image, kx_i32, ky_i32, shift_x, shift_y, border_type, border_value, *, worker=None):
+    np = _import_numpy()
+    src, sw, sh = _check_u8_hw_or_hwc(np, image, allow_channels=(1, 3, 4))
+    kx = np.ascontiguousarray(kx_i32, dtype="<i4").ravel()
+    ky = np.ascontiguousarray(ky_i32, dtype="<i4").ravel()
+    kw, kh = int(kx.size), int(ky.size)
+    if not (1 <= kw <= 63 and 1 <= kh <= 63 and kw % 2 == 1 and kh % 2 == 1):
+        raise ValueError("kernel lengths must be odd and in [1, 63]")
+    bm = int(border_type)
+    bv = int(border_value)
+    if not (0 <= bm <= 4 and 0 <= bv <= 255):
+        raise ValueError("border_type must be in 0..=4 and border_value in [0, 255]")
+    hdr = struct.pack("<9H", 92, sw, sh, kw, kh, int(shift_x), int(shift_y), bm, bv)
+    kbytes = kx.tobytes() + ky.tobytes()
+    planes = [np.ascontiguousarray(src)] if src.ndim == 2 else [np.ascontiguousarray(src[:, :, c]) for c in range(src.shape[2])]
+    out_planes = []
+    for p in planes:
+        o = np.empty((sh, sw), dtype=np.uint8)
+        _exec(hdr + kbytes + p.tobytes(), o, worker)
+        out_planes.append(o)
+    return out_planes[0] if src.ndim == 2 else np.stack(out_planes, axis=2)
+
+
+def gaussian_blur(image, ksize, sigma_x=0.0, sigma_y=0.0, border_type=2, border_value=0, *, worker=None):
+    """Verified arbitrary odd-kernel separable Gaussian blur (up to 63x63, custom sigma, 5 border modes)."""
+    np = _import_numpy()
+    if isinstance(ksize, (int, np.integer)):
+        kw = kh = int(ksize)
+    else:
+        kw, kh = int(ksize[0]), int(ksize[1])
+    sx = float(sigma_x)
+    sy = sx if float(sigma_y) == 0.0 else float(sigma_y)
+    kx = get_gaussian_kernel(kw, sx, worker=worker)
+    ky = kx if (kh == kw and sy == sx) else get_gaussian_kernel(kh, sy, worker=worker)
+    return _sep_filter(image, kx, ky, 15, 15, border_type, border_value, worker=worker)
+
+
+def box_blur(image, ksize, border_type=2, border_value=0, *, worker=None):
+    """Verified arbitrary odd-kernel separable box blur (up to 63x63, 5 border modes)."""
+    np = _import_numpy()
+    if isinstance(ksize, (int, np.integer)):
+        kw = kh = int(ksize)
+    else:
+        kw, kh = int(ksize[0]), int(ksize[1])
+    if not (1 <= kw <= 63 and 1 <= kh <= 63 and kw % 2 == 1 and kh % 2 == 1):
+        raise ValueError("ksize must be odd and in [1, 63]")
+    kx = np.full(kw, int(round(32768.0 / kw)), dtype="<i4")
+    kx[kw // 2] += 32768 - int(kx.sum())
+    ky = np.full(kh, int(round(32768.0 / kh)), dtype="<i4")
+    ky[kh // 2] += 32768 - int(ky.sum())
+    return _sep_filter(image, kx, ky, 15, 15, border_type, border_value, worker=worker)
+
+
+def median_blur(image, ksize, *, worker=None):
+    """Verified arbitrary odd-kernel median blur (ksize in 3..=31; 3 uses fast 3x3, >=5 uses 256-bin histogram)."""
+    np = _import_numpy()
+    k = int(ksize)
+    if not (3 <= k <= 31 and k % 2 == 1):
+        raise ValueError("ksize must be odd and in [3, 31]")
+    src, sw, sh = _check_u8_hw_or_hwc(np, image, allow_channels=(1, 3, 4))
+    if k == 3 and src.ndim == 2:
+        return median_blur_3x3(src, worker=worker)
+    planes = [np.ascontiguousarray(src)] if src.ndim == 2 else [np.ascontiguousarray(src[:, :, c]) for c in range(src.shape[2])]
+    hdr = struct.pack("<4H", 93, sw, sh, k)
+    out_planes = []
+    for p in planes:
+        o = np.empty((sh, sw), dtype=np.uint8)
+        _exec(hdr + p.tobytes(), o, worker)
+        out_planes.append(o)
+    return out_planes[0] if src.ndim == 2 else np.stack(out_planes, axis=2)
