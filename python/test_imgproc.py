@@ -122,7 +122,10 @@ class ImgprocTests(unittest.TestCase):
         self.assertTrue(np.all(out == 77))
 
     def test_opencv_imgproc_parity(self):
-        import cv2
+        try:
+            import cv2
+        except ImportError:
+            self.skipTest("opencv not installed")
 
         rng = np.random.default_rng(1234)
         img = rng.integers(256, size=(64, 80, 3), dtype=np.uint8)

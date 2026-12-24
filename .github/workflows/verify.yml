@@ -39,7 +39,7 @@ jobs:
         run: |
           python3 -m venv .venv
           . .venv/bin/activate
-          pip install numpy==1.26.4 numba==0.60.0
+          pip install numpy==1.26.4 numba==0.60.0 opencv-python-headless==4.10.0.84
           pip install torch==2.6.0 torchvision==0.21.0 --index-url https://download.pytorch.org/whl/cpu
           python python/test_numpy.py -v
           python python/test_resize.py -v
