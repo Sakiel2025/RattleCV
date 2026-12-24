@@ -13,6 +13,7 @@ from __future__ import annotations
 
 import os
 import sys
+import threading
 import time
 from pathlib import Path
 
@@ -23,13 +24,14 @@ import rattlecv as cv
 
 
 def make_demo_scene(w: int = 384, h: int = 256) -> np.ndarray:
-    """Create a clean editorial-toned scene annotated with verified Rattle drawing ops."""
-    canvas = np.full((h, w, 3), [247, 246, 242], dtype=np.uint8)
-    # Subtle grid lines
-    for x in range(32, w, 32):
-        canvas = cv.draw_line(canvas, (x, 0), (x, h - 1), (229, 226, 217))
-    for y in range(32, h, 32):
-        canvas = cv.draw_line(canvas, (0, y), (w - 1, y), (229, 226, 217))
+    """Create a rich scene with soft gradients, textures, and crisp shapes so blur/Canny sliders have obvious visual effect."""
+    yy, xx = np.mgrid[0:h, 0:w]
+    # Soft warm-paper gradient + gentle wave texture so Canny thresholds visibly sweep from dense to sparse edges
+    wave = (14.0 * np.sin(xx * 0.14) * np.cos(yy * 0.14)).astype(np.int16)
+    r = np.clip(242 - (xx * 24) // w + wave, 0, 255).astype(np.uint8)
+    g = np.clip(240 - (yy * 28) // h + wave, 0, 255).astype(np.uint8)
+    b = np.clip(232 + (xx * 14) // w - wave, 0, 255).astype(np.uint8)
+    canvas = np.stack([r, g, b], axis=-1)
     # Geometric shapes + detection box
     canvas = cv.draw_rect(canvas, (28, 56), (176, 196), (15, 118, 110), thickness=3)
     canvas = cv.draw_circle(canvas, (102, 126), 44, (194, 65, 12), filled=True)
@@ -39,32 +41,43 @@ def make_demo_scene(w: int = 384, h: int = 256) -> np.ndarray:
     # Verified 5x7 bitmap labels
     canvas = cv.draw_rect(canvas, (28, 34), (176, 54), (15, 118, 110), thickness=0)
     canvas = cv.draw_text(canvas, "RATTLECV PROVED", (34, 40), (255, 255, 255), scale=1)
-    canvas = cv.draw_text(canvas, "SEE IT. BOX IT. PROVE IT.", (28, 218), (24, 24, 27), scale=2)
+    canvas = cv.draw_text(canvas, "CLICK TO DRAW", (28, 218), (24, 24, 27), scale=2)
     return canvas
 
 
 def main():
     with cv.ExtraWorker() as ew:
-        scene = make_demo_scene()
-        gray = cv.rgb_to_gray(scene, worker=ew)
+        ew_lock = threading.Lock()
+        scene = [make_demo_scene()]
+        gray = [cv.rgb_to_gray(scene[0], worker=ew)]
 
-        params = {"blur": 1, "low": 40, "high": 120}
+        params = {"blur": 1, "low": 25, "high": 90}
 
         def render_edges():
-            ksize = 2 * params["blur"] + 1
-            t0 = time.perf_counter()
-            blurred = cv.gaussian_blur(gray, ksize, worker=ew) if ksize > 1 else gray
-            edges = cv.canny(blurred, params["low"], max(params["low"] + 1, params["high"]), worker=ew)
-            dt_ms = (time.perf_counter() - t0) * 1000.0
-            cv.imshow(
-                "Canny",
-                edges,
-                meta=f"k={ksize} · {dt_ms:.1f}ms",
-                worker=ew,
-            )
+            with ew_lock:
+                ksize = 2 * params["blur"] + 1
+                t0 = time.perf_counter()
+                blurred = cv.gaussian_blur(gray[0], ksize, worker=ew) if ksize > 1 else gray[0]
+                edges = cv.canny(blurred, params["low"], max(params["low"] + 1, params["high"]), worker=ew)
+                dt_ms = (time.perf_counter() - t0) * 1000.0
+                cv.imshow(
+                    "Canny",
+                    edges,
+                    meta=f"k={ksize} · {dt_ms:.1f}ms",
+                )
 
-        url = cv.imshow("Original", scene, meta="proved", port=int(os.environ.get("RATTLECV_GUI_PORT", "0")), worker=ew)
+        url = cv.imshow("Original", scene[0], meta="click to mark", port=int(os.environ.get("RATTLECV_GUI_PORT", "0")))
         render_edges()
+
+        def on_mouse(event, x, y, flags, param):
+            if event == cv.EVENT_LBUTTONDOWN:
+                with ew_lock:
+                    scene[0] = cv.draw_circle(scene[0], (x, y), 6, (194, 65, 12), filled=True, worker=ew)
+                    gray[0] = cv.rgb_to_gray(scene[0], worker=ew)
+                    cv.imshow("Original", scene[0], meta=f"dot ({x},{y})")
+                render_edges()
+
+        cv.set_mouse_callback("Original", on_mouse)
 
         def on_blur(v):
             params["blur"] = v

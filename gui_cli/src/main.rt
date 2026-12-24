@@ -1460,16 +1460,31 @@ function renderGrid() {
         const tbSig = tbs.map(t => `${t.name}:${t.max}`).join('|');
         if (tbsEl.dataset.sig !== tbSig) {
           tbsEl.dataset.sig = tbSig;
-          tbsEl.innerHTML = tbs.map(t => {
+          tbsEl.innerHTML = '';
+          for (const t of tbs) {
             const k = encodeURIComponent(name + '::' + t.name);
-            return `<div class="tb-row">
-              <span class="tb-name" title="${escapeHtml(t.name)}">${escapeHtml(t.name)}</span>
-              <input type="range" min="0" max="${t.max}" value="${t.value}"
-                oninput="postTrackbar(${JSON.stringify(name)}, ${JSON.stringify(t.name)}, this.value, false)"
-                onchange="postTrackbar(${JSON.stringify(name)}, ${JSON.stringify(t.name)}, this.value, true)" />
-              <span class="tb-val" id="tbval-${k}">${t.value}</span>
-            </div>`;
-          }).join('');
+            const row = document.createElement('div');
+            row.className = 'tb-row';
+            const lbl = document.createElement('span');
+            lbl.className = 'tb-name';
+            lbl.title = t.name;
+            lbl.textContent = t.name;
+            const inp = document.createElement('input');
+            inp.type = 'range';
+            inp.min = '0';
+            inp.max = String(t.max);
+            inp.value = String(t.value);
+            inp.addEventListener('input', () => postTrackbar(name, t.name, inp.value, false));
+            inp.addEventListener('change', () => postTrackbar(name, t.name, inp.value, true));
+            const valSpan = document.createElement('span');
+            valSpan.className = 'tb-val';
+            valSpan.id = 'tbval-' + k;
+            valSpan.textContent = String(t.value);
+            row.appendChild(lbl);
+            row.appendChild(inp);
+            row.appendChild(valSpan);
+            tbsEl.appendChild(row);
+          }
         }
       }
     }
