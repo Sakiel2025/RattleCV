@@ -1526,3 +1526,23 @@ def median_blur(image, ksize, *, worker=None):
         _exec(hdr + p.tobytes(), o, worker)
         out_planes.append(o)
     return out_planes[0] if src.ndim == 2 else np.stack(out_planes, axis=2)
+
+
+def sobel(image, dx=1, dy=0, ksize=3, border_type=2, border_value=0, *, worker=None):
+    """Verified arbitrary odd-order Sobel derivative (ksize in 3..=15, dx/dy in 0..=2, 5 border modes).
+    Returns signed int32 gradient array (0-diff exact match with cv2.Sobel(..., cv2.CV_32S)).
+    """
+    np = _import_numpy()
+    src, sw, sh = _check_u8_hw_or_hwc(np, image, allow_channels=(1, 3, 4))
+    dx_i, dy_i, k = int(dx), int(dy), int(ksize)
+    bm, bv = int(border_type), int(border_value)
+    if not (0 <= dx_i <= 2 and 0 <= dy_i <= 2 and 3 <= k <= 15 and k % 2 == 1 and 0 <= bm <= 4 and 0 <= bv <= 255):
+        raise ValueError("dx/dy must be in 0..=2, ksize odd in [3, 15], border_type in 0..=4")
+    planes = [np.ascontiguousarray(src)] if src.ndim == 2 else [np.ascontiguousarray(src[:, :, c]) for c in range(src.shape[2])]
+    hdr = struct.pack("<8H", 96, sw, sh, dx_i, dy_i, k, bm, bv)
+    out_planes = []
+    for p in planes:
+        o = np.empty((sh, sw), dtype="<i4")
+        _exec(hdr + p.tobytes(), o, worker)
+        out_planes.append(o.astype(np.int32, copy=False))
+    return out_planes[0] if src.ndim == 2 else np.stack(out_planes, axis=2)

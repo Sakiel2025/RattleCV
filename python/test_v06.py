@@ -337,9 +337,15 @@ def test_arbitrary_odd_kernels_vs_opencv():
             # Median blur 5x5 & 7x7: exact 0-diff vs cv2.medianBlur!
             assert np.array_equal(mb5, cv2.medianBlur(gray, 5))
             assert np.array_equal(mb7, cv2.medianBlur(gray, 7))
+            # Arbitrary odd-order Sobel (ksize=3, 5, 7): exact 0-diff vs cv2.Sobel CV_32S!
+            for k in (3, 5, 7):
+                for dx, dy in ((1, 0), (0, 1), (1, 1), (2, 0)):
+                    rs = cv.sobel(gray, dx=dx, dy=dy, ksize=k, border_type=cv.BORDER_REFLECT_101, worker=ew)
+                    cs = cv2.Sobel(gray, cv2.CV_64F, dx, dy, ksize=k, borderType=cv2.BORDER_REFLECT_101).astype(np.int32)
+                    assert np.array_equal(rs, cs), f"sobel mismatch k={k}, dx={dx}, dy={dy}"
         except ImportError:
             pass
-    print("  [PASS] Arbitrary odd kernels (morph 5x5/7x7, gaussian 7x7 custom sigma, box 5x5, median 5x5/7x7 0-diff vs cv2)")
+    print("  [PASS] Arbitrary odd kernels (morph 5x5/7x7, gaussian 7x7, box 5x5, median 5x5/7x7, sobel 3/5/7 0-diff vs cv2)")
 
 
 if __name__ == "__main__":

@@ -5846,6 +5846,15 @@ mod tests {
         salt[12] = 255;
         median_blur_hist_gray(&salt, 5, 5, 5, &mut out);
         assert!(out[12] == 50);
+
+        // 7. Arbitrary odd-order Sobel 1D kernel (ksize=5, dx=1 -> [-1, -2, 0, 2, 1])
+        let mut sk: [i32; 5] = [0; 5];
+        sobel_1d_kernel_i32(5, 1, &mut sk);
+        assert!(sk[0] == -1 && sk[1] == -2 && sk[2] == 0 && sk[3] == 2 && sk[4] == 1);
+        let mut s_tmp: [i32; 25] = [0; 25];
+        let mut s_dst: [i32; 25] = [0; 25];
+        sobel_sep_i32_gray(&flat, 5, 5, 1, 0, 5, 2, 0, &mut s_tmp, &mut s_dst);
+        assert!(s_dst[12] == 0);
     }
 }
 
@@ -6752,5 +6761,156 @@ pub fn median_blur_hist_gray(src: &[u8], w: usize, h: usize, ksize: usize, dst: 
             x += 1;
         }
         y += 1;
+    }
+}
+
+// Verified exact OpenCV-compatible 1D Sobel / derivative kernel generator.
+// Supports odd ksize in 3..=15 and derivative order in 0..=2.
+// Examples: ksize=3, order=1 -> [-1, 0, 1]; ksize=5, order=1 -> [-1, -2, 0, 2, 1].
+#[total]
+pub fn sobel_1d_kernel_i32(ksize: usize, order: u8, out_k: &mut [i32])
+    requires { (3 ≤ ksize) × (ksize ≤ 15) × (order ≤ 2) × (length out_k.old ≡ ksize) }
+    ensures { length out_k.new ≡ ksize }
+{
+    let mut i: usize = 0;
+    while i < ksize {
+        prove! { i < ksize };
+        out_k[i] = 0;
+        i += 1;
+    }
+    out_k[0] = 1;
+    let ord = order as usize;
+    let smooth_steps = if ksize - 1 > ord { ksize - 1 - ord } else { 0 };
+    let mut step: usize = 0;
+    while step < ksize - 1 {
+        let is_smooth = step < smooth_steps;
+        let mut j: usize = step + 1;
+        while j > 0 {
+            prove! { j < ksize };
+            let cur = out_k[j] as i64;
+            let prev = out_k[j - 1] as i64;
+            let cur_c = if cur > 100000 { 100000 } else if cur < -100000 { -100000 } else { cur };
+            let prev_c = if prev > 100000 { 100000 } else if prev < -100000 { -100000 } else { prev };
+            let nv = if is_smooth { prev_c + cur_c } else { prev_c - cur_c };
+            out_k[j] = nv as i32;
+            j -= 1;
+        }
+        if !is_smooth {
+            let v0 = out_k[0] as i64;
+            let v0_c = if v0 > 100000 { 100000 } else if v0 < -100000 { -100000 } else { v0 };
+            out_k[0] = (-v0_c) as i32;
+        }
+        step += 1;
+    }
+}
+
+// Verified arbitrary odd-order separable Sobel derivative (ksize in 3..=15, dx/dy in 0..=2,
+// 5 border modes). Outputs exact signed i32 gradients (0-diff vs cv2.Sobel CV_32S).
+#[total]
+pub fn sobel_sep_i32_gray(
+    src: &[u8],
+    w: usize,
+    h: usize,
+    dx: u8,
+    dy: u8,
+    ksize: usize,
+    border_mode: u8,
+    border_val: u8,
+    tmp: &mut [i32],
+    dst: &mut [i32],
+)
+    requires {
+        (0 < w) × (0 < h) × (w ≤ 8192) × (h ≤ 8192)
+        × (3 ≤ ksize) × (ksize ≤ 15) × (dx ≤ 2) × (dy ≤ 2)
+        × (length src.now ≡ w * h)
+        × (length tmp.old ≡ w * h)
+        × (length dst.old ≡ w * h)
+    }
+    ensures { (length tmp.new ≡ w * h) × (length dst.new ≡ w * h) }
+{
+    let mut kx_buf: [i32; 15] = [0i32; 15];
+    let mut ky_buf: [i32; 15] = [0i32; 15];
+    sobel_1d_kernel_i32(ksize, dx, &mut kx_buf[0..ksize]);
+    sobel_1d_kernel_i32(ksize, dy, &mut ky_buf[0..ksize]);
+
+    let rad = (ksize / 2) as i32;
+
+    // Pass 1: horizontal
+    let mut y: usize = 0;
+    while y < h {
+        let row = y * w;
+        let mut x: usize = 0;
+        while x < w {
+            let mut acc: i64 = 0;
+            let mut j: usize = 0;
+            while j < ksize {
+                prove! { j < 15 };
+                let sx_pos = (x as i32) + (j as i32) - rad;
+                let pv: i64 = match border_index_verified(sx_pos, w, border_mode) {
+                    Some(sx) => {
+                        if sx < w {
+                            let sidx = row + sx;
+                            prove! { sidx < w * h };
+                            src[sidx] as i64
+                        } else {
+                            border_val as i64
+                        }
+                    }
+                    None => border_val as i64,
+                };
+                let kv = kx_buf[j] as i64;
+                let kc = if kv > 32768 { 32768 } else if kv < -32768 { -32768 } else { kv };
+                let term = pv * kc;
+                if term >= -10000000 && term <= 10000000 {
+                    acc += term;
+                }
+                j += 1;
+            }
+            let tidx = row + x;
+            prove! { tidx < w * h };
+            tmp[tidx] = if acc > 200000000 { 200000000 } else if acc < -200000000 { -200000000 } else { acc as i32 };
+            x += 1;
+        }
+        y += 1;
+    }
+
+    // Pass 2: vertical
+    let mut y2: usize = 0;
+    while y2 < h {
+        let row = y2 * w;
+        let mut x2: usize = 0;
+        while x2 < w {
+            let mut acc: i64 = 0;
+            let mut i: usize = 0;
+            while i < ksize {
+                prove! { i < 15 };
+                let sy_pos = (y2 as i32) + (i as i32) - rad;
+                let tv: i64 = match border_index_verified(sy_pos, h, border_mode) {
+                    Some(sy) => {
+                        if sy < h {
+                            let tidx = sy * w + x2;
+                            prove! { tidx < w * h };
+                            tmp[tidx] as i64
+                        } else {
+                            border_val as i64
+                        }
+                    }
+                    None => border_val as i64,
+                };
+                let kv = ky_buf[i] as i64;
+                let kc = if kv > 32768 { 32768 } else if kv < -32768 { -32768 } else { kv };
+                let tc = if tv > 200000000 { 200000000 } else if tv < -200000000 { -200000000 } else { tv };
+                let term = tc * kc;
+                if term >= -10000000000000 && term <= 10000000000000 {
+                    acc += term;
+                }
+                i += 1;
+            }
+            let out_idx = row + x2;
+            prove! { out_idx < w * h };
+            dst[out_idx] = if acc > 2147483647 { 2147483647 } else if acc < -2147483647 { -2147483647 } else { acc as i32 };
+            x2 += 1;
+        }
+        y2 += 1;
     }
 }

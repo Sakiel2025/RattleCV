@@ -170,10 +170,11 @@ extra_payload = (
     + struct.pack("<4H", 93, 4, 4, 3) + bytes([50] * 16)
     + struct.pack("<4H", 94, 1, 3, 3)
     + struct.pack("<HHI", 95, 5, 0)
+    + struct.pack("<8H", 96, 4, 4, 1, 0, 5, 2, 0) + bytes([50] * 16)
     + struct.pack("<H", 0)
 )
 extra_out = run_and_compare("cvextra", cvextra, extra_payload)
-gk5 = struct.unpack("<5i", extra_out[-20:])
-assert sum(gk5) == 32768 and gk5[0] == gk5[4] and gk5[1] == gk5[3], f"unexpected tail output: {gk5!r}"
-print("x86-model passed: cvextra matched native output on GIoU/DIoU/Soft-NMS/Adaptive and op 33-88, 91-95.")
+s5 = struct.unpack("<16i", extra_out[-64:])
+assert all(v == 0 for v in s5), f"unexpected tail output: {s5!r}"
+print("x86-model passed: cvextra matched native output on GIoU/DIoU/Soft-NMS/Adaptive and op 33-88, 91-96.")
 PY

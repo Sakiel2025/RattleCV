@@ -80,6 +80,7 @@ from ._imgproc import (
     rgb_to_gray,
     rgb_to_hsv,
     rotate,
+    sobel,
     sobel_mag_3x3,
     swap_rb,
     threshold_binary,
@@ -203,6 +204,7 @@ __all__ = [
     "gaussian_blur",
     "box_blur",
     "median_blur",
+    "sobel",
 ]
 
 
