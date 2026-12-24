@@ -48,7 +48,7 @@ _HTML_PAGE = r"""<!DOCTYPE html>
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
-<title>RattleCV · Verified Vision Viewer</title>
+<title>RattleCV</title>
 <style>
   :root {
     --paper: #F7F6F2;
@@ -56,11 +56,11 @@ _HTML_PAGE = r"""<!DOCTYPE html>
     --border: #E5E2D9;
     --border-strong: #D4CFC3;
     --ink: #18181B;
-    --muted: #52525B;
+    --muted: #71717A;
     --teal: #0F766E;
-    --teal-soft: rgba(15, 118, 110, 0.10);
+    --teal-soft: rgba(15, 118, 110, 0.09);
     --accent: #C2410C;
-    --radius: 10px;
+    --radius: 7px;
     --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
     --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, Roboto, sans-serif;
   }
@@ -69,84 +69,65 @@ _HTML_PAGE = r"""<!DOCTYPE html>
     margin: 0;
     padding: 0;
     background-color: var(--paper);
-    background-image: radial-gradient(#DDD9CE 1px, transparent 1px);
-    background-size: 20px 20px;
     color: var(--ink);
     font-family: var(--sans);
     min-height: 100vh;
+  }
+  /* Subtle small shrimp watermark (暗纹虾) */
+  .watermark-shrimp {
+    position: fixed;
+    right: 14px;
+    bottom: 12px;
+    width: 38px;
+    height: 38px;
+    image-rendering: pixelated;
+    opacity: 0.13;
+    filter: grayscale(100%) contrast(1.1);
+    pointer-events: none;
+    user-select: none;
+    z-index: 10;
   }
   header {
     position: sticky;
     top: 0;
     z-index: 20;
-    height: 56px;
-    padding: 0 20px;
-    background: rgba(255, 255, 255, 0.92);
-    backdrop-filter: blur(8px);
+    height: 36px;
+    padding: 0 12px;
+    background: rgba(255, 255, 255, 0.90);
+    backdrop-filter: blur(6px);
     border-bottom: 1px solid var(--border);
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: 16px;
+    gap: 10px;
   }
   .brand {
     display: flex;
     align-items: center;
-    gap: 10px;
-    min-width: 0;
-  }
-  .brand img {
-    width: 30px;
-    height: 30px;
-    image-rendering: pixelated;
-    border-radius: 6px;
-    background: var(--paper);
-    border: 1px solid var(--border);
-    padding: 2px;
-  }
-  .brand-title {
-    font-weight: 700;
-    font-size: 16px;
-    letter-spacing: -0.02em;
+    gap: 6px;
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: -0.01em;
     color: var(--ink);
   }
-  .brand-title span { color: var(--teal); }
-  .brand-tagline {
-    font-size: 12px;
-    color: var(--muted);
-    border-left: 1px solid var(--border-strong);
-    padding-left: 10px;
-    white-space: nowrap;
+  .brand span { color: var(--teal); }
+  .dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: var(--teal);
+    display: inline-block;
   }
+  .dot.offline { background: var(--accent); }
   .toolbar {
     display: flex;
     align-items: center;
-    gap: 8px;
-    flex-wrap: wrap;
-  }
-  .pill {
-    display: inline-flex;
-    align-items: center;
     gap: 6px;
-    font-family: var(--mono);
-    font-size: 11px;
-    padding: 4px 10px;
-    border-radius: 999px;
-    background: var(--teal-soft);
-    color: var(--teal);
-    border: 1px solid rgba(15, 118, 110, 0.22);
   }
-  .dot {
-    width: 7px;
-    height: 7px;
-    border-radius: 50%;
-    background: var(--teal);
-  }
-  .dot.offline { background: var(--accent); }
   .btn-group {
     display: inline-flex;
     border: 1px solid var(--border-strong);
-    border-radius: 8px;
+    border-radius: 5px;
     overflow: hidden;
     background: var(--surface);
   }
@@ -155,117 +136,108 @@ _HTML_PAGE = r"""<!DOCTYPE html>
     background: transparent;
     color: var(--muted);
     font-family: var(--sans);
-    font-size: 12px;
+    font-size: 11px;
     font-weight: 500;
-    padding: 5px 10px;
+    padding: 2px 8px;
     cursor: pointer;
-    transition: background 0.12s, color 0.12s;
+    line-height: 18px;
   }
   .btn:hover { background: var(--paper); color: var(--ink); }
   .btn.active { background: var(--teal); color: #FFFFFF; }
   main {
-    max-width: 1520px;
-    margin: 0 auto;
-    padding: 20px;
+    padding: 12px;
   }
   .empty {
     background: var(--surface);
     border: 1px dashed var(--border-strong);
     border-radius: var(--radius);
-    padding: 48px 24px;
+    padding: 24px 16px;
     text-align: center;
+    font-size: 12px;
     color: var(--muted);
   }
-  .empty code {
-    font-family: var(--mono);
-    background: var(--paper);
-    padding: 2px 6px;
-    border-radius: 4px;
-    color: var(--teal);
-  }
   .grid {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(380px, 1fr));
-    gap: 18px;
-    align-items: start;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    align-items: flex-start;
   }
   .card {
     background: var(--surface);
     border: 1px solid var(--border);
     border-radius: var(--radius);
-    box-shadow: 0 1px 3px rgba(24, 24, 27, 0.04);
     overflow: hidden;
-    display: flex;
+    display: inline-flex;
     flex-direction: column;
+    max-width: 100%;
   }
   .card-head {
-    padding: 10px 14px;
+    padding: 5px 9px;
     border-bottom: 1px solid var(--border);
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: 10px;
+    gap: 8px;
+    white-space: nowrap;
   }
   .card-title {
     font-weight: 600;
-    font-size: 14px;
-    display: flex;
+    font-size: 12px;
+    display: inline-flex;
     align-items: center;
-    gap: 8px;
+    gap: 6px;
   }
   .badge {
     font-family: var(--mono);
-    font-size: 11px;
+    font-size: 10px;
     color: var(--muted);
     background: var(--paper);
     border: 1px solid var(--border);
-    padding: 2px 7px;
-    border-radius: 5px;
+    padding: 1px 5px;
+    border-radius: 4px;
   }
   .badge-proved {
     color: var(--teal);
     background: var(--teal-soft);
-    border-color: rgba(15, 118, 110, 0.25);
+    border-color: rgba(15, 118, 110, 0.22);
   }
   .viewport-wrap {
     position: relative;
-    padding: 14px;
+    padding: 6px;
     background: #FBFAF7;
     display: flex;
     justify-content: center;
     align-items: center;
     overflow: auto;
-    min-height: 180px;
   }
-  /* Subtle RattleCV corner registration brackets */
   .frame-box {
     position: relative;
     display: inline-block;
     line-height: 0;
-    padding: 4px;
+    padding: 3px;
   }
   .frame-box::before, .frame-box::after,
   .frame-corners::before, .frame-corners::after {
     content: "";
     position: absolute;
-    width: 10px;
-    height: 10px;
+    width: 7px;
+    height: 7px;
     border-color: var(--teal);
     border-style: solid;
     pointer-events: none;
-    opacity: 0.72;
+    opacity: 0.65;
   }
-  .frame-box::before { top: 0; left: 0; border-width: 2px 0 0 2px; }
-  .frame-box::after { top: 0; right: 0; border-width: 2px 2px 0 0; }
-  .frame-corners::before { bottom: 0; left: 0; border-width: 0 0 2px 2px; }
-  .frame-corners::after { bottom: 0; right: 0; border-width: 0 2px 2px 0; }
+  .frame-box::before { top: 0; left: 0; border-width: 1.5px 0 0 1.5px; }
+  .frame-box::after { top: 0; right: 0; border-width: 1.5px 1.5px 0 0; }
+  .frame-corners::before { bottom: 0; left: 0; border-width: 0 0 1.5px 1.5px; }
+  .frame-corners::after { bottom: 0; right: 0; border-width: 0 1.5px 1.5px 0; }
   .frame-img {
     display: block;
     background: #18181B;
     cursor: crosshair;
   }
   .fit-mode .frame-img {
-    max-width: 100%;
+    max-width: 46vw;
     max-height: 68vh;
     width: auto;
     height: auto;
@@ -274,26 +246,27 @@ _HTML_PAGE = r"""<!DOCTYPE html>
     image-rendering: pixelated;
   }
   .card-foot {
-    padding: 8px 14px;
+    padding: 4px 9px;
     border-top: 1px solid var(--border);
     background: var(--surface);
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: 10px;
+    gap: 8px;
     font-family: var(--mono);
-    font-size: 11px;
+    font-size: 10px;
     color: var(--muted);
+    min-height: 22px;
   }
   .probe {
     display: inline-flex;
     align-items: center;
-    gap: 8px;
+    gap: 5px;
   }
   .swatch {
-    width: 12px;
-    height: 12px;
-    border-radius: 3px;
+    width: 9px;
+    height: 9px;
+    border-radius: 2px;
     border: 1px solid var(--border-strong);
     display: inline-block;
     background: transparent;
@@ -306,18 +279,18 @@ _HTML_PAGE = r"""<!DOCTYPE html>
   .dl-link:hover { text-decoration: underline; }
   .trackbars {
     border-top: 1px solid var(--border);
-    padding: 10px 14px 12px;
+    padding: 6px 9px 7px;
     background: #FCFCFA;
     display: flex;
     flex-direction: column;
-    gap: 8px;
+    gap: 4px;
   }
   .tb-row {
     display: grid;
-    grid-template-columns: 120px 1fr 48px;
+    grid-template-columns: 88px 1fr 32px;
     align-items: center;
-    gap: 10px;
-    font-size: 12px;
+    gap: 6px;
+    font-size: 11px;
   }
   .tb-name {
     font-family: var(--mono);
@@ -328,6 +301,7 @@ _HTML_PAGE = r"""<!DOCTYPE html>
   }
   .tb-row input[type="range"] {
     width: 100%;
+    height: 14px;
     accent-color: var(--teal);
     cursor: pointer;
   }
@@ -337,33 +311,33 @@ _HTML_PAGE = r"""<!DOCTYPE html>
     color: var(--teal);
     font-weight: 600;
   }
-  /* Compare mode */
   .compare-panel {
+    display: inline-flex;
+    flex-direction: column;
     background: var(--surface);
     border: 1px solid var(--border);
     border-radius: var(--radius);
     overflow: hidden;
+    max-width: 100%;
   }
   .compare-bar {
-    padding: 10px 16px;
+    padding: 5px 10px;
     border-bottom: 1px solid var(--border);
     display: flex;
     align-items: center;
-    gap: 12px;
-    flex-wrap: wrap;
-    font-size: 12px;
+    gap: 8px;
+    font-size: 11px;
   }
   .compare-bar select {
     font-family: var(--mono);
-    font-size: 12px;
-    padding: 4px 8px;
-    border-radius: 6px;
+    font-size: 11px;
+    padding: 2px 6px;
+    border-radius: 4px;
     border: 1px solid var(--border-strong);
     background: var(--paper);
   }
   .compare-stage {
-    position: relative;
-    padding: 18px;
+    padding: 8px;
     background: #FBFAF7;
     display: flex;
     justify-content: center;
@@ -376,7 +350,7 @@ _HTML_PAGE = r"""<!DOCTYPE html>
   }
   .split-box img {
     display: block;
-    max-width: 100%;
+    max-width: 90vw;
     max-height: 70vh;
   }
   .split-top {
@@ -388,7 +362,7 @@ _HTML_PAGE = r"""<!DOCTYPE html>
     position: absolute;
     top: 0;
     bottom: 0;
-    width: 2px;
+    width: 1.5px;
     background: var(--teal);
     pointer-events: none;
   }
@@ -397,49 +371,31 @@ _HTML_PAGE = r"""<!DOCTYPE html>
     margin: 0;
     accent-color: var(--teal);
   }
-  .kbd-hint {
-    margin-top: 16px;
-    text-align: center;
-    font-size: 11px;
-    color: var(--muted);
-    font-family: var(--mono);
-  }
-  kbd {
-    background: var(--surface);
-    border: 1px solid var(--border-strong);
-    border-radius: 4px;
-    padding: 1px 5px;
-    font-family: var(--mono);
-    font-size: 11px;
-  }
 </style>
 </head>
 <body class="fit-mode">
   <header>
     <div class="brand">
-      <img src="/logo.png" alt="RattleCV" onerror="this.style.display='none'" />
-      <div class="brand-title">Rattle<span>CV</span></div>
-      <div class="brand-tagline">See it. Box it. Prove it.</div>
+      <span class="dot" id="statusDot"></span>
+      <div>Rattle<span>CV</span></div>
     </div>
     <div class="toolbar">
       <div class="btn-group" role="group" aria-label="View mode">
         <button id="btnGrid" class="btn active" onclick="setLayout('grid')">Grid</button>
-        <button id="btnCompare" class="btn" onclick="setLayout('compare')">Compare</button>
+        <button id="btnCompare" class="btn" onclick="setLayout('compare')">Split</button>
       </div>
       <div class="btn-group" role="group" aria-label="Zoom mode">
         <button id="btnFit" class="btn active" onclick="setZoom('fit')">Fit</button>
-        <button id="btnPixel" class="btn" onclick="setZoom('pixel')">1:1 Pixel</button>
+        <button id="btnPixel" class="btn" onclick="setZoom('pixel')">1:1</button>
       </div>
-      <div class="pill" id="statusPill"><span class="dot" id="statusDot"></span><span id="statusText">Connecting...</span></div>
     </div>
   </header>
 
   <main>
     <div id="app"></div>
-    <div class="kbd-hint">
-      Frames encoded by verified Rattle <code>encode_bmp</code> &middot; Hover image for live <code>(x, y) RGB</code> &middot; Press keys (e.g. <kbd>q</kbd>, <kbd>Space</kbd>, <kbd>Esc</kbd>) to send to <code>wait_key()</code>
-    </div>
   </main>
+
+  <img class="watermark-shrimp" src="/logo.png" alt="" onerror="this.style.display='none'" />
 
 <script>
 const state = {
@@ -496,10 +452,10 @@ function onImgMove(name, ev) {
   if (entry) {
     const d = entry.ctx.getImageData(x, y, 1, 1).data;
     const hex = '#' + [d[0], d[1], d[2]].map(v => v.toString(16).padStart(2, '0')).join('').toUpperCase();
-    probe.textContent = `(${x}, ${y}) RGB(${d[0]}, ${d[1]}, ${d[2]}) ${hex}`;
+    probe.textContent = `(${x},${y}) ${d[0]},${d[1]},${d[2]} ${hex}`;
     if (swatch) swatch.style.backgroundColor = hex;
   } else {
-    probe.textContent = `(${x}, ${y})`;
+    probe.textContent = `(${x},${y})`;
   }
 }
 
@@ -526,7 +482,7 @@ function postTrackbar(winname, tbName, val, immediate) {
 function renderGrid() {
   const app = document.getElementById('app');
   if (state.order.length === 0) {
-    app.innerHTML = `<div class="empty">Waiting for frames&hellip; Call <code>rattlecv.imshow("window", img)</code> from Python.</div>`;
+    app.innerHTML = `<div class="empty">No active windows</div>`;
     return;
   }
   const existingGrid = app.querySelector('.grid');
@@ -541,12 +497,12 @@ function renderGrid() {
       const card = document.createElement('section');
       card.className = 'card';
       card.id = 'card-' + enc;
-      const metaHtml = w.meta ? `<span class="badge badge-proved">${escapeHtml(w.meta)}</span>` : `<span class="badge badge-proved">proved = True</span>`;
+      const metaHtml = w.meta ? `<span class="badge badge-proved" id="meta-${enc}">${escapeHtml(w.meta)}</span>` : `<span class="badge badge-proved" id="meta-${enc}">proved</span>`;
       card.innerHTML = `
         <div class="card-head">
           <div class="card-title">
             <span>${escapeHtml(name)}</span>
-            <span class="badge" id="dim-${enc}">${w.width}&times;${w.height} &middot; ${w.channels === 1 ? 'GRAY' : 'RGB'}</span>
+            <span class="badge" id="dim-${enc}">${w.width}&times;${w.height}</span>
           </div>
           ${metaHtml}
         </div>
@@ -557,8 +513,8 @@ function renderGrid() {
           </div>
         </div>
         <div class="card-foot">
-          <span class="probe"><span class="swatch" id="swatch-${enc}"></span><span id="probe-${enc}">Hover to inspect pixels</span></span>
-          <a class="dl-link" id="dl-${enc}" href="/img/${enc}.bmp?v=${w.version}" download="${escapeHtml(name)}.bmp">BMP &darr;</a>
+          <span class="probe"><span class="swatch" id="swatch-${enc}"></span><span id="probe-${enc}">&mdash;</span></span>
+          <a class="dl-link" id="dl-${enc}" href="/img/${enc}.bmp?v=${w.version}" download="${escapeHtml(name)}.bmp">BMP</a>
         </div>
         <div class="trackbars" id="tbs-${enc}" style="display:none"></div>
       `;
@@ -579,7 +535,9 @@ function renderGrid() {
     const w = state.windows[name];
     const enc = encodeURIComponent(name);
     const dimEl = document.getElementById('dim-' + enc);
-    if (dimEl) dimEl.innerHTML = `${w.width}&times;${w.height} &middot; ${w.channels === 1 ? 'GRAY' : 'RGB'}`;
+    if (dimEl) dimEl.innerHTML = `${w.width}&times;${w.height}`;
+    const metaEl = document.getElementById('meta-' + enc);
+    if (metaEl) metaEl.textContent = w.meta || 'proved';
     if (state.versions[name] !== w.version) {
       state.versions[name] = w.version;
       const url = `/img/${enc}.bmp?v=${w.version}`;
@@ -617,7 +575,7 @@ function renderGrid() {
 function renderCompare() {
   const app = document.getElementById('app');
   if (state.order.length < 2) {
-    app.innerHTML = `<div class="empty">Open at least 2 windows with <code>rattlecv.imshow()</code> to use side-by-side Split Compare.</div>`;
+    app.innerHTML = `<div class="empty">Need 2+ windows to split compare</div>`;
     return;
   }
   if (!state.windows[state.compareA]) state.compareA = state.order[0];
@@ -632,9 +590,10 @@ function renderCompare() {
   app.innerHTML = `
     <div class="compare-panel">
       <div class="compare-bar">
-        <strong>Left (A):</strong> <select onchange="state.compareA=this.value; renderCompare()">${optsA}</select>
-        <strong>Right (B):</strong> <select onchange="state.compareB=this.value; renderCompare()">${optsB}</select>
-        <span style="margin-left:auto;font-family:var(--mono);color:var(--muted)">Split: <span id="splitReadout">${state.splitPct}%</span></span>
+        <select onchange="state.compareA=this.value; renderCompare()">${optsA}</select>
+        <span>/</span>
+        <select onchange="state.compareB=this.value; renderCompare()">${optsB}</select>
+        <span style="margin-left:auto;font-family:var(--mono);color:var(--muted)" id="splitReadout">${state.splitPct}%</span>
       </div>
       <div class="compare-stage">
         <div class="split-box">
@@ -645,7 +604,7 @@ function renderCompare() {
           <div class="split-divider" id="splitDiv" style="left: ${state.splitPct}%;"></div>
         </div>
       </div>
-      <div style="padding: 8px 16px 14px;">
+      <div style="padding: 4px 10px 8px;">
         <input class="split-slider" type="range" min="0" max="100" value="${state.splitPct}"
           oninput="state.splitPct=Number(this.value); document.getElementById('splitTop').style.clipPath='inset(0 '+(100-state.splitPct)+'% 0 0)'; document.getElementById('splitDiv').style.left=state.splitPct+'%'; document.getElementById('splitReadout').textContent=state.splitPct+'%';" />
       </div>
@@ -670,12 +629,9 @@ async function pollOnce() {
     state.windows = data.windows || {};
     state.order = data.order || [];
     document.getElementById('statusDot').classList.remove('offline');
-    const n = state.order.length;
-    document.getElementById('statusText').textContent = `Live · ${n} window${n === 1 ? '' : 's'}`;
     renderAll(false);
   } catch (_) {
     document.getElementById('statusDot').classList.add('offline');
-    document.getElementById('statusText').textContent = 'Disconnected';
   }
 }
 

@@ -434,7 +434,7 @@ def test_draw_text_and_branded_gui():
             with urllib.request.urlopen(url, timeout=5) as resp:
                 html = resp.read().decode("utf-8")
                 assert resp.status == 200
-                assert "Rattle" in html and "See it. Box it. Prove it." in html
+                assert "Rattle" in html and "watermark-shrimp" in html
 
             with urllib.request.urlopen(url + "logo.png", timeout=5) as resp:
                 logo = resp.read()

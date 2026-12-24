@@ -57,13 +57,13 @@ def main():
             edges = cv.canny(blurred, params["low"], max(params["low"] + 1, params["high"]), worker=ew)
             dt_ms = (time.perf_counter() - t0) * 1000.0
             cv.imshow(
-                "Verified Canny",
+                "Canny",
                 edges,
-                meta=f"proved = True · k={ksize} · {dt_ms:.2f} ms",
+                meta=f"k={ksize} · {dt_ms:.1f}ms",
                 worker=ew,
             )
 
-        url = cv.imshow("Original Scene", scene, meta="proved = True · draw_* + encode_bmp", port=int(os.environ.get("RATTLECV_GUI_PORT", "0")), worker=ew)
+        url = cv.imshow("Original", scene, meta="proved", port=int(os.environ.get("RATTLECV_GUI_PORT", "0")), worker=ew)
         render_edges()
 
         def on_blur(v):
@@ -78,9 +78,9 @@ def main():
             params["high"] = v
             render_edges()
 
-        cv.create_trackbar("blur_radius", "Verified Canny", params["blur"], 7, on_blur)
-        cv.create_trackbar("canny_low", "Verified Canny", params["low"], 250, on_low)
-        cv.create_trackbar("canny_high", "Verified Canny", params["high"], 255, on_high)
+        cv.create_trackbar("blur_radius", "Canny", params["blur"], 7, on_blur)
+        cv.create_trackbar("canny_low", "Canny", params["low"], 250, on_low)
+        cv.create_trackbar("canny_high", "Canny", params["high"], 255, on_high)
 
         print(f"Open {url} in your browser. Press 'q' or Esc in the browser (or Ctrl-C here) to quit.")
         try:
