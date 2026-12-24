@@ -169,7 +169,7 @@ RattleCV 是独立的 Bazel 模块。脚本检查六个库及两个命令行程�
 
 对于 uint8 三通道 HWC 图像，`letterbox(..., swap_rb=True)` 在一次请求中完成通道交换、缩放和填充。灰度和四通道路径会忽略 `swap_rb`。
 
-配合 `ExtraWorker` 常驻缓冲复用，1920×1080×3 → 640×640×3 双线性缩放单核中位耗时降至 **2.99 ms（~334 FPS）**，融合 YOLO Letterbox（BGR→RGB + 缩放 + 填充）单核仅 **2.54 ms（~393 FPS）**；使用 4-Worker `ExtraWorkerPool`（含 `memfd` 共享内存）时，1080p 融合 Letterbox 批处理均摊可进一步降至 **1.35 ms/帧（~739 FPS）**，1080p 三通道 `gaussian_blur_3x3` 单帧可由 9.06 ms 降至 **4.24 ms**。
+配合 `ExtraWorker` 常驻缓冲与 `memfd` 共享内存复用，1920×1080×3 → 640×640×3 `linear_opencv` 缩放单核中位耗时 **3.18 ms（~315 FPS）**，单次 IPC 融合 YOLO Letterbox（BGR→RGB + 缩放 + 填充）单核仅 **2.52 ms（~397 FPS）**；使用 4-Worker `ExtraWorkerPool`（含 `memfd` 共享内存）时，1080p 融合 Letterbox 批处理均摊可降至 **1.43 ms/帧（~699 FPS）**，1080p 三通道 `gaussian_blur_3x3` 单帧可由 **11.96 ms** 降至 **5.25 ms**；1080p 灰度图 Rattle 原生 SIMD（`u8x32` AVX2）`threshold_binary` 与 `erode_3x3` 分别为 **0.88 ms** 与 **1.02 ms**。
 
 ```python
 import numpy as np
@@ -188,14 +188,15 @@ with cv.ExtraWorker() as ew:
     assert cv.resize(image, (4, 1), "nearest", worker=ew).tolist() == [[0, 0, 255, 255]]
 ```
 
-196 帧 SoccerNet 真实候选框单线程 CPU NMS 对比（共 32,707 个候选框、保留 3,000 个，所有路径逐帧索引与顺序完全一致；完整 NMS 与整图 Resize 评测见 [CPU 对照实验](benchmarks/opencv-cpu.md)）：
+196 帧 SoccerNet 真实候选框单线程 CPU NMS 对比（共 32,707 个候选框、保留 3,000 个，所有路径逐帧索引与顺序完全一致；原始数据见 [opencv-cpu.json](benchmarks/results/opencv-cpu.json)，完整说明见 [CPU 对照实验](benchmarks/opencv-cpu.md)）：
 
 | 逐帧调用路径 | 196 帧中位数（ms） | 说明 |
 | --- | ---: | --- |
-| OpenCV（预先准备 `xywh` 列表） | 5.51 | 已有 `xywh` 列表时最快 |
-| **RattleCV `Worker`（NumPy `xyxy`，0.2.0a1）** | **7.44** | **较旧版 `Worker` 提速约 2.56×** |
-| OpenCV（NumPy `xyxy` → `xywh` 列表） | 8.20 | 从相同 NumPy `xyxy` 数组出发 |
-| RattleCV `Worker`（旧版行列表） | 19.04 | 原有 Python 元组列表接口 |
+| OpenCV（预先准备 `xywh` 列表） | 6.26 | 已有 `xywh` 列表时最快 |
+| OpenCV（NumPy `xyxy` → `xywh` 列表） | 10.56 | 从相同 NumPy `xyxy` 数组转列表 |
+| **RattleCV `Worker`（NumPy `xyxy`）** | **10.71** | **较旧版行列表 `Worker` 提速 2.28×，较 OpenCV `xywh` 数组快 2.25×** |
+| OpenCV（`xywh` NumPy 数组） | 24.14 | 直接传入 NumPy 数组 |
+| RattleCV `Worker`（旧版行列表） | 24.44 | 原有 Python 元组列表接口 |
 
 ### PyPI 安装
 
@@ -243,7 +244,7 @@ PYTHON
 
 ### 逐帧调用性能
 
-在 Linux 或 WSL 中处理 196 帧，九次测量的总耗时中位数为常驻进程 **28.56 毫秒**，每帧启动新进程 **2,580.05 毫秒**。整批提交耗时 **24.78 毫秒**，提前编码后为 **6.01 毫秒**。计时包含接口与处理开销，常驻方式不含首次启动。
+在 Linux 或 WSL 中处理 196 帧，九次测量的总耗时中位数为常驻进程（行列表）**37.71 毫秒**，每帧启动新进程 **2,272.73 毫秒**。整批提交耗时 **28.10 毫秒**，提前编码后为 **5.65 毫秒**。计时包含接口与处理开销，常驻方式不含首次启动。
 
 逐帧输入可使用 `Worker`，已有全部数据时可用 `run_batch`。[原生通信桥接](native/bridge.c)通过本地套接字与独立的 Rattle 进程交换数据。详见[计时程序](benchmarks/native.py)和[计时样本](benchmarks/results/worker.json)。
 

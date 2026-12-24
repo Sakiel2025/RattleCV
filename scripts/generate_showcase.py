@@ -382,11 +382,11 @@ def main():
           <div class="stat-lbl">NMS frame drift</div>
         </div>
         <div class="stat">
-          <div class="stat-num">207 FPS</div>
-          <div class="stat-lbl">1080p&rarr;640 HWC3</div>
+          <div class="stat-num">397 FPS</div>
+          <div class="stat-lbl">1080p&rarr;640 HWC3 (1 core)</div>
         </div>
         <div class="stat">
-          <div class="stat-num warm">20 / 20</div>
+          <div class="stat-num warm">27 / 27</div>
           <div class="stat-lbl">Fault proofs caught</div>
         </div>
       </div>
@@ -412,21 +412,21 @@ def main():
           <div class="b-row">
             <div class="b-meta">
               <span class="b-name win">RattleCV (Worker, NumPy xyxy)</span>
-              <span class="b-val win">7.44 ms &middot; 1.10&times; faster</span>
+              <span class="b-val win">10.71 ms &middot; 2.25&times; vs array</span>
             </div>
-            <div class="b-track"><div class="b-fill win" style="width: 36.9%;"></div></div>
+            <div class="b-track"><div class="b-fill win" style="width: 44.4%;"></div></div>
           </div>
           <div class="b-row">
             <div class="b-meta">
               <span class="b-name">OpenCV 5.1 (xyxy &rarr; xywh list)</span>
-              <span class="b-val">8.20 ms</span>
+              <span class="b-val">10.56 ms</span>
             </div>
-            <div class="b-track"><div class="b-fill" style="width: 40.7%;"></div></div>
+            <div class="b-track"><div class="b-fill" style="width: 43.7%;"></div></div>
           </div>
           <div class="b-row">
             <div class="b-meta">
               <span class="b-name">OpenCV 5.1 (xywh NumPy array)</span>
-              <span class="b-val">20.14 ms &middot; 2.71&times; slower</span>
+              <span class="b-val">24.14 ms &middot; 2.25&times; slower</span>
             </div>
             <div class="b-track"><div class="b-fill" style="width: 100%;"></div></div>
           </div>
