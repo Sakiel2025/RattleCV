@@ -81,14 +81,38 @@ def workflow_display_only(old, new, *, allow_settings=False):
         return False
 
 
-def python_format_only(old, new):
-    """Ignore layout and ordinary comments, but preserve encodings and docstrings."""
+def python_format_only(old, new, *, test_file=False):
+    """Compare compiled sources after masking only existing documentation and test labels."""
+    def normalized(text):
+        tree = ast.parse(text, type_comments=True)
+        # Docstrings may contain executable examples or be read by the module.
+        docs = not re.search(r"__doc__|\b(?:doctest|getdoc)\b|>>>", text)
+        labels = test_file and not any(
+            (isinstance(n, ast.Name) and n.id == "print" and not isinstance(n.ctx, ast.Load))
+            or (isinstance(n, ast.arg) and n.arg == "print")
+            or getattr(n, "name", None) in {"print", "*"} or getattr(n, "asname", None) == "print"
+            for n in ast.walk(tree)
+        )
+        for node in ast.walk(tree):
+            if not isinstance(node, (ast.Module, ast.ClassDef, ast.FunctionDef, ast.AsyncFunctionDef)):
+                continue
+            if docs and ast.get_docstring(node, clean=False) is not None:
+                node.body[0].value.value = "<docstring>"
+            if (labels and isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef))
+                    and node.name.startswith("test_") and isinstance(node.body[-1], ast.Expr)):
+                call = node.body[-1].value
+                if (isinstance(call, ast.Call) and isinstance(call.func, ast.Name)
+                        and call.func.id == "print" and not call.keywords and len(call.args) == 1
+                        and isinstance(call.args[0], ast.Constant) and isinstance(call.args[0].value, str)
+                        and re.fullmatch(r"[ \t]*\[PASS\] [^\r\n]+", call.args[0].value)):
+                    call.args[0].value = "[PASS] <label>"
+        return ast.dump(tree)
+
     for text in (old, new):
         if text.startswith("#!") or re.search(r"coding[:=]", "\n".join(text.splitlines()[:2])):
             return False
         compile(text, "<ci>", "exec")
-    return (ast.dump(ast.parse(old, type_comments=True))
-            == ast.dump(ast.parse(new, type_comments=True)))
+    return normalized(old) == normalized(new)
 
 
 def git(*args):
@@ -192,7 +216,7 @@ def classify(base, tip, report=None):
                 elif path == INIT:
                     selected = ("light" if python_format_only(read(base, path), read(tip, path))
                                 else "runtime")
-                    reason = "Python formatting" if selected == "light" else "Python package entry point"
+                    reason = "Python documentation or formatting" if selected == "light" else "Python package entry point"
                 elif path == TOML:
                     before, after = (tomllib.loads(read(ref, path)) for ref in (base, tip))
                     if repr(before) == repr(after):
@@ -222,9 +246,10 @@ def classify(base, tip, report=None):
                 selected = "light"
                 reason = "Benchmark report"
             elif status == "M" and re.fullmatch(r"python/(?:rattlecv/)?[a-zA-Z0-9_]+\.py", path):
-                selected = ("light" if python_format_only(read(base, path), read(tip, path))
-                            else "runtime")
-                reason = "Python formatting" if selected == "light" else "Python code"
+                wording = python_format_only(read(base, path), read(tip, path),
+                                             test_file=path.startswith("python/test_"))
+                selected = "light" if wording else "runtime"
+                reason = "Python docs, test labels or formatting" if wording else "Python code"
             elif status == "M" and path == "native/bridge.c":
                 selected = "runtime"
                 reason = "Native bridge"

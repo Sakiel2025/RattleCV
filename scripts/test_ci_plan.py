@@ -39,6 +39,23 @@ jobs:
 
 
 class PresentationTests(unittest.TestCase):
+    def test_existing_docstrings(self):
+        for prefix in ("", "class Example:\n    ", "def example():\n    ", "async def example():\n    "):
+            self.assertTrue(python_format_only(prefix + '"old"', prefix + '"new"'))
+        for template in ('"{}"\nprint(__doc__)', '">>> {}"', 'return_value = "{}"',
+                         'def f():\n    return "{}"', 'assert ok, "{}"', 'raise ValueError("{}")'):
+            self.assertFalse(python_format_only(template.format("old"), template.format("new")))
+
+    def test_only_terminal_static_pass_labels(self):
+        template = 'def test_gui():\n    assert ok\n    print("[PASS] old")'
+        self.assertTrue(python_format_only(template, template.replace("old", "new"), test_file=True))
+        self.assertFalse(python_format_only(template, template.replace("old", "new")))
+        for source in (template.replace("test_gui", "helper"), template + "\n    assert more",
+                       template.replace("old", "old\\nextra"), template.replace("PASS", "FAIL"),
+                       template.replace("old\"", "old\", file=log"), "print = log\n" + template,
+                       template.replace('print("', 'print(f"').replace('old', '{old()}')):
+            self.assertFalse(python_format_only(source, source.replace("old", "new"), test_file=True))
+
     def test_static_labels_comments_and_layout(self):
         for old, new in [("Publish to PyPI", "Release RattleCV"), ("Run tests", "测试"),
                          ("Validate only", "'Preview only'"), ("jobs:", "# note\n\njobs:"),
@@ -116,6 +133,14 @@ class PlannerTests(unittest.TestCase):
     def test_first_module_version(self):
         tip = self.commit({MODULE: NOTE + FIRST + DEPS})
         self.assertEqual(classify(self.base, tip), "light")
+
+    def test_gui_wording_and_real_code(self):
+        gui, test = "python/rattlecv/_gui.py", "python/test_v06.py"
+        base = self.commit({gui: '"old"\nx = 1', test: 'def test_gui():\n    print("[PASS] old")'})
+        tip = self.commit({gui: '"new"\nx = 1', test: 'def test_gui():\n    print("[PASS] new")',
+                           "README.md": "# New GUI"})
+        self.assertEqual(classify(base, tip), "light")
+        self.assertEqual(classify(base, self.commit({gui: '"new"\nx = 2'})), "runtime")
 
     def test_workflow_mixed_changes(self):
         base = self.commit({WORKFLOW: EXAMPLE})
