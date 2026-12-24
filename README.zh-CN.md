@@ -18,16 +18,42 @@
 
 **用 Rattle 和 AnTT 验证目标检测后处理。** 输入候选框坐标、类别和置信度，RattleCV 会返回通过置信度过滤和同类非极大值抑制（NMS）的原始下标。项目还研究了坐标量化何时会改变抑制结果，并提供八章中文教程。
 
-[快速开始](#构建与验证) · [调用示例](#调用示例) · [证明范围](#证明范围) · [实验结果](#跟踪实验) · [中文教程](docs/tutorial/README.md) · [验证指南](docs/verification.md)
+[功能清单](#功能清单) · [快速开始](#构建与验证) · [调用示例](#调用示例) · [证明范围](#证明范围) · [实验结果](#跟踪实验) · [中文教程](docs/tutorial/README.md) · [验证指南](docs/verification.md)
 
 ```bash
 pip install --pre rattlecv          # 仅限 Linux x86-64 (AVX2)，glibc >= 2.28
-pip install --pre "rattlecv[numpy]" # 含 NumPy NMS 与形式化验证 imgproc 视觉算子套件
+pip install --pre "rattlecv[numpy]" # 含 NumPy NMS 与图像处理接口
 ```
 
 <p align="center">
   <img src="https://raw.githubusercontent.com/Sakiel2025/RattleCV/main/docs/assets/rattlecv-showcase.png" alt="RattleCV 纯 Rattle 实跑视觉算子与单核 CPU 性能演进总览" width="100%" />
 </p>
+
+## 功能清单
+
+下表列出 0.5.0a1 的 Python 顶层函数和类。使用 `adaptive_detect` 时，请运行 `pip install --pre "rattlecv[adaptive]"` 安装 NumPy 和 Numba。
+
+| 任务 | Python 接口 |
+| --- | --- |
+| 检测后处理 | `detect`, `nms`, `adaptive_detect`, `adaptive_classify`, `soft_nms_score` |
+| 检测框裁剪、坐标还原与重叠度判断 | `clip_rect`, `letterbox_unmap_rect`, `rect32_iou_above`, `giou_above`, `diou_above` |
+| 跟踪关联与状态估计 | `associate_greedy`, `KalmanBox` |
+| 缩放、填充与裁剪 | `resize`, `letterbox`, `copy_make_border`, `crop_roi`, `bilinear_q8` |
+| 几何变换与镜头去畸变 | `flip`, `rotate`, `warp_affine`, `warp_perspective`, `undistort`, `undistort_points` |
+| 颜色空间与通道转换 | `rgb_to_gray`, `rgb_to_hsv`, `hsv_to_rgb`, `nv12_to_rgb`, `swap_rb` |
+| 滤波与卷积 | `box_blur_3x3`, `gaussian_blur_3x3`, `median_blur_3x3`, `conv3x3_i32` |
+| 阈值分割与连通域分析 | `threshold_binary`, `otsu_threshold`, `adaptive_threshold`, `connected_components`, `connected_components_with_stats` |
+| 直方图、对比度增强与积分图 | `calc_hist`, `equalize_hist`, `clahe`, `integral` |
+| 形态学运算 | `erode_3x3`, `dilate_3x3`, `erode_5x5`, `dilate_5x5`, `morphology_ex` |
+| 边缘与角点检测 | `sobel_mag_3x3`, `canny`, `fast_corners` |
+| 批处理、常驻进程与命令行辅助接口 | `Frame`, `run_batch`, `Worker`, `ExtraWorker`, `command`, `encode` |
+
+- `detect` 接收已有候选框。`soft_nms_score` 根据一个已保留框更新一个候选框的分数。GIoU 和 DIoU 判断使用的阈值为 `p/q - 1`，IoU 判断使用 `p/q`。
+- 连通域分析采用四邻域。`fast_corners` 返回 FAST-9 角点掩码。`morphology_ex` 支持 3×3 和 5×5 核的开运算、闭运算与形态学梯度。
+
+**各算子的证明范围不同。** [视觉算子源码](vision/src/lib.rt)中，直方图契约保证各桶计数之和等于像素数。FAST-9 和连通域标记的后置条件只规定输出长度。连通域统计量和质心由 Python 使用 NumPy 计算。
+
+**Rattle 层还提供**[矩阵乘法与转置、三维向量点积与叉积、针孔相机投影](vision/src/lib.rt)以及[一维卡尔曼滤波](tracker/src/lib.rt)。这些功能没有独立的 Python 顶层接口。
 
 ## 证明范围
 
@@ -53,9 +79,9 @@ pip install --pre "rattlecv[numpy]" # 含 NumPy NMS 与形式化验证 imgproc �
 | 验证层级 | RattleCV 中的覆盖范围 | 复现与校验方式 |
 | --- | --- | --- |
 | **1. Contract** | `rattlecv`、`sort`、`pipeline`、`metrics`、`vision`、`tracker`、`cli`、`extra_cli` 各模块中的 `requires`、`ensures` 与 `#[total]` 契约 | `scripts/verify.sh` 构建时自动校验 |
-| **2. MIR** | AnTT 核验全部模块的 MIR 证明义务并生成各模块 `.theorem` 产物 | `scripts/verify.sh --negative`（含 25 项反向破坏测试） |
-| **3. x86 bytes** | `cli:cvpipe` 与 `extra_cli:cvextra` 为 `rattle_binary`（默认 `proved = True`，`o3 = True`，`whole_program = True`），经 Rattle 验证后端编译为纯静态 PIE x86-64 Linux ELF（`*.verdict`） | `scripts/verify.sh` 核验所有 `.theorem` 与字节一致的 `.verdict` 二进制 |
-| **4. x86 model** | 将验证后的静态 PIE 可执行文件 `cvpipe` 与 `cvextra` 直接放入 Rattle 形式化 x86-64 Linux 模型（`x86-run`）执行，并与原生及精确输出逐字节比对 | `scripts/verify-x86-model.sh`（在 GitHub Actions `ubuntu-24.04` / Linux ≥ 6.7 环境自动运行） |
+| **2. MIR** | 构建检查已声明的证明义务，脚本检查六个库的 `.typing` 文件是否非空。 | `scripts/verify.sh --negative` 另做 25 项反向测试。 |
+| **3. x86 bytes** | 两个 CLI 均须为可执行的静态 PIE x86-64 ELF，且不能存在对应的 `.unproved` 文件。 | `scripts/verify.sh` 在对应的 `.verdict` 文件存在且非空时逐字节比对。 |
+| **4. x86 model** | 对选定输入逐字节比较 `x86-run` 和原生执行结果，另核对 `cvpipe` 的四帧解码结果与 `cvextra` 的末两个字节是否符合预期。 | [模型检查脚本](scripts/verify-x86-model.sh) |
 
 ## 自适应精度判定
 
@@ -95,14 +121,14 @@ pip install --pre "rattlecv[numpy]" # 含 NumPy NMS 与形式化验证 imgproc �
 | 模块 | 主要内容 |
 | --- | --- |
 | [几何与抑制](rattlecv/) | 矩形运算、精确交并比与同类非极大值抑制 |
-| [扩展度量与软抑制](metrics/) | 已验证的 GIoU、DIoU、线性 Soft-NMS 与自适应精度区间判定核 |
-| [图像、预处理与三维投影](vision/) | 已验证的整图缩放/双线性/滤波/卷积、BT.601 灰度、框裁剪、Letterbox 逆映射、矩阵与针孔投影 |
-| [目标跟踪与卡尔曼滤波](tracker/) | 已验证的一对一贪心 IoU 关联与定点卡尔曼滤波器（`Kalman1D` / `KalmanBox`） |
+| [扩展度量与软抑制](metrics/) | GIoU、DIoU 阈值判断、线性 Soft-NMS 分数衰减与自适应区间判定 |
+| [图像、预处理与三维投影](vision/) | 整图缩放/双线性/滤波/卷积、BT.601 灰度、框裁剪、Letterbox 逆映射、矩阵与针孔投影 |
+| [目标跟踪与卡尔曼滤波](tracker/) | 一对一贪心 IoU 关联与定点卡尔曼滤波器（`Kalman1D` / `KalmanBox`） |
 | [排序](sort/) | 稳定下标排序与置信度截断 |
 | [流水线](pipeline/) | 从合法检测记录到保留下标的完整契约 |
 | [原生接口](native/) | 通过 C 接口与 Linux 上的常驻进程通信 |
 | [命令行](cli/) | 以二进制数据流调用已验证的流水线（`cvpipe`） |
-| [扩展命令行](extra_cli/) | 以二进制数据流暴露已验证的度量、图像与跟踪核（`cvextra`） |
+| [扩展命令行](extra_cli/) | 以二进制数据流暴露度量、图像与跟踪核（`cvextra`） |
 | [调用与测试](python/) | Python 接口、示例和 PyTorch 差分测试 |
 | [实验](benchmarks/README.md) | 实验脚本与[结果记录](benchmarks/results/) |
 | [构建脚本](scripts/) | 构建、证明检查和反例测试 |
@@ -129,7 +155,13 @@ RattleCV 是独立的 Bazel 模块。脚本检查六个库及两个命令行程�
 
 `nms` 接收半开区间 xyxy 框、分数和可选类别，均为 0–65535 的整数（另提供 `rect32_iou_above` 支持 32 位坐标 `u128` 精确交并比比较）。视频逐帧调用时复用 `Worker`，避免每帧启动进程。浮点输入会被拒绝，以免隐式取整改变结果。
 
-`resize` 与 `imgproc` 算子接受最大 **8192×8192（8K）** 的 uint8 灰度图或 HWC 数组（1、3、4 通道），并在 `threshold_binary`、`resize("nearest")`、`crop_roi`、`flip`、`rotate` 支持 `uint16` 深度/HDR 图像。`resize` 支持 `nearest`（原生 HWC3/HWC4 零拆合核）、`bilinear`、`linear_opencv` / `bilinear_center`、`area` 及 `cubic`（OpenCV `a = -0.75`）；`imgproc` 包含单次 IPC 融合 `letterbox(..., swap_rb=True)`、`copy_make_border`、`crop_roi`（带 stride 的多通道 `ImageLayout` 视图）、`rgb_to_gray`、`rgb_to_hsv`、`hsv_to_rgb`、`nv12_to_rgb`、`swap_rb`、`flip`、`rotate`、`threshold_binary`、`otsu_threshold`、`adaptive_threshold`、`calc_hist`（含直方图守恒量证明 `sum(hist) == n`）、`equalize_hist`、`clahe`、`integral`、`connected_components` / `connected_components_with_stats`、`median_blur_3x3`、`gaussian_blur_3x3`（支持 `BORDER_CONSTANT` / `BORDER_REPLICATE` / `BORDER_REFLECT_101`）、`erode_3x3` / `dilate_3x3` / `erode_5x5` / `dilate_5x5` / `morphology_ex`、`sobel_mag_3x3`、`canny`、`fast_corners`、`box_blur_3x3`、`conv3x3_i32`、`warp_affine`、`warp_perspective`、5 参数 `undistort`（`k1, k2, p1, p2, k3`）与 `undistort_points`、`clip_rect`、`letterbox_unmap_rect`、`rect32_iou_above` 与 `KalmanBox`。配合 `ExtraWorker` 常驻缓冲复用，1920×1080×3 → 640×640×3 双线性缩放单核中位耗时降至 **2.99 ms（~334 FPS）**，融合 YOLO Letterbox（BGR→RGB + 缩放 + 填充）单核仅 **2.54 ms（~393 FPS）**。
+`resize` 接受最大 **8192×8192** 的 uint8 灰度图或 HWC 数组（1、3、4 通道）。其他算子的输入要求各异。例如，`canny`、`calc_hist`、`connected_components` 和 `fast_corners` 仅接受单通道 uint8 图像。 `threshold_binary`、`resize("nearest")`、`crop_roi`、`flip`、`rotate` 支持 `uint16` 深度/HDR 图像。`resize` 支持 `nearest`（原生 HWC3/HWC4 零拆合核）、`bilinear`、`linear_opencv` / `bilinear_center`、`area`（仅缩小或保持尺寸）及 `cubic`（OpenCV `a = -0.75`）。
+
+`crop_roi` 支持带行步长的多通道视图。`gaussian_blur_3x3` 支持常量填充、边缘复制和 REFLECT_101 镜像填充。`undistort` 使用五个畸变系数（`k1, k2, p1, p2, k3`）。直方图守恒定理证明了输入包含 n 个像素时，`sum(hist) == n`。
+
+对于 uint8 三通道 HWC 图像，`letterbox(..., swap_rb=True)` 在一次请求中完成通道交换、缩放和填充。灰度和四通道路径会忽略 `swap_rb`。
+
+配合 `ExtraWorker` 常驻缓冲复用，1920×1080×3 → 640×640×3 双线性缩放单核中位耗时降至 **2.99 ms（~334 FPS）**，融合 YOLO Letterbox（BGR→RGB + 缩放 + 填充）单核仅 **2.54 ms（~393 FPS）**。
 
 ```python
 import numpy as np
@@ -159,7 +191,7 @@ with cv.ExtraWorker() as ew:
 
 ### PyPI 安装
 
-可从 [PyPI](https://pypi.org/project/rattlecv/) 安装预发布版 Python 包。`0.1.0a2+` 的 `manylinux_2_28_x86_64` Wheel 已内置预编译的已验证 Linux x86-64 二进制（`cvpipe`、`cvextra`、`librcv.so`），x86-64 Linux（AVX2）用户无需安装 Bazel 即可直接调用 `rattlecv.detect`、`rattlecv.giou_above`、`rattlecv.associate_greedy` 与 `rattlecv.Worker`：
+可从 [PyPI](https://pypi.org/project/rattlecv/) 安装预发布版 Python 包。[Wheel 构建脚本](scripts/build-wheel.sh)打包两个 Linux 可执行文件和一个 C 通信库（`cvpipe`、`cvextra`、`librcv.so`），x86-64 Linux（AVX2）用户无需安装 Bazel 即可直接调用 `rattlecv.detect`、`rattlecv.giou_above`、`rattlecv.associate_greedy` 与 `rattlecv.Worker`：
 
 ```bash
 python3 -m pip install --pre --only-binary=rattlecv rattlecv

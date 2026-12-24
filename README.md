@@ -18,16 +18,42 @@
 
 **Verified object detection post-processing in Rattle.** Given candidate boxes, class IDs and confidence scores, RattleCV returns the original indices of the detections that survive filtering and class-aware non-maximum suppression (NMS).
 
-[Quick start](#verification) · [Python](#python) · [Proofs](#what-is-verified) · [Results](#soccernet-experiments) · [Tutorial](docs/tutorial/en/README.md) · [Verification guide](docs/verification.en.md)
+[Feature coverage](#feature-coverage) · [Quick start](#verification) · [Python](#python) · [Proofs](#what-is-verified) · [Results](#soccernet-experiments) · [Tutorial](docs/tutorial/en/README.md) · [Verification guide](docs/verification.en.md)
 
 ```bash
 pip install --pre rattlecv          # Linux x86-64 (AVX2), glibc >= 2.28
-pip install --pre "rattlecv[numpy]" # With NumPy NMS & verified imgproc suite
+pip install --pre "rattlecv[numpy]" # NumPy NMS and image processing
 ```
 
 <p align="center">
   <img src="https://raw.githubusercontent.com/Sakiel2025/RattleCV/main/docs/assets/rattlecv-showcase.png" alt="RattleCV Live Verified imgproc & CPU Speedup Showcase" width="100%" />
 </p>
+
+## Feature coverage
+
+The table lists the top-level Python functions and classes in 0.5.0a1. For `adaptive_detect`, install `pip install --pre "rattlecv[adaptive]"` (NumPy and Numba).
+
+| Task | Python API |
+| --- | --- |
+| Detection post-processing | `detect`, `nms`, `adaptive_detect`, `adaptive_classify`, `soft_nms_score` |
+| Box clipping, coordinate mapping and overlap tests | `clip_rect`, `letterbox_unmap_rect`, `rect32_iou_above`, `giou_above`, `diou_above` |
+| Tracking and state estimation | `associate_greedy`, `KalmanBox` |
+| Resizing, padding and cropping | `resize`, `letterbox`, `copy_make_border`, `crop_roi`, `bilinear_q8` |
+| Geometric transforms and lens correction | `flip`, `rotate`, `warp_affine`, `warp_perspective`, `undistort`, `undistort_points` |
+| Color conversion | `rgb_to_gray`, `rgb_to_hsv`, `hsv_to_rgb`, `nv12_to_rgb`, `swap_rb` |
+| Filtering and convolution | `box_blur_3x3`, `gaussian_blur_3x3`, `median_blur_3x3`, `conv3x3_i32` |
+| Thresholding and connected components | `threshold_binary`, `otsu_threshold`, `adaptive_threshold`, `connected_components`, `connected_components_with_stats` |
+| Histograms, contrast and integral images | `calc_hist`, `equalize_hist`, `clahe`, `integral` |
+| Morphology | `erode_3x3`, `dilate_3x3`, `erode_5x5`, `dilate_5x5`, `morphology_ex` |
+| Edges and corners | `sobel_mag_3x3`, `canny`, `fast_corners` |
+| Batch processing, workers and CLI helpers | `Frame`, `run_batch`, `Worker`, `ExtraWorker`, `command`, `encode` |
+
+- `detect` processes candidate boxes. `soft_nms_score` updates one candidate’s score against one retained box. The GIoU and DIoU tests compare the metric with `p/q - 1`, while the IoU test uses `p/q`.
+- Connected components use 4-connectivity. `fast_corners` returns a FAST-9 mask. `morphology_ex` supports opening, closing and morphological gradient with 3×3 or 5×5 kernels.
+
+**Proof scope varies by function.** In [the vision kernels](vision/src/lib.rt), the histogram contract states that bin counts sum to the pixel count. The FAST-9 and connected-component postconditions specify output length only. Python computes component statistics and centroids with NumPy.
+
+**Additional Rattle APIs** include [matrix multiplication and transpose, 3D dot and cross products, and pinhole projection](vision/src/lib.rt), plus the [one-dimensional Kalman filter](tracker/src/lib.rt). These have no standalone top-level Python bindings.
 
 ## What is verified?
 
@@ -53,9 +79,9 @@ The integer kernel compares `intersection × q > union × p` without floating-po
 | Step | Scope in RattleCV | How it is checked |
 | --- | --- | --- |
 | **1. Contract** | `requires`, `ensures` and `#[total]` clauses across `rattlecv`, `sort`, `pipeline`, `metrics`, `vision`, `tracker`, `cli`, `extra_cli` | Checked on build via `scripts/verify.sh` |
-| **2. MIR** | AnTT verifies all MIR proof obligations and emits `.theorem` artifacts for every crate | `scripts/verify.sh --negative` (plus 25 negative-control mutations) |
-| **3. x86 bytes** | `cli:cvpipe` and `extra_cli:cvextra` are `rattle_binary` targets (`proved = True`, `o3 = True`, `whole_program = True`) compiled through Rattle's verified backend into static-PIE x86-64 Linux ELFs (`*.verdict`) | `scripts/verify.sh` verifies non-empty `.theorem` and byte-identical `.verdict` binaries |
-| **4. x86 model** | Executes the verified static-PIE `cvpipe` and `cvextra` binaries directly on Rattle's formal x86-64 Linux model (`x86-run`) and compares stdout byte-for-byte with native & exact outputs | `scripts/verify-x86-model.sh` (runs in CI on `ubuntu-24.04` with Linux ≥ 6.7) |
+| **2. MIR** | The build checks the declared proof obligations. The script checks for nonempty `.typing` files for six libraries. | `scripts/verify.sh --negative` adds 25 negative controls. |
+| **3. x86 bytes** | Both CLIs must be executable static-PIE x86-64 ELFs with no adjacent `.unproved` file. | `scripts/verify.sh` compares each executable with its `.verdict` file when that file exists and is nonempty. |
+| **4. x86 model** | On selected inputs, `x86-run` and native execution must produce identical bytes. The script also checks four decoded `cvpipe` frames and the last two bytes of `cvextra` against expected values. | [Model checks](scripts/verify-x86-model.sh) |
 
 ## Adaptive precision NMS
 
@@ -95,14 +121,14 @@ A frame counts as different if any retained index or its position changes. The [
 | Directory | Contents |
 | --- | --- |
 | [rattlecv/](rattlecv/) | Rectangle geometry, exact IoU and class-aware NMS |
-| [metrics/](metrics/) | Verified GIoU, DIoU, linear Soft-NMS and adaptive NMS interval classifier |
-| [vision/](vision/) | Verified whole-image resize/bilinear/blur/conv, BT.601 RGB-to-gray, box clipping, letterbox unmap, matrix ops and 3D pinhole projection |
-| [tracker/](tracker/) | Verified one-to-one greedy IoU association and fixed-point Kalman filter (`Kalman1D` / `KalmanBox`) |
+| [metrics/](metrics/) | GIoU and DIoU comparisons, linear Soft-NMS score decay and adaptive interval classification |
+| [vision/](vision/) | Whole-image resize/bilinear/blur/conv, BT.601 RGB-to-gray, box clipping, letterbox unmap, matrix ops and 3D pinhole projection |
+| [tracker/](tracker/) | One-to-one greedy IoU association and fixed-point Kalman filter (`Kalman1D` / `KalmanBox`) |
 | [sort/](sort/) | Stable index sorting and confidence cutoff |
 | [pipeline/](pipeline/) | End-to-end contract from typed detections to retained input indices |
 | [native/](native/) | Linux C transport for a persistent Rattle process |
 | [cli/](cli/) | Binary stream processor (`cvpipe`) calling the verified pipeline |
-| [extra_cli/](extra_cli/) | Binary stream processor (`cvextra`) exposing verified metrics, vision and tracker kernels |
+| [extra_cli/](extra_cli/) | Binary stream processor (`cvextra`) exposing metrics, vision and tracker kernels |
 | [python/](python/) | Python interface, example and PyTorch differential tests |
 | [benchmarks/](benchmarks/README.en.md) | Experiment scripts and [recorded results](benchmarks/results/) |
 | [scripts/](scripts/) | Build, proof checks and negative controls |
@@ -123,13 +149,19 @@ RattleCV is an independent Bazel module. The script checks all six libraries and
 
 ## Python
 
-### NumPy, persistent `ExtraWorker` and verified `imgproc` (0.5.0a1)
+### NumPy, persistent `ExtraWorker` and `imgproc` (0.5.0a1)
 
 Install with `python3 -m pip install --upgrade --pre --only-binary=rattlecv "rattlecv[numpy]"` (NumPy >=1.24). [CPU benchmark](benchmarks/opencv-cpu.md) · [OpenCV CPU roadmap](docs/opencv-cpu-roadmap.md) · [Pixel specification](vision/specs/Lib.antt)
 
 `nms` consumes integer xyxy boxes, scores and optional class IDs in [0,65535] (and `rect32_iou_above` supports 32-bit coordinates via `u128` exact arithmetic). A persistent `Worker` avoids starting a process per frame. Keep the scores in their original integer scale. Floating-point inputs are rejected to avoid silent rounding.
 
-`resize` and the `imgproc` functions accept uint8 HW or HWC arrays (1, 3 or 4 channels) up to **8192×8192 (8K)**, with `uint16` support across `threshold_binary`, `resize("nearest")`, `crop_roi`, `flip`, and `rotate`. `resize` supports `nearest` (native zero-split HWC3 & HWC4), `bilinear`, `linear_opencv` / `bilinear_center`, `area`, and `cubic` (OpenCV `a = -0.75`). Additional verified operators include single-IPC fused `letterbox(..., swap_rb=True)`, `copy_make_border`, `crop_roi` (strided multi-channel `ImageLayout`), `rgb_to_gray`, `rgb_to_hsv`, `hsv_to_rgb`, `nv12_to_rgb`, `swap_rb`, `flip`, `rotate`, `threshold_binary`, `otsu_threshold`, `adaptive_threshold`, `calc_hist` (with conservation theorem `sum(hist) == n`), `equalize_hist`, `clahe`, `integral`, `connected_components` / `connected_components_with_stats`, `median_blur_3x3`, `gaussian_blur_3x3` (with `BORDER_CONSTANT` / `BORDER_REPLICATE` / `BORDER_REFLECT_101`), `erode_3x3` / `dilate_3x3` / `erode_5x5` / `dilate_5x5` / `morphology_ex`, `sobel_mag_3x3`, `canny`, `fast_corners`, `box_blur_3x3`, `conv3x3_i32`, `warp_affine`, `warp_perspective`, 5-parameter `undistort` (`k1, k2, p1, p2, k3`) & `undistort_points`, `clip_rect`, `letterbox_unmap_rect`, `rect32_iou_above` and `KalmanBox`. With `ExtraWorker` persistent buffer reuse, single-core 1920×1080×3 → 640×640×3 bilinear resize runs in **2.99 ms (~334 FPS)**, and fused YOLO letterbox (BGR→RGB + resize + pad) runs in **2.54 ms (~393 FPS)**.
+`resize` accepts uint8 HW or HWC arrays (1, 3 or 4 channels) up to **8192×8192**. Input requirements vary by operator. For example, `canny`, `calc_hist`, `connected_components` and `fast_corners` require single-channel uint8 images. The following operations also support `uint16` images — `threshold_binary`, `resize("nearest")`, `crop_roi`, `flip`, and `rotate`. `resize` supports `nearest` (native zero-split HWC3 & HWC4), `bilinear`, `linear_opencv` / `bilinear_center`, `area` (downsampling only), and `cubic` (OpenCV `a = -0.75`).
+
+CPU image operations support strided multichannel views in `crop_roi`, constant, replicate and reflect-101 borders in `gaussian_blur_3x3`, and five distortion coefficients in `undistort` (`k1, k2, p1, p2, k3`). The histogram proof establishes `sum(hist) == n` for n pixels.
+
+For uint8 HWC3 inputs, `letterbox(..., swap_rb=True)` combines channel swapping, resizing and padding in one request. The grayscale and four-channel paths ignore `swap_rb`.
+
+With `ExtraWorker` persistent buffer reuse, single-core 1920×1080×3 → 640×640×3 bilinear resize runs in **2.99 ms (~334 FPS)**, and fused YOLO letterbox (BGR→RGB + resize + pad) runs in **2.54 ms (~393 FPS)**.
 
 ```python
 import numpy as np
@@ -159,7 +191,7 @@ Single-threaded CPU NMS benchmark on 196 SoccerNet frames (32,707 candidates, 3,
 
 ### PyPI installation
 
-Install the alpha Python package from [PyPI](https://pypi.org/project/rattlecv/). The `manylinux_2_28_x86_64` wheel (`0.1.0a2+`) bundles the prebuilt verified Linux x86-64 binaries (`cvpipe`, `cvextra`, `librcv.so`) so x86-64 Linux (AVX2) users can run `rattlecv.detect`, `rattlecv.giou_above`, `rattlecv.associate_greedy` and `rattlecv.Worker` out of the box without Bazel:
+Install the alpha Python package from [PyPI](https://pypi.org/project/rattlecv/). The [wheel build](scripts/build-wheel.sh) bundles two Linux executables and a C transport library (`cvpipe`, `cvextra`, `librcv.so`) so x86-64 Linux (AVX2) users can run `rattlecv.detect`, `rattlecv.giou_above`, `rattlecv.associate_greedy` and `rattlecv.Worker` out of the box without Bazel:
 
 ```bash
 python3 -m pip install --pre --only-binary=rattlecv rattlecv
