@@ -3830,3 +3830,241 @@ def bytetrack_associate(
         unmatched_tracks = still_unmatched
 
     return matches, unmatched_tracks, unmatched_high
+
+
+# ============================================================
+# Verified Advanced Modern CV Suite (op 179-186):
+# MSRCR Retinex, DCP Dehazing, Marching Squares, Laplacian Blending,
+# K-Means++ / Quantization, GrabCut, 2D FFT / Phase Correlation, UMAP
+# ============================================================
+
+GC_BGD = 0
+GC_FGD = 1
+GC_PR_BGD = 2
+GC_PR_FGD = 3
+
+
+def msrcr_retinex(image, scales=(7, 25, 80), alpha=125.0, beta=46.0, *, worker=None):
+    """Verified Multi-Scale Retinex with Color Restoration (MSRCR, Jobson et al. IEEE TIP 1997, op 179)."""
+    np = _import_numpy()
+    src, sw, sh = _check_u8_hw_or_hwc(np, image, allow_channels=(3,))
+    r1, r2, r3 = (max(1, min(128, int(s))) for s in scales[:3])
+    out = np.empty((sh, sw, 3), dtype=np.uint8)
+    hdr = struct.pack("<6H2d", 179, sw, sh, r1, r2, r3, float(alpha), float(beta))
+    _exec(hdr + np.ascontiguousarray(src).tobytes(), out, worker)
+    return out
+
+
+def dehaze_dcp(image, patch_radius=7, guide_radius=24, omega=0.95, t0=0.1, eps=1e-3, *, worker=None):
+    """Verified He Kaiming Dark Channel Prior Single-Image Dehazing + Guided Filter refinement (CVPR 2009, op 180)."""
+    np = _import_numpy()
+    src, sw, sh = _check_u8_hw_or_hwc(np, image, allow_channels=(3,))
+    pr = max(1, min(31, int(patch_radius)))
+    gr = max(1, min(128, int(guide_radius)))
+    out = np.empty((sh, sw, 3), dtype=np.uint8)
+    hdr = struct.pack("<5H3d", 180, sw, sh, pr, gr, float(omega), float(t0), float(eps))
+    _exec(hdr + np.ascontiguousarray(src).tobytes(), out, worker)
+    return out
+
+
+def marching_squares(field, iso_level=0.5, max_segments=65536, *, worker=None):
+    """Verified sub-pixel Marching Squares iso-contour extraction (beyond OpenCV, op 181).
+    Returns ``(N, 2, 2)`` float64 line segments ``[[x1, y1], [x2, y2]]``.
+    """
+    np = _import_numpy()
+    arr = np.ascontiguousarray(np.asarray(field, dtype=np.float64), dtype="<f8")
+    if arr.ndim != 2:
+        raise ValueError("marching_squares expects a 2D scalar field")
+    sh, sw = arr.shape
+    ms = max(1, min(65536, int(max_segments)))
+    hdr = struct.pack("<3HId", 181, sw, sh, ms, float(iso_level))
+    rh, body = _exec_var_raw(hdr, arr.tobytes(), 4, lambda r: struct.unpack("<I", r)[0] * 32, worker)
+    cnt = struct.unpack("<I", rh)[0]
+    if cnt == 0:
+        return np.empty((0, 2, 2), dtype=np.float64)
+    return np.frombuffer(body, dtype="<f8").reshape(cnt, 2, 2).copy()
+
+
+def _pyr_down_f64(np, plane_f64, worker):
+    sh, sw = plane_f64.shape
+    dh, dw = (sh + 1) // 2, (sw + 1) // 2
+    out = np.empty((dh, dw), dtype="<f8")
+    _exec(struct.pack("<3H", 182, sw, sh) + np.ascontiguousarray(plane_f64, dtype="<f8").tobytes(), out, worker)
+    return out
+
+
+def _pyr_up_f64(np, plane_f64, target_h, target_w, worker):
+    sh, sw = plane_f64.shape
+    out = np.empty((sh * 2, sw * 2), dtype="<f8")
+    _exec(struct.pack("<3H", 160, sw, sh) + np.ascontiguousarray(plane_f64, dtype="<f8").tobytes(), out, worker)
+    return out[:target_h, :target_w]
+
+
+def laplacian_blend(img_a, img_b, mask, levels=4, *, worker=None):
+    """Verified Multi-Band Laplacian Pyramid Blending (Burt & Adelson, ACM TOG 1983, op 160 + op 182)."""
+    np = _import_numpy()
+    a = np.asarray(img_a)
+    b = np.asarray(img_b)
+    if a.shape != b.shape:
+        raise ValueError("img_a and img_b must have identical shape")
+    m = np.asarray(mask, dtype=np.float64)
+    if m.ndim == 3:
+        m = m[:, :, 0]
+    if m.max() > 1.0:
+        m = m / 255.0
+    m = np.clip(m, 0.0, 1.0)
+    is_u8 = a.dtype == np.uint8
+    orig_dt = a.dtype
+
+    def _blend_plane(pa, pb):
+        ga = [pa.astype(np.float64)]
+        gb = [pb.astype(np.float64)]
+        gm = [m.astype(np.float64)]
+        lv = max(1, int(levels))
+        for _ in range(lv):
+            if ga[-1].shape[0] < 4 or ga[-1].shape[1] < 4:
+                break
+            ga.append(_pyr_down_f64(np, ga[-1], worker))
+            gb.append(_pyr_down_f64(np, gb[-1], worker))
+            gm.append(_pyr_down_f64(np, gm[-1], worker))
+        depth = len(ga) - 1
+        # Coarsest level blend
+        cur = gm[depth] * ga[depth] + (1.0 - gm[depth]) * gb[depth]
+        for l in range(depth - 1, -1, -1):
+            th, tw = ga[l].shape
+            la = ga[l] - _pyr_up_f64(np, ga[l + 1], th, tw, worker)
+            lb = gb[l] - _pyr_up_f64(np, gb[l + 1], th, tw, worker)
+            cur = _pyr_up_f64(np, cur, th, tw, worker) + (gm[l] * la + (1.0 - gm[l]) * lb)
+        return cur
+
+    if a.ndim == 2:
+        res = _blend_plane(a, b)
+        return np.clip(np.rint(res), 0.0, 255.0).astype(np.uint8) if is_u8 else res.astype(orig_dt, copy=False)
+    ch = a.shape[2]
+    planes = [_blend_plane(a[:, :, c], b[:, :, c]) for c in range(ch)]
+    res = np.stack(planes, axis=2)
+    return np.clip(np.rint(res), 0.0, 255.0).astype(np.uint8) if is_u8 else res.astype(orig_dt, copy=False)
+
+
+def kmeans_pp(data, k, max_iters=50, seed=42, *, worker=None):
+    """Verified K-Means++ clustering (Arthur & Vassilvitskii, SODA 2007, op 183).
+    Returns ``(compactness, labels_int32_N, centers_float64_KxD)``.
+    """
+    np = _import_numpy()
+    arr = np.ascontiguousarray(np.asarray(data, dtype=np.float64), dtype="<f8")
+    if arr.ndim == 1:
+        arr = arr.reshape(-1, 1)
+    n, d = arr.shape
+    kk = int(k)
+    hdr = struct.pack("<HI3HQ", 183, n, d, kk, max(1, min(100, int(max_iters))), int(seed))
+    out = np.empty(8 + n * 4 + kk * d * 8, dtype=np.uint8)
+    _exec(hdr + arr.tobytes(), out, worker)
+    raw = out.tobytes()
+    comp = struct.unpack("<d", raw[:8])[0]
+    labels = np.frombuffer(raw[8 : 8 + n * 4], dtype="<i4").copy()
+    centers = np.frombuffer(raw[8 + n * 4 :], dtype="<f8").reshape(kk, d).copy()
+    return float(comp), labels, centers
+
+
+def quantize_colors(image, k=8, max_iters=25, seed=42, *, worker=None):
+    """Verified K-Means++ color quantization of a uint8 RGB image. Returns ``(quantized_rgb, palette_Kx3)``."""
+    np = _import_numpy()
+    src, sw, sh = _check_u8_hw_or_hwc(np, image, allow_channels=(3,))
+    pts = src.reshape(-1, 3).astype(np.float64)
+    _, labels, centers = kmeans_pp(pts, k, max_iters=max_iters, seed=seed, worker=worker)
+    pal = np.clip(np.rint(centers), 0.0, 255.0).astype(np.uint8)
+    return pal[labels].reshape(sh, sw, 3), pal
+
+
+def grabcut(image, mask=None, rect=None, iter_count=5, gamma=50.0, *, worker=None):
+    """Verified interactive GrabCut foreground segmentation (5-comp GMM + Potts MRF, op 184).
+    Returns refined ``mask`` uint8 array with values in ``{GC_BGD=0, GC_FGD=1, GC_PR_BGD=2, GC_PR_FGD=3}``.
+    """
+    np = _import_numpy()
+    src, sw, sh = _check_u8_hw_or_hwc(np, image, allow_channels=(3,))
+    if mask is None:
+        if rect is None:
+            raise ValueError("grabcut requires either rect=(x,y,w,h) or mask")
+        rx, ry, rw, rh = (int(v) for v in rect)
+        mk = np.full((sh, sw), GC_BGD, dtype=np.uint8)
+        mk[max(0, ry) : min(sh, ry + rh), max(0, rx) : min(sw, rx + rw)] = GC_PR_FGD
+    else:
+        mk = np.ascontiguousarray(np.asarray(mask, dtype=np.uint8))
+        if mk.shape != (sh, sw):
+            raise ValueError("mask must have shape (H, W)")
+    out = np.empty((sh, sw), dtype=np.uint8)
+    hdr = struct.pack("<4Hd", 184, sw, sh, max(1, min(15, int(iter_count))), float(gamma))
+    _exec(hdr + np.ascontiguousarray(src).tobytes() + mk.tobytes(), out, worker)
+    return out
+
+
+def fft_2d(image, *, inverse=False, worker=None):
+    """Verified exact Radix-2 2D FFT / IFFT (power-of-2 dimensions up to 1024x1024, op 185 sub_op 0).
+    Returns complex128 array of shape ``(H, W)``.
+    """
+    np = _import_numpy()
+    arr = np.asarray(image)
+    if arr.ndim != 2:
+        raise ValueError("fft_2d expects a 2D array")
+    sh, sw = arr.shape
+    if (sw & (sw - 1)) != 0 or (sh & (sh - 1)) != 0 or sw < 2 or sh < 2 or sw > 1024 or sh > 1024:
+        raise ValueError("fft_2d dimensions must be powers of 2 in [2, 1024]")
+    if np.iscomplexobj(arr):
+        re = np.ascontiguousarray(arr.real, dtype="<f8")
+        im = np.ascontiguousarray(arr.imag, dtype="<f8")
+    else:
+        re = np.ascontiguousarray(arr, dtype="<f8")
+        im = np.zeros((sh, sw), dtype="<f8")
+    n = sw * sh
+    out = np.empty(n * 2, dtype="<f8")
+    _exec(struct.pack("<5H", 185, 0, sw, sh, 1 if inverse else 0) + re.tobytes() + im.tobytes(), out, worker)
+    return (out[:n] + 1j * out[n:]).reshape(sh, sw)
+
+
+def ifft_2d(spectrum, *, worker=None):
+    """Verified exact Radix-2 2D Inverse FFT (op 185 sub_op 0)."""
+    return fft_2d(spectrum, inverse=True, worker=worker)
+
+
+def phase_correlate(src1, src2, *, worker=None):
+    """Verified sub-pixel 2D Phase Correlation translation estimator (matches cv2.phaseCorrelate, op 185 sub_op 1).
+    Pads inputs cleanly to next power-of-2 if needed. Returns ``((shift_x, shift_y), response)``.
+    """
+    np = _import_numpy()
+    a = np.asarray(src1, dtype=np.float64)
+    b = np.asarray(src2, dtype=np.float64)
+    if a.ndim != 2 or a.shape != b.shape:
+        raise ValueError("phase_correlate expects two 2D images of identical shape")
+    sh, sw = a.shape
+    pw = 1 << (max(4, sw) - 1).bit_length()
+    ph = 1 << (max(4, sh) - 1).bit_length()
+    if pw > 1024 or ph > 1024:
+        raise ValueError("phase_correlate supports padded dimensions up to 1024x1024")
+    if (pw, ph) != (sw, sh):
+        pa = np.zeros((ph, pw), dtype="<f8")
+        pb = np.zeros((ph, pw), dtype="<f8")
+        pa[:sh, :sw] = a
+        pb[:sh, :sw] = b
+    else:
+        pa = np.ascontiguousarray(a, dtype="<f8")
+        pb = np.ascontiguousarray(b, dtype="<f8")
+    out = np.empty(3, dtype="<f8")
+    _exec(struct.pack("<4H", 185, 1, pw, ph) + pa.tobytes() + pb.tobytes(), out, worker)
+    return (float(out[0]), float(out[1])), float(out[2])
+
+
+def umap_embed(data, n_neighbors=15, n_epochs=120, a=1.5769, b=0.8951, seed=42, *, worker=None):
+    """Verified UMAP 2D nonlinear dimensionality reduction (McInnes et al. 2018, beyond OpenCV, op 186).
+    Returns ``(N, 2)`` float64 embedding.
+    """
+    np = _import_numpy()
+    arr = np.ascontiguousarray(np.asarray(data, dtype=np.float64), dtype="<f8")
+    if arr.ndim != 2:
+        raise ValueError("umap_embed expects a 2D (N, D) array")
+    n, d = arr.shape
+    knn = max(2, min(n - 1, min(30, int(n_neighbors))))
+    ep = max(1, min(300, int(n_epochs)))
+    hdr = struct.pack("<5H2dQ", 186, n, d, knn, ep, float(a), float(b), int(seed))
+    out = np.empty((n, 2), dtype="<f8")
+    _exec(hdr + arr.tobytes(), out, worker)
+    return out.astype(np.float64, copy=False)

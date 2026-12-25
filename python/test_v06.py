@@ -1373,6 +1373,93 @@ def test_tier1_to_tier4_and_modern_ops():
     print("  [PASS] Tier 1-4 & Beyond-OpenCV pure-Rattle suite (op 159-178: imread/imwrite, filter2d, pyrUp, LAB/YCrCb, geometry, Hough, watershed, floodFill, subPix, 3D calib/PnP/F/E/triangulate, OBB-NMS, Hungarian, GuidedFilter, SSIM, SLIC, CIoU, WBF, ByteTrack)")
 
 
+def test_advanced_modern_cv_suite():
+    try:
+        import cv2
+    except ImportError:
+        cv2 = None
+
+    rng = np.random.default_rng(999)
+    with cv.ExtraWorker() as ew:
+        # 1. MSRCR Retinex low-light enhancement (op 179)
+        dark = rng.integers(5, 45, size=(32, 48, 3), dtype=np.uint8)
+        dark[8:24, 12:36] = [40, 25, 15]
+        ret = cv.msrcr_retinex(dark, scales=(3, 9, 21), worker=ew)
+        assert ret.shape == dark.shape and ret.dtype == np.uint8 and float(ret.std()) > float(dark.std())
+
+        # 2. He Kaiming DCP Single-Image Dehazing (op 180)
+        clean = np.zeros((32, 48, 3), dtype=np.uint8)
+        clean[:, :24] = [30, 120, 40]
+        clean[:, 24:] = [180, 50, 30]
+        hazy = np.clip(0.55 * clean + 0.45 * 235.0, 0, 255).astype(np.uint8)
+        dehazed = cv.dehaze_dcp(hazy, patch_radius=3, guide_radius=8, omega=0.95, t0=0.1, worker=ew)
+        assert dehazed.shape == hazy.shape and dehazed.dtype == np.uint8
+        # Dehazed image must increase contrast / recover darker shadows compared to hazy input
+        assert float(dehazed.std()) > float(hazy.std())
+
+        # 3. Sub-pixel Marching Squares (op 181)
+        yy, xx = np.mgrid[0:32, 0:32].astype(np.float64)
+        sdf = np.sqrt((xx - 15.5) ** 2 + (yy - 15.5) ** 2)
+        segs = cv.marching_squares(sdf, iso_level=8.0, worker=ew)
+        assert len(segs) >= 30
+        radii = np.sqrt((segs[:, :, 0] - 15.5) ** 2 + (segs[:, :, 1] - 15.5) ** 2)
+        assert float(np.abs(radii - 8.0).max()) < 0.15
+
+        # 4. Multi-band Laplacian Pyramid Blending (op 160 + op 182)
+        img_a = np.full((32, 32, 3), 220, dtype=np.uint8)
+        img_b = np.full((32, 32, 3), 20, dtype=np.uint8)
+        bmask = np.zeros((32, 32), dtype=np.uint8)
+        bmask[:, :16] = 255
+        blended = cv.laplacian_blend(img_a, img_b, bmask, levels=3, worker=ew)
+        assert blended.shape == (32, 32, 3) and int(blended[16, 2, 0]) > 200 and int(blended[16, 30, 0]) < 40
+        assert 50 < int(blended[16, 16, 0]) < 190
+
+        # 5. K-Means++ & Color Quantization (op 183)
+        c0 = rng.normal([0.0, 0.0], 0.2, size=(20, 2))
+        c1 = rng.normal([10.0, 10.0], 0.2, size=(20, 2))
+        c2 = rng.normal([0.0, 10.0], 0.2, size=(20, 2))
+        km_data = np.vstack([c0, c1, c2])
+        comp, km_lbl, km_ctr = cv.kmeans_pp(km_data, k=3, max_iters=30, seed=7, worker=ew)
+        assert comp < 10.0 and len(set(km_lbl[:20])) == 1 and len(set(km_lbl[20:40])) == 1 and len(set(km_lbl[40:])) == 1
+        q_img, q_pal = cv.quantize_colors(clean, k=2, worker=ew)
+        assert q_img.shape == clean.shape and q_pal.shape == (2, 3)
+
+        # 6. Interactive GrabCut Foreground Segmentation (op 184)
+        gc_img = np.full((32, 32, 3), 20, dtype=np.uint8)
+        gc_img[10:22, 10:22] = [230, 40, 40]
+        gc_mask = cv.grabcut(gc_img, rect=(6, 6, 20, 20), iter_count=5, worker=ew)
+        fg_bin = (gc_mask == cv.GC_FGD) | (gc_mask == cv.GC_PR_FGD)
+        assert fg_bin[16, 16] and not fg_bin[2, 2] and not fg_bin[8, 8]
+
+        # 7. Exact 2D Radix-2 FFT / IFFT & Sub-pixel Phase Correlation (op 185)
+        sig = rng.uniform(-1.0, 1.0, size=(32, 32))
+        spec = cv.fft_2d(sig, worker=ew)
+        np_spec = np.fft.fft2(sig)
+        assert np.allclose(spec, np_spec, atol=1e-6)
+        rec = cv.ifft_2d(spec, worker=ew)
+        assert np.allclose(rec.real, sig, atol=1e-7) and np.allclose(rec.imag, 0.0, atol=1e-7)
+
+        pc1 = np.sin(xx * 0.4) * np.cos(yy * 0.3) + 0.5 * np.cos((xx + yy) * 0.5)
+        pc2 = np.roll(np.roll(pc1, 4, axis=1), -3, axis=0)
+        (sx, sy), resp = cv.phase_correlate(pc1, pc2, worker=ew)
+        assert abs(sx - 4.0) < 0.25 and abs(sy - (-3.0)) < 0.25 and resp > 0.1
+        if cv2 is not None:
+            (csx, csy), _ = cv2.phaseCorrelate(pc1, pc2)
+            assert abs(sx - csx) < 0.25 and abs(sy - csy) < 0.25
+
+        # 8. UMAP 2D Nonlinear Dimensionality Reduction (op 186)
+        u_a = rng.normal(0.0, 0.3, size=(16, 8))
+        u_b = rng.normal(8.0, 0.3, size=(16, 8))
+        emb = cv.umap_embed(np.vstack([u_a, u_b]), n_neighbors=6, n_epochs=60, seed=42, worker=ew)
+        assert emb.shape == (32, 2) and np.all(np.isfinite(emb))
+        # Inter-cluster centroid distance must be much larger than intra-cluster spread
+        dist_between = float(np.linalg.norm(emb[:16].mean(axis=0) - emb[16:].mean(axis=0)))
+        spread_within = float(emb[:16].std() + emb[16:].std())
+        assert dist_between > spread_within
+
+    print("  [PASS] Advanced Modern CV pure-Rattle suite (op 179-186: MSRCR Retinex, DCP Dehaze, Marching Squares, Laplacian Blend, K-Means++, GrabCut, 2D FFT/PhaseCorrelate, UMAP)")
+
+
 if __name__ == "__main__":
     test_brief_orb_and_hamming()
     test_optical_flow_bm_and_lk()
@@ -1388,4 +1475,5 @@ if __name__ == "__main__":
     test_opencv_standard_upgrades()
     test_complete_audit_closure()
     test_tier1_to_tier4_and_modern_ops()
+    test_advanced_modern_cv_suite()
     print("ALL v0.6 TESTS PASSED")

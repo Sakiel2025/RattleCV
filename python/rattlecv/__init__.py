@@ -219,6 +219,21 @@ from ._imgproc import (
     ciou,
     wbf,
     bytetrack_associate,
+    GC_BGD,
+    GC_FGD,
+    GC_PR_BGD,
+    GC_PR_FGD,
+    msrcr_retinex,
+    dehaze_dcp,
+    marching_squares,
+    laplacian_blend,
+    kmeans_pp,
+    quantize_colors,
+    grabcut,
+    fft_2d,
+    ifft_2d,
+    phase_correlate,
+    umap_embed,
 )
 from ._core import Frame, command, detect, encode, run_batch
 from ._extra import (
@@ -587,6 +602,21 @@ __all__ = [
     "ciou",
     "wbf",
     "bytetrack_associate",
+    "GC_BGD",
+    "GC_FGD",
+    "GC_PR_BGD",
+    "GC_PR_FGD",
+    "msrcr_retinex",
+    "dehaze_dcp",
+    "marching_squares",
+    "laplacian_blend",
+    "kmeans_pp",
+    "quantize_colors",
+    "grabcut",
+    "fft_2d",
+    "ifft_2d",
+    "phase_correlate",
+    "umap_embed",
 ]
 
 

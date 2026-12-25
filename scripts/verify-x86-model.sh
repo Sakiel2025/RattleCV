@@ -258,9 +258,18 @@ extra_payload = (
     + struct.pack("<3H", 176, 4, 4) + bytes([100]*16) + bytes([100]*16)
     + struct.pack("<5Hd", 177, 4, 4, 2, 2, 10.0) + bytes([128]*48)
     + struct.pack("<2H8d", 178, 0, 0.0, 0.0, 10.0, 10.0, 0.0, 0.0, 10.0, 10.0)
+    # op 179-186: MSRCR Retinex, DCP Dehazing, Marching Squares, pyrDown f64, K-Means++, GrabCut, 2D FFT/PhaseCorr, UMAP
+    + struct.pack("<6H2d", 179, 4, 4, 1, 2, 3, 125.0, 46.0) + bytes([100]*48)
+    + struct.pack("<5H3d", 180, 4, 4, 1, 2, 0.95, 0.1, 1e-3) + bytes([150]*48)
+    + struct.pack("<3HId", 181, 3, 3, 16, 0.5) + struct.pack("<9d", 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0)
+    + struct.pack("<3H16d", 182, 4, 4, *([10.0]*16))
+    + struct.pack("<HI3HQ8d", 183, 4, 2, 2, 10, 42, 0.0, 0.0, 0.1, 0.1, 10.0, 10.0, 10.1, 10.1)
+    + struct.pack("<4Hd", 184, 4, 4, 2, 50.0) + bytes([20]*24 + [230]*24) + bytes([0]*8 + [3]*8)
+    + struct.pack("<5H8d", 185, 0, 2, 2, 0, 1.0, 2.0, 3.0, 4.0, 0.0, 0.0, 0.0, 0.0)
+    + struct.pack("<5H2dQ12d", 186, 6, 2, 2, 5, 1.5769, 0.8951, 42, 0.0, 0.0, 0.1, 0.0, 0.0, 0.1, 5.0, 5.0, 5.1, 5.0, 5.0, 5.1)
     + struct.pack("<H", 0)
 )
 extra_out = run_and_compare("cvextra", cvextra, extra_payload)
-assert abs(struct.unpack("<d", extra_out[-8:])[0] - 1.0) < 1e-9, "unexpected CIoU identical-box tail"
-print("x86-model passed: cvextra matched native output on GIoU/DIoU/Soft-NMS/Adaptive and op 33-88, 91-178.")
+assert len(extra_out) >= 96, "unexpected UMAP tail length"
+print("x86-model passed: cvextra matched native output on GIoU/DIoU/Soft-NMS/Adaptive and op 33-88, 91-186.")
 PY
