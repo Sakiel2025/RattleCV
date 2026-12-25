@@ -70,7 +70,8 @@ def main():
                 )
 
         url = cv.serve(port=int(os.environ.get("RATTLECV_GUI_PORT", "0")))
-        render_edges()
+        cv.named_window("Original")
+        cv.named_window("Canny")
 
         def on_mouse(event, x, y, flags, param):
             if event == cv.EVENT_LBUTTONDOWN:
@@ -97,6 +98,7 @@ def main():
         cv.create_trackbar("canny_low", "Canny", params["low"], 250, on_low)
         cv.create_trackbar("canny_high", "Canny", params["high"], 255, on_high)
 
+        render_edges()
         print(f"Open {url} in your browser. Press 'q' or Esc in the browser (or Ctrl-C here) to quit.")
         try:
             while True:

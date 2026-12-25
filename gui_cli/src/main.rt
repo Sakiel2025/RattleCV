@@ -35,6 +35,12 @@ struct ButtonEntry {
 }
 
 #[derive(Drop)]
+struct SavedFrame {
+    qoi: Vec<u8>,
+    info: Vec<u8>,
+}
+
+#[derive(Drop)]
 struct WindowEntry {
     name: Vec<u8>,
     title: Vec<u8>,
@@ -55,7 +61,7 @@ struct WindowEntry {
     history_group: u32,
     version: u64,
     bmp: Vec<u8>,
-    history: Vec<Vec<u8>>,
+    history: Vec<SavedFrame>,
     trackbars: Vec<Trackbar>,
 }
 
@@ -340,6 +346,44 @@ fn write_http_response(stream: &mut TcpStream, status: &[u8], content_type: &[u8
 }
 
 #[unconfined]
+fn append_frame_info(out: &mut Vec<u8>, w: &WindowEntry) {
+    push_bytes(out, b",\"meta\":");
+    push_json_escaped(out, w.meta.as_slice());
+    push_bytes(out, b",\"overlay\":");
+    push_json_escaped(out, w.overlay.as_slice());
+    push_bytes(out, b",\"status\":");
+    push_json_escaped(out, w.status.as_slice());
+    push_bytes(out, b",\"trackbars\":[");
+    let mut t: usize = 0;
+    while t < w.trackbars.len() {
+        if t > 0 { out.push(44); }
+        let tb = &w.trackbars[t];
+        push_bytes(out, b"{\"name\":");
+        push_json_escaped(out, tb.name.as_slice());
+        push_bytes(out, b",\"value\":");
+        push_i32_dec(out, tb.value);
+        push_bytes(out, b",\"min\":");
+        push_i32_dec(out, tb.min_value);
+        push_bytes(out, b",\"max\":");
+        push_i32_dec(out, tb.max_value);
+        out.push(125); // '}'
+        t += 1;
+    }
+    push_bytes(out, b"]}");
+}
+
+#[unconfined]
+fn frame_info(w: &WindowEntry) -> Vec<u8> {
+    let mut out = Vec::with_capacity(256);
+    push_bytes(&mut out, b"{\"width\":");
+    push_u64_dec(&mut out, w.width as u64);
+    push_bytes(&mut out, b",\"height\":");
+    push_u64_dec(&mut out, w.height as u64);
+    append_frame_info(&mut out, w);
+    out
+}
+
+#[unconfined]
 fn build_state_json(st: &GuiState) -> Vec<u8> {
     let mut out = Vec::with_capacity(1536);
     push_bytes(&mut out, b"{\"roi\":");
@@ -395,29 +439,7 @@ fn build_state_json(st: &GuiState) -> Vec<u8> {
         push_u64_dec(&mut out, w.history.len() as u64);
         push_bytes(&mut out, b",\"version\":");
         push_u64_dec(&mut out, w.version);
-        push_bytes(&mut out, b",\"meta\":");
-        push_json_escaped(&mut out, w.meta.as_slice());
-        push_bytes(&mut out, b",\"overlay\":");
-        push_json_escaped(&mut out, w.overlay.as_slice());
-        push_bytes(&mut out, b",\"status\":");
-        push_json_escaped(&mut out, w.status.as_slice());
-        push_bytes(&mut out, b",\"trackbars\":[");
-        let mut t: usize = 0;
-        while t < w.trackbars.len() {
-            if t > 0 { out.push(44); }
-            let tb = &w.trackbars[t];
-            push_bytes(&mut out, b"{\"name\":");
-            push_json_escaped(&mut out, tb.name.as_slice());
-            push_bytes(&mut out, b",\"value\":");
-            push_i32_dec(&mut out, tb.value);
-            push_bytes(&mut out, b",\"min\":");
-            push_i32_dec(&mut out, tb.min_value);
-            push_bytes(&mut out, b",\"max\":");
-            push_i32_dec(&mut out, tb.max_value);
-            out.push(125); // '}'
-            t += 1;
-        }
-        push_bytes(&mut out, b"]}");
+        append_frame_info(&mut out, w);
         j += 1;
     }
     push_bytes(&mut out, b"}}");
@@ -465,6 +487,8 @@ fn serve_mjpeg_bmp_stream(
             let mut part = Vec::with_capacity(96);
             push_bytes(&mut part, b"Content-Type: image/bmp\r\nContent-Length: ");
             push_u64_dec(&mut part, frame.len() as u64);
+            push_bytes(&mut part, b"\r\nX-Frame-Version: ");
+            push_u64_dec(&mut part, last_ver);
             push_bytes(&mut part, b"\r\n\r\n");
             if stream.write_all(part.as_slice()).is_err() { return; }
             if stream.write_all(frame.as_slice()).is_err() { return; }
@@ -571,10 +595,11 @@ fn handle_client(
             return;
         }
         // /snap/ selects a stable frame version, /hist/ selects a relative slot.
-        let by_version = starts_with(path, b"/snap/");
-        if (by_version || starts_with(path, b"/hist/")) && ends_with(path, b".bmp") && path.len() > 11 {
-            // /hist/<enc_win>/<idx>.bmp
-            let inner = &path[6..(path.len() - 4)];
+        let info_only = starts_with(path, b"/info/") && ends_with(path, b".json");
+        let by_version = starts_with(path, b"/snap/") || info_only;
+        if (info_only || ((by_version || starts_with(path, b"/hist/")) && ends_with(path, b".bmp"))) && path.len() > 11 {
+            let suffix = if info_only { 5usize } else { 4usize };
+            let inner = &path[6..(path.len() - suffix)];
             let mut slash: Option<usize> = None;
             let mut si: usize = 0;
             while si < inner.len() {
@@ -610,12 +635,21 @@ fn handle_client(
                                         }
                                     }
                                     if slot < g.windows[i].history.len() {
-                                        push_bytes(&mut qoi_copy, g.windows[i].history[slot].as_slice());
+                                        let saved = &g.windows[i].history[slot];
+                                        if info_only {
+                                            push_bytes(&mut qoi_copy, saved.info.as_slice());
+                                        } else {
+                                            push_bytes(&mut qoi_copy, saved.qoi.as_slice());
+                                        }
                                     }
                                     break;
                                 }
                                 i += 1;
                             }
+                        }
+                        if info_only && qoi_copy.len() > 0 {
+                            write_http_response(&mut stream, b"200 OK", b"application/json", qoi_copy.as_slice());
+                            return;
                         }
                         if let Some((hw, hh, channels)) = decode_qoi_header(qoi_copy.as_slice()) {
                             if channels != 3 || hw > 8192 || hh > 8192 { return; }
@@ -826,14 +860,14 @@ fn handle_client(
 }
 
 #[unconfined]
-fn trim_history(hist: &mut Vec<Vec<u8>>, cap: usize) {
+fn trim_history(hist: &mut Vec<SavedFrame>, cap: usize) {
     while hist.len() > cap && hist.len() > 0 {
         hist.remove(0);
     }
 }
 
 #[unconfined]
-fn push_history(hist: &mut Vec<Vec<u8>>, cap: usize, frame: Vec<u8>) {
+fn push_history(hist: &mut Vec<SavedFrame>, cap: usize, frame: SavedFrame) {
     if cap == 0 { return; }
     while hist.len() >= cap && hist.len() > 0 {
         hist.remove(0);
@@ -1025,7 +1059,10 @@ fn main() -> u8 {
                     if let Some(qframe) = qoi_opt {
                         let cap = g.windows[idx].history_cap;
                         if idx < g.windows.len() {
-                            push_history(&mut g.windows[idx].history, cap, qframe);
+                            let info = frame_info(&g.windows[idx]);
+                            if idx < g.windows.len() {
+                                push_history(&mut g.windows[idx].history, cap, SavedFrame { qoi: qframe, info });
+                            }
                         }
                     }
                 } else {
@@ -1518,6 +1555,21 @@ const HTML_PAGE: &[u8] = br#"<!DOCTYPE html>
     flex-direction: column;
     max-width: 100%;
   }
+  .grid:has(.expanded) { grid-template-columns: minmax(0, 1fr); }
+  .grid:has(.expanded) .card:not(.expanded) { display: none; }
+  .card.expanded .viewport-wrap { min-height: 60vh; }
+  .card-head { flex-wrap: wrap; }
+  .card-title { flex: 1 1 140px; }
+  .fit-mode .frame-box.zoomed { max-width: none; }
+  .frame-box.zoomed .frame-img {
+    width: var(--zoom-width) !important;
+    height: auto !important;
+    max-width: none;
+    max-height: none;
+    image-rendering: pixelated;
+    cursor: grab;
+  }
+  .frame-box.panning .frame-img { cursor: grabbing; }
   .card.roi-active {
     border-color: var(--teal);
     box-shadow: 0 0 0 2px rgba(15, 118, 110, 0.18);
@@ -1681,7 +1733,7 @@ const HTML_PAGE: &[u8] = br#"<!DOCTYPE html>
   }
   .tb-row {
     display: grid;
-    grid-template-columns: 88px 1fr 32px;
+    grid-template-columns: minmax(0, 34%) minmax(0, 1fr) minmax(4ch, max-content);
     align-items: center;
     gap: 6px;
     font-size: 12px;
@@ -1689,11 +1741,15 @@ const HTML_PAGE: &[u8] = br#"<!DOCTYPE html>
   .tb-name {
     font-family: var(--mono);
     color: var(--ink);
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
+    overflow-wrap: anywhere;
+    line-height: 1.4;
+  }
+  @container (max-width: 380px) {
+    .tb-row { grid-template-columns: minmax(0, 1fr) max-content; }
+    .tb-name { grid-column: 1 / -1; }
   }
   .tb-row input[type="range"] {
+    min-width: 0;
     width: 100%;
     height: 14px;
     accent-color: var(--teal);
@@ -1855,7 +1911,7 @@ const HTML_PAGE: &[u8] = br#"<!DOCTYPE html>
       </div>
       <div class="btn-group" role="group">
         <button id="btnFit" class="btn active" onclick="setZoom('fit')">Fit</button>
-        <button id="btnPixel" class="btn" onclick="setZoom('pixel')" title="Show actual pixels. Scroll to pan.">1:1</button>
+        <button id="btnPixel" class="btn" onclick="setZoom('pixel')" title="Show actual pixels. Alt-drag or middle-drag to pan.">1:1</button>
       </div>
       <div class="btn-group" role="group">
         <button id="btnStream" class="btn" onclick="toggleStream()" title="Use continuous video instead of periodic snapshots">Stream</button>
@@ -1894,73 +1950,120 @@ const state = {
   drag: null,
 };
 
+const retries = new Map();
+const pending = new Map();
+
 function stopStream(name) {
-  const ctrl = state.streams[name];
-  if (ctrl) {
-    ctrl.abort();
-    delete state.streams[name];
-  }
+  state.streams[name]?.abort();
+  delete state.streams[name];
+  retries.delete(name);
+  pending.delete(name);
+  if (state.streamUrls[name]) URL.revokeObjectURL(state.streamUrls[name]);
+  delete state.streamUrls[name];
 }
 
 function stopAllStreams() {
-  for (const name of Object.keys(state.streams)) stopStream(name);
+  for (const name of state.order) stopStream(name);
 }
 
-function findSubarray(hay, needle, from) {
-  outer: for (let i = from; i <= hay.length - needle.length; i++) {
-    for (let j = 0; j < needle.length; j++) {
-      if (hay[i + j] !== needle[j]) continue outer;
+// Buffer at most two samples per window. A faster producer must never
+// overwrite the visible half of a linked pair on its own.
+async function presentFrame(name, version, blob, ctrl) {
+  const group = state.windows[name]?.history_group;
+  const names = group ? state.order.filter(k => state.windows[k].history_group === group) : [name];
+  if (!pending.has(name)) pending.set(name, new Map());
+  const frames = pending.get(name);
+  frames.set(version, blob);
+  if (frames.size > 2) frames.delete(frames.keys().next().value);
+  if (!names.every(k => pending.get(k)?.has(version))) return;
+  const batch = names.map(k => {
+    const queue = pending.get(k);
+    const url = URL.createObjectURL(queue.get(version));
+    for (const v of queue.keys()) if (v <= version) queue.delete(v);
+    const image = new Image();
+    image.src = url;
+    return { k, url, image, owner: state.streams[k] };
+  });
+  try {
+    await Promise.all(batch.map(item => item.image.decode()));
+    if (ctrl.signal.aborted || batch.some(({k, owner}) =>
+        !owner || owner !== state.streams[k] || (owner.displayed || 0) >= version)) return;
+    for (const item of batch) {
+      const { k, url, owner } = item;
+      const img = document.getElementById('img-' + encodeURIComponent(k));
+      if (!img) continue;
+      const prev = state.streamUrls[k];
+      state.streamUrls[k] = url;
+      img.src = url;
+      owner.displayed = version;
+      if (prev) URL.revokeObjectURL(prev);
     }
-    return i;
+  } finally {
+    for (const {k, url} of batch) if (state.streamUrls[k] !== url) URL.revokeObjectURL(url);
   }
-  return -1;
 }
 
 async function startStream(name) {
-  stopStream(name);
+  const retry = retries.get(name);
+  if (retry && performance.now() < retry.at) return;
   const ctrl = new AbortController();
   state.streams[name] = ctrl;
   const enc = encodeURIComponent(name);
-  const sep = new Uint8Array([13, 10, 13, 10]); // \r\n\r\n
-  const dec = new TextDecoder();
   try {
-    const res = await fetch(`/stream/${enc}?s=${++state.streamEpoch}`, { signal: ctrl.signal, cache: 'no-store' });
+    const res = await fetch('/stream/' + enc + '?s=' + (++state.streamEpoch),
+                            { signal: ctrl.signal, cache: 'no-store' });
     if (!res.ok || !res.body) return;
     const reader = res.body.getReader();
-    let buf = new Uint8Array(0);
+    // Keep only the short ASCII header and a single preallocated frame.
+    let header = '', body = null, used = 0, version = 0;
     while (!ctrl.signal.aborted) {
       const { value, done } = await reader.read();
       if (done) break;
-      const merged = new Uint8Array(buf.length + value.length);
-      merged.set(buf, 0);
-      merged.set(value, buf.length);
-      buf = merged;
-      while (true) {
-        const hdrEnd = findSubarray(buf, sep, 0);
-        if (hdrEnd < 0) break;
-        const hdrText = dec.decode(buf.subarray(0, hdrEnd));
-        const m = /Content-Length:\s*(\d+)/i.exec(hdrText);
-        if (!m) {
-          buf = buf.subarray(hdrEnd + 4);
-          continue;
+      let pos = 0;
+      while (pos < value.length && !ctrl.signal.aborted) {
+        if (!body) {
+          header += String.fromCharCode(value[pos++]);
+          if (header.length > 4096) throw Error('Invalid frame header');
+          if (!header.endsWith('\r\n\r\n')) continue;
+          const length = Number(/Content-Length:\s*(\d+)/i.exec(header)?.[1]);
+          version = Number(/X-Frame-Version:\s*(\d+)/i.exec(header)?.[1]);
+          if (!version || !length || length > 8192 * 8192 * 3 + 54) throw Error('Invalid frame');
+          body = new Uint8Array(length);
+          used = 0;
+          header = '';
         }
-        const len = Number(m[1]);
-        const bodyStart = hdrEnd + 4;
-        if (buf.length < bodyStart + len) break;
-        const bmp = buf.slice(bodyStart, bodyStart + len);
-        buf = buf.subarray(bodyStart + len);
-        if (ctrl.signal.aborted) break;
-        const imgEl = document.getElementById('img-' + enc);
-        if (imgEl) {
-          const url = URL.createObjectURL(new Blob([bmp], { type: 'image/bmp' }));
-          const prev = state.streamUrls[name];
-          state.streamUrls[name] = url;
-          imgEl.src = url;
-          if (prev) setTimeout(() => URL.revokeObjectURL(prev), 1000);
+        const n = Math.min(body.length - used, value.length - pos);
+        body.set(value.subarray(pos, pos + n), used);
+        used += n;
+        pos += n;
+        if (used === body.length) {
+          retries.delete(name);
+          await presentFrame(name, version, new Blob([body], {type: 'image/bmp'}), ctrl);
+          body = null;
         }
       }
     }
-  } catch (_) {}
+  } catch (error) {
+    if (!ctrl.signal.aborted) console.warn('Stream interrupted', name, error);
+  } finally {
+    if (state.streams[name] === ctrl) {
+      ctrl.abort();
+      delete state.streams[name];
+      pending.delete(name);
+      // Reopen peers as well: on a stationary scene the failed member
+      // otherwise has no matching sample after reconnecting.
+      const group = state.windows[name]?.history_group;
+      if (group) for (const key of state.order) {
+        if (key !== name && state.windows[key].history_group === group && state.streams[key]) {
+          state.streams[key].abort();
+          delete state.streams[key];
+          pending.delete(key);
+        }
+      }
+      const delay = Math.min(5000, (retries.get(name)?.delay || 150) * 2);
+      retries.set(name, {delay, at: performance.now() + delay});
+    }
+  }
 }
 
 function setLayout(mode) {
@@ -1972,7 +2075,64 @@ function setLayout(mode) {
   renderAll(true);
 }
 
+function resetFrameZoom(box) {
+  box.classList.remove('zoomed');
+  box.style.removeProperty('--zoom-width');
+  box.closest('.card').querySelector('[data-reset]').hidden = true;
+}
+
+function bindFrameNavigation(img) {
+  const box = img.closest('.frame-box');
+  const viewport = box.parentElement;
+  const card = img.closest('.card');
+  const reset = card.querySelector('[data-reset]');
+  const expand = card.querySelector('[data-expand]');
+  reset.onclick = () => resetFrameZoom(box);
+  expand.onclick = () => {
+    const expanded = card.classList.toggle('expanded');
+    expand.textContent = expanded ? 'Restore' : 'Maximize';
+    expand.setAttribute('aria-pressed', String(expanded));
+    card.scrollIntoView({ block: 'nearest' });
+  };
+  img.title = 'Wheel to zoom. Drag with Alt or the middle button to pan. Shift + wheel forwards only the mouse event.';
+  img.addEventListener('wheel', ev => {
+    if (!img.naturalWidth || !ev.deltaY || ev.shiftKey || ev.ctrlKey || state.drag || pan) return;
+    ev.preventDefault();
+    const before = img.getBoundingClientRect();
+    const x = (ev.clientX - before.left) / before.width;
+    const y = (ev.clientY - before.top) / before.height;
+    const factor = Math.pow(1.2, -Math.sign(ev.deltaY));
+    const width = Math.min(img.naturalWidth * 64, Math.max(Math.min(32, img.naturalWidth), before.width * factor));
+    box.style.setProperty('--zoom-width', width + 'px');
+    box.classList.add('zoomed');
+    reset.hidden = false;
+    reset.textContent = Math.round(100 * width / img.naturalWidth) + '% (reset)';
+    const after = img.getBoundingClientRect();
+    viewport.scrollLeft += after.left + x * after.width - ev.clientX;
+    viewport.scrollTop += after.top + y * after.height - ev.clientY;
+  }, { passive: false });
+
+  let pan = null;
+  img.addEventListener('pointerdown', ev => {
+    if (state.drag || pan || !(ev.button === 1 || (ev.button === 0 && ev.altKey))) return;
+    ev.preventDefault(); // suppress mouse handlers for ROI, inspector and user callbacks
+    img.setPointerCapture(ev.pointerId);
+    pan = { id: ev.pointerId, x: ev.clientX + viewport.scrollLeft, y: ev.clientY + viewport.scrollTop };
+    box.classList.add('panning');
+  });
+  img.addEventListener('pointermove', ev => {
+    if (!pan || pan.id !== ev.pointerId) return;
+    viewport.scrollLeft = pan.x - ev.clientX;
+    viewport.scrollTop = pan.y - ev.clientY;
+  });
+  img.addEventListener('lostpointercapture', () => {
+    pan = null;
+    box.classList.remove('panning');
+  });
+}
+
 function setZoom(mode) {
+  document.querySelectorAll('.frame-box.zoomed').forEach(resetFrameZoom);
   state.zoom = mode;
   document.body.classList.toggle('fit-mode', mode === 'fit');
   document.body.classList.toggle('pixel-mode', mode === 'pixel');
@@ -1994,7 +2154,6 @@ function togglePause() {
   document.getElementById('connection').textContent = state.paused ? 'Paused' : 'Connecting...';
   if (state.paused) {
     stopAllStreams();
-    if (state.stream) renderAll(true);
   } else {
     pollOnce();
   }
@@ -2209,10 +2368,40 @@ function postTrackbar(winname, tbName, val, immediate) {
   else tbTimers[key] = setTimeout(send, 35);
 }
 
+const replayInfo = new Map();
+function frameDetails(name, w) {
+  const idx = state.histIdx[name];
+  if (idx == null) {
+    replayInfo.delete(name);
+    return w;
+  }
+  const version = w.version - w.history_len + idx + 1;
+  let entry = replayInfo.get(name);
+  if (entry?.version !== version) {
+    entry = {version, data: {meta: 'Loading frame...', trackbars: []}};
+    replayInfo.set(name, entry);
+    fetch('/info/' + encodeURIComponent(name) + '/' + version + '.json')
+      .then(res => res.ok ? res.json() : Promise.reject())
+      .then(data => { entry.data = data; })
+      .catch(() => { entry.data = {meta: 'Frame information unavailable', trackbars: []}; })
+      .finally(() => {
+        if (replayInfo.get(name) === entry && state.layout === 'grid') renderGrid();
+      });
+  }
+  return entry.data;
+}
+
 function frameUrl(name) {
   const enc = encodeURIComponent(name);
   const idx = state.histIdx[name];
   const w = state.windows[name];
+  if (idx == null && w.history_group && w.history_len) {
+    const peers = state.order.map(k => state.windows[k]).filter(p => p.history_group === w.history_group);
+    const common = Math.min(...peers.map(p => p.version));
+    if (common > 0 && peers.every(p => p.version - common < p.history_len)) {
+      return '/snap/' + enc + '/' + common + '.bmp';
+    }
+  }
   return idx == null || idx >= w.history_len ? `/img/${enc}.bmp?v=${w.version}` : `/snap/${enc}/${w.version - w.history_len + idx + 1}.bmp`;
 }
 
@@ -2240,6 +2429,8 @@ function renderGrid() {
             <span id="title-${enc}">${escapeHtml(w.title || name)}</span>
             <span class="badge" id="dim-${enc}">${w.width}&times;${w.height}</span>
           </div>
+          <button class="mini-btn" data-reset hidden title="Reset image zoom"></button>
+          <button class="mini-btn" data-expand aria-pressed="false">Maximize</button>
           <button class="mini-btn" id="inspbtn-${enc}" title="Inspect pixel values and nearby pixels">Inspect</button>
         </div>
         <div class="metadata" id="meta-${enc}"></div>
@@ -2266,11 +2457,13 @@ function renderGrid() {
     }
     app.innerHTML = '';
     app.appendChild(grid);
+    stopAllStreams();
     for (const name of state.order) {
       const enc = encodeURIComponent(name);
       const ibtn = document.getElementById('inspbtn-' + enc);
       if (ibtn) ibtn.addEventListener('click', () => toggleInspect(name));
       const imgEl = document.getElementById('img-' + enc);
+      bindFrameNavigation(imgEl);
       imgEl.addEventListener('mousemove', (ev) => onImgMove(name, ev));
       imgEl.addEventListener('mousedown', (ev) => onImgDown(name, ev));
       imgEl.addEventListener('mouseup', (ev) => onImgUp(name, ev));
@@ -2291,21 +2484,22 @@ function renderGrid() {
   for (const name of state.order) {
     const w = state.windows[name];
     const enc = encodeURIComponent(name);
+    const details = frameDetails(name, w);
     const card = document.getElementById('card-' + enc);
     if (card) card.classList.toggle('roi-active', state.roiWindow === name);
     const titleEl = document.getElementById('title-' + enc);
     if (titleEl) titleEl.textContent = w.title || name;
     const dimEl = document.getElementById('dim-' + enc);
-    if (dimEl) dimEl.innerHTML = `${w.width}&times;${w.height}`;
+    if (dimEl) dimEl.textContent = details.width ? details.width + '\u00d7' + details.height : '';
     const metaEl = document.getElementById('meta-' + enc);
-    if (metaEl) metaEl.textContent = state.roiWindow === name ? 'Drag on the image to select a region' : (w.meta || '');
+    if (metaEl) metaEl.textContent = state.roiWindow === name ? 'Drag on the image to select a region' : (details.meta || '');
     const ovEl = document.getElementById('ov-' + enc);
     if (ovEl) {
-      if (w.overlay) { ovEl.textContent = w.overlay; ovEl.style.display = 'block'; }
+      if (details.overlay) { ovEl.textContent = details.overlay; ovEl.style.display = 'block'; }
       else { ovEl.style.display = 'none'; }
     }
     const status = document.getElementById('status-' + enc);
-    if (status && status.textContent !== w.status) status.textContent = w.status || '';
+    if (status && status.textContent !== details.status) status.textContent = details.status || '';
     const imgEl = document.getElementById('img-' + enc);
     if (imgEl) {
       if (w.disp_w > 0 && w.disp_h > 0) {
@@ -2415,9 +2609,10 @@ function renderGrid() {
     if (dlEl && dlEl.getAttribute('href') !== bmp) dlEl.href = bmp;
     const tbsEl = document.getElementById('tbs-' + enc);
     if (tbsEl) {
-      const tbs = w.trackbars || [];
+      const tbs = details.trackbars || [];
       if (tbs.length === 0) {
         tbsEl.style.display = 'none';
+        tbsEl.dataset.sig = '';
       } else {
         tbsEl.style.display = 'flex';
         const tbSig = tbs.map(t => `${t.name}:${t.min}:${t.max}`).join('|');
@@ -2434,6 +2629,7 @@ function renderGrid() {
             lbl.textContent = t.name;
             const inp = document.createElement('input');
             inp.type = 'range';
+            inp.setAttribute('aria-label', t.name);
             inp.setAttribute('aria-label', t.name);
             inp.min = String(t.min ?? 0);
             inp.max = String(t.max);
@@ -2453,7 +2649,8 @@ function renderGrid() {
         // Reconcile updates from Python and other clients without fighting a drag.
         tbsEl.querySelectorAll('.tb-row').forEach((row, i) => {
           const input = row.querySelector('input');
-          if (input.matches(':active')) return;
+          input.disabled = idx != null;
+          if (!input.disabled && input.matches(':active')) return;
           input.value = tbs[i].value;
           row.querySelector('.tb-val').textContent = input.value;
         });
@@ -2595,11 +2792,14 @@ async function pollOnce() {
     const data = await res.json();
     if (state.paused) return;
     const label = document.getElementById('connection');
-    if (label.textContent !== 'Connected') label.textContent = 'Connected';
+    const health = retries.size ? 'Reconnecting...' : 'Connected';
+    if (label.textContent !== health) label.textContent = health;
     state.roiWindow = data.roi || '';
     state.buttons = data.buttons || [];
     for (const name of state.order) {
       if (Object.hasOwn(data.windows || {}, name)) continue;
+      stopStream(name);
+      replayInfo.delete(name);
       for (const map of [state.canvases, state.inspectOpen, state.inspectRequested,
                          state.inspectLock, state.inspectSize, state.histIdx, state.versions]) {
         delete map[name];

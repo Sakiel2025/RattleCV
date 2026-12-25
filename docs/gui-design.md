@@ -44,3 +44,13 @@
 1. **Phase 1（绘图原语）**：在 `vision/src/lib.rt` 实现并验证 `draw_rect_rgb`、`draw_line_rgb`、`draw_circle_rgb`，接入 `cvextra` 与 Python API。
 2. **Phase 2（零依赖预览器）**：优先实现路线 1（纯 Rattle `TcpListener` + `encode_bmp` 的 `cvview`）与路线 3（终端 TrueColor 预览）。
 3. **Phase 3（可选探索）**：按需补充路线 2 的极简纯 Rattle X11 原生窗口后端。
+
+## 当前 WebGUI 的联动与回放
+
+从仓库根目录运行 `PYTHONPATH=python python python/demo_gui.py`，打开终端输出的本机地址。
+
+- 在 Grid 中用滚轮缩放，按住 Alt 加左键或中键拖动平移。点击缩放比例重置，Maximize 单独查看窗口，Restore 返回。Shift 加滚轮可将滚轮事件交给应用。
+- 对同一批输入的多个窗口设置相同的正整数 `history_group` 和相同的 `history` 容量。从第一帧开始，每次采样为每个窗口各调用一次 `imshow`，即使原图未改变也要提交。独立时间轴请使用不同的组或保留默认设置。
+- Stream 模式按窗口帧号配对，同组画面解码完成后一起更新。每个窗口最多缓存两个待配对样本。过慢的客户端可能跳帧。帧号是窗口内的提交序号，不能自动校准不同采集频率或不同起始时间的摄像头。
+- 回放读取录制时的尺寸、元数据和滑杆快照，滑杆只读。滑杆反映服务端收到图像时的控件状态。异步算法如需精确记录实际使用的参数，请同时在 `meta` 中传入。选中帧被环形缓存淘汰后，联动窗口恢复实时显示。
+- 传输测试的运行方法和测量范围见 [GUI 流基准](../benchmarks/gui-stream.md)。

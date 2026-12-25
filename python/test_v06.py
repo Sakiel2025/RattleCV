@@ -650,6 +650,22 @@ def test_gui_debugging_suite():
                 dec_slot0 = cv.decode_bmp(resp.read(), worker=ew)
                 assert dec_slot0.shape == (3, 4, 3) and np.array_equal(dec_slot0, mid_f)
 
+            # A stable version keeps its original dimensions and controls after
+            # the ring wraps and the live image changes resolution.
+            cv.named_window("Timeline")
+            cv.create_trackbar("level", "Timeline", 2, 10)
+            cv.imshow("Timeline", f0, history=3, history_group=7)
+            cv.imshow("Timeline", f1, meta="sample two")
+            cv.set_trackbar_pos("level", "Timeline", 8)
+            cv.imshow("Timeline", f2)
+            cv.imshow("Timeline", f2[:8, :10])
+            with urllib.request.urlopen(url + "info/Timeline/2.json", timeout=5) as resp:
+                info = json.load(resp)
+                assert (info["width"], info["height"], info["meta"]) == (24, 16, "sample two")
+                assert info["trackbars"][0]["value"] == 2
+            with urllib.request.urlopen(url + "snap/Timeline/2.bmp", timeout=5) as resp:
+                assert np.array_equal(cv.decode_bmp(resp.read(), worker=ew), f1)
+
             # 2. Image Diff (verified Rattle op 102 + cv.compare)
             ref = np.full((16, 16, 3), 100, dtype=np.uint8)
             res = ref.copy()
