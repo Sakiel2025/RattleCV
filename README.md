@@ -200,19 +200,19 @@ The table below compares RattleCV (out-of-process SHM + formally verified standa
 
 ```python
 import numpy as np
-import rattlecv as cv
+import rattlecv as rcv  # convention: use `rcv` to coexist cleanly with `import cv2`
 
 boxes = np.array([[0, 0, 4, 4], [0, 0, 4, 4], [5, 5, 7, 7]], dtype=np.uint16)
 scores = np.array([70, 90, 80], dtype=np.uint16)
-with cv.Worker() as worker:
-    keep = cv.nms(boxes, scores, minimum=70, p=1, q=2, worker=worker)
+with rcv.Worker() as worker:
+    keep = rcv.nms(boxes, scores, minimum=70, p=1, q=2, worker=worker)
 assert keep.tolist() == [1, 2]
 
 image = np.array([[0, 255]], dtype=np.uint8)
-with cv.ExtraWorker() as ew:
-    assert cv.resize(image, (4, 1), "bilinear", worker=ew).tolist() == [[0, 128, 255, 255]]
-    assert cv.resize(image, (4, 1), "linear_opencv", worker=ew).tolist() == [[0, 64, 191, 255]]
-    assert cv.resize(image, (4, 1), "nearest", worker=ew).tolist() == [[0, 0, 255, 255]]
+with rcv.ExtraWorker() as ew:
+    assert rcv.resize(image, (4, 1), "bilinear", worker=ew).tolist() == [[0, 128, 255, 255]]
+    assert rcv.resize(image, (4, 1), "linear_opencv", worker=ew).tolist() == [[0, 64, 191, 255]]
+    assert rcv.resize(image, (4, 1), "nearest", worker=ew).tolist() == [[0, 0, 255, 255]]
 ```
 
 Single-threaded CPU NMS benchmark on 196 SoccerNet frames (`taskset -c 2`, resolved Linux-native binary path, 5 warmup + 30 interleaved rounds, 32,707 candidates, 3,000 kept, 0 mismatches; raw data in [opencv-cpu.json](benchmarks/results/opencv-cpu.json) and [worker.json](benchmarks/results/worker.json), details in [CPU benchmark](benchmarks/opencv-cpu.md)):
@@ -248,10 +248,10 @@ On Linux x86-64, including compatible WSL2 environments (from PyPI or after buil
 
 ```bash
 PYTHONPATH=python python3 - <<'PYTHON'
-from rattlecv import detect
+import rattlecv as rcv
 # Half-open x1, y1, x2, y2, class ID, confidence. All fields are u16.
 rows = [(0, 0, 4, 4, 0, 70), (0, 0, 4, 4, 0, 90), (5, 5, 7, 7, 1, 80)]
-print(detect(rows, minimum=70, p=1, q=2))  # [1, 2]
+print(rcv.detect(rows, minimum=70, p=1, q=2))  # [1, 2]
 PYTHON
 ```
 
@@ -268,13 +268,11 @@ The adaptive Python path accepts floating-point xyxy coordinates, integer classe
 ```bash
 bash native/build.sh
 PYTHONPATH=python python3 - <<'PYTHON'
-from adaptive import detect
-from native_worker import Worker
-from rattlecv import Frame
-ids, counts = detect([[0,0,1,1,0,1], [0,0,0.5,1,0,0.9]], scale=1, p=1, q=2)
+import rattlecv as rcv
+ids, counts = rcv.adaptive_detect([[0,0,1,1,0,1], [0,0,0.5,1,0,0.9]], scale=1, p=1, q=2)
 print(ids.tolist(), counts.tolist())  # [0, 1] [1, 1]
-with Worker() as worker:
-    print(worker.detect(Frame([(0,0,32,32,0,65535)])))  # [0]
+with rcv.Worker() as worker:
+    print(worker.detect(rcv.Frame([(0,0,32,32,0,65535)])))  # [0]
 PYTHON
 ```
 
