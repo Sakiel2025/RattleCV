@@ -1,6 +1,6 @@
 from RattleGenerated.Prelude use ThisTarget
 mod invariants ⦃this_target : ThisTarget⦄ where
-from Rattle.vision.crate.given use resize_nearest_gray-given, resize_bilinear_gray-given, resize_bilinear_center_gray-given, fill_nearest_lut-given, fill_bilinear_center_lut-given, resize_nearest_hwc3-given, resize_bilinear_center_hwc3-given, resize_bilinear_center_gray_lut-given, resize_area_gray-given, rgb_to_gray_image-given, swap_rb_image-given, copy_make_border_constant_gray-given, flip_h_gray-given, flip_v_gray-given, threshold_binary_gray-given, gaussian_blur_3x3_gray-given, erode_3x3_gray-given, dilate_3x3_gray-given, rotate_90_cw_gray-given, rotate_90_ccw_gray-given, rotate_180_gray-given, warp_affine_bilinear_gray-given, sobel_mag_3x3_gray-given, otsu_threshold_value-given, warp_perspective_bilinear_gray-given, box_blur_3x3_image-given, conv3x3_image_i32-given, mat_transpose_u16-given, mat_mul_u16-given, copy_roi_u8-given, resize_nearest_hwc4-given, threshold_binary_u16-given, resize_bicubic_gray-given, rgb_to_hsv_image-given, calc_hist_u8-given, equalize_hist_gray-given, canny_3x3_gray-given, undistort_bilinear_gray-given, fused_letterbox_hwc3-given, copy_make_border_hwc3-given, flip_h_hwc3-given, flip_v_hwc3-given, rotate_90_cw_hwc3-given, rotate_90_ccw_hwc3-given, rotate_180_hwc3-given, gaussian_blur_3x3_hwc3-given, erode_3x3_hwc3-given, dilate_3x3_hwc3-given, median_blur_3x3_gray-given, integral_image_u64-given, adaptive_threshold_mean_gray-given, uf_find-given, connected_components_4_gray-given, erode_5x5_gray-given, dilate_5x5_gray-given, undistort_5param_bilinear_gray-given, undistort_point_q16-given, hsv_to_rgb_image-given, nv12_to_rgb_image-given, clahe_gray-given, fast9_detect_gray-given, gaussian_blur_3x3_border_gray-given, resize_nearest_u16-given, copy_roi_u16-given, flip_h_u16-given, flip_v_u16-given, rotate_90_cw_u16-given, rotate_90_ccw_u16-given, rotate_180_u16-given, ic_angle_bin16-given, brief_descriptors_gray-given, popcount_u8-given, hamming_distance_256-given, match_hamming_256-given, optical_flow_bm_gray-given, optical_flow_lk_gray-given, encode_pnm-given, parse_pnm_uint-given, decode_pnm-given, encode_bmp_rgb24-given, decode_bmp_rgb24-given, encode_qoi-given, decode_qoi-given, threshold_binary_simd_u8-given, saturating_sub_simd_u8-given, erode_3x3_simd_gray-given, dilate_3x3_simd_gray-given, connected_components_stats_gray-given, absdiff_simd_u8-given, bitwise_op_simd_u8-given, in_range_u8-given, lut_u8-given, add_weighted_q8_u8-given, count_non_zero_u8-given, min_max_loc_gray-given, put_hline_hwc3-given, draw_rect_hwc3-given, draw_line_hwc3-given, draw_circle_hwc3-given, make_structuring_element_u8-given, morph_kernel_gray-given, gaussian_kernel_1d_q15-given, sep_filter_1d_q15_gray-given, median_blur_hist_gray-given, sobel_1d_kernel_i32-given, sobel_sep_i32_gray-given, pyr_down_2x_gray-given, harris_response_pts_gray-given, optical_flow_lk_init_gray-given, draw_text_5x7_hwc3-given, render_term_halfblock_ansi-given, parse_http_request_line-given, parse_http_header_end-given, parse_http_content_length-given, diff_stats_and_heatmap_rgb-given, sat_add_simd_u8-given, min_max_simd_u8-given, mean_std_dev_u8-given, convert_scale_abs_i32-given, normalize_minmax_u8-given, find_non_zero_gray-given, laplacian_3x3_i32_gray-given, scharr_3x3_i32_gray-given, remap_bilinear_q4_gray-given, bilateral_filter_gray-given, match_template_gray-given, isqrt_u128-given, shi_tomasi_min_eig_gray-given, find_contours_outer_gray-given, convex_hull_i32-given, contour_moments_and_area_i32-given, point_in_polygon_i32-given, approx_poly_dp_i32-given, fill_poly_hwc3-given, distance_transform_l1_gray-given, solve_linear_f64-given, estimate_affine_ransac_f64-given, find_homography_ransac_f64-given, refine_homography_hartley_lm_f64-given, find_contours_suzuki_gray-given, fill_central_and_hu-given, moments_image_24_f64-given, moments_contour_24_f64-given, distance_transform_ext_gray-given, point_in_polygon_dist_f64-given, match_template_all_f64_gray-given, draw_line_thick_hwc3-given, bilateral_filter_rgb-given, connected_components_8_gray-given, good_features_to_track_gray-given, triangle_threshold_value-given, threshold_modes_u8-given, adaptive_threshold_ext_gray-given, canny_ext_gray-given, morph_hitmiss_gray-given, normalize_f64-given, laplacian_ksize_i32_gray-given, sample_interp_f64-given, warp_homography_ext_gray-given, undistort_newcam_gray-given, crc32_slice-given, encode_png_u8-given, read_bits_lsb-given, huff_decode_sym-given, huff_build-given, decode_png_u8-given, fast_corners_nms_gray-given, orb_octree_distribute-given, orb_descriptors_f64_angle_gray-given, fit_homography_4pt_f64-given, optical_flow_lk_f64_gray-given, remap_f64_ext_gray-given, find_homography_lmeds_f64-given, draw_line_aa_hwc3-given, hershey_glyph_strokes-given, draw_text_hershey_hwc3-given, match_template_rgb_mask_f64-given, distance_transform_voronoi_gray-given, fdct_8x8-given, idct_8x8-given, jpeg_write_bits-given, jpeg_build_enc_huff-given, jpeg_val_cat-given, jpeg_encode_block-given, jpeg_fill_mcu_block-given, jpeg_push_slice-given, encode_jpeg_u8-given, decode_jpeg_header-given, jpeg_read_bits-given, jpeg_huff_dec-given, decode_jpeg_u8-given, sample_f64_interp-given, sep_filter_f64_gray-given, resize_f64_gray-given, warp_homography_f64_gray-given, remap_f64_gray-given, threshold_f64-given, masked_core_op_u8-given, masked_stats_gray-given, masked_calc_hist_u8-given
+from Rattle.vision.crate.given use resize_nearest_gray-given, resize_bilinear_gray-given, resize_bilinear_center_gray-given, fill_nearest_lut-given, fill_bilinear_center_lut-given, resize_nearest_hwc3-given, resize_bilinear_center_hwc3-given, resize_bilinear_center_gray_lut-given, resize_area_gray-given, rgb_to_gray_image-given, swap_rb_image-given, copy_make_border_constant_gray-given, flip_h_gray-given, flip_v_gray-given, threshold_binary_gray-given, gaussian_blur_3x3_gray-given, erode_3x3_gray-given, dilate_3x3_gray-given, rotate_90_cw_gray-given, rotate_90_ccw_gray-given, rotate_180_gray-given, warp_affine_bilinear_gray-given, sobel_mag_3x3_gray-given, otsu_threshold_value-given, warp_perspective_bilinear_gray-given, box_blur_3x3_image-given, conv3x3_image_i32-given, mat_transpose_u16-given, mat_mul_u16-given, copy_roi_u8-given, resize_nearest_hwc4-given, threshold_binary_u16-given, resize_bicubic_gray-given, rgb_to_hsv_image-given, calc_hist_u8-given, equalize_hist_gray-given, canny_3x3_gray-given, undistort_bilinear_gray-given, fused_letterbox_hwc3-given, copy_make_border_hwc3-given, flip_h_hwc3-given, flip_v_hwc3-given, rotate_90_cw_hwc3-given, rotate_90_ccw_hwc3-given, rotate_180_hwc3-given, gaussian_blur_3x3_hwc3-given, erode_3x3_hwc3-given, dilate_3x3_hwc3-given, median_blur_3x3_gray-given, integral_image_u64-given, adaptive_threshold_mean_gray-given, uf_find-given, connected_components_4_gray-given, erode_5x5_gray-given, dilate_5x5_gray-given, undistort_5param_bilinear_gray-given, undistort_point_q16-given, hsv_to_rgb_image-given, nv12_to_rgb_image-given, clahe_gray-given, fast9_detect_gray-given, gaussian_blur_3x3_border_gray-given, resize_nearest_u16-given, copy_roi_u16-given, flip_h_u16-given, flip_v_u16-given, rotate_90_cw_u16-given, rotate_90_ccw_u16-given, rotate_180_u16-given, ic_angle_bin16-given, brief_descriptors_gray-given, popcount_u8-given, hamming_distance_256-given, match_hamming_256-given, optical_flow_bm_gray-given, optical_flow_lk_gray-given, encode_pnm-given, parse_pnm_uint-given, decode_pnm-given, encode_bmp_rgb24-given, decode_bmp_rgb24-given, encode_qoi-given, decode_qoi-given, threshold_binary_simd_u8-given, saturating_sub_simd_u8-given, erode_3x3_simd_gray-given, dilate_3x3_simd_gray-given, connected_components_stats_gray-given, absdiff_simd_u8-given, bitwise_op_simd_u8-given, in_range_u8-given, lut_u8-given, add_weighted_q8_u8-given, count_non_zero_u8-given, min_max_loc_gray-given, put_hline_hwc3-given, draw_rect_hwc3-given, draw_line_hwc3-given, draw_circle_hwc3-given, make_structuring_element_u8-given, morph_kernel_gray-given, gaussian_kernel_1d_q15-given, sep_filter_1d_q15_gray-given, median_blur_hist_gray-given, sobel_1d_kernel_i32-given, sobel_sep_i32_gray-given, pyr_down_2x_gray-given, harris_response_pts_gray-given, optical_flow_lk_init_gray-given, draw_text_5x7_hwc3-given, render_term_halfblock_ansi-given, parse_http_request_line-given, parse_http_header_end-given, parse_http_content_length-given, diff_stats_and_heatmap_rgb-given, sat_add_simd_u8-given, min_max_simd_u8-given, mean_std_dev_u8-given, convert_scale_abs_i32-given, normalize_minmax_u8-given, find_non_zero_gray-given, laplacian_3x3_i32_gray-given, scharr_3x3_i32_gray-given, remap_bilinear_q4_gray-given, bilateral_filter_gray-given, match_template_gray-given, isqrt_u128-given, shi_tomasi_min_eig_gray-given, find_contours_outer_gray-given, convex_hull_i32-given, contour_moments_and_area_i32-given, point_in_polygon_i32-given, approx_poly_dp_i32-given, fill_poly_hwc3-given, distance_transform_l1_gray-given, solve_linear_f64-given, estimate_affine_ransac_f64-given, find_homography_ransac_f64-given, refine_homography_hartley_lm_f64-given, find_contours_suzuki_gray-given, fill_central_and_hu-given, moments_image_24_f64-given, moments_contour_24_f64-given, distance_transform_ext_gray-given, point_in_polygon_dist_f64-given, match_template_all_f64_gray-given, draw_line_thick_hwc3-given, bilateral_filter_rgb-given, connected_components_8_gray-given, good_features_to_track_gray-given, triangle_threshold_value-given, threshold_modes_u8-given, adaptive_threshold_ext_gray-given, canny_ext_gray-given, morph_hitmiss_gray-given, normalize_f64-given, laplacian_ksize_i32_gray-given, sample_interp_f64-given, warp_homography_ext_gray-given, undistort_newcam_gray-given, crc32_slice-given, encode_png_u8-given, read_bits_lsb-given, huff_decode_sym-given, huff_build-given, decode_png_u8-given, fast_corners_nms_gray-given, orb_octree_distribute-given, orb_descriptors_f64_angle_gray-given, fit_homography_4pt_f64-given, optical_flow_lk_f64_gray-given, remap_f64_ext_gray-given, find_homography_lmeds_f64-given, draw_line_aa_hwc3-given, hershey_glyph_strokes-given, draw_text_hershey_hwc3-given, match_template_rgb_mask_f64-given, distance_transform_voronoi_gray-given, fdct_8x8-given, idct_8x8-given, jpeg_write_bits-given, jpeg_build_enc_huff-given, jpeg_val_cat-given, jpeg_encode_block-given, jpeg_fill_mcu_block-given, jpeg_push_slice-given, encode_jpeg_u8-given, decode_jpeg_header-given, jpeg_read_bits-given, jpeg_huff_dec-given, decode_jpeg_u8-given, sample_f64_interp-given, sep_filter_f64_gray-given, resize_f64_gray-given, warp_homography_f64_gray-given, remap_f64_gray-given, threshold_f64-given, masked_core_op_u8-given, masked_stats_gray-given, masked_calc_hist_u8-given, filter2d_f64_gray-given, pyr_up_f64_gray-given, cvt_color_lab_ycrcb_hwc3-given, min_area_rect_f64-given, min_enclosing_circle_f64-given, fit_line_f64-given, hough_lines_p_gray-given, hough_circles_gray-given, watershed_hwc3-given, flood_fill_gray-given, corner_sub_pix_f64-given, jacobi_sym_eigen_f64-given, project_points_f64-given, project_to_so3_f64-given, solve_pnp_lm_f64-given, enforce_rank2_fe_f64-given, fit_fe_8pt_norm_f64-given, find_fundamental_essential_f64-given, triangulate_points_f64-given, obb_iou_pair_f64-given, obb_nms_f64-given, hungarian_f64-given, box_mean_f64-given, guided_filter_f64_gray-given, ssim_gray_f64-given, slic_superpixels_hwc3-given, wbf_fuse_f64-given
 from Prim.Native.Nat use ℕ, ◌*◌, ◌-◌, ◌≤◌, ◌<◌
 from RattleIntegers.Integer use pos, neg_ℤ, ◌≤ℤ◌
 from native.List use length, get_or
@@ -2279,4 +2279,434 @@ masked_calc_hist_u8 = record {
     loop-z-measure = λ now. 256 - now.z;
     loop-i = λ now. (now.i ≤ now.n);
     loop-i-measure = λ now. now.n - now.i;
+}
+
+abbrev pub filter2d_f64_gray {𝓁} : filter2d_f64_gray-given {𝓁, _}
+filter2d_f64_gray = record {
+    loop-y = λ now. (now.y ≤ now.h) × (length now.dst.old ≡ now.w * now.h);
+    loop-y-measure = λ now. now.h - now.y;
+    loop-x = λ now. (now.x ≤ now.w) × (length now.dst.old ≡ now.w * now.h);
+    loop-x-measure = λ now. now.w - now.x;
+    loop-ky = λ now. (now.ky ≤ now.kh);
+    loop-ky-measure = λ now. now.kh - now.ky;
+    loop-kx = λ now. (now.kx ≤ now.kw);
+    loop-kx-measure = λ now. now.kw - now.kx;
+}
+
+abbrev pub pyr_up_f64_gray {𝓁} : pyr_up_f64_gray-given {𝓁, _}
+pyr_up_f64_gray = record {
+    loop-dy = λ now. (now.dy ≤ now.dh) × (length now.dst.old ≡ now.dw * now.dh);
+    loop-dy-measure = λ now. now.dh - now.dy;
+    loop-dx = λ now. (now.dx ≤ now.dw) × (length now.dst.old ≡ now.dw * now.dh);
+    loop-dx-measure = λ now. now.dw - now.dx;
+    loop-ky = λ now. (now.ky ≤ 5);
+    loop-ky-measure = λ now. 5 - now.ky;
+    loop-kx = λ now. (now.kx ≤ 5);
+    loop-kx-measure = λ now. 5 - now.kx;
+}
+
+abbrev pub cvt_color_lab_ycrcb_hwc3 {𝓁} : cvt_color_lab_ycrcb_hwc3-given {𝓁, _}
+cvt_color_lab_ycrcb_hwc3 = record {
+    loop-i = λ now. (now.i ≤ now.n) × (length now.dst.old ≡ now.n * 3);
+    loop-i-measure = λ now. now.n - now.i;
+}
+
+abbrev pub min_area_rect_f64 {𝓁} : min_area_rect_f64-given {𝓁, _}
+min_area_rect_f64 = record {
+    loop-i = λ now. (now.i ≤ now.n);
+    loop-i-measure = λ now. now.n - now.i;
+    loop-k = λ now. (now.k ≤ now.n);
+    loop-k-measure = λ now. now.n - now.k;
+}
+
+abbrev pub min_enclosing_circle_f64 {𝓁} : min_enclosing_circle_f64-given {𝓁, _}
+min_enclosing_circle_f64 = record {
+    loop-i = λ now. (now.i ≤ now.n);
+    loop-i-measure = λ now. now.n - now.i;
+    loop-j = λ now. (now.j ≤ now.i);
+    loop-j-measure = λ now. now.i - now.j;
+    loop-k = λ now. (now.k ≤ now.j);
+    loop-k-measure = λ now. now.j - now.k;
+}
+
+abbrev pub fit_line_f64 {𝓁} : fit_line_f64-given {𝓁, _}
+fit_line_f64 = record {
+    loop-it = λ now. (now.it ≤ now.iters);
+    loop-it-measure = λ now. now.iters - now.it;
+    loop-i = λ now. (now.i ≤ now.n);
+    loop-i-measure = λ now. now.n - now.i;
+    loop-j = λ now. (now.j ≤ now.n);
+    loop-j-measure = λ now. now.n - now.j;
+}
+
+abbrev pub hough_lines_p_gray {𝓁} : hough_lines_p_gray-given {𝓁, _}
+hough_lines_p_gray = record {
+    loop-z = λ now. (now.z ≤ now.acc_len) × (length now.acc.old ≡ now.acc_len);
+    loop-z-measure = λ now. now.acc_len - now.z;
+    loop-ti = λ now. (now.ti ≤ now.theta_steps);
+    loop-ti-measure = λ now. now.theta_steps - now.ti;
+    loop-y = λ now. (now.y ≤ now.h) × (length now.acc.old ≡ now.acc_len);
+    loop-y-measure = λ now. now.h - now.y;
+    loop-x = λ now. (now.x ≤ now.w) × (length now.acc.old ≡ now.acc_len);
+    loop-x-measure = λ now. now.w - now.x;
+    loop-t = λ now. (now.t ≤ now.theta_steps) × (length now.acc.old ≡ now.acc_len);
+    loop-t-measure = λ now. now.theta_steps - now.t;
+    loop-t2 = λ now. (now.t2 ≤ now.theta_steps) × (now.n_out ≤ now.max_lines) × (length now.out_lines.old ≡ now.max_lines * 4);
+    loop-t2-measure = λ now. now.theta_steps - now.t2;
+    loop-r2 = λ now. (1 ≤ now.r2) × (now.r2 ≤ now.num_rho) × (now.n_out ≤ now.max_lines) × (length now.out_lines.old ≡ now.max_lines * 4);
+    loop-r2-measure = λ now. now.num_rho - now.r2;
+    loop-s = λ now. (now.s ≤ now.total_s) × (now.gap ≤ now.s) × (now.n_out ≤ now.max_lines) × (length now.out_lines.old ≡ now.max_lines * 4);
+    loop-s-measure = λ now. now.total_s - now.s;
+}
+
+abbrev pub hough_circles_gray {𝓁} : hough_circles_gray-given {𝓁, _}
+hough_circles_gray = record {
+    loop-z = λ now. (now.z ≤ now.n) × (length now.acc.old ≡ now.n);
+    loop-z-measure = λ now. now.n - now.z;
+    loop-y = λ now. (1 ≤ now.y) × (now.y ≤ now.h) × (length now.acc.old ≡ now.n);
+    loop-y-measure = λ now. now.h - now.y;
+    loop-x = λ now. (1 ≤ now.x) × (now.x ≤ now.w) × (length now.acc.old ≡ now.n);
+    loop-x-measure = λ now. now.w - now.x;
+    loop-r = λ now. (now.r ≤ now.max_r + 1) × (length now.acc.old ≡ now.n);
+    loop-r-measure = λ now. now.max_r + 1 - now.r;
+    loop-cy = λ now. (1 ≤ now.cy) × (now.cy ≤ now.h) × (now.n_out ≤ now.max_circles) × (length now.out_circles.old ≡ now.max_circles * 3);
+    loop-cy-measure = λ now. now.h - now.cy;
+    loop-cx = λ now. (1 ≤ now.cx) × (now.cx ≤ now.w) × (now.n_out ≤ now.max_circles) × (length now.out_circles.old ≡ now.max_circles * 3);
+    loop-cx-measure = λ now. now.w - now.cx;
+    loop-k = λ now. (now.k ≤ now.n_out) × (now.replace_idx ≤ now.max_circles);
+    loop-k-measure = λ now. now.n_out - now.k;
+    loop-py = λ now. (1 ≤ now.py) × (now.py ≤ now.y1 + 1) × (now.y1 + 1 < now.h);
+    loop-py-measure = λ now. now.y1 + 1 - now.py;
+    loop-px = λ now. (1 ≤ now.px) × (now.px ≤ now.x1 + 1) × (now.x1 + 1 < now.w);
+    loop-px-measure = λ now. now.x1 + 1 - now.px;
+    loop-ri2 = λ now. (now.ri2 ≤ now.max_r + 1) × (now.best_r ≤ now.max_r);
+    loop-ri2-measure = λ now. now.max_r + 1 - now.ri2;
+}
+
+abbrev pub watershed_hwc3 {𝓁} : watershed_hwc3-given {𝓁, _}
+watershed_hwc3 = record {
+    loop-z = λ now. (now.z ≤ now.n) × (length now.next_node.old ≡ now.n) × (length now.in_q.old ≡ now.n);
+    loop-z-measure = λ now. now.n - now.z;
+    loop-bx = λ now. (now.bx ≤ now.w) × (length now.markers.old ≡ now.n);
+    loop-bx-measure = λ now. now.w - now.bx;
+    loop-by = λ now. (now.by ≤ now.h) × (length now.markers.old ≡ now.n);
+    loop-by-measure = λ now. now.h - now.by;
+    loop-y = λ now. (1 ≤ now.y) × (now.y ≤ now.h) × (length now.next_node.old ≡ now.n) × (length now.in_q.old ≡ now.n);
+    loop-y-measure = λ now. now.h - now.y;
+    loop-x = λ now. (1 ≤ now.x) × (now.x ≤ now.w) × (length now.next_node.old ≡ now.n) × (length now.in_q.old ≡ now.n);
+    loop-x-measure = λ now. now.w - now.x;
+    loop-step = λ now. (now.step ≤ now.n) × (now.cur_b ≤ 256) × (length now.markers.old ≡ now.n) × (length now.next_node.old ≡ now.n) × (length now.in_q.old ≡ now.n);
+    loop-step-measure = λ now. now.n - now.step;
+    loop-cur_b = λ now. (now.scan ≤ 256) × (now.cur_b ≤ 256);
+    loop-cur_b-measure = λ now. 256 - now.scan;
+    loop-k = λ now. (now.k ≤ 4);
+    loop-k-measure = λ now. 4 - now.k;
+    loop-k2 = λ now. (now.k2 ≤ 4) × (now.cur_b ≤ 256) × (length now.next_node.old ≡ now.n) × (length now.in_q.old ≡ now.n);
+    loop-k2-measure = λ now. 4 - now.k2;
+}
+
+abbrev pub flood_fill_gray {𝓁} : flood_fill_gray-given {𝓁, _}
+flood_fill_gray = record {
+    loop-z = λ now. (now.z ≤ now.n) × (length now.visited.old ≡ now.n);
+    loop-z-measure = λ now. now.n - now.z;
+    loop-head = λ now. (now.head ≤ now.n) × (now.tail ≤ now.n) × (now.filled ≤ now.n) × (length now.img.old ≡ now.n) × (length now.visited.old ≡ now.n) × (length now.qx.old ≡ now.n) × (length now.qy.old ≡ now.n);
+    loop-head-measure = λ now. now.n - now.head;
+    loop-d = λ now. (now.d ≤ now.n_dirs) × (now.tail ≤ now.n) × (length now.visited.old ≡ now.n) × (length now.qx.old ≡ now.n) × (length now.qy.old ≡ now.n);
+    loop-d-measure = λ now. now.n_dirs - now.d;
+}
+
+abbrev pub corner_sub_pix_f64 {𝓁} : corner_sub_pix_f64-given {𝓁, _}
+corner_sub_pix_f64 = record {
+    loop-k = λ now. (now.k ≤ now.n_pts) × (length now.pts_x.old ≡ now.n_pts) × (length now.pts_y.old ≡ now.n_pts);
+    loop-k-measure = λ now. now.n_pts - now.k;
+    loop-it = λ now. (now.it ≤ now.max_iters);
+    loop-it-measure = λ now. now.max_iters - now.it;
+    loop-wy = λ now. (now.wy ≤ now.diam);
+    loop-wy-measure = λ now. now.diam - now.wy;
+    loop-wx = λ now. (now.wx ≤ now.diam);
+    loop-wx-measure = λ now. now.diam - now.wx;
+}
+
+abbrev pub jacobi_sym_eigen_f64 {𝓁} : jacobi_sym_eigen_f64-given {𝓁, _}
+jacobi_sym_eigen_f64 = record {
+    loop-r0 = λ now. (now.r0 ≤ now.m) × (length now.v.old ≡ now.m * now.m);
+    loop-r0-measure = λ now. now.m - now.r0;
+    loop-c0 = λ now. (now.c0 ≤ now.m) × (length now.v.old ≡ now.m * now.m);
+    loop-c0-measure = λ now. now.m - now.c0;
+    loop-sweep = λ now. (now.sweep ≤ 35) × (length now.a.old ≡ now.m * now.m) × (length now.v.old ≡ now.m * now.m);
+    loop-sweep-measure = λ now. 35 - now.sweep;
+    loop-p = λ now. (now.p ≤ now.m) × (length now.a.old ≡ now.m * now.m) × (length now.v.old ≡ now.m * now.m);
+    loop-p-measure = λ now. now.m - now.p;
+    loop-q = λ now. (now.q ≤ now.m) × (length now.a.old ≡ now.m * now.m) × (length now.v.old ≡ now.m * now.m);
+    loop-q-measure = λ now. now.m - now.q;
+    loop-r = λ now. (now.r ≤ now.m) × (length now.a.old ≡ now.m * now.m) × (length now.v.old ≡ now.m * now.m);
+    loop-r-measure = λ now. now.m - now.r;
+}
+
+abbrev pub project_points_f64 {𝓁} : project_points_f64-given {𝓁, _}
+project_points_f64 = record {
+    loop-i = λ now. (now.i ≤ now.n) × (length now.out_uv.old ≡ now.n * 2);
+    loop-i-measure = λ now. now.n - now.i;
+}
+
+abbrev pub project_to_so3_f64 {𝓁} : project_to_so3_f64-given {𝓁, _}
+project_to_so3_f64 = record {
+    loop-i = λ now. (now.i ≤ 3);
+    loop-i-measure = λ now. 3 - now.i;
+    loop-j = λ now. (now.j ≤ 3);
+    loop-j-measure = λ now. 3 - now.j;
+    loop-r1 = λ now. (now.r1 ≤ 3);
+    loop-r1-measure = λ now. 3 - now.r1;
+    loop-c1 = λ now. (now.c1 ≤ 3);
+    loop-c1-measure = λ now. 3 - now.c1;
+    loop-r2 = λ now. (now.r2 ≤ 3);
+    loop-r2-measure = λ now. 3 - now.r2;
+    loop-c2 = λ now. (now.c2 ≤ 3);
+    loop-c2-measure = λ now. 3 - now.c2;
+    loop-k = λ now. (now.k ≤ 9);
+    loop-k-measure = λ now. 9 - now.k;
+}
+
+abbrev pub solve_pnp_lm_f64 {𝓁} : solve_pnp_lm_f64-given {𝓁, _}
+solve_pnp_lm_f64 = record {
+    loop-iz = λ now. (now.iz ≤ now.n);
+    loop-iz-measure = λ now. now.n - now.iz;
+    loop-ip = λ now. (now.ip ≤ now.n);
+    loop-ip-measure = λ now. now.n - now.ip;
+    loop-a_i = λ now. (now.a_i ≤ 9);
+    loop-a_i-measure = λ now. 9 - now.a_i;
+    loop-a_j = λ now. (now.a_j ≤ 9);
+    loop-a_j-measure = λ now. 9 - now.a_j;
+    loop-k1 = λ now. (now.k1 ≤ 9) × (now.min_k < 9);
+    loop-k1-measure = λ now. 9 - now.k1;
+    loop-k2 = λ now. (now.k2 ≤ 9);
+    loop-k2-measure = λ now. 9 - now.k2;
+    loop-id = λ now. (now.id ≤ now.n);
+    loop-id-measure = λ now. now.n - now.id;
+    loop-a_i-else-fsub-lt = λ now. (now.a_i ≤ 12);
+    loop-a_i-else-fsub-lt-measure = λ now. 12 - now.a_i;
+    loop-a_j-else-fsub-lt = λ now. (now.a_j ≤ 12);
+    loop-a_j-else-fsub-lt-measure = λ now. 12 - now.a_j;
+    loop-k1-else-fsub-lt = λ now. (now.k1 ≤ 12) × (now.min_k < 12);
+    loop-k1-else-fsub-lt-measure = λ now. 12 - now.k1;
+    loop-k2-else-fsub-lt = λ now. (now.k2 ≤ 12);
+    loop-k2-else-fsub-lt-measure = λ now. 12 - now.k2;
+    loop-it = λ now. (now.it ≤ 60);
+    loop-it-measure = λ now. 60 - now.it;
+    loop-dm = λ now. (now.dm ≤ 3);
+    loop-dm-measure = λ now. 3 - now.dm;
+    loop-m9 = λ now. (now.m9 ≤ 9);
+    loop-m9-measure = λ now. 9 - now.m9;
+    loop-i = λ now. (now.i ≤ now.n);
+    loop-i-measure = λ now. now.n - now.i;
+    loop-c_r = λ now. (now.c_r ≤ 3);
+    loop-c_r-measure = λ now. 3 - now.c_r;
+    loop-c_t = λ now. (now.c_t ≤ 3);
+    loop-c_t-measure = λ now. 3 - now.c_t;
+    loop-a_i-2 = λ now. (now.a_i ≤ 6);
+    loop-a_i-2-measure = λ now. 6 - now.a_i;
+    loop-a_j-2 = λ now. (now.a_j ≤ 6);
+    loop-a_j-2-measure = λ now. 6 - now.a_j;
+    loop-r_l = λ now. (now.r_l ≤ 6);
+    loop-r_l-measure = λ now. 6 - now.r_l;
+    loop-c_l = λ now. (now.c_l ≤ 6);
+    loop-c_l-measure = λ now. 6 - now.c_l;
+    loop-i2 = λ now. (now.i2 ≤ now.n);
+    loop-i2-measure = λ now. now.n - now.i2;
+}
+
+abbrev pub enforce_rank2_fe_f64 {𝓁} : enforce_rank2_fe_f64-given {𝓁, _}
+enforce_rank2_fe_f64 = record {
+    loop-i = λ now. (now.i ≤ 3);
+    loop-i-measure = λ now. 3 - now.i;
+    loop-j = λ now. (now.j ≤ 3);
+    loop-j-measure = λ now. 3 - now.j;
+    loop-r = λ now. (now.r ≤ 3);
+    loop-r-measure = λ now. 3 - now.r;
+    loop-r2 = λ now. (now.r2 ≤ 3);
+    loop-r2-measure = λ now. 3 - now.r2;
+    loop-c2 = λ now. (now.c2 ≤ 3);
+    loop-c2-measure = λ now. 3 - now.c2;
+    loop-k = λ now. (now.k ≤ 9);
+    loop-k-measure = λ now. 9 - now.k;
+}
+
+abbrev pub fit_fe_8pt_norm_f64 {𝓁} : fit_fe_8pt_norm_f64-given {𝓁, _}
+fit_fe_8pt_norm_f64 = record {
+    loop-i0 = λ now. (now.i0 ≤ now.cnt);
+    loop-i0-measure = λ now. now.cnt - now.i0;
+    loop-i1 = λ now. (now.i1 ≤ now.cnt);
+    loop-i1-measure = λ now. now.cnt - now.i1;
+    loop-i2 = λ now. (now.i2 ≤ now.cnt);
+    loop-i2-measure = λ now. now.cnt - now.i2;
+    loop-r = λ now. (now.r ≤ 9);
+    loop-r-measure = λ now. 9 - now.r;
+    loop-c = λ now. (now.c ≤ 9);
+    loop-c-measure = λ now. 9 - now.c;
+    loop-k1 = λ now. (now.k1 ≤ 9) × (now.min_k < 9);
+    loop-k1-measure = λ now. 9 - now.k1;
+    loop-k2 = λ now. (now.k2 ≤ 9);
+    loop-k2-measure = λ now. 9 - now.k2;
+    loop-r3 = λ now. (now.r3 ≤ 3);
+    loop-r3-measure = λ now. 3 - now.r3;
+    loop-c3 = λ now. (now.c3 ≤ 3);
+    loop-c3-measure = λ now. 3 - now.c3;
+    loop-r4 = λ now. (now.r4 ≤ 3);
+    loop-r4-measure = λ now. 3 - now.r4;
+    loop-c4 = λ now. (now.c4 ≤ 3);
+    loop-c4-measure = λ now. 3 - now.c4;
+}
+
+abbrev pub find_fundamental_essential_f64 {𝓁} : find_fundamental_essential_f64-given {𝓁, _}
+find_fundamental_essential_f64 = record {
+    loop-it = λ now. (now.it ≤ now.max_iters);
+    loop-it-measure = λ now. now.max_iters - now.it;
+    loop-s = λ now. (now.s ≤ 8);
+    loop-s-measure = λ now. 8 - now.s;
+    loop-i = λ now. (now.i ≤ now.n) × (now.cnt ≤ now.i);
+    loop-i-measure = λ now. now.n - now.i;
+    loop-i2 = λ now. (now.i2 ≤ now.n) × (now.n_in ≤ now.i2) × (length now.out_mask.old ≡ now.n) × (length now.inlier_idxs.old ≡ now.n);
+    loop-i2-measure = λ now. now.n - now.i2;
+    loop-k9 = λ now. (now.k9 ≤ 9);
+    loop-k9-measure = λ now. 9 - now.k9;
+}
+
+abbrev pub triangulate_points_f64 {𝓁} : triangulate_points_f64-given {𝓁, _}
+triangulate_points_f64 = record {
+    loop-i = λ now. (now.i ≤ now.n) × (length now.out_xyzw.old ≡ now.n * 4);
+    loop-i-measure = λ now. now.n - now.i;
+    loop-c = λ now. (now.c ≤ 4);
+    loop-c-measure = λ now. 4 - now.c;
+    loop-r = λ now. (now.r ≤ 4);
+    loop-r-measure = λ now. 4 - now.r;
+    loop-c2 = λ now. (now.c2 ≤ 4);
+    loop-c2-measure = λ now. 4 - now.c2;
+    loop-k1 = λ now. (now.k1 ≤ 4) × (now.min_k < 4);
+    loop-k1-measure = λ now. 4 - now.k1;
+}
+
+abbrev pub obb_iou_pair_f64 {𝓁} : obb_iou_pair_f64-given {𝓁, _}
+obb_iou_pair_f64 = record {
+    loop-e = λ now. (now.e ≤ 4) × (now.n_poly ≤ 16);
+    loop-e-measure = λ now. 4 - now.e;
+    loop-i = λ now. (now.i ≤ now.n_poly) × (now.out_n ≤ 16);
+    loop-i-measure = λ now. now.n_poly - now.i;
+    loop-cp = λ now. (now.cp ≤ now.out_n);
+    loop-cp-measure = λ now. now.out_n - now.cp;
+    loop-k = λ now. (now.k ≤ now.n_poly);
+    loop-k-measure = λ now. now.n_poly - now.k;
+}
+
+abbrev pub obb_nms_f64 {𝓁} : obb_nms_f64-given {𝓁, _}
+obb_nms_f64 = record {
+    loop-z = λ now. (now.z ≤ now.n) × (length now.order.old ≡ now.n) × (length now.suppressed.old ≡ now.n);
+    loop-z-measure = λ now. now.n - now.z;
+    loop-si = λ now. (now.si ≤ now.n) × (length now.order.old ≡ now.n);
+    loop-si-measure = λ now. now.n - now.si;
+    loop-sj = λ now. (now.sj ≤ now.si) × (length now.order.old ≡ now.n);
+    loop-sj-measure = λ now. now.sj;
+    loop-i = λ now. (now.i ≤ now.n) × (now.keep_n ≤ now.i) × (length now.suppressed.old ≡ now.n) × (length now.out_keep.old ≡ now.n);
+    loop-i-measure = λ now. now.n - now.i;
+    loop-j = λ now. (now.j ≤ now.n) × (length now.suppressed.old ≡ now.n);
+    loop-j-measure = λ now. now.n - now.j;
+}
+
+abbrev pub hungarian_f64 {𝓁} : hungarian_f64-given {𝓁, _}
+hungarian_f64 = record {
+    loop-i = λ now. (1 ≤ now.i) × (now.i ≤ now.dim + 1);
+    loop-i-measure = λ now. now.dim + 1 - now.i;
+    loop-iter = λ now. (now.iter ≤ now.dim + 1) × (now.j0 ≤ now.dim);
+    loop-iter-measure = λ now. now.dim + 1 - now.iter;
+    loop-j = λ now. (1 ≤ now.j) × (now.j ≤ now.dim + 1) × (now.j1 ≤ now.dim);
+    loop-j-measure = λ now. now.dim + 1 - now.j;
+    loop-j2 = λ now. (now.j2 ≤ now.dim + 1);
+    loop-j2-measure = λ now. now.dim + 1 - now.j2;
+    loop-aug = λ now. (now.aug ≤ now.dim + 1);
+    loop-aug-measure = λ now. now.dim + 1 - now.aug;
+    loop-r0 = λ now. (now.r0 ≤ now.n_rows) × (length now.out_col_for_row.old ≡ now.n_rows);
+    loop-r0-measure = λ now. now.n_rows - now.r0;
+    loop-c1 = λ now. (1 ≤ now.c1) × (now.c1 ≤ now.n_cols + 1) × (length now.out_col_for_row.old ≡ now.n_rows);
+    loop-c1-measure = λ now. now.n_cols + 1 - now.c1;
+}
+
+abbrev pub box_mean_f64 {𝓁} : box_mean_f64-given {𝓁, _}
+box_mean_f64 = record {
+    loop-z = λ now. (now.z ≤ now.iw) × (length now.ii.old ≡ now.iw * now.ih);
+    loop-z-measure = λ now. now.iw - now.z;
+    loop-y = λ now. (now.y ≤ now.h) × (length now.ii.old ≡ now.iw * now.ih);
+    loop-y-measure = λ now. now.h - now.y;
+    loop-x = λ now. (now.x ≤ now.w) × (length now.ii.old ≡ now.iw * now.ih);
+    loop-x-measure = λ now. now.w - now.x;
+    loop-y2 = λ now. (now.y2 ≤ now.h) × (length now.out.old ≡ now.w * now.h);
+    loop-y2-measure = λ now. now.h - now.y2;
+    loop-x2 = λ now. (now.x2 ≤ now.w) × (length now.out.old ≡ now.w * now.h);
+    loop-x2-measure = λ now. now.w - now.x2;
+}
+
+abbrev pub guided_filter_f64_gray {𝓁} : guided_filter_f64_gray-given {𝓁, _}
+guided_filter_f64_gray = record {
+    loop-k1 = λ now. (now.k1 ≤ now.n) × (length now.dst.old ≡ now.n);
+    loop-k1-measure = λ now. now.n - now.k1;
+    loop-k2 = λ now. (now.k2 ≤ now.n) × (length now.dst.old ≡ now.n);
+    loop-k2-measure = λ now. now.n - now.k2;
+    loop-k3 = λ now. (now.k3 ≤ now.n) × (length now.dst.old ≡ now.n) × (length now.buf_b.old ≡ now.n);
+    loop-k3-measure = λ now. now.n - now.k3;
+    loop-k4 = λ now. (now.k4 ≤ now.n) × (length now.dst.old ≡ now.n);
+    loop-k4-measure = λ now. now.n - now.k4;
+}
+
+abbrev pub ssim_gray_f64 {𝓁} : ssim_gray_f64-given {𝓁, _}
+ssim_gray_f64 = record {
+    loop-y = λ now. (now.y ≤ now.h) × (length now.out_map.old ≡ now.w * now.h);
+    loop-y-measure = λ now. now.h - now.y;
+    loop-x = λ now. (now.x ≤ now.w) × (length now.out_map.old ≡ now.w * now.h);
+    loop-x-measure = λ now. now.w - now.x;
+    loop-ky = λ now. (now.ky ≤ 11);
+    loop-ky-measure = λ now. 11 - now.ky;
+    loop-kx = λ now. (now.kx ≤ 11);
+    loop-kx-measure = λ now. 11 - now.kx;
+}
+
+abbrev pub slic_superpixels_hwc3 {𝓁} : slic_superpixels_hwc3-given {𝓁, _}
+slic_superpixels_hwc3 = record {
+    loop-gy = λ now. (now.gy ≤ now.h + now.step) × (now.k_cnt ≤ 512);
+    loop-gy-measure = λ now. now.h + now.step - now.gy;
+    loop-gx = λ now. (now.gx ≤ now.w + now.step) × (now.k_cnt ≤ 512);
+    loop-gx-measure = λ now. now.w + now.step - now.gx;
+    loop-z0 = λ now. (now.z0 ≤ now.n) × (length now.labels.old ≡ now.n);
+    loop-z0-measure = λ now. now.n - now.z0;
+    loop-z1 = λ now. (now.z1 ≤ now.n) × (length now.labels.old ≡ now.n);
+    loop-z1-measure = λ now. now.n - now.z1;
+    loop-it = λ now. (now.it ≤ now.n_iters) × (length now.labels.old ≡ now.n) × (length now.dists.old ≡ now.n);
+    loop-it-measure = λ now. now.n_iters - now.it;
+    loop-zd = λ now. (now.zd ≤ now.n) × (length now.dists.old ≡ now.n);
+    loop-zd-measure = λ now. now.n - now.zd;
+    loop-k = λ now. (now.k ≤ now.k_cnt) × (length now.labels.old ≡ now.n) × (length now.dists.old ≡ now.n);
+    loop-k-measure = λ now. now.k_cnt - now.k;
+    loop-py = λ now. (now.py ≤ now.h) × (length now.labels.old ≡ now.n) × (length now.dists.old ≡ now.n);
+    loop-py-measure = λ now. now.h - now.py;
+    loop-px = λ now. (now.px ≤ now.w) × (length now.labels.old ≡ now.n) × (length now.dists.old ≡ now.n);
+    loop-px-measure = λ now. now.w - now.px;
+    loop-uy = λ now. (now.uy ≤ now.h);
+    loop-uy-measure = λ now. now.h - now.uy;
+    loop-ux = λ now. (now.ux ≤ now.w);
+    loop-ux-measure = λ now. now.w - now.ux;
+    loop-ku = λ now. (now.ku ≤ now.k_cnt);
+    loop-ku-measure = λ now. now.k_cnt - now.ku;
+}
+
+abbrev pub wbf_fuse_f64 {𝓁} : wbf_fuse_f64-given {𝓁, _}
+wbf_fuse_f64 = record {
+    loop-z = λ now. (now.z ≤ now.n) × (length now.order.old ≡ now.n);
+    loop-z-measure = λ now. now.n - now.z;
+    loop-si = λ now. (now.si ≤ now.n) × (length now.order.old ≡ now.n);
+    loop-si-measure = λ now. now.n - now.si;
+    loop-sj = λ now. (now.sj ≤ now.si) × (length now.order.old ≡ now.n);
+    loop-sj-measure = λ now. now.sj;
+    loop-i = λ now. (now.i ≤ now.n) × (now.n_clusters ≤ now.i) × (length now.out_boxes.old ≡ now.n * 4) × (length now.out_scores.old ≡ now.n) × (length now.out_classes.old ≡ now.n) × (length now.w_sums.old ≡ now.n) × (length now.cnts.old ≡ now.n);
+    loop-i-measure = λ now. now.n - now.i;
+    loop-c = λ now. (now.c ≤ now.n_clusters) × (now.best_c ≤ now.n);
+    loop-c-measure = λ now. now.n_clusters - now.c;
+    loop-k = λ now. (now.k ≤ now.n_clusters) × (length now.out_scores.old ≡ now.n);
+    loop-k-measure = λ now. now.n_clusters - now.k;
 }

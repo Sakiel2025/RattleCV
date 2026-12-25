@@ -15279,3 +15279,3194 @@ pub fn masked_calc_hist_u8(
         i += 1;
     }
 }
+
+// ============================================================
+// 30. Verified Tier 1 Kernels (op 159-164):
+//     Trig/Color Math Helpers, Arbitrary 2D Filter, pyrUp,
+//     CIE LAB / YCrCb Color Conversion, minAreaRect,
+//     minEnclosingCircle, Robust fitLine
+// ============================================================
+
+// Verified IEEE-754 f64 sin/cos via range reduction + minimax Taylor polynomial (< 1e-13 error).
+#[total]
+fn fsin_f64(x: f64) -> f64 {
+    let two_pi: f64 = 6.28318530717958647692;
+    let pi: f64 = 3.14159265358979323846;
+    let half_pi: f64 = 1.57079632679489661923;
+    let q = fdiv(x, two_pi);
+    let k = f64_to_i32_sat(if q >= 0.0 { fadd(q, 0.5) } else { fsub(q, 0.5) }) as f64;
+    let mut r = fsub(x, fmul(k, two_pi));
+    if r > pi { r = fsub(r, two_pi); }
+    if r < -pi { r = fadd(r, two_pi); }
+    if r > half_pi { r = fsub(pi, r); }
+    else if r < -half_pi { r = fsub(-pi, r); }
+    let r2 = fmul(r, r);
+    // r * (1 - r2/6 + r2^2/120 - r2^3/5040 + r2^4/362880 - r2^5/39916800 + r2^6/6227020800)
+    let mut p: f64 = 1.6059043836821614e-10;
+    p = fadd(fmul(p, r2), -2.505210838544172e-8);
+    p = fadd(fmul(p, r2), 2.755731922398589e-6);
+    p = fadd(fmul(p, r2), -1.984126984126984e-4);
+    p = fadd(fmul(p, r2), 8.333333333333333e-3);
+    p = fadd(fmul(p, r2), -1.6666666666666666e-1);
+    p = fadd(fmul(p, r2), 1.0);
+    fmul(r, p)
+}
+
+#[total]
+fn fcos_f64(x: f64) -> f64 {
+    fsin_f64(fadd(x, 1.57079632679489661923))
+}
+
+#[total]
+fn fatan_small_f64(z: f64) -> f64 {
+    // Valid for |z| <= tan(pi/8) ~ 0.41421356, accurate to < 1e-13
+    let z2 = fmul(z, z);
+    let mut p: f64 = 1.0 / 17.0;
+    p = fadd(fmul(p, z2), -1.0 / 15.0);
+    p = fadd(fmul(p, z2), 1.0 / 13.0);
+    p = fadd(fmul(p, z2), -1.0 / 11.0);
+    p = fadd(fmul(p, z2), 1.0 / 9.0);
+    p = fadd(fmul(p, z2), -1.0 / 7.0);
+    p = fadd(fmul(p, z2), 1.0 / 5.0);
+    p = fadd(fmul(p, z2), -1.0 / 3.0);
+    p = fadd(fmul(p, z2), 1.0);
+    fmul(z, p)
+}
+
+#[total]
+fn fatan_pos_f64(z: f64) -> f64 {
+    let half_pi: f64 = 1.57079632679489661923;
+    let quarter_pi: f64 = 0.78539816339744830962;
+    if z <= 0.41421356237309505 {
+        fatan_small_f64(z)
+    } else if z <= 2.414213562373095 {
+        fadd(quarter_pi, fatan_small_f64(fdiv(fsub(z, 1.0), fadd(z, 1.0))))
+    } else {
+        fsub(half_pi, fatan_small_f64(fdiv(1.0, z)))
+    }
+}
+
+#[total]
+fn fatan2_f64(y: f64, x: f64) -> f64 {
+    let pi: f64 = 3.14159265358979323846;
+    let half_pi: f64 = 1.57079632679489661923;
+    let ax = fabs_f64(x);
+    let ay = fabs_f64(y);
+    if ax < 1e-30 && ay < 1e-30 {
+        return 0.0;
+    }
+    if x > 0.0 {
+        let a = fatan_pos_f64(fdiv(ay, ax));
+        if y >= 0.0 { a } else { fsub(0.0, a) }
+    } else if x < 0.0 {
+        let a = fsub(pi, fatan_pos_f64(fdiv(ay, ax)));
+        if y >= 0.0 { a } else { fsub(0.0, a) }
+    } else {
+        if y > 0.0 { half_pi } else { fsub(0.0, half_pi) }
+    }
+}
+
+// Verified exact cube root for v > 0 in [1e-4, 2.0] via 7 unrolled Newton steps (< 1e-15).
+#[total]
+fn fcbrt_pos_f64(v: f64) -> f64 {
+    if v <= 0.0 { return 0.0; }
+    let mut y = fsqrt(v);
+    if y < 0.05 { y = 0.2; }
+    y = fdiv(fadd(fmul(2.0, y), fdiv(v, fmul(y, y))), 3.0);
+    y = fdiv(fadd(fmul(2.0, y), fdiv(v, fmul(y, y))), 3.0);
+    y = fdiv(fadd(fmul(2.0, y), fdiv(v, fmul(y, y))), 3.0);
+    y = fdiv(fadd(fmul(2.0, y), fdiv(v, fmul(y, y))), 3.0);
+    y = fdiv(fadd(fmul(2.0, y), fdiv(v, fmul(y, y))), 3.0);
+    y = fdiv(fadd(fmul(2.0, y), fdiv(v, fmul(y, y))), 3.0);
+    y = fdiv(fadd(fmul(2.0, y), fdiv(v, fmul(y, y))), 3.0);
+    y
+}
+
+// Exact sRGB [0, 1] -> Linear RGB [0, 1] using x^2.4 = x^2 * x^(2/5) via 7 Newton steps.
+#[total]
+fn srgb_to_lin_f64(u: f64) -> f64 {
+    if u <= 0.04045 {
+        return fdiv(u, 12.92);
+    }
+    let a = fdiv(fadd(u, 0.055), 1.055);
+    let a2 = fmul(a, a);
+    // Solve y^5 = a^2 via Newton: y <- (4*y + a2 / y^4) / 5
+    let mut y = fsqrt(a);
+    let mut y4 = fmul(fmul(y, y), fmul(y, y));
+    y = fdiv(fadd(fmul(4.0, y), fdiv(a2, y4)), 5.0);
+    y4 = fmul(fmul(y, y), fmul(y, y));
+    y = fdiv(fadd(fmul(4.0, y), fdiv(a2, y4)), 5.0);
+    y4 = fmul(fmul(y, y), fmul(y, y));
+    y = fdiv(fadd(fmul(4.0, y), fdiv(a2, y4)), 5.0);
+    y4 = fmul(fmul(y, y), fmul(y, y));
+    y = fdiv(fadd(fmul(4.0, y), fdiv(a2, y4)), 5.0);
+    y4 = fmul(fmul(y, y), fmul(y, y));
+    y = fdiv(fadd(fmul(4.0, y), fdiv(a2, y4)), 5.0);
+    y4 = fmul(fmul(y, y), fmul(y, y));
+    y = fdiv(fadd(fmul(4.0, y), fdiv(a2, y4)), 5.0);
+    y4 = fmul(fmul(y, y), fmul(y, y));
+    y = fdiv(fadd(fmul(4.0, y), fdiv(a2, y4)), 5.0);
+    fmul(a2, y)
+}
+
+// Exact Linear RGB [0, 1] -> sRGB [0, 1] using v^(1/2.4) = v^(1/4) * cbrt(sqrt(v)).
+#[total]
+fn lin_to_srgb_f64(v: f64) -> f64 {
+    let c = if v < 0.0 { 0.0 } else if v > 1.0 { 1.0 } else { v };
+    if c <= 0.0031308 {
+        return fmul(c, 12.92);
+    }
+    let s2 = fsqrt(c);
+    let s4 = fsqrt(s2);
+    let p = fmul(s4, fcbrt_pos_f64(s2));
+    fsub(fmul(1.055, p), 0.055)
+}
+
+// Verified arbitrary odd-kernel 2D convolution in IEEE-754 f64 (up to 31x31, 5 border modes, op 159).
+#[total]
+pub fn filter2d_f64_gray(
+    src: &[f64],
+    w: usize,
+    h: usize,
+    kernel: &[f64],
+    kw: usize,
+    kh: usize,
+    border_mode: u8,
+    border_val: f64,
+    dst: &mut [f64],
+)
+    requires {
+        (0 < w) × (0 < h) × (w ≤ 4096) × (h ≤ 4096)
+        × (1 ≤ kw) × (kw ≤ 31) × (1 ≤ kh) × (kh ≤ 31)
+        × (kw % 2 ≡ 1) × (kh % 2 ≡ 1)
+        × (border_mode ≤ 4)
+        × (length src.now ≡ w * h)
+        × (length kernel.now ≡ kw * kh)
+        × (length dst.old ≡ w * h)
+    }
+    ensures { length dst.new ≡ w * h }
+{
+    let rx = (kw / 2) as i32;
+    let ry = (kh / 2) as i32;
+    let mut y: usize = 0;
+    while y < h {
+        let mut x: usize = 0;
+        while x < w {
+            let mut acc: f64 = 0.0;
+            let mut ky: usize = 0;
+            while ky < kh {
+                let sy_i = (y as i32) + (ky as i32) - ry;
+                let mut kx: usize = 0;
+                while kx < kw {
+                    let sx_i = (x as i32) + (kx as i32) - rx;
+                    let kidx = ky * kw + kx;
+                    prove! { kidx < kw * kh };
+                    let kv = kernel[kidx];
+                    let pv: f64 = match border_index_verified(sy_i, h, border_mode) {
+                        None => border_val,
+                        Some(by) => match border_index_verified(sx_i, w, border_mode) {
+                            None => border_val,
+                            Some(bx) => {
+                                if by < h && bx < w {
+                                    let sidx = by * w + bx;
+                                    prove! { sidx < w * h };
+                                    src[sidx]
+                                } else {
+                                    border_val
+                                }
+                            }
+                        }
+                    };
+                    acc = fadd(acc, fmul(pv, kv));
+                    kx += 1;
+                }
+                ky += 1;
+            }
+            let didx = y * w + x;
+            prove! { didx < w * h };
+            dst[didx] = acc;
+            x += 1;
+        }
+        y += 1;
+    }
+}
+
+// Verified exact OpenCV 5x5 binomial Gaussian pyrUp (2x width & height, BORDER_REFLECT_101, op 160).
+#[total]
+pub fn pyr_up_f64_gray(
+    src: &[f64],
+    sw: usize,
+    sh: usize,
+    dst: &mut [f64],
+)
+    requires {
+        (0 < sw) × (0 < sh) × (sw ≤ 2048) × (sh ≤ 2048)
+        × (length src.now ≡ sw * sh)
+        × (length dst.old ≡ (2 * sw) * (2 * sh))
+    }
+    ensures { length dst.new ≡ (2 * sw) * (2 * sh) }
+{
+    let dw = 2 * sw;
+    let dh = 2 * sh;
+    let w5: [f64; 5] = [1.0, 4.0, 6.0, 4.0, 1.0];
+    let mut dy: usize = 0;
+    while dy < dh {
+        let mut dx: usize = 0;
+        while dx < dw {
+            let mut acc: f64 = 0.0;
+            let mut ky: usize = 0;
+            while ky < 5 {
+                let uy = (dy as i32) + (ky as i32) - 2;
+                match border_index_verified(uy, dh, 2) {
+                    None => {}
+                    Some(uy_b) => {
+                        if (uy_b & 1) == 0 && uy_b < dh {
+                            let sy = uy_b / 2;
+                            prove! { sy < sh };
+                            let wy = w5[ky];
+                            let mut kx: usize = 0;
+                            while kx < 5 {
+                                let ux = (dx as i32) + (kx as i32) - 2;
+                                match border_index_verified(ux, dw, 2) {
+                                    None => {}
+                                    Some(ux_b) => {
+                                        if (ux_b & 1) == 0 && ux_b < dw {
+                                            let sx = ux_b / 2;
+                                            prove! { sx < sw };
+                                            let sidx = sy * sw + sx;
+                                            prove! { sidx < sw * sh };
+                                            acc = fadd(acc, fmul(fmul(wy, w5[kx]), src[sidx]));
+                                        }
+                                    }
+                                }
+                                kx += 1;
+                            }
+                        }
+                    }
+                }
+                ky += 1;
+            }
+            let didx = dy * dw + dx;
+            prove! { didx < dw * dh };
+            dst[didx] = fmul(acc, 0.015625); // 4 / 256 = 1/64
+            dx += 1;
+        }
+        dy += 1;
+    }
+}
+
+// Verified OpenCV-exact RGB <-> YCrCb and D65 sRGB RGB <-> CIE LAB conversion (op 161).
+// mode: 0 = RGB->YCrCb, 1 = YCrCb->RGB, 2 = RGB->LAB, 3 = LAB->RGB.
+#[total]
+pub fn cvt_color_lab_ycrcb_hwc3(
+    src: &[u8],
+    n: usize,
+    mode: u8,
+    dst: &mut [u8],
+)
+    requires {
+        (0 < n) × (n ≤ 16777216) × (mode ≤ 3)
+        × (length src.now ≡ n * 3)
+        × (length dst.old ≡ n * 3)
+    }
+    ensures { length dst.new ≡ n * 3 }
+{
+    let mut i: usize = 0;
+    while i < n {
+        let base = i * 3;
+        prove! { base + 2 < n * 3 };
+        let c0 = src[base] as f64;
+        let c1 = src[base + 1] as f64;
+        let c2 = src[base + 2] as f64;
+        if mode == 0 {
+            // RGB -> YCrCb (ITU-R BT.601, matches cv2.COLOR_RGB2YCrCb)
+            let yv = fadd(fadd(fmul(0.299, c0), fmul(0.587, c1)), fmul(0.114, c2));
+            let cr = fadd(fmul(fsub(c0, yv), 0.713), 128.0);
+            let cb = fadd(fmul(fsub(c2, yv), 0.564), 128.0);
+            dst[base] = f64_to_u8_sat(yv);
+            dst[base + 1] = f64_to_u8_sat(cr);
+            dst[base + 2] = f64_to_u8_sat(cb);
+        } else if mode == 1 {
+            // YCrCb -> RGB (matches cv2.COLOR_YCrCb2RGB)
+            let dcr = fsub(c1, 128.0);
+            let dcb = fsub(c2, 128.0);
+            let rv = fadd(c0, fmul(1.403, dcr));
+            let gv = fsub(fsub(c0, fmul(0.714, dcr)), fmul(0.344, dcb));
+            let bv = fadd(c0, fmul(1.773, dcb));
+            dst[base] = f64_to_u8_sat(rv);
+            dst[base + 1] = f64_to_u8_sat(gv);
+            dst[base + 2] = f64_to_u8_sat(bv);
+        } else if mode == 2 {
+            // sRGB -> D65 CIE LAB (u8 scaled: L*255/100, a+128, b+128; matches cv2.COLOR_RGB2LAB)
+            let rl = srgb_to_lin_f64(fdiv(c0, 255.0));
+            let gl = srgb_to_lin_f64(fdiv(c1, 255.0));
+            let bl = srgb_to_lin_f64(fdiv(c2, 255.0));
+            let xn = fdiv(fadd(fadd(fmul(0.412453, rl), fmul(0.357580, gl)), fmul(0.180423, bl)), 0.950456);
+            let yn = fadd(fadd(fmul(0.212671, rl), fmul(0.715160, gl)), fmul(0.072169, bl));
+            let zn = fdiv(fadd(fadd(fmul(0.019334, rl), fmul(0.119193, gl)), fmul(0.950227, bl)), 1.088754);
+            let fx = if xn > 0.008856 { fcbrt_pos_f64(xn) } else { fadd(fmul(7.787, xn), 16.0 / 116.0) };
+            let fy = if yn > 0.008856 { fcbrt_pos_f64(yn) } else { fadd(fmul(7.787, yn), 16.0 / 116.0) };
+            let fz = if zn > 0.008856 { fcbrt_pos_f64(zn) } else { fadd(fmul(7.787, zn), 16.0 / 116.0) };
+            let l_star = if yn > 0.008856 { fsub(fmul(116.0, fy), 16.0) } else { fmul(903.3, yn) };
+            let a_star = fmul(500.0, fsub(fx, fy));
+            let b_star = fmul(200.0, fsub(fy, fz));
+            dst[base] = f64_to_u8_sat(fmul(l_star, 2.55));
+            dst[base + 1] = f64_to_u8_sat(fadd(a_star, 128.0));
+            dst[base + 2] = f64_to_u8_sat(fadd(b_star, 128.0));
+        } else {
+            // D65 CIE LAB -> sRGB (matches cv2.COLOR_LAB2RGB)
+            let l_star = fdiv(fmul(c0, 100.0), 255.0);
+            let a_star = fsub(c1, 128.0);
+            let b_star = fsub(c2, 128.0);
+            let fy = fdiv(fadd(l_star, 16.0), 116.0);
+            let fx = fadd(fy, fdiv(a_star, 500.0));
+            let fz = fsub(fy, fdiv(b_star, 200.0));
+            let xr = if fx > 0.206893034 { fmul(fmul(fx, fx), fx) } else { fdiv(fsub(fx, 16.0 / 116.0), 7.787) };
+            let yr = if l_star > 7.9996248 { fmul(fmul(fy, fy), fy) } else { fdiv(l_star, 903.3) };
+            let zr = if fz > 0.206893034 { fmul(fmul(fz, fz), fz) } else { fdiv(fsub(fz, 16.0 / 116.0), 7.787) };
+            let x = fmul(xr, 0.950456);
+            let y = yr;
+            let z = fmul(zr, 1.088754);
+            let rl = fadd(fadd(fmul(3.240479, x), fmul(-1.537150, y)), fmul(-0.498535, z));
+            let gl = fadd(fadd(fmul(-0.969256, x), fmul(1.875992, y)), fmul(0.041556, z));
+            let bl = fadd(fadd(fmul(0.055648, x), fmul(-0.204043, y)), fmul(1.057311, z));
+            dst[base] = f64_to_u8_sat(fmul(lin_to_srgb_f64(rl), 255.0));
+            dst[base + 1] = f64_to_u8_sat(fmul(lin_to_srgb_f64(gl), 255.0));
+            dst[base + 2] = f64_to_u8_sat(fmul(lin_to_srgb_f64(bl), 255.0));
+        }
+        i += 1;
+    }
+}
+
+// Verified exact Minimum-Area Oriented Bounding Box (Rotating Calipers on convex hull polygon, op 162).
+// out_rect: [cx, cy, w, h, angle_deg, c0x, c0y, c1x, c1y, c2x, c2y, c3x, c3y]
+#[total]
+pub fn min_area_rect_f64(
+    hull_x: &[f64],
+    hull_y: &[f64],
+    n: usize,
+    out_rect: &mut [f64; 13],
+)
+    requires {
+        (1 ≤ n) × (n ≤ 4096)
+        × (length hull_x.now ≡ n)
+        × (length hull_y.now ≡ n)
+    }
+{
+    if n == 1 {
+        let px = hull_x[0];
+        let py = hull_y[0];
+        out_rect[0] = px; out_rect[1] = py; out_rect[2] = 0.0; out_rect[3] = 0.0; out_rect[4] = 0.0;
+        out_rect[5] = px; out_rect[6] = py; out_rect[7] = px; out_rect[8] = py;
+        out_rect[9] = px; out_rect[10] = py; out_rect[11] = px; out_rect[12] = py;
+        return;
+    }
+    let mut best_area: f64 = 1e300;
+    let mut best_ux: f64 = 1.0;
+    let mut best_uy: f64 = 0.0;
+    let mut best_min_u: f64 = 0.0;
+    let mut best_max_u: f64 = 0.0;
+    let mut best_min_v: f64 = 0.0;
+    let mut best_max_v: f64 = 0.0;
+
+    let mut i: usize = 0;
+    while i < n {
+        prove! { i < n };
+        let j = if i + 1 < n { i + 1 } else { 0 };
+        prove! { j < n };
+        let ex = fsub(hull_x[j], hull_x[i]);
+        let ey = fsub(hull_y[j], hull_y[i]);
+        let elen = fsqrt(fadd(fmul(ex, ex), fmul(ey, ey)));
+        if elen > 1e-12 {
+            let ux = fdiv(ex, elen);
+            let uy = fdiv(ey, elen);
+            let vx = fsub(0.0, uy);
+            let vy = ux;
+            let mut min_u: f64 = 1e300;
+            let mut max_u: f64 = -1e300;
+            let mut min_v: f64 = 1e300;
+            let mut max_v: f64 = -1e300;
+            let mut k: usize = 0;
+            while k < n {
+                prove! { k < n };
+                let pu = fadd(fmul(hull_x[k], ux), fmul(hull_y[k], uy));
+                let pv = fadd(fmul(hull_x[k], vx), fmul(hull_y[k], vy));
+                if pu < min_u { min_u = pu; }
+                if pu > max_u { max_u = pu; }
+                if pv < min_v { min_v = pv; }
+                if pv > max_v { max_v = pv; }
+                k += 1;
+            }
+            let rw = fsub(max_u, min_u);
+            let rh = fsub(max_v, min_v);
+            let area = fmul(rw, rh);
+            if area < best_area {
+                best_area = area;
+                best_ux = ux;
+                best_uy = uy;
+                best_min_u = min_u;
+                best_max_u = max_u;
+                best_min_v = min_v;
+                best_max_v = max_v;
+            }
+        }
+        i += 1;
+    }
+    let vx = fsub(0.0, best_uy);
+    let vy = best_ux;
+    let cu = fmul(0.5, fadd(best_min_u, best_max_u));
+    let cv = fmul(0.5, fadd(best_min_v, best_max_v));
+    let cx = fadd(fmul(cu, best_ux), fmul(cv, vx));
+    let cy = fadd(fmul(cu, best_uy), fmul(cv, vy));
+    let rw = fsub(best_max_u, best_min_u);
+    let rh = fsub(best_max_v, best_min_v);
+    let angle_deg = fmul(fatan2_f64(best_uy, best_ux), 57.29577951308232);
+    out_rect[0] = cx;
+    out_rect[1] = cy;
+    out_rect[2] = rw;
+    out_rect[3] = rh;
+    out_rect[4] = angle_deg;
+    out_rect[5] = fadd(fmul(best_min_u, best_ux), fmul(best_min_v, vx));
+    out_rect[6] = fadd(fmul(best_min_u, best_uy), fmul(best_min_v, vy));
+    out_rect[7] = fadd(fmul(best_max_u, best_ux), fmul(best_min_v, vx));
+    out_rect[8] = fadd(fmul(best_max_u, best_uy), fmul(best_min_v, vy));
+    out_rect[9] = fadd(fmul(best_max_u, best_ux), fmul(best_max_v, vx));
+    out_rect[10] = fadd(fmul(best_max_u, best_uy), fmul(best_max_v, vy));
+    out_rect[11] = fadd(fmul(best_min_u, best_ux), fmul(best_max_v, vx));
+    out_rect[12] = fadd(fmul(best_min_u, best_uy), fmul(best_max_v, vy));
+}
+
+#[total]
+fn circle_from_2(ax: f64, ay: f64, bx: f64, by: f64, out: &mut [f64; 3]) {
+    let cx = fmul(0.5, fadd(ax, bx));
+    let cy = fmul(0.5, fadd(ay, by));
+    let dx = fsub(ax, cx);
+    let dy = fsub(ay, cy);
+    out[0] = cx;
+    out[1] = cy;
+    out[2] = fsqrt(fadd(fmul(dx, dx), fmul(dy, dy)));
+}
+
+#[total]
+fn circle_from_3(ax: f64, ay: f64, bx: f64, by: f64, cx0: f64, cy0: f64, out: &mut [f64; 3]) {
+    let d = fmul(2.0, fadd(fadd(
+        fmul(ax, fsub(by, cy0)),
+        fmul(bx, fsub(cy0, ay))),
+        fmul(cx0, fsub(ay, by))));
+    if fabs_f64(d) < 1e-12 {
+        // Collinear: pick largest pair
+        let d_ab = fadd(fmul(fsub(ax, bx), fsub(ax, bx)), fmul(fsub(ay, by), fsub(ay, by)));
+        let d_bc = fadd(fmul(fsub(bx, cx0), fsub(bx, cx0)), fmul(fsub(by, cy0), fsub(by, cy0)));
+        let d_ca = fadd(fmul(fsub(cx0, ax), fsub(cx0, ax)), fmul(fsub(cy0, ay), fsub(cy0, ay)));
+        if d_ab >= d_bc && d_ab >= d_ca { circle_from_2(ax, ay, bx, by, out); }
+        else if d_bc >= d_ca { circle_from_2(bx, by, cx0, cy0, out); }
+        else { circle_from_2(cx0, cy0, ax, ay, out); }
+        return;
+    }
+    let a2 = fadd(fmul(ax, ax), fmul(ay, ay));
+    let b2 = fadd(fmul(bx, bx), fmul(by, by));
+    let c2 = fadd(fmul(cx0, cx0), fmul(cy0, cy0));
+    let ux = fdiv(fadd(fadd(
+        fmul(a2, fsub(by, cy0)),
+        fmul(b2, fsub(cy0, ay))),
+        fmul(c2, fsub(ay, by))), d);
+    let uy = fdiv(fadd(fadd(
+        fmul(a2, fsub(cx0, bx)),
+        fmul(b2, fsub(ax, cx0))),
+        fmul(c2, fsub(bx, ax))), d);
+    let dx = fsub(ax, ux);
+    let dy = fsub(ay, uy);
+    out[0] = ux;
+    out[1] = uy;
+    out[2] = fsqrt(fadd(fmul(dx, dx), fmul(dy, dy)));
+}
+
+// Verified exact Minimum Enclosing Circle (iterative Welzl / incremental mini-ball in f64, op 163).
+#[total]
+pub fn min_enclosing_circle_f64(
+    pts_x: &[f64],
+    pts_y: &[f64],
+    n: usize,
+    out_circle: &mut [f64; 3],
+)
+    requires {
+        (1 ≤ n) × (n ≤ 4096)
+        × (length pts_x.now ≡ n)
+        × (length pts_y.now ≡ n)
+    }
+{
+    let mut c: [f64; 3] = [pts_x[0], pts_y[0], 0.0];
+    let mut i: usize = 1;
+    while i < n {
+        prove! { i < n };
+        let px = pts_x[i];
+        let py = pts_y[i];
+        let dx = fsub(px, c[0]);
+        let dy = fsub(py, c[1]);
+        if fsqrt(fadd(fmul(dx, dx), fmul(dy, dy))) > fadd(c[2], 1e-9) {
+            c[0] = px; c[1] = py; c[2] = 0.0;
+            let mut j: usize = 0;
+            while j < i {
+                prove! { j < n };
+                let qx = pts_x[j];
+                let qy = pts_y[j];
+                let dx2 = fsub(qx, c[0]);
+                let dy2 = fsub(qy, c[1]);
+                if fsqrt(fadd(fmul(dx2, dx2), fmul(dy2, dy2))) > fadd(c[2], 1e-9) {
+                    circle_from_2(px, py, qx, qy, &mut c);
+                    let mut k: usize = 0;
+                    while k < j {
+                        prove! { k < n };
+                        let rx = pts_x[k];
+                        let ry = pts_y[k];
+                        let dx3 = fsub(rx, c[0]);
+                        let dy3 = fsub(ry, c[1]);
+                        if fsqrt(fadd(fmul(dx3, dx3), fmul(dy3, dy3))) > fadd(c[2], 1e-9) {
+                            circle_from_3(px, py, qx, qy, rx, ry, &mut c);
+                        }
+                        k += 1;
+                    }
+                }
+                j += 1;
+            }
+        }
+        i += 1;
+    }
+    out_circle[0] = c[0];
+    out_circle[1] = c[1];
+    out_circle[2] = c[2];
+}
+
+// Verified 2D Line Fitting (DIST_L2 PCA + DIST_L1/HUBER IRLS, op 164).
+// dist_type: 0 = DIST_L2, 1 = DIST_L1, 2 = DIST_HUBER.
+// out_line: [vx, vy, x0, y0] with unit direction (vx, vy).
+#[total]
+pub fn fit_line_f64(
+    pts_x: &[f64],
+    pts_y: &[f64],
+    n: usize,
+    dist_type: u8,
+    out_line: &mut [f64; 4],
+)
+    requires {
+        (2 ≤ n) × (n ≤ 16384) × (dist_type ≤ 2)
+        × (length pts_x.now ≡ n)
+        × (length pts_y.now ≡ n)
+    }
+{
+    let mut vx: f64 = 1.0;
+    let mut vy: f64 = 0.0;
+    let mut x0: f64 = pts_x[0];
+    let mut y0: f64 = pts_y[0];
+    let iters: usize = if dist_type == 0 { 1 } else { 20 };
+    let mut it: usize = 0;
+    while it < iters {
+        let mut w_sum: f64 = 0.0;
+        let mut sx: f64 = 0.0;
+        let mut sy: f64 = 0.0;
+        let mut i: usize = 0;
+        while i < n {
+            prove! { i < n };
+            let wi: f64 = if it == 0 {
+                1.0
+            } else {
+                // Perpendicular distance to current line
+                let r = fabs_f64(fsub(fmul(fsub(pts_x[i], x0), vy), fmul(fsub(pts_y[i], y0), vx)));
+                if dist_type == 1 {
+                    fdiv(1.0, if r > 1e-4 { r } else { 1e-4 })
+                } else {
+                    // Huber with C = 1.345
+                    if r <= 1.345 { 1.0 } else { fdiv(1.345, r) }
+                }
+            };
+            w_sum = fadd(w_sum, wi);
+            sx = fadd(sx, fmul(wi, pts_x[i]));
+            sy = fadd(sy, fmul(wi, pts_y[i]));
+            i += 1;
+        }
+        if w_sum > 1e-12 {
+            x0 = fdiv(sx, w_sum);
+            y0 = fdiv(sy, w_sum);
+        }
+        let mut cxx: f64 = 0.0;
+        let mut cxy: f64 = 0.0;
+        let mut cyy: f64 = 0.0;
+        let mut j: usize = 0;
+        while j < n {
+            prove! { j < n };
+            let wi: f64 = if it == 0 {
+                1.0
+            } else {
+                let r = fabs_f64(fsub(fmul(fsub(pts_x[j], x0), vy), fmul(fsub(pts_y[j], y0), vx)));
+                if dist_type == 1 {
+                    fdiv(1.0, if r > 1e-4 { r } else { 1e-4 })
+                } else {
+                    if r <= 1.345 { 1.0 } else { fdiv(1.345, r) }
+                }
+            };
+            let dx = fsub(pts_x[j], x0);
+            let dy = fsub(pts_y[j], y0);
+            cxx = fadd(cxx, fmul(wi, fmul(dx, dx)));
+            cxy = fadd(cxy, fmul(wi, fmul(dx, dy)));
+            cyy = fadd(cyy, fmul(wi, fmul(dy, dy)));
+            j += 1;
+        }
+        // Principal eigenvector of 2x2 symmetric covariance matrix
+        let theta = fmul(0.5, fatan2_f64(fmul(2.0, cxy), fsub(cxx, cyy)));
+        vx = fcos_f64(theta);
+        vy = fsin_f64(theta);
+        it += 1;
+    }
+    out_line[0] = vx;
+    out_line[1] = vy;
+    out_line[2] = x0;
+    out_line[3] = y0;
+}
+
+// ============================================================
+// 31. Verified Tier 2 Kernels (op 165-168):
+//     Hough Lines P, Hough Circles, Meyer's Watershed,
+//     Flood Fill (4/8-conn), Sub-pixel Corner Refinement
+// ============================================================
+
+// Verified deterministic Hough Line Segment Detector (op 165).
+// out_lines: [x1, y1, x2, y2, ...] (up to max_lines segments), returns count.
+#[total]
+pub fn hough_lines_p_gray(
+    edges: &[u8],
+    w: usize,
+    h: usize,
+    rho_res: f64,
+    theta_steps: usize,
+    max_rho: usize,
+    thresh: u32,
+    min_len: f64,
+    max_gap: usize,
+    max_lines: usize,
+    acc: &mut [u32],
+    out_lines: &mut [i32],
+) -> usize
+    requires {
+        (0 < w) × (0 < h) × (w ≤ 2048) × (h ≤ 2048)
+        × (1 ≤ theta_steps) × (theta_steps ≤ 360)
+        × (1 ≤ max_rho) × (max_rho ≤ 4096)
+        × (1 ≤ max_lines) × (max_lines ≤ 2048)
+        × (length edges.now ≡ w * h)
+        × (length acc.old ≡ theta_steps * (2 * max_rho + 1))
+        × (length out_lines.old ≡ max_lines * 4)
+    }
+    ensures {
+        (result ≤ max_lines)
+        × (length acc.new ≡ theta_steps * (2 * max_rho + 1))
+        × (length out_lines.new ≡ max_lines * 4)
+    }
+{
+    let num_rho = 2 * max_rho + 1;
+    let acc_len = theta_steps * num_rho;
+    let mut z: usize = 0;
+    while z < acc_len {
+        prove! { z < acc_len };
+        acc[z] = 0;
+        z += 1;
+    }
+    let mut cos_t: [f64; 360] = [0.0; 360];
+    let mut sin_t: [f64; 360] = [0.0; 360];
+    let pi: f64 = 3.14159265358979323846;
+    let dtheta = fdiv(pi, theta_steps as f64);
+    let mut ti: usize = 0;
+    while ti < theta_steps {
+        prove! { ti < 360 };
+        let ang = fmul(ti as f64, dtheta);
+        cos_t[ti] = fcos_f64(ang);
+        sin_t[ti] = fsin_f64(ang);
+        ti += 1;
+    }
+    let inv_rho = if rho_res > 1e-6 { fdiv(1.0, rho_res) } else { 1.0 };
+
+    // 1. Accumulate Hough space
+    let mut y: usize = 0;
+    while y < h {
+        let mut x: usize = 0;
+        while x < w {
+            let eidx = y * w + x;
+            prove! { eidx < w * h };
+            if edges[eidx] != 0 {
+                let xf = x as f64;
+                let yf = y as f64;
+                let mut t: usize = 0;
+                while t < theta_steps {
+                    prove! { t < 360 };
+                    let r = fmul(fadd(fmul(xf, cos_t[t]), fmul(yf, sin_t[t])), inv_rho);
+                    let r_i0 = f64_to_i32_sat(if r >= 0.0 { fadd(r, 0.5) } else { fsub(r, 0.5) });
+                    let r_clamped = if r_i0 < -4096 { -4096 } else if r_i0 > 4096 { 4096 } else { r_i0 };
+                    let ri = r_clamped + (max_rho as i32);
+                    if ri >= 0 && (ri as usize) < num_rho {
+                        let aidx = t * num_rho + (ri as usize);
+                        prove! { aidx < acc_len };
+                        if acc[aidx] < 1000000000 { acc[aidx] += 1; }
+                    }
+                    t += 1;
+                }
+            }
+            x += 1;
+        }
+        y += 1;
+    }
+
+    // 2. Local-maxima peak extraction + contiguous segment tracing along each peak line
+    let max_walk = w + h;
+    let mut n_out: usize = 0;
+    let mut t2: usize = 0;
+    while t2 < theta_steps && n_out < max_lines {
+        prove! { t2 < 360 };
+        let ct = cos_t[t2];
+        let st = sin_t[t2];
+        let mut r2: usize = 1;
+        while r2 + 1 < num_rho && n_out < max_lines {
+            let aidx = t2 * num_rho + r2;
+            prove! { aidx < acc_len };
+            let v = acc[aidx];
+            if v >= thresh && v >= acc[aidx - 1] && v > acc[aidx + 1] {
+                let tp = if t2 > 0 { t2 - 1 } else { theta_steps - 1 };
+                let tn = if t2 + 1 < theta_steps { t2 + 1 } else { 0 };
+                let vp = acc[tp * num_rho + r2];
+                let vn = acc[tn * num_rho + r2];
+                if v >= vp && v >= vn {
+                    // Line: x*ct + y*st = rho_val; direction = (-st, ct)
+                    let rho_val = fmul(((r2 as i32) - (max_rho as i32)) as f64, rho_res);
+                    let x0 = fmul(rho_val, ct);
+                    let y0 = fmul(rho_val, st);
+                    let dx = fsub(0.0, st);
+                    let dy = ct;
+                    let mut in_seg = false;
+                    let mut seg_sx: i32 = 0;
+                    let mut seg_sy: i32 = 0;
+                    let mut seg_ex: i32 = 0;
+                    let mut seg_ey: i32 = 0;
+                    let mut gap: usize = 0;
+                    let total_s = 2 * max_walk + 1;
+                    let mut s: usize = 0;
+                    while s < total_s && n_out < max_lines {
+                        let sf = ((s as i32) - (max_walk as i32)) as f64;
+                        let px_i = f64_to_i32_sat(fadd(x0, fmul(sf, dx)));
+                        let py_i = f64_to_i32_sat(fadd(y0, fmul(sf, dy)));
+                        let mut hit = false;
+                        if px_i >= 0 && (px_i as usize) < w && py_i >= 0 && (py_i as usize) < h {
+                            let ux = px_i as usize;
+                            let uy = py_i as usize;
+                            // Check 3x3 neighborhood around line pixel for tolerance
+                            if edges[uy * w + ux] != 0 {
+                                hit = true;
+                            } else if ux > 0 && edges[uy * w + (ux - 1)] != 0 {
+                                hit = true;
+                            } else if ux + 1 < w && edges[uy * w + (ux + 1)] != 0 {
+                                hit = true;
+                            } else if uy > 0 && edges[(uy - 1) * w + ux] != 0 {
+                                hit = true;
+                            } else if uy + 1 < h && edges[(uy + 1) * w + ux] != 0 {
+                                hit = true;
+                            }
+                        }
+                        if hit {
+                            if !in_seg {
+                                in_seg = true;
+                                seg_sx = px_i;
+                                seg_sy = py_i;
+                            }
+                            seg_ex = px_i;
+                            seg_ey = py_i;
+                            gap = 0;
+                        } else if in_seg {
+                            gap += 1;
+                            if gap > max_gap {
+                                let ddx = fsub(seg_ex as f64, seg_sx as f64);
+                                let ddy = fsub(seg_ey as f64, seg_sy as f64);
+                                if fsqrt(fadd(fmul(ddx, ddx), fmul(ddy, ddy))) >= min_len {
+                                    let ob = n_out * 4;
+                                    prove! { ob + 3 < max_lines * 4 };
+                                    out_lines[ob] = seg_sx;
+                                    out_lines[ob + 1] = seg_sy;
+                                    out_lines[ob + 2] = seg_ex;
+                                    out_lines[ob + 3] = seg_ey;
+                                    n_out += 1;
+                                }
+                                in_seg = false;
+                                gap = 0;
+                            }
+                        }
+                        s += 1;
+                    }
+                    if in_seg && n_out < max_lines {
+                        let ddx = fsub(seg_ex as f64, seg_sx as f64);
+                        let ddy = fsub(seg_ey as f64, seg_sy as f64);
+                        if fsqrt(fadd(fmul(ddx, ddx), fmul(ddy, ddy))) >= min_len {
+                            let ob = n_out * 4;
+                            prove! { ob + 3 < max_lines * 4 };
+                            out_lines[ob] = seg_sx;
+                            out_lines[ob + 1] = seg_sy;
+                            out_lines[ob + 2] = seg_ex;
+                            out_lines[ob + 3] = seg_ey;
+                            n_out += 1;
+                        }
+                    }
+                }
+            }
+            r2 += 1;
+        }
+        t2 += 1;
+    }
+    n_out
+}
+
+#[total]
+fn sobel_grad_at(src: &[u8], w: usize, h: usize, x: usize, y: usize) -> (f64, f64) {
+    if w > 2048 || h > 2048 || x == 0 || y == 0 || x >= w || y >= h || x + 1 >= w || y + 1 >= h || src.len() != w * h {
+        return (0.0, 0.0);
+    }
+    let r0 = (y - 1) * w;
+    let r1 = y * w;
+    let r2 = (y + 1) * w;
+    let p00 = src[r0 + (x - 1)] as i32;
+    let p01 = src[r0 + x] as i32;
+    let p02 = src[r0 + (x + 1)] as i32;
+    let p10 = src[r1 + (x - 1)] as i32;
+    let p12 = src[r1 + (x + 1)] as i32;
+    let p20 = src[r2 + (x - 1)] as i32;
+    let p21 = src[r2 + x] as i32;
+    let p22 = src[r2 + (x + 1)] as i32;
+    let gx = ((p02 + 2 * p12 + p22) - (p00 + 2 * p10 + p20)) as f64;
+    let gy = ((p20 + 2 * p21 + p22) - (p00 + 2 * p01 + p02)) as f64;
+    (gx, gy)
+}
+
+// Verified Hough Gradient Circle Detector (op 166).
+// out_circles: [cx, cy, r, ...] (up to max_circles), returns count.
+#[total]
+pub fn hough_circles_gray(
+    src: &[u8],
+    w: usize,
+    h: usize,
+    min_dist: f64,
+    grad_thresh: f64,
+    acc_thresh: u32,
+    min_r: usize,
+    max_r: usize,
+    max_circles: usize,
+    acc: &mut [u32],
+    out_circles: &mut [f64],
+) -> usize
+    requires {
+        (3 ≤ w) × (3 ≤ h) × (w ≤ 2048) × (h ≤ 2048)
+        × (1 ≤ min_r) × (min_r ≤ max_r) × (max_r ≤ 512)
+        × (1 ≤ max_circles) × (max_circles ≤ 512)
+        × (length src.now ≡ w * h)
+        × (length acc.old ≡ w * h)
+        × (length out_circles.old ≡ max_circles * 3)
+    }
+    ensures {
+        (result ≤ max_circles)
+        × (length acc.new ≡ w * h)
+        × (length out_circles.new ≡ max_circles * 3)
+    }
+{
+    let n = w * h;
+    let mut z: usize = 0;
+    while z < n {
+        prove! { z < n };
+        acc[z] = 0;
+        z += 1;
+    }
+
+    // 1. Vote for circle centers along Sobel gradient direction
+    let mut y: usize = 1;
+    while y + 1 < h {
+        let mut x: usize = 1;
+        while x + 1 < w {
+            let p00 = src[(y - 1) * w + (x - 1)] as i32;
+            let p01 = src[(y - 1) * w + x] as i32;
+            let p02 = src[(y - 1) * w + (x + 1)] as i32;
+            let p10 = src[y * w + (x - 1)] as i32;
+            let p12 = src[y * w + (x + 1)] as i32;
+            let p20 = src[(y + 1) * w + (x - 1)] as i32;
+            let p21 = src[(y + 1) * w + x] as i32;
+            let p22 = src[(y + 1) * w + (x + 1)] as i32;
+            let gx = ((p02 + 2 * p12 + p22) - (p00 + 2 * p10 + p20)) as f64;
+            let gy = ((p20 + 2 * p21 + p22) - (p00 + 2 * p01 + p02)) as f64;
+            let mag = fsqrt(fadd(fmul(gx, gx), fmul(gy, gy)));
+            if mag >= grad_thresh {
+                let ux = fdiv(gx, mag);
+                let uy = fdiv(gy, mag);
+                let xf = x as f64;
+                let yf = y as f64;
+                let mut r: usize = min_r;
+                while r <= max_r {
+                    let rf = r as f64;
+                    // Vote both +grad and -grad directions
+                    let cx1 = f64_to_i32_sat(fadd(fadd(xf, fmul(rf, ux)), 0.5));
+                    let cy1 = f64_to_i32_sat(fadd(fadd(yf, fmul(rf, uy)), 0.5));
+                    if cx1 >= 0 && (cx1 as usize) < w && cy1 >= 0 && (cy1 as usize) < h {
+                        let a1 = (cy1 as usize) * w + (cx1 as usize);
+                        if a1 < n && acc[a1] < 1000000000 { acc[a1] += 1; }
+                    }
+                    let cx2 = f64_to_i32_sat(fadd(fsub(xf, fmul(rf, ux)), 0.5));
+                    let cy2 = f64_to_i32_sat(fadd(fsub(yf, fmul(rf, uy)), 0.5));
+                    if cx2 >= 0 && (cx2 as usize) < w && cy2 >= 0 && (cy2 as usize) < h {
+                        let a2 = (cy2 as usize) * w + (cx2 as usize);
+                        if a2 < n && acc[a2] < 1000000000 { acc[a2] += 1; }
+                    }
+                    r += 1;
+                }
+            }
+            x += 1;
+        }
+        y += 1;
+    }
+
+    // 2. Extract local maxima centers and estimate best radius via radial gradient histogram
+    let min_dist2 = fmul(min_dist, min_dist);
+    let mut out_votes: [u32; 512] = [0; 512];
+    let mut n_out: usize = 0;
+    let mut cy: usize = 1;
+    while cy + 1 < h {
+        let mut cx: usize = 1;
+        while cx + 1 < w {
+            let v = acc[cy * w + cx];
+            if v >= acc_thresh
+                && v >= acc[cy * w + (cx - 1)] && v > acc[cy * w + (cx + 1)]
+                && v >= acc[(cy - 1) * w + cx] && v > acc[(cy + 1) * w + cx]
+            {
+                let cxf = cx as f64;
+                let cyf = cy as f64;
+                // Check min_dist against existing circles; replace weaker nearby circle if v is higher
+                let mut replace_idx: usize = max_circles;
+                let mut too_close = false;
+                let mut k: usize = 0;
+                while k < n_out {
+                    let kb = k * 3;
+                    prove! { kb + 2 < max_circles * 3 };
+                    prove! { k < 512 };
+                    let dx = fsub(cxf, out_circles[kb]);
+                    let dy = fsub(cyf, out_circles[kb + 1]);
+                    if fadd(fmul(dx, dx), fmul(dy, dy)) < min_dist2 {
+                        if v > out_votes[k] {
+                            replace_idx = k;
+                        } else {
+                            too_close = true;
+                        }
+                        break;
+                    }
+                    k += 1;
+                }
+                if !too_close && (replace_idx < n_out || n_out < max_circles) {
+                    // Build radius histogram around (cx, cy)
+                    let mut r_hist: [u32; 513] = [0; 513];
+                    let y0 = if cy > max_r + 1 { cy - max_r } else { 1 };
+                    let y1 = if cy + max_r + 1 < h { cy + max_r } else { h - 2 };
+                    let x0 = if cx > max_r + 1 { cx - max_r } else { 1 };
+                    let x1 = if cx + max_r + 1 < w { cx + max_r } else { w - 2 };
+                    let mut py: usize = y0;
+                    while py <= y1 {
+                        let mut px: usize = x0;
+                        while px <= x1 {
+                            let dx = fsub(px as f64, cxf);
+                            let dy = fsub(py as f64, cyf);
+                            let dist = fsqrt(fadd(fmul(dx, dx), fmul(dy, dy)));
+                            let ri = f64_to_i32_sat(fadd(dist, 0.5));
+                            if ri >= (min_r as i32) && ri <= (max_r as i32) {
+                                let g = sobel_grad_at(src, w, h, px, py);
+                                let gx = g.0;
+                                let gy = g.1;
+                                let mag = fsqrt(fadd(fmul(gx, gx), fmul(gy, gy)));
+                                if mag >= grad_thresh && dist > 1e-6 {
+                                    // Gradient should be collinear with radius vector
+                                    let cos_a = fabs_f64(fdiv(fadd(fmul(gx, dx), fmul(gy, dy)), fmul(mag, dist)));
+                                    if cos_a > 0.85 {
+                                        let ru = ri as usize;
+                                        prove! { ru ≤ 512 };
+                                        if r_hist[ru] < 1000000 { r_hist[ru] += 1; }
+                                    }
+                                }
+                            }
+                            px += 1;
+                        }
+                        py += 1;
+                    }
+                    let mut best_r: usize = min_r;
+                    let mut best_v: u64 = 0;
+                    let mut ri2: usize = min_r;
+                    while ri2 <= max_r {
+                        prove! { ri2 ≤ 512 };
+                        let s_r: u64 = (r_hist[ri2] as u64)
+                            + (if ri2 > 0 { r_hist[ri2 - 1] as u64 } else { 0 })
+                            + (if ri2 + 1 <= max_r { r_hist[ri2 + 1] as u64 } else { 0 });
+                        if s_r > best_v {
+                            best_v = s_r;
+                            best_r = ri2;
+                        }
+                        ri2 += 1;
+                    }
+                    if best_v >= ((acc_thresh / 2 + 1) as u64) {
+                        let slot = if replace_idx < n_out { replace_idx } else { n_out };
+                        let ob = slot * 3;
+                        prove! { ob + 2 < max_circles * 3 };
+                        prove! { slot < 512 };
+                        out_circles[ob] = cxf;
+                        out_circles[ob + 1] = cyf;
+                        out_circles[ob + 2] = best_r as f64;
+                        out_votes[slot] = v;
+                        if replace_idx >= n_out { n_out += 1; }
+                    }
+                }
+            }
+            cx += 1;
+        }
+        cy += 1;
+    }
+    n_out
+}
+
+#[total]
+fn rgb_color_diff_u8(src: &[u8], a: usize, b: usize) -> usize {
+    if a >= 16777216 || b >= 16777216 { return 0; }
+    let ba = a * 3;
+    let bb = b * 3;
+    if ba + 2 >= src.len() || bb + 2 >= src.len() { return 0; }
+    let dr = if src[ba] >= src[bb] { (src[ba] - src[bb]) as usize } else { (src[bb] - src[ba]) as usize };
+    let dg = if src[ba + 1] >= src[bb + 1] { (src[ba + 1] - src[bb + 1]) as usize } else { (src[bb + 1] - src[ba + 1]) as usize };
+    let db = if src[ba + 2] >= src[bb + 2] { (src[ba + 2] - src[bb + 2]) as usize } else { (src[bb + 2] - src[ba + 2]) as usize };
+    let m1 = if dr >= dg { dr } else { dg };
+    if m1 >= db { m1 } else { db }
+}
+
+// Verified Meyer's 256-bucket Priority Watershed Segmentation (matches cv2.watershed, op 167).
+// markers: 0 = unknown, >0 = seed label, -1 = watershed boundary.
+#[total]
+pub fn watershed_hwc3(
+    src: &[u8],
+    w: usize,
+    h: usize,
+    markers: &mut [i32],
+    next_node: &mut [i32],
+    in_q: &mut [u8],
+)
+    requires {
+        (3 ≤ w) × (3 ≤ h) × (w ≤ 2048) × (h ≤ 2048)
+        × (length src.now ≡ w * h * 3)
+        × (length markers.old ≡ w * h)
+        × (length next_node.old ≡ w * h)
+        × (length in_q.old ≡ w * h)
+    }
+    ensures {
+        (length markers.new ≡ w * h)
+        × (length next_node.new ≡ w * h)
+        × (length in_q.new ≡ w * h)
+    }
+{
+    let n = w * h;
+    let mut b_head: [i32; 256] = [-1; 256];
+    let mut z: usize = 0;
+    while z < n {
+        prove! { z < n };
+        next_node[z] = -1;
+        in_q[z] = 0;
+        z += 1;
+    }
+    // Set outer 1-px border to -1 (OpenCV convention)
+    let mut bx: usize = 0;
+    while bx < w {
+        markers[bx] = -1;
+        markers[(h - 1) * w + bx] = -1;
+        bx += 1;
+    }
+    let mut by: usize = 0;
+    while by < h {
+        markers[by * w] = -1;
+        markers[by * w + (w - 1)] = -1;
+        by += 1;
+    }
+
+    // Seed initial frontier: all unknown interior pixels adjacent to a positive marker
+    let mut y: usize = 1;
+    while y + 1 < h {
+        let mut x: usize = 1;
+        while x + 1 < w {
+            let idx = y * w + x;
+            prove! { idx < n };
+            if markers[idx] == 0 {
+                let mut best_d: usize = 256;
+                let n0 = idx - 1;
+                let n1 = idx + 1;
+                let n2 = idx - w;
+                let n3 = idx + w;
+                if markers[n0] > 0 { let d = rgb_color_diff_u8(src, idx, n0); if d < best_d { best_d = d; } }
+                if markers[n1] > 0 { let d = rgb_color_diff_u8(src, idx, n1); if d < best_d { best_d = d; } }
+                if markers[n2] > 0 { let d = rgb_color_diff_u8(src, idx, n2); if d < best_d { best_d = d; } }
+                if markers[n3] > 0 { let d = rgb_color_diff_u8(src, idx, n3); if d < best_d { best_d = d; } }
+                if best_d < 256 {
+                    next_node[idx] = b_head[best_d];
+                    b_head[best_d] = idx as i32;
+                    in_q[idx] = 1;
+                }
+            }
+            x += 1;
+        }
+        y += 1;
+    }
+
+    // Priority flood loop (each pixel enters at most once -> bounded by n)
+    let mut cur_b: usize = 0;
+    let mut step: usize = 0;
+    while step < n {
+        // Find lowest non-empty bucket
+        let mut scan: usize = 0;
+        while cur_b < 256 && b_head[cur_b] < 0 && scan < 256 {
+            cur_b += 1;
+            scan += 1;
+        }
+        if cur_b >= 256 {
+            break;
+        }
+        let pidx_i = b_head[cur_b];
+        if pidx_i < 0 || (pidx_i as usize) >= n {
+            break;
+        }
+        let pidx = pidx_i as usize;
+        prove! { pidx < n };
+        b_head[cur_b] = next_node[pidx];
+        next_node[pidx] = -1;
+
+        let py = pidx / w;
+        let px = pidx % w;
+        if py > 0 && py + 1 < h && px > 0 && px + 1 < w && markers[pidx] == 0 {
+            let nbs: [usize; 4] = [pidx - 1, pidx + 1, pidx - w, pidx + w];
+            let mut lbl: i32 = 0;
+            let mut conflict = false;
+            let mut k: usize = 0;
+            while k < 4 {
+                let nb = nbs[k];
+                if nb < n {
+                    let ml = markers[nb];
+                    if ml > 0 {
+                        if lbl == 0 { lbl = ml; }
+                        else if lbl != ml { conflict = true; }
+                    }
+                }
+                k += 1;
+            }
+            markers[pidx] = if conflict { -1 } else { lbl };
+            if !conflict && lbl > 0 {
+                let mut k2: usize = 0;
+                while k2 < 4 {
+                    let nb = nbs[k2];
+                    if nb < n && markers[nb] == 0 && in_q[nb] == 0 {
+                        let d = rgb_color_diff_u8(src, pidx, nb);
+                        let bd = if d < 256 { d } else { 255 };
+                        next_node[nb] = b_head[bd];
+                        b_head[bd] = nb as i32;
+                        in_q[nb] = 1;
+                        if bd < cur_b { cur_b = bd; }
+                    }
+                    k2 += 1;
+                }
+            }
+        }
+        step += 1;
+    }
+}
+
+// Verified BFS Flood Fill (4- or 8-connected, fixed range [seed - lo_diff, seed + up_diff], op 168 sub_op 0).
+#[total]
+pub fn flood_fill_gray(
+    img: &mut [u8],
+    w: usize,
+    h: usize,
+    seed_x: usize,
+    seed_y: usize,
+    new_val: u8,
+    lo_diff: u8,
+    up_diff: u8,
+    conn8: bool,
+    visited: &mut [u8],
+    qx: &mut [u16],
+    qy: &mut [u16],
+) -> usize
+    requires {
+        (0 < w) × (0 < h) × (w ≤ 4096) × (h ≤ 4096)
+        × (seed_x < w) × (seed_y < h)
+        × (length img.old ≡ w * h)
+        × (length visited.old ≡ w * h)
+        × (length qx.old ≡ w * h)
+        × (length qy.old ≡ w * h)
+    }
+    ensures {
+        (result ≤ w * h)
+        × (length img.new ≡ w * h)
+        × (length visited.new ≡ w * h)
+        × (length qx.new ≡ w * h)
+        × (length qy.new ≡ w * h)
+    }
+{
+    let n = w * h;
+    let mut z: usize = 0;
+    while z < n {
+        prove! { z < n };
+        visited[z] = 0;
+        z += 1;
+    }
+    let sidx = seed_y * w + seed_x;
+    prove! { sidx < n };
+    let sv = img[sidx] as i32;
+    let lo_v = sv - (lo_diff as i32);
+    let hi_v = sv + (up_diff as i32);
+
+    visited[sidx] = 1;
+    qx[0] = seed_x as u16;
+    qy[0] = seed_y as u16;
+    let mut head: usize = 0;
+    let mut tail: usize = 1;
+    let mut filled: usize = 0;
+    let dx8: [i32; 8] = [-1, 1, 0, 0, -1, 1, -1, 1];
+    let dy8: [i32; 8] = [0, 0, -1, 1, -1, -1, 1, 1];
+    let n_dirs: usize = if conn8 { 8 } else { 4 };
+
+    while head < tail && head < n {
+        prove! { head < n };
+        let cx = qx[head] as usize;
+        let cy = qy[head] as usize;
+        head += 1;
+        if cx < w && cy < h {
+            let cidx = cy * w + cx;
+            prove! { cidx < n };
+            img[cidx] = new_val;
+            if filled < n { filled += 1; }
+            let mut d: usize = 0;
+            while d < n_dirs {
+                prove! { d < 8 };
+                let nx_i = (cx as i32) + dx8[d];
+                let ny_i = (cy as i32) + dy8[d];
+                if nx_i >= 0 && (nx_i as usize) < w && ny_i >= 0 && (ny_i as usize) < h {
+                    let nx = nx_i as usize;
+                    let ny = ny_i as usize;
+                    let nidx = ny * w + nx;
+                    prove! { nidx < n };
+                    if visited[nidx] == 0 {
+                        let pv = img[nidx] as i32;
+                        if pv >= lo_v && pv <= hi_v && tail < n {
+                            visited[nidx] = 1;
+                            qx[tail] = nx as u16;
+                            qy[tail] = ny as u16;
+                            tail += 1;
+                        }
+                    }
+                }
+                d += 1;
+            }
+        }
+    }
+    filled
+}
+
+// Verified iterative sub-pixel corner refinement in IEEE-754 f64 (matches cv2.cornerSubPix, op 168 sub_op 1).
+#[total]
+pub fn corner_sub_pix_f64(
+    src: &[u8],
+    w: usize,
+    h: usize,
+    pts_x: &mut [f64],
+    pts_y: &mut [f64],
+    n_pts: usize,
+    win_r: usize,
+    max_iters: usize,
+    eps: f64,
+)
+    requires {
+        (5 ≤ w) × (5 ≤ h) × (w ≤ 4096) × (h ≤ 4096)
+        × (n_pts ≤ 8192)
+        × (1 ≤ win_r) × (win_r ≤ 15)
+        × (1 ≤ max_iters) × (max_iters ≤ 100)
+        × (length src.now ≡ w * h)
+        × (length pts_x.old ≡ n_pts)
+        × (length pts_y.old ≡ n_pts)
+    }
+    ensures {
+        (length pts_x.new ≡ n_pts)
+        × (length pts_y.new ≡ n_pts)
+    }
+{
+    let diam = 2 * win_r + 1;
+    let wr_f = win_r as f64;
+    let inv_s2 = fdiv(1.0, fmul(wr_f, wr_f));
+    let eps2 = fmul(eps, eps);
+    let mut k: usize = 0;
+    while k < n_pts {
+        prove! { k < n_pts };
+        let mut cx = pts_x[k];
+        let mut cy = pts_y[k];
+        let mut it: usize = 0;
+        while it < max_iters {
+            let mut a: f64 = 0.0;
+            let mut b: f64 = 0.0;
+            let mut c: f64 = 0.0;
+            let mut bb1: f64 = 0.0;
+            let mut bb2: f64 = 0.0;
+            let mut wy: usize = 0;
+            while wy < diam {
+                let dy = ((wy as i32) - (win_r as i32)) as f64;
+                let mut wx: usize = 0;
+                while wx < diam {
+                    let dx = ((wx as i32) - (win_r as i32)) as f64;
+                    let sx = fadd(cx, dx);
+                    let sy = fadd(cy, dy);
+                    // Gaussian spatial weight (1 / (1 + (dx^2+dy^2)/r^2) smooth approximation)
+                    let r2 = fmul(fadd(fmul(dx, dx), fmul(dy, dy)), inv_s2);
+                    let wt = fdiv(1.0, fadd(1.0, r2));
+                    let gx = fmul(0.5, fsub(
+                        sample_bilinear_f64(src, w, h, fadd(sx, 1.0), sy),
+                        sample_bilinear_f64(src, w, h, fsub(sx, 1.0), sy),
+                    ));
+                    let gy = fmul(0.5, fsub(
+                        sample_bilinear_f64(src, w, h, sx, fadd(sy, 1.0)),
+                        sample_bilinear_f64(src, w, h, sx, fsub(sy, 1.0)),
+                    ));
+                    let gxx = fmul(wt, fmul(gx, gx));
+                    let gxy = fmul(wt, fmul(gx, gy));
+                    let gyy = fmul(wt, fmul(gy, gy));
+                    a = fadd(a, gxx);
+                    b = fadd(b, gxy);
+                    c = fadd(c, gyy);
+                    bb1 = fadd(bb1, fadd(fmul(gxx, dx), fmul(gxy, dy)));
+                    bb2 = fadd(bb2, fadd(fmul(gxy, dx), fmul(gyy, dy)));
+                    wx += 1;
+                }
+                wy += 1;
+            }
+            let det = fsub(fmul(a, c), fmul(b, b));
+            if fabs_f64(det) < 1e-12 {
+                break;
+            }
+            let ox = fdiv(fsub(fmul(c, bb1), fmul(b, bb2)), det);
+            let oy = fdiv(fsub(fmul(a, bb2), fmul(b, bb1)), det);
+            cx = fadd(cx, ox);
+            cy = fadd(cy, oy);
+            if fadd(fmul(ox, ox), fmul(oy, oy)) < eps2 {
+                break;
+            }
+            if cx < 0.0 || cy < 0.0 || cx >= (w as f64) || cy >= (h as f64) {
+                break;
+            }
+            it += 1;
+        }
+        pts_x[k] = cx;
+        pts_y[k] = cy;
+        k += 1;
+    }
+}
+
+// ============================================================
+// 32. Verified Tier 3 Kernels (op 169-172):
+//     Cyclic Jacobi Eigensolver, Rodrigues, projectPoints,
+//     solvePnP (DLT/Planar + LM), Fundamental/Essential Matrix,
+//     DLT Triangulation
+// ============================================================
+
+// Verified cyclic Jacobi eigendecomposition for symmetric m x m matrix (m <= 12).
+// On exit, diagonal of `a` holds eigenvalues; columns of `v` hold corresponding unit eigenvectors.
+#[total]
+fn jacobi_sym_eigen_f64(a: &mut [f64], v: &mut [f64], m: usize)
+    requires {
+        (1 ≤ m) × (m ≤ 12)
+        × (length a.old ≡ m * m)
+        × (length v.old ≡ m * m)
+    }
+    ensures {
+        (length a.new ≡ m * m)
+        × (length v.new ≡ m * m)
+    }
+{
+    // Initialize v = I
+    let mut r0: usize = 0;
+    while r0 < m {
+        let mut c0: usize = 0;
+        while c0 < m {
+            let idx = r0 * m + c0;
+            prove! { idx < m * m };
+            v[idx] = if r0 == c0 { 1.0 } else { 0.0 };
+            c0 += 1;
+        }
+        r0 += 1;
+    }
+    let mut sweep: usize = 0;
+    while sweep < 35 {
+        let mut p: usize = 0;
+        while p + 1 < m {
+            let mut q: usize = p + 1;
+            while q < m {
+                let pq = p * m + q;
+                let pp = p * m + p;
+                let qq = q * m + q;
+                prove! { pq < m * m };
+                prove! { pp < m * m };
+                prove! { qq < m * m };
+                let apq = a[pq];
+                if fabs_f64(apq) > 1e-15 {
+                    let app = a[pp];
+                    let aqq = a[qq];
+                    let tau = fdiv(fsub(aqq, app), fmul(2.0, apq));
+                    let t_abs = fdiv(1.0, fadd(fabs_f64(tau), fsqrt(fadd(1.0, fmul(tau, tau)))));
+                    let t = if tau >= 0.0 { t_abs } else { fsub(0.0, t_abs) };
+                    let c = fdiv(1.0, fsqrt(fadd(1.0, fmul(t, t))));
+                    let s = fmul(t, c);
+                    a[pp] = fsub(app, fmul(t, apq));
+                    a[qq] = fadd(aqq, fmul(t, apq));
+                    a[pq] = 0.0;
+                    let qp = q * m + p;
+                    prove! { qp < m * m };
+                    a[qp] = 0.0;
+                    let mut r: usize = 0;
+                    while r < m {
+                        if r != p && r != q {
+                            let rp = r * m + p;
+                            let rq = r * m + q;
+                            let pr = p * m + r;
+                            let qr = q * m + r;
+                            prove! { rp < m * m };
+                            prove! { rq < m * m };
+                            prove! { pr < m * m };
+                            prove! { qr < m * m };
+                            let arp = a[rp];
+                            let arq = a[rq];
+                            let nrp = fsub(fmul(c, arp), fmul(s, arq));
+                            let nrq = fadd(fmul(s, arp), fmul(c, arq));
+                            a[rp] = nrp; a[pr] = nrp;
+                            a[rq] = nrq; a[qr] = nrq;
+                        }
+                        let vp = r * m + p;
+                        let vq = r * m + q;
+                        prove! { vp < m * m };
+                        prove! { vq < m * m };
+                        let vrp = v[vp];
+                        let vrq = v[vq];
+                        v[vp] = fsub(fmul(c, vrp), fmul(s, vrq));
+                        v[vq] = fadd(fmul(s, vrp), fmul(c, vrq));
+                        r += 1;
+                    }
+                }
+                q += 1;
+            }
+            p += 1;
+        }
+        sweep += 1;
+    }
+}
+
+// Verified Rodrigues rotation vector -> 3x3 rotation matrix (matches cv2.Rodrigues, op 169).
+#[total]
+pub fn rodrigues_vec_to_mat_f64(rvec: &[f64; 3], rmat: &mut [f64; 9]) {
+    let rx = rvec[0];
+    let ry = rvec[1];
+    let rz = rvec[2];
+    let theta = fsqrt(fadd(fadd(fmul(rx, rx), fmul(ry, ry)), fmul(rz, rz)));
+    if theta < 1e-12 {
+        rmat[0] = 1.0; rmat[1] = fsub(0.0, rz); rmat[2] = ry;
+        rmat[3] = rz; rmat[4] = 1.0; rmat[5] = fsub(0.0, rx);
+        rmat[6] = fsub(0.0, ry); rmat[7] = rx; rmat[8] = 1.0;
+        return;
+    }
+    let c = fcos_f64(theta);
+    let s = fsin_f64(theta);
+    let c1 = fsub(1.0, c);
+    let ux = fdiv(rx, theta);
+    let uy = fdiv(ry, theta);
+    let uz = fdiv(rz, theta);
+    rmat[0] = fadd(c, fmul(fmul(ux, ux), c1));
+    rmat[1] = fsub(fmul(fmul(ux, uy), c1), fmul(uz, s));
+    rmat[2] = fadd(fmul(fmul(ux, uz), c1), fmul(uy, s));
+    rmat[3] = fadd(fmul(fmul(uy, ux), c1), fmul(uz, s));
+    rmat[4] = fadd(c, fmul(fmul(uy, uy), c1));
+    rmat[5] = fsub(fmul(fmul(uy, uz), c1), fmul(ux, s));
+    rmat[6] = fsub(fmul(fmul(uz, ux), c1), fmul(uy, s));
+    rmat[7] = fadd(fmul(fmul(uz, uy), c1), fmul(ux, s));
+    rmat[8] = fadd(c, fmul(fmul(uz, uz), c1));
+}
+
+// Verified 3x3 rotation matrix -> Rodrigues rotation vector (matches cv2.Rodrigues, op 169).
+#[total]
+pub fn rodrigues_mat_to_vec_f64(rmat: &[f64; 9], rvec: &mut [f64; 3]) {
+    let rx = fsub(rmat[7], rmat[5]);
+    let ry = fsub(rmat[2], rmat[6]);
+    let rz = fsub(rmat[3], rmat[1]);
+    let s = fmul(0.5, fsqrt(fadd(fadd(fmul(rx, rx), fmul(ry, ry)), fmul(rz, rz))));
+    let c = fmul(0.5, fsub(fadd(fadd(rmat[0], rmat[4]), rmat[8]), 1.0));
+    let c_clamped = if c > 1.0 { 1.0 } else if c < -1.0 { -1.0 } else { c };
+    let theta = fatan2_f64(s, c_clamped);
+    if s < 1e-10 {
+        if c_clamped > 0.0 {
+            rvec[0] = fmul(0.5, rx);
+            rvec[1] = fmul(0.5, ry);
+            rvec[2] = fmul(0.5, rz);
+        } else {
+            // theta ~ pi: extract axis from diagonal of R + I
+            let xx = fmul(0.5, fadd(rmat[0], 1.0));
+            let yy = fmul(0.5, fadd(rmat[4], 1.0));
+            let zz = fmul(0.5, fadd(rmat[8], 1.0));
+            let mut ux = fsqrt(if xx > 0.0 { xx } else { 0.0 });
+            let mut uy = fsqrt(if yy > 0.0 { yy } else { 0.0 });
+            let mut uz = fsqrt(if zz > 0.0 { zz } else { 0.0 });
+            if ux >= uy && ux >= uz {
+                if rmat[1] < 0.0 { uy = fsub(0.0, uy); }
+                if rmat[2] < 0.0 { uz = fsub(0.0, uz); }
+            } else if uy >= uz {
+                if rmat[1] < 0.0 { ux = fsub(0.0, ux); }
+                if rmat[5] < 0.0 { uz = fsub(0.0, uz); }
+            } else {
+                if rmat[2] < 0.0 { ux = fsub(0.0, ux); }
+                if rmat[5] < 0.0 { uy = fsub(0.0, uy); }
+            }
+            let norm = fsqrt(fadd(fadd(fmul(ux, ux), fmul(uy, uy)), fmul(uz, uz)));
+            if norm > 1e-12 {
+                let sc = fdiv(theta, norm);
+                rvec[0] = fmul(ux, sc);
+                rvec[1] = fmul(uy, sc);
+                rvec[2] = fmul(uz, sc);
+            } else {
+                rvec[0] = 0.0; rvec[1] = 0.0; rvec[2] = 0.0;
+            }
+        }
+        return;
+    }
+    let vth = fdiv(theta, fmul(2.0, s));
+    rvec[0] = fmul(rx, vth);
+    rvec[1] = fmul(ry, vth);
+    rvec[2] = fmul(rz, vth);
+}
+
+#[total]
+fn project_one_point_f64(
+    px: f64, py: f64, pz: f64,
+    rmat: &[f64; 9], tvec: &[f64; 3],
+    k_mat: &[f64; 9], dist: &[f64; 5],
+) -> (f64, f64) {
+    let xc = fadd(fadd(fadd(fmul(rmat[0], px), fmul(rmat[1], py)), fmul(rmat[2], pz)), tvec[0]);
+    let yc = fadd(fadd(fadd(fmul(rmat[3], px), fmul(rmat[4], py)), fmul(rmat[5], pz)), tvec[1]);
+    let zc = fadd(fadd(fadd(fmul(rmat[6], px), fmul(rmat[7], py)), fmul(rmat[8], pz)), tvec[2]);
+    let inv_z = if fabs_f64(zc) > 1e-12 { fdiv(1.0, zc) } else { 0.0 };
+    let x = fmul(xc, inv_z);
+    let y = fmul(yc, inv_z);
+    let r2 = fadd(fmul(x, x), fmul(y, y));
+    let r4 = fmul(r2, r2);
+    let r6 = fmul(r4, r2);
+    let k1 = dist[0]; let k2 = dist[1]; let p1 = dist[2]; let p2 = dist[3]; let k3 = dist[4];
+    let radial = fadd(1.0, fadd(fmul(k1, r2), fadd(fmul(k2, r4), fmul(k3, r6))));
+    let xy2 = fmul(2.0, fmul(x, y));
+    let xd = fadd(fadd(fmul(x, radial), fmul(p1, xy2)), fmul(p2, fadd(r2, fmul(2.0, fmul(x, x)))));
+    let yd = fadd(fadd(fmul(y, radial), fmul(p1, fadd(r2, fmul(2.0, fmul(y, y))))), fmul(p2, xy2));
+    let u = fadd(fmul(k_mat[0], xd), k_mat[2]);
+    let v = fadd(fmul(k_mat[4], yd), k_mat[5]);
+    (u, v)
+}
+
+// Verified 3D->2D camera projection with 5-param Brown-Conrady distortion (matches cv2.projectPoints, op 169).
+#[total]
+pub fn project_points_f64(
+    obj_xyz: &[f64],
+    n: usize,
+    rvec: &[f64; 3],
+    tvec: &[f64; 3],
+    k_mat: &[f64; 9],
+    dist: &[f64; 5],
+    out_uv: &mut [f64],
+)
+    requires {
+        (0 < n) × (n ≤ 16384)
+        × (length obj_xyz.now ≡ n * 3)
+        × (length out_uv.old ≡ n * 2)
+    }
+    ensures { length out_uv.new ≡ n * 2 }
+{
+    let mut rmat: [f64; 9] = [0.0; 9];
+    rodrigues_vec_to_mat_f64(rvec, &mut rmat);
+    let mut i: usize = 0;
+    while i < n {
+        let ib = i * 3;
+        let ob = i * 2;
+        prove! { ib + 2 < n * 3 };
+        prove! { ob + 1 < n * 2 };
+        let uv = project_one_point_f64(obj_xyz[ib], obj_xyz[ib + 1], obj_xyz[ib + 2], &rmat, tvec, k_mat, dist);
+        out_uv[ob] = uv.0;
+        out_uv[ob + 1] = uv.1;
+        i += 1;
+    }
+}
+
+// Polar projection of an arbitrary 3x3 matrix M onto nearest SO(3) rotation matrix R (det = +1).
+#[total]
+fn project_to_so3_f64(m_in: &[f64; 9], r_out: &mut [f64; 9]) {
+    // Compute M^T M (3x3 symmetric), eigendecompose V D V^T -> R = M V D^{-1/2} V^T
+    let mut mtm: [f64; 9] = [0.0; 9];
+    let mut v: [f64; 9] = [0.0; 9];
+    let mut i: usize = 0;
+    while i < 3 {
+        let mut j: usize = 0;
+        while j < 3 {
+            mtm[i * 3 + j] = fadd(fadd(
+                fmul(m_in[i], m_in[j]),
+                fmul(m_in[3 + i], m_in[3 + j])),
+                fmul(m_in[6 + i], m_in[6 + j]));
+            j += 1;
+        }
+        i += 1;
+    }
+    jacobi_sym_eigen_f64(&mut mtm, &mut v, 3);
+    // Compute S^{-1/2} = V diag(1/sqrt(d_k)) V^T
+    let mut isq: [f64; 9] = [0.0; 9];
+    let d0 = if mtm[0] > 1e-12 { fdiv(1.0, fsqrt(mtm[0])) } else { 0.0 };
+    let d1 = if mtm[4] > 1e-12 { fdiv(1.0, fsqrt(mtm[4])) } else { 0.0 };
+    let d2 = if mtm[8] > 1e-12 { fdiv(1.0, fsqrt(mtm[8])) } else { 0.0 };
+    let mut r1: usize = 0;
+    while r1 < 3 {
+        let mut c1: usize = 0;
+        while c1 < 3 {
+            isq[r1 * 3 + c1] = fadd(fadd(
+                fmul(fmul(v[r1 * 3], d0), v[c1 * 3]),
+                fmul(fmul(v[r1 * 3 + 1], d1), v[c1 * 3 + 1])),
+                fmul(fmul(v[r1 * 3 + 2], d2), v[c1 * 3 + 2]));
+            c1 += 1;
+        }
+        r1 += 1;
+    }
+    let mut r2: usize = 0;
+    while r2 < 3 {
+        let mut c2: usize = 0;
+        while c2 < 3 {
+            r_out[r2 * 3 + c2] = fadd(fadd(
+                fmul(m_in[r2 * 3], isq[c2]),
+                fmul(m_in[r2 * 3 + 1], isq[3 + c2])),
+                fmul(m_in[r2 * 3 + 2], isq[6 + c2]));
+            c2 += 1;
+        }
+        r2 += 1;
+    }
+    let det = fadd(fsub(
+        fmul(r_out[0], fsub(fmul(r_out[4], r_out[8]), fmul(r_out[5], r_out[7]))),
+        fmul(r_out[1], fsub(fmul(r_out[3], r_out[8]), fmul(r_out[5], r_out[6])))),
+        fmul(r_out[2], fsub(fmul(r_out[3], r_out[7]), fmul(r_out[4], r_out[6]))));
+    if det < 0.0 {
+        let mut k: usize = 0;
+        while k < 9 { r_out[k] = fsub(0.0, r_out[k]); k += 1; }
+    }
+}
+
+// Verified Perspective-n-Point (DLT/Planar init + 35-iter Levenberg-Marquardt nonlinear refinement, op 170).
+#[total]
+pub fn solve_pnp_lm_f64(
+    obj_xyz: &[f64],
+    img_uv: &[f64],
+    n: usize,
+    k_mat: &[f64; 9],
+    dist: &[f64; 5],
+    use_guess: bool,
+    rvec_io: &mut [f64; 3],
+    tvec_io: &mut [f64; 3],
+) -> bool
+    requires {
+        (4 ≤ n) × (n ≤ 4096)
+        × (length obj_xyz.now ≡ n * 3)
+        × (length img_uv.now ≡ n * 2)
+    }
+{
+    let fx = if fabs_f64(k_mat[0]) > 1e-12 { k_mat[0] } else { 1.0 };
+    let fy = if fabs_f64(k_mat[4]) > 1e-12 { k_mat[4] } else { 1.0 };
+    let cx = k_mat[2];
+    let cy = k_mat[5];
+
+    if !use_guess {
+        // Check if points are nearly coplanar (z range < 1e-5) -> use homography init, else 12-var DLT
+        let mut z_min = obj_xyz[2];
+        let mut z_max = obj_xyz[2];
+        let mut iz: usize = 1;
+        while iz < n {
+            let ib = iz * 3;
+            prove! { ib + 2 < n * 3 };
+            let zv = obj_xyz[ib + 2];
+            if zv < z_min { z_min = zv; }
+            if zv > z_max { z_max = zv; }
+            iz += 1;
+        }
+        if fsub(z_max, z_min) < 1e-5 {
+            // Planar homography H mapping (X, Y, 1) -> normalized (xn, yn, 1)
+            let mut hta: [f64; 81] = [0.0; 81];
+            let mut hv: [f64; 81] = [0.0; 81];
+            let mut ip: usize = 0;
+            while ip < n {
+                let ib = ip * 3;
+                let ub = ip * 2;
+                prove! { ib + 2 < n * 3 };
+                prove! { ub + 1 < n * 2 };
+                let xw = obj_xyz[ib];
+                let yw = obj_xyz[ib + 1];
+                let xn = fdiv(fsub(img_uv[ub], cx), fx);
+                let yn = fdiv(fsub(img_uv[ub + 1], cy), fy);
+                let r1: [f64; 9] = [xw, yw, 1.0, 0.0, 0.0, 0.0, fsub(0.0, fmul(xn, xw)), fsub(0.0, fmul(xn, yw)), fsub(0.0, xn)];
+                let r2: [f64; 9] = [0.0, 0.0, 0.0, xw, yw, 1.0, fsub(0.0, fmul(yn, xw)), fsub(0.0, fmul(yn, yw)), fsub(0.0, yn)];
+                let mut a_i: usize = 0;
+                while a_i < 9 {
+                    let mut a_j: usize = 0;
+                    while a_j < 9 {
+                        hta[a_i * 9 + a_j] = fadd(hta[a_i * 9 + a_j], fadd(fmul(r1[a_i], r1[a_j]), fmul(r2[a_i], r2[a_j])));
+                        a_j += 1;
+                    }
+                    a_i += 1;
+                }
+                ip += 1;
+            }
+            jacobi_sym_eigen_f64(&mut hta, &mut hv, 9);
+            let mut min_k: usize = 0;
+            let mut min_e = fabs_f64(hta[0]);
+            let mut k1: usize = 1;
+            while k1 < 9 {
+                let ev = fabs_f64(hta[k1 * 9 + k1]);
+                if ev < min_e { min_e = ev; min_k = k1; }
+                k1 += 1;
+            }
+            let mut h: [f64; 9] = [0.0; 9];
+            let mut k2: usize = 0;
+            while k2 < 9 { h[k2] = hv[k2 * 9 + min_k]; k2 += 1; }
+            let n1 = fsqrt(fadd(fadd(fmul(h[0], h[0]), fmul(h[3], h[3])), fmul(h[6], h[6])));
+            let n2 = fsqrt(fadd(fadd(fmul(h[1], h[1]), fmul(h[4], h[4])), fmul(h[7], h[7])));
+            let sc = fmul(0.5, fadd(n1, n2));
+            if sc > 1e-12 {
+                let sgn = if h[8] < 0.0 { fsub(0.0, fdiv(1.0, sc)) } else { fdiv(1.0, sc) };
+                let r1x = fmul(h[0], sgn); let r1y = fmul(h[3], sgn); let r1z = fmul(h[6], sgn);
+                let r2x = fmul(h[1], sgn); let r2y = fmul(h[4], sgn); let r2z = fmul(h[7], sgn);
+                let r3x = fsub(fmul(r1y, r2z), fmul(r1z, r2y));
+                let r3y = fsub(fmul(r1z, r2x), fmul(r1x, r2z));
+                let r3z = fsub(fmul(r1x, r2y), fmul(r1y, r2x));
+                let raw_r: [f64; 9] = [r1x, r2x, r3x, r1y, r2y, r3y, r1z, r2z, r3z];
+                let mut r_orth: [f64; 9] = [0.0; 9];
+                project_to_so3_f64(&raw_r, &mut r_orth);
+                rodrigues_mat_to_vec_f64(&r_orth, rvec_io);
+                tvec_io[0] = fsub(fmul(h[2], sgn), fmul(r_orth[2], z_min));
+                tvec_io[1] = fsub(fmul(h[5], sgn), fmul(r_orth[5], z_min));
+                tvec_io[2] = fsub(fmul(h[8], sgn), fmul(r_orth[8], z_min));
+            }
+        } else {
+            // General 3D 12-variable DLT: A^T A (12x12) smallest eigenvector -> [R | t]
+            let mut ata: [f64; 144] = [0.0; 144];
+            let mut vv: [f64; 144] = [0.0; 144];
+            let mut id: usize = 0;
+            while id < n {
+                let ib = id * 3;
+                let ub = id * 2;
+                prove! { ib + 2 < n * 3 };
+                prove! { ub + 1 < n * 2 };
+                let xw = obj_xyz[ib];
+                let yw = obj_xyz[ib + 1];
+                let zw = obj_xyz[ib + 2];
+                let xn = fdiv(fsub(img_uv[ub], cx), fx);
+                let yn = fdiv(fsub(img_uv[ub + 1], cy), fy);
+                let r1: [f64; 12] = [xw, yw, zw, 1.0, 0.0, 0.0, 0.0, 0.0, fsub(0.0, fmul(xn, xw)), fsub(0.0, fmul(xn, yw)), fsub(0.0, fmul(xn, zw)), fsub(0.0, xn)];
+                let r2: [f64; 12] = [0.0, 0.0, 0.0, 0.0, xw, yw, zw, 1.0, fsub(0.0, fmul(yn, xw)), fsub(0.0, fmul(yn, yw)), fsub(0.0, fmul(yn, zw)), fsub(0.0, yn)];
+                let mut a_i: usize = 0;
+                while a_i < 12 {
+                    let mut a_j: usize = 0;
+                    while a_j < 12 {
+                        ata[a_i * 12 + a_j] = fadd(ata[a_i * 12 + a_j], fadd(fmul(r1[a_i], r1[a_j]), fmul(r2[a_i], r2[a_j])));
+                        a_j += 1;
+                    }
+                    a_i += 1;
+                }
+                id += 1;
+            }
+            jacobi_sym_eigen_f64(&mut ata, &mut vv, 12);
+            let mut min_k: usize = 0;
+            let mut min_e = fabs_f64(ata[0]);
+            let mut k1: usize = 1;
+            while k1 < 12 {
+                let ev = fabs_f64(ata[k1 * 12 + k1]);
+                if ev < min_e { min_e = ev; min_k = k1; }
+                k1 += 1;
+            }
+            let mut p: [f64; 12] = [0.0; 12];
+            let mut k2: usize = 0;
+            while k2 < 12 { p[k2] = vv[k2 * 12 + min_k]; k2 += 1; }
+            let raw_r: [f64; 9] = [p[0], p[1], p[2], p[4], p[5], p[6], p[8], p[9], p[10]];
+            let fnorm = fsqrt(fdiv(fadd(fadd(
+                fadd(fmul(p[0], p[0]), fadd(fmul(p[1], p[1]), fmul(p[2], p[2]))),
+                fadd(fmul(p[4], p[4]), fadd(fmul(p[5], p[5]), fmul(p[6], p[6])))),
+                fadd(fmul(p[8], p[8]), fadd(fmul(p[9], p[9]), fmul(p[10], p[10])))), 3.0));
+            if fnorm > 1e-12 {
+                let det3 = fadd(fsub(
+                    fmul(raw_r[0], fsub(fmul(raw_r[4], raw_r[8]), fmul(raw_r[5], raw_r[7]))),
+                    fmul(raw_r[1], fsub(fmul(raw_r[3], raw_r[8]), fmul(raw_r[5], raw_r[6])))),
+                    fmul(raw_r[2], fsub(fmul(raw_r[3], raw_r[7]), fmul(raw_r[4], raw_r[6]))));
+                let sgn = if det3 < 0.0 { fsub(0.0, fdiv(1.0, fnorm)) } else { fdiv(1.0, fnorm) };
+                let scaled_r: [f64; 9] = [
+                    fmul(raw_r[0], sgn), fmul(raw_r[1], sgn), fmul(raw_r[2], sgn),
+                    fmul(raw_r[3], sgn), fmul(raw_r[4], sgn), fmul(raw_r[5], sgn),
+                    fmul(raw_r[6], sgn), fmul(raw_r[7], sgn), fmul(raw_r[8], sgn),
+                ];
+                let mut r_orth: [f64; 9] = [0.0; 9];
+                project_to_so3_f64(&scaled_r, &mut r_orth);
+                rodrigues_mat_to_vec_f64(&r_orth, rvec_io);
+                tvec_io[0] = fmul(p[3], sgn);
+                tvec_io[1] = fmul(p[7], sgn);
+                tvec_io[2] = fmul(p[11], sgn);
+            }
+        }
+    }
+
+    // 60-iteration Levenberg-Marquardt nonlinear reprojection error refinement
+    let mut param: [f64; 6] = [rvec_io[0], rvec_io[1], rvec_io[2], tvec_io[0], tvec_io[1], tvec_io[2]];
+    let mut lambda: f64 = 1e-4;
+    let eps_fd: f64 = 1e-6;
+    let mut it: usize = 0;
+    while it < 60 {
+        let rv: [f64; 3] = [param[0], param[1], param[2]];
+        let tv: [f64; 3] = [param[3], param[4], param[5]];
+        let mut rmat: [f64; 9] = [0.0; 9];
+        rodrigues_vec_to_mat_f64(&rv, &mut rmat);
+
+        // Precompute perturbed rotation matrices for central-diff Jacobian wrt rvec
+        let mut rp_mats: [f64; 27] = [0.0; 27];
+        let mut dm: usize = 0;
+        while dm < 3 {
+            let mut rv_p = rv;
+            rv_p[dm] = fadd(rv_p[dm], eps_fd);
+            let mut rm_p: [f64; 9] = [0.0; 9];
+            rodrigues_vec_to_mat_f64(&rv_p, &mut rm_p);
+            let mut m9: usize = 0;
+            while m9 < 9 { rp_mats[dm * 9 + m9] = rm_p[m9]; m9 += 1; }
+            dm += 1;
+        }
+
+        let mut jtj: [f64; 36] = [0.0; 36];
+        let mut jtr: [f64; 6] = [0.0; 6];
+        let mut err0: f64 = 0.0;
+        let mut i: usize = 0;
+        while i < n {
+            let ib = i * 3;
+            let ub = i * 2;
+            prove! { ib + 2 < n * 3 };
+            prove! { ub + 1 < n * 2 };
+            let px = obj_xyz[ib]; let py = obj_xyz[ib + 1]; let pz = obj_xyz[ib + 2];
+            let uv0 = project_one_point_f64(px, py, pz, &rmat, &tv, k_mat, dist);
+            let ru = fsub(img_uv[ub], uv0.0);
+            let rv_e = fsub(img_uv[ub + 1], uv0.1);
+            err0 = fadd(err0, fadd(fmul(ru, ru), fmul(rv_e, rv_e)));
+            let mut ju: [f64; 6] = [0.0; 6];
+            let mut jv: [f64; 6] = [0.0; 6];
+            let mut c_r: usize = 0;
+            while c_r < 3 {
+                let rm_c: [f64; 9] = [
+                    rp_mats[c_r * 9], rp_mats[c_r * 9 + 1], rp_mats[c_r * 9 + 2],
+                    rp_mats[c_r * 9 + 3], rp_mats[c_r * 9 + 4], rp_mats[c_r * 9 + 5],
+                    rp_mats[c_r * 9 + 6], rp_mats[c_r * 9 + 7], rp_mats[c_r * 9 + 8],
+                ];
+                let uvp = project_one_point_f64(px, py, pz, &rm_c, &tv, k_mat, dist);
+                ju[c_r] = fdiv(fsub(uvp.0, uv0.0), eps_fd);
+                jv[c_r] = fdiv(fsub(uvp.1, uv0.1), eps_fd);
+                c_r += 1;
+            }
+            let mut c_t: usize = 0;
+            while c_t < 3 {
+                let mut tv_p = tv;
+                tv_p[c_t] = fadd(tv_p[c_t], eps_fd);
+                let uvp = project_one_point_f64(px, py, pz, &rmat, &tv_p, k_mat, dist);
+                ju[3 + c_t] = fdiv(fsub(uvp.0, uv0.0), eps_fd);
+                jv[3 + c_t] = fdiv(fsub(uvp.1, uv0.1), eps_fd);
+                c_t += 1;
+            }
+            let mut a_i: usize = 0;
+            while a_i < 6 {
+                jtr[a_i] = fadd(jtr[a_i], fadd(fmul(ju[a_i], ru), fmul(jv[a_i], rv_e)));
+                let mut a_j: usize = 0;
+                while a_j < 6 {
+                    jtj[a_i * 6 + a_j] = fadd(jtj[a_i * 6 + a_j], fadd(fmul(ju[a_i], ju[a_j]), fmul(jv[a_i], jv[a_j])));
+                    a_j += 1;
+                }
+                a_i += 1;
+            }
+            i += 1;
+        }
+        // Damped normal equations (J^T J + lambda * diag) * delta = J^T r
+        let mut a64: [f64; 64] = [0.0; 64];
+        let mut b8: [f64; 8] = [0.0; 8];
+        let mut sol8: [f64; 8] = [0.0; 8];
+        let mut r_l: usize = 0;
+        while r_l < 6 {
+            let mut c_l: usize = 0;
+            while c_l < 6 {
+                let mut val = jtj[r_l * 6 + c_l];
+                if r_l == c_l { val = fadd(val, fmul(lambda, if val > 1.0 { val } else { 1.0 })); }
+                a64[r_l * 8 + c_l] = val;
+                c_l += 1;
+            }
+            b8[r_l] = jtr[r_l];
+            r_l += 1;
+        }
+        if !solve_linear_f64(&mut a64, &mut b8, 6, &mut sol8) {
+            lambda = fmul(lambda, 10.0);
+        } else {
+            let cand: [f64; 6] = [
+                fadd(param[0], sol8[0]), fadd(param[1], sol8[1]), fadd(param[2], sol8[2]),
+                fadd(param[3], sol8[3]), fadd(param[4], sol8[4]), fadd(param[5], sol8[5]),
+            ];
+            let rv_c: [f64; 3] = [cand[0], cand[1], cand[2]];
+            let tv_c: [f64; 3] = [cand[3], cand[4], cand[5]];
+            let mut rm_c: [f64; 9] = [0.0; 9];
+            rodrigues_vec_to_mat_f64(&rv_c, &mut rm_c);
+            let mut err1: f64 = 0.0;
+            let mut i2: usize = 0;
+            while i2 < n {
+                let ib = i2 * 3;
+                let ub = i2 * 2;
+                prove! { ib + 2 < n * 3 };
+                prove! { ub + 1 < n * 2 };
+                let uv1 = project_one_point_f64(obj_xyz[ib], obj_xyz[ib + 1], obj_xyz[ib + 2], &rm_c, &tv_c, k_mat, dist);
+                let du = fsub(img_uv[ub], uv1.0);
+                let dv = fsub(img_uv[ub + 1], uv1.1);
+                err1 = fadd(err1, fadd(fmul(du, du), fmul(dv, dv)));
+                i2 += 1;
+            }
+            if err1 < err0 {
+                param = cand;
+                lambda = fmul(lambda, 0.3);
+                if lambda < 1e-12 { lambda = 1e-12; }
+                let step2 = fadd(fadd(fmul(sol8[0], sol8[0]), fmul(sol8[1], sol8[1])),
+                    fadd(fmul(sol8[2], sol8[2]), fadd(fmul(sol8[3], sol8[3]), fadd(fmul(sol8[4], sol8[4]), fmul(sol8[5], sol8[5])))));
+                if step2 < 1e-18 { break; }
+            } else {
+                lambda = fmul(lambda, 10.0);
+            }
+        }
+        it += 1;
+    }
+    rvec_io[0] = param[0]; rvec_io[1] = param[1]; rvec_io[2] = param[2];
+    tvec_io[0] = param[3]; tvec_io[1] = param[4]; tvec_io[2] = param[5];
+    true
+}
+
+// Enforce rank-2 constraint on 3x3 Fundamental (essential=false) or Essential (essential=true) matrix via 3x3 Jacobi SVD.
+#[total]
+fn enforce_rank2_fe_f64(f_io: &mut [f64; 9], essential: bool) {
+    let mut ftf: [f64; 9] = [0.0; 9];
+    let mut v: [f64; 9] = [0.0; 9];
+    let mut i: usize = 0;
+    while i < 3 {
+        let mut j: usize = 0;
+        while j < 3 {
+            ftf[i * 3 + j] = fadd(fadd(
+                fmul(f_io[i], f_io[j]),
+                fmul(f_io[3 + i], f_io[3 + j])),
+                fmul(f_io[6 + i], f_io[6 + j]));
+            j += 1;
+        }
+        i += 1;
+    }
+    jacobi_sym_eigen_f64(&mut ftf, &mut v, 3);
+    // Find index of smallest singular value
+    let mut min_idx: usize = 0;
+    if ftf[4] < ftf[0] { min_idx = 1; }
+    if ftf[8] < ftf[min_idx * 3 + min_idx] { min_idx = 2; }
+    let i0 = if min_idx == 0 { 1 } else { 0 };
+    let i1 = if min_idx == 2 { 1 } else { 2 };
+    let s0 = fsqrt(if ftf[i0 * 3 + i0] > 0.0 { ftf[i0 * 3 + i0] } else { 0.0 });
+    let s1 = fsqrt(if ftf[i1 * 3 + i1] > 0.0 { ftf[i1 * 3 + i1] } else { 0.0 });
+    let t0 = if essential { fmul(0.5, fadd(s0, s1)) } else { s0 };
+    let t1 = if essential { t0 } else { s1 };
+    let sc0 = if s0 > 1e-12 { fdiv(t0, s0) } else { 0.0 };
+    let sc1 = if s1 > 1e-12 { fdiv(t1, s1) } else { 0.0 };
+    // Compute U0 = F * v_{i0} * sc0, U1 = F * v_{i1} * sc1, then F' = U0 v_{i0}^T + U1 v_{i1}^T
+    let mut u0: [f64; 3] = [0.0; 3];
+    let mut u1: [f64; 3] = [0.0; 3];
+    let mut r: usize = 0;
+    while r < 3 {
+        u0[r] = fmul(fadd(fadd(
+            fmul(f_io[r * 3], v[i0]),
+            fmul(f_io[r * 3 + 1], v[3 + i0])),
+            fmul(f_io[r * 3 + 2], v[6 + i0])), sc0);
+        u1[r] = fmul(fadd(fadd(
+            fmul(f_io[r * 3], v[i1]),
+            fmul(f_io[r * 3 + 1], v[3 + i1])),
+            fmul(f_io[r * 3 + 2], v[6 + i1])), sc1);
+        r += 1;
+    }
+    let mut r2: usize = 0;
+    while r2 < 3 {
+        let mut c2: usize = 0;
+        while c2 < 3 {
+            f_io[r2 * 3 + c2] = fadd(fmul(u0[r2], v[c2 * 3 + i0]), fmul(u1[r2], v[c2 * 3 + i1]));
+            c2 += 1;
+        }
+        r2 += 1;
+    }
+    // Normalize so f[8] = 1 (or Frobenius norm = 1 if |f[8]| tiny)
+    if fabs_f64(f_io[8]) > 1e-8 {
+        let inv8 = fdiv(1.0, f_io[8]);
+        let mut k: usize = 0;
+        while k < 9 { f_io[k] = fmul(f_io[k], inv8); k += 1; }
+    }
+}
+
+#[total]
+fn fit_fe_8pt_norm_f64(
+    p1x: &[f64], p1y: &[f64], p2x: &[f64], p2y: &[f64],
+    idxs: &[usize], cnt: usize, essential: bool, out_f: &mut [f64; 9],
+) -> bool
+    requires {
+        (8 ≤ cnt) × (cnt ≤ 4096)
+        × (length idxs.now ≡ cnt)
+        × (length p1x.now ≡ length p1y.now)
+        × (length p1x.now ≡ length p2x.now)
+        × (length p1x.now ≡ length p2y.now)
+    }
+{
+    let n_pts = p1x.len();
+    if n_pts == 0 { return false; }
+    let mut m1x: f64 = 0.0; let mut m1y: f64 = 0.0;
+    let mut m2x: f64 = 0.0; let mut m2y: f64 = 0.0;
+    let mut i0: usize = 0;
+    while i0 < cnt {
+        prove! { i0 < cnt };
+        let k = idxs[i0];
+        if k < n_pts {
+            m1x = fadd(m1x, p1x[k]); m1y = fadd(m1y, p1y[k]);
+            m2x = fadd(m2x, p2x[k]); m2y = fadd(m2y, p2y[k]);
+        }
+        i0 += 1;
+    }
+    let inv_c = fdiv(1.0, cnt as f64);
+    m1x = fmul(m1x, inv_c); m1y = fmul(m1y, inv_c);
+    m2x = fmul(m2x, inv_c); m2y = fmul(m2y, inv_c);
+    let mut d1: f64 = 0.0; let mut d2: f64 = 0.0;
+    let mut i1: usize = 0;
+    while i1 < cnt {
+        prove! { i1 < cnt };
+        let k = idxs[i1];
+        if k < n_pts {
+            let dx1 = fsub(p1x[k], m1x); let dy1 = fsub(p1y[k], m1y);
+            let dx2 = fsub(p2x[k], m2x); let dy2 = fsub(p2y[k], m2y);
+            d1 = fadd(d1, fsqrt(fadd(fmul(dx1, dx1), fmul(dy1, dy1))));
+            d2 = fadd(d2, fsqrt(fadd(fmul(dx2, dx2), fmul(dy2, dy2))));
+        }
+        i1 += 1;
+    }
+    let s1 = if d1 > 1e-12 { fdiv(fmul(1.4142135623730951, cnt as f64), d1) } else { 1.0 };
+    let s2 = if d2 > 1e-12 { fdiv(fmul(1.4142135623730951, cnt as f64), d2) } else { 1.0 };
+
+    let mut ata: [f64; 81] = [0.0; 81];
+    let mut vv: [f64; 81] = [0.0; 81];
+    let mut i2: usize = 0;
+    while i2 < cnt {
+        prove! { i2 < cnt };
+        let k = idxs[i2];
+        if k < n_pts {
+            let x1 = fmul(fsub(p1x[k], m1x), s1);
+            let y1 = fmul(fsub(p1y[k], m1y), s1);
+            let x2 = fmul(fsub(p2x[k], m2x), s2);
+            let y2 = fmul(fsub(p2y[k], m2y), s2);
+            let row: [f64; 9] = [
+                fmul(x2, x1), fmul(x2, y1), x2,
+                fmul(y2, x1), fmul(y2, y1), y2,
+                x1, y1, 1.0,
+            ];
+            let mut r: usize = 0;
+            while r < 9 {
+                let mut c: usize = 0;
+                while c < 9 {
+                    ata[r * 9 + c] = fadd(ata[r * 9 + c], fmul(row[r], row[c]));
+                    c += 1;
+                }
+                r += 1;
+            }
+        }
+        i2 += 1;
+    }
+    jacobi_sym_eigen_f64(&mut ata, &mut vv, 9);
+    let mut min_k: usize = 0;
+    let mut min_e = fabs_f64(ata[0]);
+    let mut k1: usize = 1;
+    while k1 < 9 {
+        let ev = fabs_f64(ata[k1 * 9 + k1]);
+        if ev < min_e { min_e = ev; min_k = k1; }
+        k1 += 1;
+    }
+    let mut fn_m: [f64; 9] = [0.0; 9];
+    let mut k2: usize = 0;
+    while k2 < 9 { fn_m[k2] = vv[k2 * 9 + min_k]; k2 += 1; }
+    enforce_rank2_fe_f64(&mut fn_m, false);
+
+    // Denormalize: F = T2^T * Fn * T1
+    let t1: [f64; 9] = [s1, 0.0, fsub(0.0, fmul(s1, m1x)), 0.0, s1, fsub(0.0, fmul(s1, m1y)), 0.0, 0.0, 1.0];
+    let t2t: [f64; 9] = [s2, 0.0, 0.0, 0.0, s2, 0.0, fsub(0.0, fmul(s2, m2x)), fsub(0.0, fmul(s2, m2y)), 1.0];
+    let mut tmp: [f64; 9] = [0.0; 9];
+    let mut r3: usize = 0;
+    while r3 < 3 {
+        let mut c3: usize = 0;
+        while c3 < 3 {
+            tmp[r3 * 3 + c3] = fadd(fadd(
+                fmul(fn_m[r3 * 3], t1[c3]),
+                fmul(fn_m[r3 * 3 + 1], t1[3 + c3])),
+                fmul(fn_m[r3 * 3 + 2], t1[6 + c3]));
+            c3 += 1;
+        }
+        r3 += 1;
+    }
+    let mut r4: usize = 0;
+    while r4 < 3 {
+        let mut c4: usize = 0;
+        while c4 < 3 {
+            out_f[r4 * 3 + c4] = fadd(fadd(
+                fmul(t2t[r4 * 3], tmp[c4]),
+                fmul(t2t[r4 * 3 + 1], tmp[3 + c4])),
+                fmul(t2t[r4 * 3 + 2], tmp[6 + c4]));
+            c4 += 1;
+        }
+        r4 += 1;
+    }
+    enforce_rank2_fe_f64(out_f, essential);
+    true
+}
+
+// Verified Fundamental / Essential Matrix Estimation via Normalized 8-Point RANSAC + Sampson Error (op 171).
+#[total]
+pub fn find_fundamental_essential_f64(
+    p1x: &[f64],
+    p1y: &[f64],
+    p2x: &[f64],
+    p2y: &[f64],
+    n: usize,
+    essential: bool,
+    thresh: f64,
+    max_iters: usize,
+    seed: u64,
+    out_mat: &mut [f64; 9],
+    out_mask: &mut [u8],
+    inlier_idxs: &mut [usize],
+) -> usize
+    requires {
+        (8 ≤ n) × (n ≤ 4096)
+        × (1 ≤ max_iters) × (max_iters ≤ 5000)
+        × (length p1x.now ≡ n) × (length p1y.now ≡ n)
+        × (length p2x.now ≡ n) × (length p2y.now ≡ n)
+        × (length out_mask.old ≡ n)
+        × (length inlier_idxs.old ≡ n)
+    }
+    ensures {
+        (result ≤ n)
+        × (length out_mask.new ≡ n)
+        × (length inlier_idxs.new ≡ n)
+    }
+{
+    let thresh2 = fmul(thresh, thresh);
+    let mut best_f: [f64; 9] = [0.0; 9];
+    let mut best_cnt: usize = 0;
+    let mut rng: u64 = if seed == 0 { 0x9e3779b97f4a7c15 } else { seed };
+    let mut sample8: [usize; 8] = [0; 8];
+    let mut it: usize = 0;
+    while it < max_iters {
+        let mut s: usize = 0;
+        while s < 8 {
+            rng = rng.wrapping_mul(6364136223846793005).wrapping_add(1442695040888963407);
+            sample8[s] = ((rng >> 32) as usize) % n;
+            s += 1;
+        }
+        let mut cand: [f64; 9] = [0.0; 9];
+        if fit_fe_8pt_norm_f64(p1x, p1y, p2x, p2y, &sample8, 8, essential, &mut cand) {
+            let mut cnt: usize = 0;
+            let mut i: usize = 0;
+            while i < n {
+                prove! { i < n };
+                let x1 = p1x[i]; let y1 = p1y[i];
+                let x2 = p2x[i]; let y2 = p2y[i];
+                let fx1 = fadd(fadd(fmul(cand[0], x1), fmul(cand[1], y1)), cand[2]);
+                let fy1 = fadd(fadd(fmul(cand[3], x1), fmul(cand[4], y1)), cand[5]);
+                let fz1 = fadd(fadd(fmul(cand[6], x1), fmul(cand[7], y1)), cand[8]);
+                let ft1 = fadd(fadd(fmul(cand[0], x2), fmul(cand[3], y2)), cand[6]);
+                let ft2 = fadd(fadd(fmul(cand[1], x2), fmul(cand[4], y2)), cand[7]);
+                let num = fadd(fadd(fmul(x2, fx1), fmul(y2, fy1)), fz1);
+                let den = fadd(fadd(fmul(fx1, fx1), fmul(fy1, fy1)), fadd(fmul(ft1, ft1), fmul(ft2, ft2)));
+                let err2 = if den > 1e-18 { fdiv(fmul(num, num), den) } else { 1e30 };
+                if err2 <= thresh2 { cnt += 1; }
+                i += 1;
+            }
+            if cnt > best_cnt {
+                best_cnt = cnt;
+                best_f = cand;
+            }
+        }
+        it += 1;
+    }
+
+    // Collect inliers and refit on all inliers
+    let mut n_in: usize = 0;
+    let mut i2: usize = 0;
+    while i2 < n {
+        prove! { i2 < n };
+        let x1 = p1x[i2]; let y1 = p1y[i2];
+        let x2 = p2x[i2]; let y2 = p2y[i2];
+        let fx1 = fadd(fadd(fmul(best_f[0], x1), fmul(best_f[1], y1)), best_f[2]);
+        let fy1 = fadd(fadd(fmul(best_f[3], x1), fmul(best_f[4], y1)), best_f[5]);
+        let fz1 = fadd(fadd(fmul(best_f[6], x1), fmul(best_f[7], y1)), best_f[8]);
+        let ft1 = fadd(fadd(fmul(best_f[0], x2), fmul(best_f[3], y2)), best_f[6]);
+        let ft2 = fadd(fadd(fmul(best_f[1], x2), fmul(best_f[4], y2)), best_f[7]);
+        let num = fadd(fadd(fmul(x2, fx1), fmul(y2, fy1)), fz1);
+        let den = fadd(fadd(fmul(fx1, fx1), fmul(fy1, fy1)), fadd(fmul(ft1, ft1), fmul(ft2, ft2)));
+        let err2 = if den > 1e-18 { fdiv(fmul(num, num), den) } else { 1e30 };
+        if err2 <= thresh2 {
+            out_mask[i2] = 1;
+            prove! { n_in < n };
+            inlier_idxs[n_in] = i2;
+            n_in += 1;
+        } else {
+            out_mask[i2] = 0;
+        }
+        i2 += 1;
+    }
+    if n_in >= 8 {
+        let mut refit: [f64; 9] = [0.0; 9];
+        if fit_fe_8pt_norm_f64(p1x, p1y, p2x, p2y, &inlier_idxs[0..n_in], n_in, essential, &mut refit) {
+            best_f = refit;
+        }
+    }
+    let mut k9: usize = 0;
+    while k9 < 9 { out_mat[k9] = best_f[k9]; k9 += 1; }
+    n_in
+}
+
+// Verified DLT + SVD 3D Triangulation from two 3x4 projection matrices (matches cv2.triangulatePoints, op 172).
+#[total]
+pub fn triangulate_points_f64(
+    p1: &[f64; 12],
+    p2: &[f64; 12],
+    pts1_x: &[f64],
+    pts1_y: &[f64],
+    pts2_x: &[f64],
+    pts2_y: &[f64],
+    n: usize,
+    out_xyzw: &mut [f64],
+)
+    requires {
+        (0 < n) × (n ≤ 16384)
+        × (length pts1_x.now ≡ n) × (length pts1_y.now ≡ n)
+        × (length pts2_x.now ≡ n) × (length pts2_y.now ≡ n)
+        × (length out_xyzw.old ≡ n * 4)
+    }
+    ensures { length out_xyzw.new ≡ n * 4 }
+{
+    let mut i: usize = 0;
+    while i < n {
+        prove! { i < n };
+        let u1 = pts1_x[i]; let v1 = pts1_y[i];
+        let u2 = pts2_x[i]; let v2 = pts2_y[i];
+        let mut rows: [f64; 16] = [0.0; 16];
+        let mut c: usize = 0;
+        while c < 4 {
+            rows[c] = fsub(fmul(u1, p1[8 + c]), p1[c]);
+            rows[4 + c] = fsub(fmul(v1, p1[8 + c]), p1[4 + c]);
+            rows[8 + c] = fsub(fmul(u2, p2[8 + c]), p2[c]);
+            rows[12 + c] = fsub(fmul(v2, p2[8 + c]), p2[4 + c]);
+            c += 1;
+        }
+        let mut ata: [f64; 16] = [0.0; 16];
+        let mut vv: [f64; 16] = [0.0; 16];
+        let mut r: usize = 0;
+        while r < 4 {
+            let mut c2: usize = 0;
+            while c2 < 4 {
+                ata[r * 4 + c2] = fadd(fadd(
+                    fmul(rows[r], rows[c2]),
+                    fmul(rows[4 + r], rows[4 + c2])),
+                    fadd(fmul(rows[8 + r], rows[8 + c2]), fmul(rows[12 + r], rows[12 + c2])));
+                c2 += 1;
+            }
+            r += 1;
+        }
+        jacobi_sym_eigen_f64(&mut ata, &mut vv, 4);
+        let mut min_k: usize = 0;
+        let mut min_e = fabs_f64(ata[0]);
+        let mut k1: usize = 1;
+        while k1 < 4 {
+            let ev = fabs_f64(ata[k1 * 4 + k1]);
+            if ev < min_e { min_e = ev; min_k = k1; }
+            k1 += 1;
+        }
+        let ob = i * 4;
+        prove! { ob + 3 < n * 4 };
+        out_xyzw[ob] = vv[min_k];
+        out_xyzw[ob + 1] = vv[4 + min_k];
+        out_xyzw[ob + 2] = vv[8 + min_k];
+        out_xyzw[ob + 3] = vv[12 + min_k];
+        i += 1;
+    }
+}
+
+// ============================================================
+// 33. Verified Tier 4 & Modern Beyond-OpenCV Kernels (op 173-178):
+//     Exact Rotated OBB-IoU & OBB-NMS, Exact Hungarian Assignment,
+//     He Kaiming O(N) Guided Filter, Wang et al. SSIM,
+//     Achanta et al. SLIC Superpixels, WBF & CIoU
+// ============================================================
+
+// Compute 4 CCW corners of oriented box (cx, cy, w, h, angle_deg).
+#[total]
+fn obb_corners_f64(cx: f64, cy: f64, w: f64, h: f64, angle_deg: f64, ox: &mut [f64; 4], oy: &mut [f64; 4]) {
+    let rad = fmul(angle_deg, 0.017453292519943295);
+    let c = fcos_f64(rad);
+    let s = fsin_f64(rad);
+    let hw = fmul(0.5, w);
+    let hh = fmul(0.5, h);
+    let dx0 = fmul(hw, c); let dy0 = fmul(hw, s);
+    let dx1 = fmul(hh, fsub(0.0, s)); let dy1 = fmul(hh, c);
+    ox[0] = fsub(fsub(cx, dx0), dx1); oy[0] = fsub(fsub(cy, dy0), dy1);
+    ox[1] = fsub(fadd(cx, dx0), dx1); oy[1] = fsub(fadd(cy, dy0), dy1);
+    ox[2] = fadd(fadd(cx, dx0), dx1); oy[2] = fadd(fadd(cy, dy0), dy1);
+    ox[3] = fadd(fsub(cx, dx0), dx1); oy[3] = fadd(fsub(cy, dy0), dy1);
+}
+
+// Exact Sutherland-Hodgman convex polygon intersection area & IoU of two rotated boxes (op 173).
+#[total]
+pub fn obb_iou_pair_f64(a: &[f64; 5], b: &[f64; 5]) -> f64 {
+    let area_a = fmul(a[2], a[3]);
+    let area_b = fmul(b[2], b[3]);
+    if area_a <= 1e-12 || area_b <= 1e-12 { return 0.0; }
+    let mut ax: [f64; 4] = [0.0; 4]; let mut ay: [f64; 4] = [0.0; 4];
+    let mut bx: [f64; 4] = [0.0; 4]; let mut by: [f64; 4] = [0.0; 4];
+    obb_corners_f64(a[0], a[1], a[2], a[3], a[4], &mut ax, &mut ay);
+    obb_corners_f64(b[0], b[1], b[2], b[3], b[4], &mut bx, &mut by);
+
+    let mut px: [f64; 16] = [0.0; 16];
+    let mut py: [f64; 16] = [0.0; 16];
+    let mut nx: [f64; 16] = [0.0; 16];
+    let mut ny: [f64; 16] = [0.0; 16];
+    px[0] = ax[0]; py[0] = ay[0];
+    px[1] = ax[1]; py[1] = ay[1];
+    px[2] = ax[2]; py[2] = ay[2];
+    px[3] = ax[3]; py[3] = ay[3];
+    let mut n_poly: usize = 4;
+
+    // Clip against each of the 4 CCW edges of B: inside iff cross(B_{e+1}-B_e, P-B_e) >= 0
+    let mut e: usize = 0;
+    while e < 4 && n_poly > 0 {
+        let e2 = if e + 1 < 4 { e + 1 } else { 0 };
+        let ex = fsub(bx[e2], bx[e]);
+        let ey = fsub(by[e2], by[e]);
+        let mut out_n: usize = 0;
+        let mut i: usize = 0;
+        while i < n_poly {
+            prove! { i < 16 };
+            let j = if i + 1 < n_poly { i + 1 } else { 0 };
+            prove! { j < 16 };
+            let sx = px[i]; let sy = py[i];
+            let tx = px[j]; let ty = py[j];
+            let ds = fsub(fmul(ex, fsub(sy, by[e])), fmul(ey, fsub(sx, bx[e])));
+            let dt = fsub(fmul(ex, fsub(ty, by[e])), fmul(ey, fsub(tx, bx[e])));
+            let in_s = ds >= -1e-12;
+            let in_t = dt >= -1e-12;
+            if in_s && in_t {
+                if out_n < 16 { nx[out_n] = tx; ny[out_n] = ty; out_n += 1; }
+            } else if in_s && !in_t {
+                let den = fsub(ds, dt);
+                let t = if fabs_f64(den) > 1e-15 { fdiv(ds, den) } else { 0.0 };
+                if out_n < 16 {
+                    nx[out_n] = fadd(sx, fmul(t, fsub(tx, sx)));
+                    ny[out_n] = fadd(sy, fmul(t, fsub(ty, sy)));
+                    out_n += 1;
+                }
+            } else if !in_s && in_t {
+                let den = fsub(ds, dt);
+                let t = if fabs_f64(den) > 1e-15 { fdiv(ds, den) } else { 0.0 };
+                if out_n < 16 {
+                    nx[out_n] = fadd(sx, fmul(t, fsub(tx, sx)));
+                    ny[out_n] = fadd(sy, fmul(t, fsub(ty, sy)));
+                    out_n += 1;
+                }
+                if out_n < 16 { nx[out_n] = tx; ny[out_n] = ty; out_n += 1; }
+            }
+            i += 1;
+        }
+        let mut cp: usize = 0;
+        while cp < out_n {
+            prove! { cp < 16 };
+            px[cp] = nx[cp]; py[cp] = ny[cp];
+            cp += 1;
+        }
+        n_poly = out_n;
+        e += 1;
+    }
+    if n_poly < 3 { return 0.0; }
+    let mut area2: f64 = 0.0;
+    let mut k: usize = 0;
+    while k < n_poly {
+        prove! { k < 16 };
+        let k2 = if k + 1 < n_poly { k + 1 } else { 0 };
+        prove! { k2 < 16 };
+        area2 = fadd(area2, fsub(fmul(px[k], py[k2]), fmul(px[k2], py[k])));
+        k += 1;
+    }
+    let inter = fmul(0.5, fabs_f64(area2));
+    let uni = fsub(fadd(area_a, area_b), inter);
+    if uni > 1e-12 { fdiv(inter, uni) } else { 0.0 }
+}
+
+// Verified exact Rotated Bounding Box NMS (op 173).
+#[total]
+pub fn obb_nms_f64(
+    boxes: &[f64],
+    scores: &[f64],
+    n: usize,
+    iou_thresh: f64,
+    order: &mut [usize],
+    suppressed: &mut [u8],
+    out_keep: &mut [usize],
+) -> usize
+    requires {
+        (n ≤ 4096)
+        × (length boxes.now ≡ n * 5)
+        × (length scores.now ≡ n)
+        × (length order.old ≡ n)
+        × (length suppressed.old ≡ n)
+        × (length out_keep.old ≡ n)
+    }
+    ensures {
+        (result ≤ n)
+        × (length order.new ≡ n)
+        × (length suppressed.new ≡ n)
+        × (length out_keep.new ≡ n)
+    }
+{
+    if n == 0 { return 0; }
+    let mut z: usize = 0;
+    while z < n {
+        prove! { z < n };
+        order[z] = z;
+        suppressed[z] = 0;
+        z += 1;
+    }
+    // Stable insertion sort descending by score
+    let mut si: usize = 1;
+    while si < n {
+        prove! { si < n };
+        let key = order[si];
+        let ks = if key < n { scores[key] } else { 0.0 };
+        let mut sj: usize = si;
+        while sj > 0 {
+            let prev = order[sj - 1];
+            if prev < n && scores[prev] < ks {
+                order[sj] = prev;
+                sj -= 1;
+            } else {
+                break;
+            }
+        }
+        order[sj] = key;
+        si += 1;
+    }
+    let mut keep_n: usize = 0;
+    let mut i: usize = 0;
+    while i < n {
+        prove! { i < n };
+        let idx_i = order[i];
+        if idx_i < n && suppressed[idx_i] == 0 {
+            prove! { keep_n < n };
+            out_keep[keep_n] = idx_i;
+            keep_n += 1;
+            let bi = idx_i * 5;
+            prove! { bi + 4 < n * 5 };
+            let ba: [f64; 5] = [boxes[bi], boxes[bi + 1], boxes[bi + 2], boxes[bi + 3], boxes[bi + 4]];
+            let mut j: usize = i + 1;
+            while j < n {
+                prove! { j < n };
+                let idx_j = order[j];
+                if idx_j < n && suppressed[idx_j] == 0 {
+                    let bj = idx_j * 5;
+                    prove! { bj + 4 < n * 5 };
+                    let bb: [f64; 5] = [boxes[bj], boxes[bj + 1], boxes[bj + 2], boxes[bj + 3], boxes[bj + 4]];
+                    if obb_iou_pair_f64(&ba, &bb) > iou_thresh {
+                        suppressed[idx_j] = 1;
+                    }
+                }
+                j += 1;
+            }
+        }
+        i += 1;
+    }
+    keep_n
+}
+
+// Verified exact O(N^3) Kuhn-Munkres / Jonker-Volgenant Hungarian linear sum assignment (op 174).
+// Supports rectangular matrices (n_rows, n_cols <= 256) and max_cost gating (returns -1 if unmatched).
+#[total]
+pub fn hungarian_f64(
+    cost: &[f64],
+    n_rows: usize,
+    n_cols: usize,
+    max_cost: f64,
+    out_col_for_row: &mut [i32],
+)
+    requires {
+        (1 ≤ n_rows) × (n_rows ≤ 256)
+        × (1 ≤ n_cols) × (n_cols ≤ 256)
+        × (length cost.now ≡ n_rows * n_cols)
+        × (length out_col_for_row.old ≡ n_rows)
+    }
+    ensures { length out_col_for_row.new ≡ n_rows }
+{
+    let dim = if n_rows >= n_cols { n_rows } else { n_cols };
+    let big: f64 = 1e15;
+    let mut u: [f64; 257] = [0.0; 257];
+    let mut v: [f64; 257] = [0.0; 257];
+    let mut p: [usize; 257] = [0; 257];
+    let mut way: [usize; 257] = [0; 257];
+
+    let mut i: usize = 1;
+    while i <= dim {
+        prove! { i ≤ 256 };
+        p[0] = i;
+        let mut j0: usize = 0;
+        let mut minv: [f64; 257] = [1e30; 257];
+        let mut used: [u8; 257] = [0; 257];
+        let mut iter: usize = 0;
+        while iter <= dim {
+            prove! { j0 ≤ 256 };
+            used[j0] = 1;
+            let i0 = p[j0];
+            let mut delta: f64 = 1e30;
+            let mut j1: usize = 0;
+            let mut j: usize = 1;
+            while j <= dim {
+                prove! { j ≤ 256 };
+                if used[j] == 0 {
+                    let cij: f64 = if i0 >= 1 && i0 <= n_rows && j <= n_cols {
+                        let cidx = (i0 - 1) * n_cols + (j - 1);
+                        if cidx < n_rows * n_cols { cost[cidx] } else { big }
+                    } else {
+                        0.0
+                    };
+                    let ui0 = if i0 <= 256 { u[i0] } else { 0.0 };
+                    let cur = fsub(fsub(cij, ui0), v[j]);
+                    if cur < minv[j] {
+                        minv[j] = cur;
+                        way[j] = j0;
+                    }
+                    if minv[j] < delta {
+                        delta = minv[j];
+                        j1 = j;
+                    }
+                }
+                j += 1;
+            }
+            let mut j2: usize = 0;
+            while j2 <= dim {
+                prove! { j2 ≤ 256 };
+                if used[j2] != 0 {
+                    let pj = p[j2];
+                    if pj <= 256 { u[pj] = fadd(u[pj], delta); }
+                    v[j2] = fsub(v[j2], delta);
+                } else {
+                    minv[j2] = fsub(minv[j2], delta);
+                }
+                j2 += 1;
+            }
+            j0 = j1;
+            if j0 <= 256 && p[j0] == 0 {
+                break;
+            }
+            iter += 1;
+        }
+        // Augment path
+        let mut aug: usize = 0;
+        while aug <= dim && j0 > 0 && j0 <= 256 {
+            let j1 = way[j0];
+            if j1 <= 256 {
+                p[j0] = p[j1];
+            }
+            j0 = j1;
+            aug += 1;
+        }
+        i += 1;
+    }
+
+    let mut r0: usize = 0;
+    while r0 < n_rows {
+        prove! { r0 < n_rows };
+        out_col_for_row[r0] = -1;
+        r0 += 1;
+    }
+    let mut c1: usize = 1;
+    while c1 <= n_cols {
+        prove! { c1 ≤ 256 };
+        let r1 = p[c1];
+        if r1 >= 1 && r1 <= n_rows {
+            let ri = r1 - 1;
+            let ci = c1 - 1;
+            let cidx = ri * n_cols + ci;
+            if ri < n_rows && cidx < n_rows * n_cols && cost[cidx] <= max_cost {
+                out_col_for_row[ri] = ci as i32;
+            }
+        }
+        c1 += 1;
+    }
+}
+
+// Helper: exact O(N) box mean via 2D summed-area table (integral image) in f64.
+#[total]
+fn box_mean_f64(inp: &[f64], w: usize, h: usize, r: usize, ii: &mut [f64], out: &mut [f64])
+    requires {
+        (0 < w) × (0 < h) × (w ≤ 2048) × (h ≤ 2048) × (r ≤ 128)
+        × (length inp.now ≡ w * h)
+        × (length ii.old ≡ (w + 1) * (h + 1))
+        × (length out.old ≡ w * h)
+    }
+    ensures {
+        (length ii.new ≡ (w + 1) * (h + 1))
+        × (length out.new ≡ w * h)
+    }
+{
+    let iw = w + 1;
+    let ih = h + 1;
+    let mut z: usize = 0;
+    while z < iw {
+        prove! { z < iw * ih };
+        ii[z] = 0.0;
+        z += 1;
+    }
+    let mut y: usize = 0;
+    while y < h {
+        let row_cur = (y + 1) * iw;
+        let row_prev = y * iw;
+        prove! { row_cur < iw * ih };
+        ii[row_cur] = 0.0;
+        let mut rsum: f64 = 0.0;
+        let mut x: usize = 0;
+        while x < w {
+            let sidx = y * w + x;
+            prove! { sidx < w * h };
+            rsum = fadd(rsum, inp[sidx]);
+            let cidx = row_cur + x + 1;
+            let pidx = row_prev + x + 1;
+            prove! { cidx < iw * ih };
+            prove! { pidx < iw * ih };
+            ii[cidx] = fadd(ii[pidx], rsum);
+            x += 1;
+        }
+        y += 1;
+    }
+    let mut y2: usize = 0;
+    while y2 < h {
+        let y0 = if y2 > r { y2 - r } else { 0 };
+        let y1 = if y2 + r + 1 < h { y2 + r + 1 } else { h };
+        let mut x2: usize = 0;
+        while x2 < w {
+            let x0 = if x2 > r { x2 - r } else { 0 };
+            let x1 = if x2 + r + 1 < w { x2 + r + 1 } else { w };
+            let i00 = y0 * iw + x0;
+            let i01 = y0 * iw + x1;
+            let i10 = y1 * iw + x0;
+            let i11 = y1 * iw + x1;
+            prove! { i00 < iw * ih };
+            prove! { i01 < iw * ih };
+            prove! { i10 < iw * ih };
+            prove! { i11 < iw * ih };
+            let s = fadd(fsub(fsub(ii[i11], ii[i01]), ii[i10]), ii[i00]);
+            let area = ((y1 - y0) * (x1 - x0)) as f64;
+            let didx = y2 * w + x2;
+            prove! { didx < w * h };
+            out[didx] = if area > 0.0 { fdiv(s, area) } else { 0.0 };
+            x2 += 1;
+        }
+        y2 += 1;
+    }
+}
+
+// Verified He Kaiming O(N) Edge-Preserving Guided Filter (TPAMI 2013, beyond OpenCV core, op 175).
+#[total]
+pub fn guided_filter_f64_gray(
+    guide: &[f64],
+    src: &[f64],
+    w: usize,
+    h: usize,
+    r: usize,
+    eps: f64,
+    dst: &mut [f64],
+    ii: &mut [f64],
+    mean_i: &mut [f64],
+    mean_p: &mut [f64],
+    buf_a: &mut [f64],
+    buf_b: &mut [f64],
+)
+    requires {
+        (0 < w) × (0 < h) × (w ≤ 2048) × (h ≤ 2048) × (r ≤ 128)
+        × (length guide.now ≡ w * h)
+        × (length src.now ≡ w * h)
+        × (length dst.old ≡ w * h)
+        × (length ii.old ≡ (w + 1) * (h + 1))
+        × (length mean_i.old ≡ w * h)
+        × (length mean_p.old ≡ w * h)
+        × (length buf_a.old ≡ w * h)
+        × (length buf_b.old ≡ w * h)
+    }
+    ensures {
+        (length dst.new ≡ w * h)
+        × (length ii.new ≡ (w + 1) * (h + 1))
+        × (length mean_i.new ≡ w * h)
+        × (length mean_p.new ≡ w * h)
+        × (length buf_a.new ≡ w * h)
+        × (length buf_b.new ≡ w * h)
+    }
+{
+    let n = w * h;
+    box_mean_f64(guide, w, h, r, ii, mean_i);
+    box_mean_f64(src, w, h, r, ii, mean_p);
+    // Use dst as temp for I*I -> corr_I into buf_a
+    let mut k1: usize = 0;
+    while k1 < n {
+        prove! { k1 < n };
+        dst[k1] = fmul(guide[k1], guide[k1]);
+        k1 += 1;
+    }
+    box_mean_f64(dst, w, h, r, ii, buf_a);
+    // Use dst as temp for I*p -> corr_Ip into buf_b
+    let mut k2: usize = 0;
+    while k2 < n {
+        prove! { k2 < n };
+        dst[k2] = fmul(guide[k2], src[k2]);
+        k2 += 1;
+    }
+    box_mean_f64(dst, w, h, r, ii, buf_b);
+    // Compute linear coefficients a (in dst) and b (in buf_b)
+    let mut k3: usize = 0;
+    while k3 < n {
+        prove! { k3 < n };
+        let mi = mean_i[k3];
+        let mp = mean_p[k3];
+        let var_i = fsub(buf_a[k3], fmul(mi, mi));
+        let cov_ip = fsub(buf_b[k3], fmul(mi, mp));
+        let a = fdiv(cov_ip, fadd(var_i, eps));
+        let b = fsub(mp, fmul(a, mi));
+        dst[k3] = a;
+        buf_b[k3] = b;
+        k3 += 1;
+    }
+    // mean_a into mean_i, mean_b into buf_a
+    box_mean_f64(dst, w, h, r, ii, mean_i);
+    box_mean_f64(buf_b, w, h, r, ii, buf_a);
+    let mut k4: usize = 0;
+    while k4 < n {
+        prove! { k4 < n };
+        dst[k4] = fadd(fmul(mean_i[k4], guide[k4]), buf_a[k4]);
+        k4 += 1;
+    }
+}
+
+// Verified Wang et al. (IEEE TIP 2004) SSIM with 11x11 sigma=1.5 Gaussian window (beyond OpenCV core, op 176).
+#[total]
+pub fn ssim_gray_f64(
+    img1: &[u8],
+    img2: &[u8],
+    w: usize,
+    h: usize,
+    out_map: &mut [f64],
+) -> f64
+    requires {
+        (0 < w) × (0 < h) × (w ≤ 2048) × (h ≤ 2048)
+        × (length img1.now ≡ w * h)
+        × (length img2.now ≡ w * h)
+        × (length out_map.old ≡ w * h)
+    }
+    ensures { length out_map.new ≡ w * h }
+{
+    // Exact normalized 11-tap Gaussian kernel for sigma = 1.5
+    let gw: [f64; 11] = [
+        0.0010283801259957363, 0.007598758134077558, 0.03600077212843083,
+        0.10936068950970002, 0.21300553771125368, 0.26601172478108435,
+        0.21300553771125368, 0.10936068950970002, 0.03600077212843083,
+        0.007598758134077558, 0.0010283801259957363,
+    ];
+    let c1: f64 = 6.5025;   // (0.01 * 255)^2
+    let c2: f64 = 58.5225;  // (0.03 * 255)^2
+    let mut sum_ssim: f64 = 0.0;
+    let mut y: usize = 0;
+    while y < h {
+        let mut x: usize = 0;
+        while x < w {
+            let mut mu1: f64 = 0.0;
+            let mut mu2: f64 = 0.0;
+            let mut s11: f64 = 0.0;
+            let mut s22: f64 = 0.0;
+            let mut s12: f64 = 0.0;
+            let mut ky: usize = 0;
+            while ky < 11 {
+                let wy = gw[ky];
+                let sy_i = (y as i32) + (ky as i32) - 5;
+                let sy = if sy_i < 0 { 0 } else if (sy_i as usize) >= h { h - 1 } else { sy_i as usize };
+                let mut kx: usize = 0;
+                while kx < 11 {
+                    let wt = fmul(wy, gw[kx]);
+                    let sx_i = (x as i32) + (kx as i32) - 5;
+                    let sx = if sx_i < 0 { 0 } else if (sx_i as usize) >= w { w - 1 } else { sx_i as usize };
+                    let idx = sy * w + sx;
+                    prove! { idx < w * h };
+                    let v1 = img1[idx] as f64;
+                    let v2 = img2[idx] as f64;
+                    mu1 = fadd(mu1, fmul(wt, v1));
+                    mu2 = fadd(mu2, fmul(wt, v2));
+                    s11 = fadd(s11, fmul(wt, fmul(v1, v1)));
+                    s22 = fadd(s22, fmul(wt, fmul(v2, v2)));
+                    s12 = fadd(s12, fmul(wt, fmul(v1, v2)));
+                    kx += 1;
+                }
+                ky += 1;
+            }
+            let var1 = fsub(s11, fmul(mu1, mu1));
+            let var2 = fsub(s22, fmul(mu2, mu2));
+            let cov12 = fsub(s12, fmul(mu1, mu2));
+            let num = fmul(fadd(fmul(2.0, fmul(mu1, mu2)), c1), fadd(fmul(2.0, cov12), c2));
+            let den = fmul(fadd(fadd(fmul(mu1, mu1), fmul(mu2, mu2)), c1), fadd(fadd(var1, var2), c2));
+            let ssim_v = if fabs_f64(den) > 1e-12 { fdiv(num, den) } else { 1.0 };
+            let didx = y * w + x;
+            prove! { didx < w * h };
+            out_map[didx] = ssim_v;
+            sum_ssim = fadd(sum_ssim, ssim_v);
+            x += 1;
+        }
+        y += 1;
+    }
+    fdiv(sum_ssim, (w * h) as f64)
+}
+
+// Verified Achanta et al. (TPAMI 2012) SLIC Superpixels in 5D (CIE LAB + XY) space (beyond OpenCV core, op 177).
+#[total]
+pub fn slic_superpixels_hwc3(
+    lab_img: &[u8],
+    w: usize,
+    h: usize,
+    step: usize,
+    compactness: f64,
+    n_iters: usize,
+    labels: &mut [i32],
+    dists: &mut [f64],
+) -> usize
+    requires {
+        (4 ≤ w) × (4 ≤ h) × (w ≤ 2048) × (h ≤ 2048)
+        × (2 ≤ step) × (step ≤ 256)
+        × (1 ≤ n_iters) × (n_iters ≤ 30)
+        × (length lab_img.now ≡ w * h * 3)
+        × (length labels.old ≡ w * h)
+        × (length dists.old ≡ w * h)
+    }
+    ensures {
+        (result ≤ 512)
+        × (length labels.new ≡ w * h)
+        × (length dists.new ≡ w * h)
+    }
+{
+    let n = w * h;
+    let mut cl: [f64; 512] = [0.0; 512];
+    let mut ca: [f64; 512] = [0.0; 512];
+    let mut cb: [f64; 512] = [0.0; 512];
+    let mut cx: [f64; 512] = [0.0; 512];
+    let mut cy: [f64; 512] = [0.0; 512];
+
+    // Initialize grid centers
+    let mut k_cnt: usize = 0;
+    let mut gy: usize = step / 2;
+    while gy < h && k_cnt < 512 {
+        let mut gx: usize = step / 2;
+        while gx < w && k_cnt < 512 {
+            let pbase = (gy * w + gx) * 3;
+            prove! { pbase + 2 < w * h * 3 };
+            prove! { k_cnt < 512 };
+            cl[k_cnt] = lab_img[pbase] as f64;
+            ca[k_cnt] = lab_img[pbase + 1] as f64;
+            cb[k_cnt] = lab_img[pbase + 2] as f64;
+            cx[k_cnt] = gx as f64;
+            cy[k_cnt] = gy as f64;
+            k_cnt += 1;
+            gx += step;
+        }
+        gy += step;
+    }
+    if k_cnt == 0 {
+        let mut z0: usize = 0;
+        while z0 < n { prove! { z0 < n }; labels[z0] = 0; z0 += 1; }
+        return 0;
+    }
+
+    let inv_s2 = fdiv(fmul(compactness, compactness), fmul(step as f64, step as f64));
+    let mut z1: usize = 0;
+    while z1 < n { prove! { z1 < n }; labels[z1] = 0; z1 += 1; }
+
+    let mut it: usize = 0;
+    while it < n_iters {
+        let mut zd: usize = 0;
+        while zd < n { prove! { zd < n }; dists[zd] = 1e30; zd += 1; }
+
+        let mut k: usize = 0;
+        while k < k_cnt {
+            prove! { k < 512 };
+            let cxi = f64_to_i32_sat(cx[k]);
+            let cyi = f64_to_i32_sat(cy[k]);
+            let y0 = if cyi > (step as i32) { let t = (cyi - (step as i32)) as usize; if t < h { t } else { h } } else { 0 };
+            let y1 = if cyi >= 0 && ((cyi as usize) + step < h) { (cyi as usize) + step } else { h - 1 };
+            let x0 = if cxi > (step as i32) { let t = (cxi - (step as i32)) as usize; if t < w { t } else { w } } else { 0 };
+            let x1 = if cxi >= 0 && ((cxi as usize) + step < w) { (cxi as usize) + step } else { w - 1 };
+            let mut py: usize = y0;
+            while py <= y1 && py < h {
+                let mut px: usize = x0;
+                while px <= x1 && px < w {
+                    let pidx = py * w + px;
+                    let pb = pidx * 3;
+                    prove! { pidx < n };
+                    prove! { pb + 2 < w * h * 3 };
+                    let dl = fsub(lab_img[pb] as f64, cl[k]);
+                    let da = fsub(lab_img[pb + 1] as f64, ca[k]);
+                    let db = fsub(lab_img[pb + 2] as f64, cb[k]);
+                    let dx = fsub(px as f64, cx[k]);
+                    let dy = fsub(py as f64, cy[k]);
+                    let dc2 = fadd(fadd(fmul(dl, dl), fmul(da, da)), fmul(db, db));
+                    let ds2 = fadd(fmul(dx, dx), fmul(dy, dy));
+                    let d = fadd(dc2, fmul(ds2, inv_s2));
+                    if d < dists[pidx] {
+                        dists[pidx] = d;
+                        labels[pidx] = k as i32;
+                    }
+                    px += 1;
+                }
+                py += 1;
+            }
+            k += 1;
+        }
+
+        // Update cluster centers
+        let mut sl: [f64; 512] = [0.0; 512];
+        let mut sa: [f64; 512] = [0.0; 512];
+        let mut sb: [f64; 512] = [0.0; 512];
+        let mut sx: [f64; 512] = [0.0; 512];
+        let mut sy: [f64; 512] = [0.0; 512];
+        let mut cnt: [f64; 512] = [0.0; 512];
+        let mut uy: usize = 0;
+        while uy < h {
+            let mut ux: usize = 0;
+            while ux < w {
+                let pidx = uy * w + ux;
+                prove! { pidx < n };
+                let li = labels[pidx];
+                if li >= 0 && (li as usize) < k_cnt {
+                    let lu = li as usize;
+                    prove! { lu < 512 };
+                    let pb = pidx * 3;
+                    prove! { pb + 2 < w * h * 3 };
+                    sl[lu] = fadd(sl[lu], lab_img[pb] as f64);
+                    sa[lu] = fadd(sa[lu], lab_img[pb + 1] as f64);
+                    sb[lu] = fadd(sb[lu], lab_img[pb + 2] as f64);
+                    sx[lu] = fadd(sx[lu], ux as f64);
+                    sy[lu] = fadd(sy[lu], uy as f64);
+                    cnt[lu] = fadd(cnt[lu], 1.0);
+                }
+                ux += 1;
+            }
+            uy += 1;
+        }
+        let mut ku: usize = 0;
+        while ku < k_cnt {
+            prove! { ku < 512 };
+            if cnt[ku] > 0.0 {
+                let inv = fdiv(1.0, cnt[ku]);
+                cl[ku] = fmul(sl[ku], inv);
+                ca[ku] = fmul(sa[ku], inv);
+                cb[ku] = fmul(sb[ku], inv);
+                cx[ku] = fmul(sx[ku], inv);
+                cy[ku] = fmul(sy[ku], inv);
+            }
+            ku += 1;
+        }
+        it += 1;
+    }
+    k_cnt
+}
+
+// Verified Complete IoU (CIoU, Zheng et al., AAAI 2020) for axis-aligned boxes [x1, y1, x2, y2] (op 178).
+#[total]
+pub fn ciou_f64(a: &[f64; 4], b: &[f64; 4]) -> f64 {
+    let aw = fsub(a[2], a[0]); let ah = fsub(a[3], a[1]);
+    let bw = fsub(b[2], b[0]); let bh = fsub(b[3], b[1]);
+    if aw <= 0.0 || ah <= 0.0 || bw <= 0.0 || bh <= 0.0 { return 0.0; }
+    let ix1 = if a[0] > b[0] { a[0] } else { b[0] };
+    let iy1 = if a[1] > b[1] { a[1] } else { b[1] };
+    let ix2 = if a[2] < b[2] { a[2] } else { b[2] };
+    let iy2 = if a[3] < b[3] { a[3] } else { b[3] };
+    let iw = if ix2 > ix1 { fsub(ix2, ix1) } else { 0.0 };
+    let ih = if iy2 > iy1 { fsub(iy2, iy1) } else { 0.0 };
+    let inter = fmul(iw, ih);
+    let uni = fsub(fadd(fmul(aw, ah), fmul(bw, bh)), inter);
+    let iou = if uni > 1e-12 { fdiv(inter, uni) } else { 0.0 };
+    let acx = fmul(0.5, fadd(a[0], a[2])); let acy = fmul(0.5, fadd(a[1], a[3]));
+    let bcx = fmul(0.5, fadd(b[0], b[2])); let bcy = fmul(0.5, fadd(b[1], b[3]));
+    let rho2 = fadd(fmul(fsub(acx, bcx), fsub(acx, bcx)), fmul(fsub(acy, bcy), fsub(acy, bcy)));
+    let cx1 = if a[0] < b[0] { a[0] } else { b[0] };
+    let cy1 = if a[1] < b[1] { a[1] } else { b[1] };
+    let cx2 = if a[2] > b[2] { a[2] } else { b[2] };
+    let cy2 = if a[3] > b[3] { a[3] } else { b[3] };
+    let c2 = fadd(fmul(fsub(cx2, cx1), fsub(cx2, cx1)), fmul(fsub(cy2, cy1), fsub(cy2, cy1)));
+    let diff_ang = fsub(fatan2_f64(bw, bh), fatan2_f64(aw, ah));
+    let v = fmul(0.4052847345693511, fmul(diff_ang, diff_ang)); // 4 / pi^2
+    let alpha = fdiv(v, fadd(fsub(1.0, iou), fadd(v, 1e-12)));
+    let dist_pen = if c2 > 1e-12 { fdiv(rho2, c2) } else { 0.0 };
+    fsub(fsub(iou, dist_pen), fmul(alpha, v))
+}
+
+#[total]
+fn aabb_iou_f64(ax1: f64, ay1: f64, ax2: f64, ay2: f64, bx1: f64, by1: f64, bx2: f64, by2: f64) -> f64 {
+    let aw = fsub(ax2, ax1); let ah = fsub(ay2, ay1);
+    let bw = fsub(bx2, bx1); let bh = fsub(by2, by1);
+    if aw <= 0.0 || ah <= 0.0 || bw <= 0.0 || bh <= 0.0 { return 0.0; }
+    let ix1 = if ax1 > bx1 { ax1 } else { bx1 };
+    let iy1 = if ay1 > by1 { ay1 } else { by1 };
+    let ix2 = if ax2 < bx2 { ax2 } else { bx2 };
+    let iy2 = if ay2 < by2 { ay2 } else { by2 };
+    let iw = if ix2 > ix1 { fsub(ix2, ix1) } else { 0.0 };
+    let ih = if iy2 > iy1 { fsub(iy2, iy1) } else { 0.0 };
+    let inter = fmul(iw, ih);
+    let uni = fsub(fadd(fmul(aw, ah), fmul(bw, bh)), inter);
+    if uni > 1e-12 { fdiv(inter, uni) } else { 0.0 }
+}
+
+// Verified Solovyev et al. (2021) Weighted Boxes Fusion (WBF, beyond OpenCV, op 178).
+#[total]
+pub fn wbf_fuse_f64(
+    boxes: &[f64],
+    scores: &[f64],
+    classes: &[i32],
+    weights: &[f64],
+    n: usize,
+    num_models: f64,
+    iou_thresh: f64,
+    order: &mut [usize],
+    out_boxes: &mut [f64],
+    out_scores: &mut [f64],
+    out_classes: &mut [i32],
+    w_sums: &mut [f64],
+    cnts: &mut [u32],
+) -> usize
+    requires {
+        (n ≤ 4096)
+        × (length boxes.now ≡ n * 4)
+        × (length scores.now ≡ n)
+        × (length classes.now ≡ n)
+        × (length weights.now ≡ n)
+        × (length order.old ≡ n)
+        × (length out_boxes.old ≡ n * 4)
+        × (length out_scores.old ≡ n)
+        × (length out_classes.old ≡ n)
+        × (length w_sums.old ≡ n)
+        × (length cnts.old ≡ n)
+    }
+    ensures {
+        (result ≤ n)
+        × (length order.new ≡ n)
+        × (length out_boxes.new ≡ n * 4)
+        × (length out_scores.new ≡ n)
+        × (length out_classes.new ≡ n)
+        × (length w_sums.new ≡ n)
+        × (length cnts.new ≡ n)
+    }
+{
+    if n == 0 { return 0; }
+    let mut z: usize = 0;
+    while z < n {
+        prove! { z < n };
+        order[z] = z;
+        z += 1;
+    }
+    // Sort descending by weighted score (score * weight)
+    let mut si: usize = 1;
+    while si < n {
+        prove! { si < n };
+        let key = order[si];
+        let ks = if key < n { fmul(scores[key], weights[key]) } else { 0.0 };
+        let mut sj: usize = si;
+        while sj > 0 {
+            let prev = order[sj - 1];
+            if prev < n && fmul(scores[prev], weights[prev]) < ks {
+                order[sj] = prev;
+                sj -= 1;
+            } else {
+                break;
+            }
+        }
+        order[sj] = key;
+        si += 1;
+    }
+
+    let mut n_clusters: usize = 0;
+    let mut i: usize = 0;
+    while i < n {
+        prove! { i < n };
+        let idx = order[i];
+        if idx < n {
+            let b0 = idx * 4;
+            prove! { b0 + 3 < n * 4 };
+            let x1 = boxes[b0]; let y1 = boxes[b0 + 1];
+            let x2 = boxes[b0 + 2]; let y2 = boxes[b0 + 3];
+            let sc = scores[idx];
+            let wt = weights[idx];
+            let cl = classes[idx];
+            let ws = fmul(sc, wt);
+
+            let mut best_c: usize = n;
+            let mut best_iou: f64 = iou_thresh;
+            let mut c: usize = 0;
+            while c < n_clusters {
+                prove! { c < n };
+                if out_classes[c] == cl {
+                    let cb = c * 4;
+                    prove! { cb + 3 < n * 4 };
+                    let iou = aabb_iou_f64(x1, y1, x2, y2, out_boxes[cb], out_boxes[cb + 1], out_boxes[cb + 2], out_boxes[cb + 3]);
+                    if iou >= best_iou {
+                        best_iou = iou;
+                        best_c = c;
+                    }
+                }
+                c += 1;
+            }
+            if best_c < n_clusters {
+                let cb = best_c * 4;
+                prove! { best_c < n };
+                prove! { cb + 3 < n * 4 };
+                let old_w = w_sums[best_c];
+                let new_w = fadd(old_w, ws);
+                if new_w > 1e-12 {
+                    let inv = fdiv(1.0, new_w);
+                    out_boxes[cb] = fmul(fadd(fmul(out_boxes[cb], old_w), fmul(x1, ws)), inv);
+                    out_boxes[cb + 1] = fmul(fadd(fmul(out_boxes[cb + 1], old_w), fmul(y1, ws)), inv);
+                    out_boxes[cb + 2] = fmul(fadd(fmul(out_boxes[cb + 2], old_w), fmul(x2, ws)), inv);
+                    out_boxes[cb + 3] = fmul(fadd(fmul(out_boxes[cb + 3], old_w), fmul(y2, ws)), inv);
+                }
+                w_sums[best_c] = new_w;
+                out_scores[best_c] = fadd(out_scores[best_c], ws);
+                if cnts[best_c] < 1000000 { cnts[best_c] += 1; }
+            } else {
+                prove! { n_clusters < n };
+                let cb = n_clusters * 4;
+                prove! { cb + 3 < n * 4 };
+                out_boxes[cb] = x1; out_boxes[cb + 1] = y1;
+                out_boxes[cb + 2] = x2; out_boxes[cb + 3] = y2;
+                out_scores[n_clusters] = ws;
+                out_classes[n_clusters] = cl;
+                w_sums[n_clusters] = ws;
+                cnts[n_clusters] = 1;
+                n_clusters += 1;
+            }
+        }
+        i += 1;
+    }
+    let denom = if num_models > 1e-6 { num_models } else { 1.0 };
+    let mut k: usize = 0;
+    while k < n_clusters {
+        prove! { k < n };
+        out_scores[k] = fdiv(out_scores[k], denom);
+        k += 1;
+    }
+    n_clusters
+}

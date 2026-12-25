@@ -3060,3 +3060,773 @@ def find_homography(
     H = np.frombuffer(raw[5:77], dtype="<f8").reshape(3, 3).copy()
     mask = np.frombuffer(raw[77 : 77 + n], dtype=np.uint8).copy()
     return H, mask
+
+
+# ============================================================
+# Verified Tier 1-4 & Beyond-OpenCV Pure-Rattle APIs (op 159-178)
+# ============================================================
+
+IMREAD_UNCHANGED = -1
+IMREAD_GRAYSCALE = 0
+IMREAD_COLOR = 1
+
+COLOR_RGB2GRAY = 0
+COLOR_BGR2GRAY = 1
+COLOR_RGB2BGR = 2
+COLOR_BGR2RGB = 3
+COLOR_RGB2HSV = 4
+COLOR_HSV2RGB = 5
+COLOR_RGB2YCrCb = 6
+COLOR_YCrCb2RGB = 7
+COLOR_RGB2LAB = 8
+COLOR_LAB2RGB = 9
+COLOR_GRAY2RGB = 10
+
+DIST_HUBER = 4
+
+
+def imread(path, flags=IMREAD_COLOR, *, worker=None):
+    """Unified pure-Rattle image file reader (PNG, JPEG, BMP, QOI, PGM/PPM) with magic-byte detection."""
+    np = _import_numpy()
+    with open(path, "rb") as f:
+        data = f.read()
+    if data.startswith(b"\x89PNG\r\n\x1a\n"):
+        img = decode_png(data, worker=worker)
+    elif data.startswith(b"\xff\xd8"):
+        img = decode_jpeg(data, worker=worker)
+    elif data.startswith(b"BM"):
+        img = decode_bmp(data, worker=worker)
+    elif data.startswith(b"qoif"):
+        img = decode_qoi(data, worker=worker)
+    elif data[:2] in (b"P5", b"P6"):
+        img = decode_pnm(data, worker=worker)
+    else:
+        raise ValueError(f"unsupported or unrecognized image format: {path}")
+    if flags == IMREAD_GRAYSCALE:
+        if img.ndim == 3 and img.shape[2] >= 3:
+            return rgb_to_gray(img[:, :, :3], worker=worker)
+        return img if img.ndim == 2 else img[:, :, 0]
+    if flags == IMREAD_COLOR:
+        if img.ndim == 2:
+            return np.stack([img, img, img], axis=2)
+        if img.ndim == 3 and img.shape[2] == 4:
+            return np.ascontiguousarray(img[:, :, :3])
+    return img
+
+
+def imwrite(path, image, *, quality=92, worker=None):
+    """Unified pure-Rattle image file writer dispatching by extension (.png, .jpg/.jpeg, .bmp, .qoi, .pgm/.ppm)."""
+    low = str(path).lower()
+    if low.endswith(".png"):
+        raw = encode_png(image, worker=worker)
+    elif low.endswith(".jpg") or low.endswith(".jpeg"):
+        raw = encode_jpeg(image, quality=quality, worker=worker)
+    elif low.endswith(".bmp"):
+        raw = encode_bmp(image, worker=worker)
+    elif low.endswith(".qoi"):
+        raw = encode_qoi(image, worker=worker)
+    elif low.endswith(".pgm") or low.endswith(".ppm") or low.endswith(".pnm"):
+        raw = encode_pnm(image, worker=worker)
+    else:
+        raise ValueError(f"unsupported output image extension: {path}")
+    with open(path, "wb") as f:
+        f.write(raw)
+    return True
+
+
+def filter_2d(image, kernel, border_type=BORDER_REFLECT_101, border_value=0.0, *, worker=None):
+    """Verified arbitrary odd-kernel 2D convolution (up to 31x31, 5 border modes, uint8 + float32/float64, op 159)."""
+    np = _import_numpy()
+    arr = np.asarray(image)
+    ker = np.ascontiguousarray(np.asarray(kernel, dtype=np.float64), dtype="<f8")
+    if ker.ndim != 2:
+        raise ValueError("kernel must be 2D")
+    kh, kw = ker.shape
+    if not (1 <= kw <= 31 and 1 <= kh <= 31 and kw % 2 == 1 and kh % 2 == 1):
+        raise ValueError("kernel dimensions must be odd and in [1, 31]")
+    is_u8 = arr.dtype == np.uint8
+    orig_dt = arr.dtype
+    planes = [arr] if arr.ndim == 2 else [arr[:, :, c] for c in range(arr.shape[2])]
+    out_planes = []
+    for pl in planes:
+        sh, sw = pl.shape
+        pf = np.ascontiguousarray(pl, dtype="<f8")
+        hdr = struct.pack("<6Hd", 159, sw, sh, kw, kh, int(border_type), float(border_value))
+        out_f = np.empty((sh, sw), dtype="<f8")
+        _exec(hdr + pf.tobytes() + ker.tobytes(), out_f, worker)
+        if is_u8:
+            out_planes.append(np.clip(np.rint(out_f), 0.0, 255.0).astype(np.uint8))
+        else:
+            out_planes.append(out_f.astype(orig_dt, copy=False))
+    return out_planes[0] if arr.ndim == 2 else np.stack(out_planes, axis=2)
+
+
+def pyr_up(image, *, worker=None):
+    """Verified exact OpenCV 5x5 binomial Gaussian pyrUp (2x width & height, uint8 + float32/float64, op 160)."""
+    np = _import_numpy()
+    arr = np.asarray(image)
+    is_u8 = arr.dtype == np.uint8
+    orig_dt = arr.dtype
+    planes = [arr] if arr.ndim == 2 else [arr[:, :, c] for c in range(arr.shape[2])]
+    out_planes = []
+    for pl in planes:
+        sh, sw = pl.shape
+        pf = np.ascontiguousarray(pl, dtype="<f8")
+        hdr = struct.pack("<3H", 160, sw, sh)
+        out_f = np.empty((sh * 2, sw * 2), dtype="<f8")
+        _exec(hdr + pf.tobytes(), out_f, worker)
+        if is_u8:
+            out_planes.append(np.clip(np.rint(out_f), 0.0, 255.0).astype(np.uint8))
+        else:
+            out_planes.append(out_f.astype(orig_dt, copy=False))
+    return out_planes[0] if arr.ndim == 2 else np.stack(out_planes, axis=2)
+
+
+def _cvt_lab_ycrcb(image, mode, worker):
+    np = _import_numpy()
+    src, sw, sh = _check_u8_hw_or_hwc(np, image, allow_channels=(3,))
+    n = sw * sh
+    out = np.empty((sh, sw, 3), dtype=np.uint8)
+    _exec(struct.pack("<HIH", 161, n, int(mode)) + np.ascontiguousarray(src).tobytes(), out, worker)
+    return out
+
+
+def rgb_to_ycrcb(image, *, worker=None):
+    """Verified ITU-R BT.601 RGB -> YCrCb conversion (matches cv2.COLOR_RGB2YCrCb, op 161)."""
+    return _cvt_lab_ycrcb(image, 0, worker)
+
+
+def ycrcb_to_rgb(image, *, worker=None):
+    """Verified ITU-R BT.601 YCrCb -> RGB conversion (matches cv2.COLOR_YCrCb2RGB, op 161)."""
+    return _cvt_lab_ycrcb(image, 1, worker)
+
+
+def rgb_to_lab(image, *, worker=None):
+    """Verified D65 sRGB -> CIE LAB conversion (u8 scaled, matches cv2.COLOR_RGB2LAB, op 161)."""
+    return _cvt_lab_ycrcb(image, 2, worker)
+
+
+def lab_to_rgb(image, *, worker=None):
+    """Verified D65 CIE LAB -> sRGB conversion (matches cv2.COLOR_LAB2RGB, op 161)."""
+    return _cvt_lab_ycrcb(image, 3, worker)
+
+
+def cvt_color(image, code, *, worker=None):
+    """Unified verified color space conversion (Gray/RGB/BGR/HSV/YCrCb/CIE LAB)."""
+    np = _import_numpy()
+    c = int(code)
+    if c == COLOR_RGB2GRAY:
+        return rgb_to_gray(image, worker=worker)
+    if c == COLOR_BGR2GRAY:
+        return rgb_to_gray(swap_rb(image, worker=worker), worker=worker)
+    if c in (COLOR_RGB2BGR, COLOR_BGR2RGB):
+        return swap_rb(image, worker=worker)
+    if c == COLOR_RGB2HSV:
+        return rgb_to_hsv(image, worker=worker)
+    if c == COLOR_HSV2RGB:
+        return hsv_to_rgb(image, worker=worker)
+    if c == COLOR_RGB2YCrCb:
+        return rgb_to_ycrcb(image, worker=worker)
+    if c == COLOR_YCrCb2RGB:
+        return ycrcb_to_rgb(image, worker=worker)
+    if c == COLOR_RGB2LAB:
+        return rgb_to_lab(image, worker=worker)
+    if c == COLOR_LAB2RGB:
+        return lab_to_rgb(image, worker=worker)
+    if c == COLOR_GRAY2RGB:
+        arr = np.asarray(image)
+        g = arr if arr.ndim == 2 else arr[:, :, 0]
+        return np.stack([g, g, g], axis=2)
+    raise ValueError(f"unsupported color conversion code: {code}")
+
+
+def min_area_rect(points, *, worker=None):
+    """Verified exact minimum-area rotated bounding box (Rotating Calipers, op 162).
+    Returns ``((cx, cy), (w, h), angle_deg)`` matching ``cv2.minAreaRect``.
+    """
+    np = _import_numpy()
+    pts = np.asarray(points, dtype=np.float64).reshape(-1, 2)
+    if len(pts) == 0:
+        raise ValueError("min_area_rect requires at least 1 point")
+    # Use integer convex hull when points are integer-like & large, else pass hull/points directly
+    if len(pts) > 3:
+        hull_i = convex_hull(np.rint(pts).astype(np.int32), worker=worker)
+        if len(hull_i) >= 3 and np.allclose(pts, np.rint(pts), atol=1e-6):
+            pts = hull_i.astype(np.float64)
+    n = len(pts)
+    hx = np.ascontiguousarray(pts[:, 0], dtype="<f8")
+    hy = np.ascontiguousarray(pts[:, 1], dtype="<f8")
+    out = np.empty(13, dtype="<f8")
+    _exec(struct.pack("<2H", 162, n) + hx.tobytes() + hy.tobytes(), out, worker)
+    return (float(out[0]), float(out[1])), (float(out[2]), float(out[3])), float(out[4])
+
+
+def min_enclosing_circle(points, *, worker=None):
+    """Verified exact minimum enclosing circle in f64 (incremental Welzl mini-ball, op 163).
+    Returns ``((cx, cy), radius)``.
+    """
+    np = _import_numpy()
+    pts = np.asarray(points, dtype=np.float64).reshape(-1, 2)
+    if len(pts) == 0:
+        raise ValueError("min_enclosing_circle requires at least 1 point")
+    n = len(pts)
+    px = np.ascontiguousarray(pts[:, 0], dtype="<f8")
+    py = np.ascontiguousarray(pts[:, 1], dtype="<f8")
+    out = np.empty(3, dtype="<f8")
+    _exec(struct.pack("<2H", 163, n) + px.tobytes() + py.tobytes(), out, worker)
+    return (float(out[0]), float(out[1])), float(out[2])
+
+
+def fit_line(points, dist_type=DIST_L2, *, worker=None):
+    """Verified 2D line fitting (DIST_L2 PCA, DIST_L1 / DIST_HUBER IRLS, op 164).
+    Returns ``np.array([vx, vy, x0, y0], dtype=float64)``.
+    """
+    np = _import_numpy()
+    pts = np.asarray(points, dtype=np.float64).reshape(-1, 2)
+    if len(pts) < 2:
+        raise ValueError("fit_line requires at least 2 points")
+    dt_map = {DIST_L2: 0, DIST_L1: 1, DIST_HUBER: 2}
+    dm = dt_map.get(int(dist_type), 0)
+    n = len(pts)
+    px = np.ascontiguousarray(pts[:, 0], dtype="<f8")
+    py = np.ascontiguousarray(pts[:, 1], dtype="<f8")
+    out = np.empty(4, dtype="<f8")
+    _exec(struct.pack("<3H", 164, n, dm) + px.tobytes() + py.tobytes(), out, worker)
+    return out.astype(np.float64, copy=False)
+
+
+def hough_lines_p(
+    edges,
+    rho=1.0,
+    theta=None,
+    threshold=40,
+    min_line_length=20.0,
+    max_line_gap=5,
+    max_lines=512,
+    *,
+    worker=None,
+):
+    """Verified deterministic Hough Line Segment detector (op 165). Returns ``(N, 4)`` int32 ``[x1, y1, x2, y2]``."""
+    import math
+    np = _import_numpy()
+    src, sw, sh = _check_u8_hw_or_hwc(np, edges, allow_channels=(1,))
+    plane = np.ascontiguousarray(src if src.ndim == 2 else src[:, :, 0])
+    th_rad = math.pi / 180.0 if theta is None else float(theta)
+    theta_steps = max(1, min(360, int(round(math.pi / max(th_rad, 1e-4)))))
+    rho_f = max(0.25, float(rho))
+    max_rho = min(4096, max(1, int(math.ceil(math.hypot(sw, sh) / rho_f)) + 2))
+    ml = max(1, min(2048, int(max_lines)))
+    hdr = struct.pack(
+        "<7HI2d", 165, sw, sh, theta_steps, max_rho, max(0, int(max_line_gap)), ml,
+        max(1, int(threshold)), rho_f, float(min_line_length),
+    )
+    rh, body = _exec_var_raw(hdr, plane.tobytes(), 4, lambda b: struct.unpack("<I", b)[0] * 16, worker)
+    cnt = struct.unpack("<I", rh)[0]
+    if cnt == 0:
+        return np.empty((0, 4), dtype=np.int32)
+    return np.frombuffer(body, dtype="<i4").reshape(cnt, 4).astype(np.int32)
+
+
+def hough_circles(
+    image,
+    min_dist=20.0,
+    grad_thresh=100.0,
+    acc_thresh=15,
+    min_radius=5,
+    max_radius=100,
+    max_circles=128,
+    *,
+    worker=None,
+):
+    """Verified Hough Gradient Circle Detector (op 166). Returns ``(N, 3)`` float64 ``[cx, cy, r]``."""
+    np = _import_numpy()
+    src, sw, sh = _check_u8_hw_or_hwc(np, image, allow_channels=(1,))
+    plane = np.ascontiguousarray(src if src.ndim == 2 else src[:, :, 0])
+    mr = max(1, min(512, int(min_radius)))
+    xr = max(mr, min(512, int(max_radius)))
+    mc = max(1, min(512, int(max_circles)))
+    hdr = struct.pack(
+        "<6HI2d", 166, sw, sh, mr, xr, mc,
+        max(1, int(acc_thresh)), float(min_dist), float(grad_thresh),
+    )
+    rh, body = _exec_var_raw(hdr, plane.tobytes(), 4, lambda b: struct.unpack("<I", b)[0] * 24, worker)
+    cnt = struct.unpack("<I", rh)[0]
+    if cnt == 0:
+        return np.empty((0, 3), dtype=np.float64)
+    return np.frombuffer(body, dtype="<f8").reshape(cnt, 3).astype(np.float64)
+
+
+def watershed(image, markers, *, worker=None):
+    """Verified Meyer's 256-bucket Priority Watershed Segmentation (matches cv2.watershed, op 167)."""
+    np = _import_numpy()
+    src, sw, sh = _check_u8_hw_or_hwc(np, image, allow_channels=(3,))
+    mk = np.ascontiguousarray(np.asarray(markers, dtype=np.int32), dtype="<i4")
+    if mk.shape != (sh, sw):
+        raise ValueError("markers must have shape (H, W)")
+    out = np.empty((sh, sw), dtype="<i4")
+    _exec(struct.pack("<3H", 167, sw, sh) + np.ascontiguousarray(src).tobytes() + mk.tobytes(), out, worker)
+    return out.astype(np.int32, copy=False)
+
+
+def flood_fill(image, seed_point, new_val, lo_diff=0, up_diff=0, connectivity=4, *, worker=None):
+    """Verified BFS Flood Fill (4- or 8-connected, op 168 sub_op 0). Returns ``(filled_count, out_image)``."""
+    np = _import_numpy()
+    src, sw, sh = _check_u8_hw_or_hwc(np, image, allow_channels=(1,))
+    plane = np.ascontiguousarray(src if src.ndim == 2 else src[:, :, 0])
+    sx, sy = int(seed_point[0]), int(seed_point[1])
+    if not (0 <= sx < sw and 0 <= sy < sh):
+        raise ValueError("seed_point out of bounds")
+    hdr = struct.pack(
+        "<10H", 168, 0, sw, sh, sx, sy,
+        int(new_val) & 255, int(lo_diff) & 255, int(up_diff) & 255,
+        1 if int(connectivity) == 8 else 0,
+    )
+    out = np.empty(4 + sw * sh, dtype=np.uint8)
+    _exec(hdr + plane.tobytes(), out, worker)
+    raw = out.tobytes()
+    filled = struct.unpack("<I", raw[:4])[0]
+    img_out = np.frombuffer(raw[4:], dtype=np.uint8).reshape(sh, sw).copy()
+    return int(filled), img_out
+
+
+def corner_sub_pix(image, corners, win_size=(5, 5), max_iters=30, eps=1e-4, *, worker=None):
+    """Verified iterative f64 sub-pixel corner refinement (matches cv2.cornerSubPix, op 168 sub_op 1)."""
+    np = _import_numpy()
+    src, sw, sh = _check_u8_hw_or_hwc(np, image, allow_channels=(1,))
+    plane = np.ascontiguousarray(src if src.ndim == 2 else src[:, :, 0])
+    pts = np.asarray(corners, dtype=np.float64).reshape(-1, 2)
+    n = len(pts)
+    if n == 0:
+        return np.empty((0, 2), dtype=np.float64)
+    wr = max(1, min(15, int(win_size[0]) if hasattr(win_size, "__len__") else int(win_size)))
+    px = np.ascontiguousarray(pts[:, 0], dtype="<f8")
+    py = np.ascontiguousarray(pts[:, 1], dtype="<f8")
+    hdr = struct.pack("<7Hd", 168, 1, sw, sh, n, wr, max(1, min(100, int(max_iters))), float(eps))
+    out = np.empty(n * 2, dtype="<f8")
+    _exec(hdr + px.tobytes() + py.tobytes() + plane.tobytes(), out, worker)
+    return np.stack([out[:n], out[n:]], axis=1).astype(np.float64)
+
+
+def rodrigues(src, *, worker=None):
+    """Verified bidirectional Rodrigues rotation vector <-> 3x3 rotation matrix (matches cv2.Rodrigues, op 169)."""
+    np = _import_numpy()
+    arr = np.ascontiguousarray(np.asarray(src, dtype=np.float64), dtype="<f8")
+    if arr.size == 3:
+        out = np.empty((3, 3), dtype="<f8")
+        _exec(struct.pack("<2H", 169, 0) + arr.ravel().tobytes(), out, worker)
+        return out.astype(np.float64, copy=False)
+    if arr.shape == (3, 3) or arr.size == 9:
+        out = np.empty(3, dtype="<f8")
+        _exec(struct.pack("<2H", 169, 1) + arr.ravel().tobytes(), out, worker)
+        return out.astype(np.float64, copy=False)
+    raise ValueError("rodrigues expects a 3-element vector or 3x3 matrix")
+
+
+def project_points(object_points, rvec, tvec, camera_matrix, dist_coeffs=None, *, worker=None):
+    """Verified 3D->2D camera projection with 5-param Brown-Conrady distortion (matches cv2.projectPoints, op 169)."""
+    np = _import_numpy()
+    xyz = np.ascontiguousarray(np.asarray(object_points, dtype=np.float64).reshape(-1, 3), dtype="<f8")
+    n = len(xyz)
+    rv = np.ascontiguousarray(np.asarray(rvec, dtype=np.float64).ravel()[:3], dtype="<f8")
+    tv = np.ascontiguousarray(np.asarray(tvec, dtype=np.float64).ravel()[:3], dtype="<f8")
+    km = np.ascontiguousarray(np.asarray(camera_matrix, dtype=np.float64).reshape(3, 3), dtype="<f8")
+    dist = np.zeros(5, dtype="<f8")
+    if dist_coeffs is not None:
+        dc = np.asarray(dist_coeffs, dtype=np.float64).ravel()
+        dist[: min(5, len(dc))] = dc[: min(5, len(dc))]
+    hdr = struct.pack("<3H", 169, 2, n)
+    out = np.empty((n, 2), dtype="<f8")
+    _exec(hdr + rv.tobytes() + tv.tobytes() + km.tobytes() + dist.tobytes() + xyz.tobytes(), out, worker)
+    return out.astype(np.float64, copy=False)
+
+
+def solve_pnp(
+    object_points,
+    image_points,
+    camera_matrix,
+    dist_coeffs=None,
+    *,
+    rvec=None,
+    tvec=None,
+    use_extrinsic_guess=False,
+    worker=None,
+):
+    """Verified Perspective-n-Point (DLT/Planar init + 35-iter LM refinement, matches cv2.solvePnP, op 170).
+    Returns ``(ok, rvec_3, tvec_3)``.
+    """
+    np = _import_numpy()
+    xyz = np.ascontiguousarray(np.asarray(object_points, dtype=np.float64).reshape(-1, 3), dtype="<f8")
+    uv = np.ascontiguousarray(np.asarray(image_points, dtype=np.float64).reshape(-1, 2), dtype="<f8")
+    if len(xyz) != len(uv) or len(xyz) < 4:
+        raise ValueError("solve_pnp requires at least 4 matching 3D-2D pairs")
+    n = len(xyz)
+    km = np.ascontiguousarray(np.asarray(camera_matrix, dtype=np.float64).reshape(3, 3), dtype="<f8")
+    dist = np.zeros(5, dtype="<f8")
+    if dist_coeffs is not None:
+        dc = np.asarray(dist_coeffs, dtype=np.float64).ravel()
+        dist[: min(5, len(dc))] = dc[: min(5, len(dc))]
+    rv = np.zeros(3, dtype="<f8") if rvec is None else np.ascontiguousarray(np.asarray(rvec, dtype=np.float64).ravel()[:3], dtype="<f8")
+    tv = np.array([0.0, 0.0, 1.0], dtype="<f8") if tvec is None else np.ascontiguousarray(np.asarray(tvec, dtype=np.float64).ravel()[:3], dtype="<f8")
+    hdr = struct.pack("<3H", 170, n, 1 if use_extrinsic_guess else 0)
+    out = np.empty(49, dtype=np.uint8)
+    _exec(hdr + km.tobytes() + dist.tobytes() + rv.tobytes() + tv.tobytes() + xyz.tobytes() + uv.tobytes(), out, worker)
+    raw = out.tobytes()
+    ok = raw[0] != 0
+    vals = np.frombuffer(raw[1:], dtype="<f8").copy()
+    return ok, vals[:3], vals[3:6]
+
+
+def solve_pnp_ransac(
+    object_points,
+    image_points,
+    camera_matrix,
+    dist_coeffs=None,
+    *,
+    reproj_error=8.0,
+    iterations=100,
+    seed=42,
+    worker=None,
+):
+    """Verified deterministic RANSAC + pure-Rattle LM solvePnP. Returns ``(ok, rvec, tvec, inliers)``."""
+    np = _import_numpy()
+    xyz = np.asarray(object_points, dtype=np.float64).reshape(-1, 3)
+    uv = np.asarray(image_points, dtype=np.float64).reshape(-1, 2)
+    n = len(xyz)
+    if n < 6:
+        ok, rv, tv = solve_pnp(xyz, uv, camera_matrix, dist_coeffs, worker=worker)
+        return ok, rv, tv, np.arange(n, dtype=np.int32)
+    rng = np.random.default_rng(int(seed))
+    best_inliers = np.empty(0, dtype=np.int32)
+    best_rv = np.zeros(3, dtype=np.float64)
+    best_tv = np.zeros(3, dtype=np.float64)
+    s_sz = min(6, n)
+    for _ in range(int(iterations)):
+        idx = rng.choice(n, size=s_sz, replace=False)
+        ok, rv, tv = solve_pnp(xyz[idx], uv[idx], camera_matrix, dist_coeffs, worker=worker)
+        if not ok:
+            continue
+        proj = project_points(xyz, rv, tv, camera_matrix, dist_coeffs, worker=worker)
+        err = np.linalg.norm(proj - uv, axis=1)
+        inl = np.flatnonzero(err <= float(reproj_error)).astype(np.int32)
+        if len(inl) > len(best_inliers):
+            best_inliers = inl
+            best_rv = rv
+            best_tv = tv
+            if len(inl) == n:
+                break
+    if len(best_inliers) >= 4:
+        ok, best_rv, best_tv = solve_pnp(
+            xyz[best_inliers], uv[best_inliers], camera_matrix, dist_coeffs,
+            rvec=best_rv, tvec=best_tv, use_extrinsic_guess=True, worker=worker,
+        )
+        return ok, best_rv, best_tv, best_inliers
+    return False, best_rv, best_tv, best_inliers
+
+
+def find_fundamental_mat(
+    pts1,
+    pts2,
+    *,
+    ransac_reproj_threshold=3.0,
+    max_iters=1000,
+    seed=42,
+    worker=None,
+):
+    """Verified normalized 8-point RANSAC + SVD rank-2 Fundamental Matrix (matches cv2.findFundamentalMat, op 171)."""
+    np = _import_numpy()
+    p1 = np.asarray(pts1, dtype=np.float64).reshape(-1, 2)
+    p2 = np.asarray(pts2, dtype=np.float64).reshape(-1, 2)
+    if len(p1) != len(p2) or len(p1) < 8:
+        raise ValueError("find_fundamental_mat requires at least 8 matching point pairs")
+    n = len(p1)
+    hdr = struct.pack("<4HdQ", 171, n, 0, max(1, min(5000, int(max_iters))), float(ransac_reproj_threshold), int(seed))
+    payload = (
+        hdr
+        + np.ascontiguousarray(p1[:, 0], dtype="<f8").tobytes()
+        + np.ascontiguousarray(p1[:, 1], dtype="<f8").tobytes()
+        + np.ascontiguousarray(p2[:, 0], dtype="<f8").tobytes()
+        + np.ascontiguousarray(p2[:, 1], dtype="<f8").tobytes()
+    )
+    out = np.empty(4 + 72 + n, dtype=np.uint8)
+    _exec(payload, out, worker)
+    raw = out.tobytes()
+    F = np.frombuffer(raw[4:76], dtype="<f8").reshape(3, 3).copy()
+    mask = np.frombuffer(raw[76 : 76 + n], dtype=np.uint8).copy()
+    return F, mask
+
+
+def find_essential_mat(
+    pts1,
+    pts2,
+    camera_matrix,
+    *,
+    threshold=1.0,
+    max_iters=1000,
+    seed=42,
+    worker=None,
+):
+    """Verified normalized 8-point RANSAC + SVD (s,s,0) Essential Matrix (matches cv2.findEssentialMat, op 171)."""
+    np = _import_numpy()
+    p1 = np.asarray(pts1, dtype=np.float64).reshape(-1, 2)
+    p2 = np.asarray(pts2, dtype=np.float64).reshape(-1, 2)
+    if len(p1) != len(p2) or len(p1) < 8:
+        raise ValueError("find_essential_mat requires at least 8 matching point pairs")
+    K = np.asarray(camera_matrix, dtype=np.float64).reshape(3, 3)
+    fx, fy, cx, cy = K[0, 0], K[1, 1], K[0, 2], K[1, 2]
+    n1 = np.stack([(p1[:, 0] - cx) / fx, (p1[:, 1] - cy) / fy], axis=1)
+    n2 = np.stack([(p2[:, 0] - cx) / fx, (p2[:, 1] - cy) / fy], axis=1)
+    n_thresh = float(threshold) / (0.5 * (abs(fx) + abs(fy)))
+    n = len(p1)
+    hdr = struct.pack("<4HdQ", 171, n, 1, max(1, min(5000, int(max_iters))), n_thresh, int(seed))
+    payload = (
+        hdr
+        + np.ascontiguousarray(n1[:, 0], dtype="<f8").tobytes()
+        + np.ascontiguousarray(n1[:, 1], dtype="<f8").tobytes()
+        + np.ascontiguousarray(n2[:, 0], dtype="<f8").tobytes()
+        + np.ascontiguousarray(n2[:, 1], dtype="<f8").tobytes()
+    )
+    out = np.empty(4 + 72 + n, dtype=np.uint8)
+    _exec(payload, out, worker)
+    raw = out.tobytes()
+    E = np.frombuffer(raw[4:76], dtype="<f8").reshape(3, 3).copy()
+    mask = np.frombuffer(raw[76 : 76 + n], dtype=np.uint8).copy()
+    return E, mask
+
+
+def triangulate_points(proj_mat1, proj_mat2, pts1, pts2, *, worker=None):
+    """Verified DLT + Jacobi-SVD 3D Triangulation (matches cv2.triangulatePoints, op 172). Returns ``(4, N)`` float64."""
+    np = _import_numpy()
+    P1 = np.ascontiguousarray(np.asarray(proj_mat1, dtype=np.float64).reshape(3, 4), dtype="<f8")
+    P2 = np.ascontiguousarray(np.asarray(proj_mat2, dtype=np.float64).reshape(3, 4), dtype="<f8")
+    p1 = np.asarray(pts1, dtype=np.float64).reshape(-1, 2)
+    p2 = np.asarray(pts2, dtype=np.float64).reshape(-1, 2)
+    if len(p1) != len(p2) or len(p1) == 0:
+        raise ValueError("triangulate_points requires matching non-empty 2D point arrays")
+    n = len(p1)
+    payload = (
+        struct.pack("<2H", 172, n)
+        + P1.tobytes()
+        + P2.tobytes()
+        + np.ascontiguousarray(p1[:, 0], dtype="<f8").tobytes()
+        + np.ascontiguousarray(p1[:, 1], dtype="<f8").tobytes()
+        + np.ascontiguousarray(p2[:, 0], dtype="<f8").tobytes()
+        + np.ascontiguousarray(p2[:, 1], dtype="<f8").tobytes()
+    )
+    out = np.empty((n, 4), dtype="<f8")
+    _exec(payload, out, worker)
+    return out.T.copy()
+
+
+def obb_iou(box_a, box_b, *, worker=None):
+    """Verified exact Rotated Bounding Box IoU via Sutherland-Hodgman clipping (op 173 sub_op 0).
+    Boxes are ``(cx, cy, w, h, angle_deg)``.
+    """
+    np = _import_numpy()
+    a = np.ascontiguousarray(np.asarray(box_a, dtype=np.float64).ravel()[:5], dtype="<f8")
+    b = np.ascontiguousarray(np.asarray(box_b, dtype=np.float64).ravel()[:5], dtype="<f8")
+    out = np.empty(1, dtype="<f8")
+    _exec(struct.pack("<2H", 173, 0) + a.tobytes() + b.tobytes(), out, worker)
+    return float(out[0])
+
+
+def obb_nms(boxes, scores, iou_threshold=0.5, *, worker=None):
+    """Verified exact Rotated Bounding Box NMS (op 173 sub_op 1). Returns int32 kept indices."""
+    np = _import_numpy()
+    b = np.ascontiguousarray(np.asarray(boxes, dtype=np.float64).reshape(-1, 5), dtype="<f8")
+    s = np.ascontiguousarray(np.asarray(scores, dtype=np.float64).ravel(), dtype="<f8")
+    n = len(b)
+    if len(s) != n:
+        raise ValueError("boxes and scores length mismatch")
+    if n == 0:
+        return np.empty(0, dtype=np.int32)
+    hdr = struct.pack("<3Hd", 173, 1, n, float(iou_threshold))
+    rh, body = _exec_var_raw(hdr, b.tobytes() + s.tobytes(), 4, lambda r: struct.unpack("<I", r)[0] * 4, worker)
+    cnt = struct.unpack("<I", rh)[0]
+    if cnt == 0:
+        return np.empty(0, dtype=np.int32)
+    return np.frombuffer(body, dtype="<u4").astype(np.int32)
+
+
+def hungarian(cost_matrix, *, max_cost=1e12, worker=None):
+    """Verified exact O(N^3) Hungarian linear sum assignment (op 174).
+    Returns ``col_for_row`` int32 array of length ``n_rows`` (``-1`` if unmatched or cost > ``max_cost``).
+    """
+    np = _import_numpy()
+    cm = np.ascontiguousarray(np.asarray(cost_matrix, dtype=np.float64), dtype="<f8")
+    if cm.ndim != 2:
+        raise ValueError("cost_matrix must be 2D")
+    nr, nc = cm.shape
+    if not (1 <= nr <= 256 and 1 <= nc <= 256):
+        raise ValueError("cost_matrix dimensions must be in [1, 256]")
+    out = np.empty(nr, dtype="<i4")
+    _exec(struct.pack("<3Hd", 174, nr, nc, float(max_cost)) + cm.tobytes(), out, worker)
+    return out.astype(np.int32, copy=False)
+
+
+def guided_filter(guide, src, radius=4, eps=1e-3, *, worker=None):
+    """Verified He Kaiming O(N) Edge-Preserving Guided Filter (TPAMI 2013, beyond OpenCV core, op 175)."""
+    np = _import_numpy()
+    g_arr = np.asarray(guide)
+    s_arr = np.asarray(src)
+    is_u8 = s_arr.dtype == np.uint8
+    orig_dt = s_arr.dtype
+    scale = 255.0 if is_u8 else 1.0
+    g_f = g_arr.astype(np.float64) / (255.0 if g_arr.dtype == np.uint8 else 1.0)
+    s_f = s_arr.astype(np.float64) / scale
+    if s_f.ndim == 2:
+        g_pl = g_f if g_f.ndim == 2 else g_f[:, :, 0]
+        sh, sw = s_f.shape
+        out_f = np.empty((sh, sw), dtype="<f8")
+        hdr = struct.pack("<4Hd", 175, sw, sh, int(radius), float(eps))
+        _exec(hdr + np.ascontiguousarray(g_pl, dtype="<f8").tobytes() + np.ascontiguousarray(s_f, dtype="<f8").tobytes(), out_f, worker)
+        return np.clip(np.rint(out_f * 255.0), 0.0, 255.0).astype(np.uint8) if is_u8 else out_f.astype(orig_dt, copy=False)
+    ch = s_f.shape[2]
+    sh, sw = s_f.shape[:2]
+    out_planes = []
+    for c in range(ch):
+        g_pl = g_f if g_f.ndim == 2 else g_f[:, :, min(c, g_f.shape[2] - 1)]
+        out_f = np.empty((sh, sw), dtype="<f8")
+        hdr = struct.pack("<4Hd", 175, sw, sh, int(radius), float(eps))
+        _exec(hdr + np.ascontiguousarray(g_pl, dtype="<f8").tobytes() + np.ascontiguousarray(s_f[:, :, c], dtype="<f8").tobytes(), out_f, worker)
+        out_planes.append(np.clip(np.rint(out_f * 255.0), 0.0, 255.0).astype(np.uint8) if is_u8 else out_f.astype(orig_dt, copy=False))
+    return np.stack(out_planes, axis=2)
+
+
+def ssim(img1, img2, *, full=False, worker=None):
+    """Verified Wang et al. (IEEE TIP 2004) Structural Similarity Index (11x11 Gaussian, beyond OpenCV, op 176).
+    Returns ``score`` (or ``(score, ssim_map)`` when ``full=True``).
+    """
+    np = _import_numpy()
+    a, sw, sh = _check_u8_hw_or_hwc(np, img1, allow_channels=(1, 3))
+    b, sw2, sh2 = _check_u8_hw_or_hwc(np, img2, allow_channels=(1, 3))
+    if (sw, sh) != (sw2, sh2) or a.shape != b.shape:
+        raise ValueError("ssim expects two uint8 images of identical shape")
+    planes_a = [np.ascontiguousarray(a)] if a.ndim == 2 else [np.ascontiguousarray(a[:, :, c]) for c in range(a.shape[2])]
+    planes_b = [np.ascontiguousarray(b)] if b.ndim == 2 else [np.ascontiguousarray(b[:, :, c]) for c in range(b.shape[2])]
+    scores = []
+    maps = []
+    for pa, pb in zip(planes_a, planes_b):
+        out = np.empty(1 + sw * sh, dtype="<f8")
+        _exec(struct.pack("<3H", 176, sw, sh) + pa.tobytes() + pb.tobytes(), out, worker)
+        scores.append(float(out[0]))
+        maps.append(out[1:].reshape(sh, sw).copy())
+    mean_score = sum(scores) / len(scores)
+    if full:
+        return mean_score, (maps[0] if a.ndim == 2 else np.stack(maps, axis=2))
+    return mean_score
+
+
+def slic_superpixels(image, n_segments=100, compactness=10.0, n_iters=10, *, worker=None):
+    """Verified Achanta et al. (TPAMI 2012) SLIC Superpixels in 5D CIE LAB+XY space (beyond OpenCV core, op 177).
+    Returns ``labels`` int32 array of shape ``(H, W)``.
+    """
+    import math
+    np = _import_numpy()
+    src, sw, sh = _check_u8_hw_or_hwc(np, image, allow_channels=(1, 3))
+    rgb_img = np.stack([src, src, src], axis=2) if src.ndim == 2 else src
+    lab = rgb_to_lab(rgb_img, worker=worker)
+    step = max(2, min(256, int(round(math.sqrt((sw * sh) / max(1, int(n_segments)))))))
+    hdr = struct.pack("<5Hd", 177, sw, sh, step, max(1, min(30, int(n_iters))), float(compactness))
+    out = np.empty(4 + sw * sh * 4, dtype=np.uint8)
+    _exec(hdr + np.ascontiguousarray(lab).tobytes(), out, worker)
+    raw = out.tobytes()
+    return np.frombuffer(raw[4:], dtype="<i4").reshape(sh, sw).copy()
+
+
+def ciou(box_a, box_b, *, worker=None):
+    """Verified Complete IoU (CIoU, Zheng et al. AAAI 2020) for ``[x1, y1, x2, y2]`` boxes (op 178 sub_op 0)."""
+    np = _import_numpy()
+    a = np.ascontiguousarray(np.asarray(box_a, dtype=np.float64).ravel()[:4], dtype="<f8")
+    b = np.ascontiguousarray(np.asarray(box_b, dtype=np.float64).ravel()[:4], dtype="<f8")
+    out = np.empty(1, dtype="<f8")
+    _exec(struct.pack("<2H", 178, 0) + a.tobytes() + b.tobytes(), out, worker)
+    return float(out[0])
+
+
+def wbf(boxes, scores, classes, *, weights=None, num_models=1.0, iou_threshold=0.55, worker=None):
+    """Verified Solovyev et al. (2021) Weighted Boxes Fusion (beyond OpenCV, op 178 sub_op 1).
+    Returns ``(fused_boxes_Nx4, fused_scores_N, fused_classes_N)``.
+    """
+    np = _import_numpy()
+    b = np.ascontiguousarray(np.asarray(boxes, dtype=np.float64).reshape(-1, 4), dtype="<f8")
+    s = np.ascontiguousarray(np.asarray(scores, dtype=np.float64).ravel(), dtype="<f8")
+    c = np.ascontiguousarray(np.asarray(classes, dtype=np.int32).ravel(), dtype="<i4")
+    n = len(b)
+    if n == 0:
+        return np.empty((0, 4), dtype=np.float64), np.empty(0, dtype=np.float64), np.empty(0, dtype=np.int32)
+    w = np.ones(n, dtype="<f8") if weights is None else np.ascontiguousarray(np.asarray(weights, dtype=np.float64).ravel(), dtype="<f8")
+    hdr = struct.pack("<3H2d", 178, 1, n, float(num_models), float(iou_threshold))
+    rh, body = _exec_var_raw(hdr, b.tobytes() + s.tobytes() + c.tobytes() + w.tobytes(), 4, lambda r: struct.unpack("<I", r)[0] * 44, worker)
+    cnt = struct.unpack("<I", rh)[0]
+    if cnt == 0:
+        return np.empty((0, 4), dtype=np.float64), np.empty(0, dtype=np.float64), np.empty(0, dtype=np.int32)
+    ob = np.frombuffer(body[: cnt * 32], dtype="<f8").reshape(cnt, 4).copy()
+    os = np.frombuffer(body[cnt * 32 : cnt * 40], dtype="<f8").copy()
+    oc = np.frombuffer(body[cnt * 40 : cnt * 44], dtype="<i4").copy()
+    return ob, os, oc
+
+
+def bytetrack_associate(
+    track_boxes,
+    det_boxes,
+    det_scores,
+    *,
+    high_thresh=0.5,
+    low_thresh=0.1,
+    iou_thresh=0.3,
+    worker=None,
+):
+    """Verified ByteTrack two-stage high/low-score association powered by pure-Rattle Hungarian (op 174).
+    Returns ``(matches_list_of_tuples, unmatched_tracks, unmatched_high_dets)``.
+    """
+    np = _import_numpy()
+    tb = np.asarray(track_boxes, dtype=np.float64).reshape(-1, 4)
+    db = np.asarray(det_boxes, dtype=np.float64).reshape(-1, 4)
+    ds = np.asarray(det_scores, dtype=np.float64).ravel()
+    high_idx = np.flatnonzero(ds >= float(high_thresh))
+    low_idx = np.flatnonzero((ds >= float(low_thresh)) & (ds < float(high_thresh)))
+
+    def _iou_cost(a, b):
+        ix1 = np.maximum(a[:, None, 0], b[None, :, 0])
+        iy1 = np.maximum(a[:, None, 1], b[None, :, 1])
+        ix2 = np.minimum(a[:, None, 2], b[None, :, 2])
+        iy2 = np.minimum(a[:, None, 3], b[None, :, 3])
+        inter = np.maximum(0.0, ix2 - ix1) * np.maximum(0.0, iy2 - iy1)
+        aa = np.maximum(0.0, a[:, 2] - a[:, 0]) * np.maximum(0.0, a[:, 3] - a[:, 1])
+        ba = np.maximum(0.0, b[:, 2] - b[:, 0]) * np.maximum(0.0, b[:, 3] - b[:, 1])
+        iou = inter / np.maximum(1e-12, aa[:, None] + ba[None, :] - inter)
+        return 1.0 - iou
+
+    matches = []
+    unmatched_tracks = list(range(len(tb)))
+    unmatched_high = list(high_idx.tolist())
+    max_c = 1.0 - float(iou_thresh)
+
+    # Stage 1: match all tracks with high-score detections via verified Hungarian
+    if len(tb) > 0 and len(high_idx) > 0:
+        c1 = _iou_cost(tb, db[high_idx])
+        assign1 = hungarian(c1, max_cost=max_c, worker=worker)
+        matched_t = set()
+        matched_h = set()
+        for ti, ci in enumerate(assign1.tolist()):
+            if ci >= 0:
+                matches.append((ti, int(high_idx[ci])))
+                matched_t.add(ti)
+                matched_h.add(int(high_idx[ci]))
+        unmatched_tracks = [t for t in range(len(tb)) if t not in matched_t]
+        unmatched_high = [int(d) for d in high_idx.tolist() if int(d) not in matched_h]
+
+    # Stage 2: match remaining tracks with low-score detections via verified Hungarian
+    if len(unmatched_tracks) > 0 and len(low_idx) > 0:
+        c2 = _iou_cost(tb[unmatched_tracks], db[low_idx])
+        assign2 = hungarian(c2, max_cost=max_c, worker=worker)
+        still_unmatched = []
+        for idx_pos, ci in enumerate(assign2.tolist()):
+            ti = unmatched_tracks[idx_pos]
+            if ci >= 0:
+                matches.append((ti, int(low_idx[ci])))
+            else:
+                still_unmatched.append(ti)
+        unmatched_tracks = still_unmatched
+
+    return matches, unmatched_tracks, unmatched_high

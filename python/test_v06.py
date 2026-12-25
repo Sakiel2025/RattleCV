@@ -1213,6 +1213,166 @@ def test_complete_audit_closure():
     print("  [PASS] Complete audit closure (op 143-158: ORB QuadTree, f64 PyrLK, LMEDS, LINE_AA, Hershey, RGB+mask TM, Voronoi DT, JPEG 4:2:0 interop, float32 suite, masked core)")
 
 
+def test_tier1_to_tier4_and_modern_ops():
+    import tempfile
+    import os
+    try:
+        import cv2
+    except ImportError:
+        cv2 = None
+
+    rng = np.random.default_rng(2026)
+    rgb = rng.integers(20, 235, size=(48, 64, 3), dtype=np.uint8)
+    gray = rgb[:, :, 0].copy()
+
+    with cv.ExtraWorker() as ew:
+        # 1. Unified imread / imwrite across PNG & JPEG
+        with tempfile.TemporaryDirectory() as td:
+            p_png = os.path.join(td, "t.png")
+            p_jpg = os.path.join(td, "t.jpg")
+            cv.imwrite(p_png, rgb, worker=ew)
+            assert np.array_equal(cv.imread(p_png, worker=ew), rgb)
+            cv.imwrite(p_jpg, rgb, quality=92, worker=ew)
+            dec_j = cv.imread(p_jpg, worker=ew)
+            assert dec_j.shape == rgb.shape and float(np.abs(dec_j.astype(np.float64) - rgb.astype(np.float64)).mean()) < 15.0
+
+        # 2. filter_2d & pyr_up (vs cv2)
+        ker = np.array([[0.0, -1.0, 0.0], [-1.0, 5.0, -1.0], [0.0, -1.0, 0.0]], dtype=np.float64)
+        f2d = cv.filter_2d(gray.astype(np.float32), ker, worker=ew)
+        pu = cv.pyr_up(gray[:16, :20].astype(np.float32), worker=ew)
+        assert pu.shape == (32, 40) and pu.dtype == np.float32
+        if cv2 is not None:
+            cv_f2d = cv2.filter2D(gray.astype(np.float32), -1, ker, borderType=cv2.BORDER_REFLECT_101)
+            cv_pu = cv2.pyrUp(gray[:16, :20].astype(np.float32))
+            assert np.allclose(f2d, cv_f2d, atol=1e-4)
+            assert np.allclose(pu, cv_pu, atol=1e-4)
+
+        # 3. CIE LAB & YCrCb via cvt_color (vs cv2)
+        ycrcb = cv.cvt_color(rgb, cv.COLOR_RGB2YCrCb, worker=ew)
+        rgb_back_y = cv.cvt_color(ycrcb, cv.COLOR_YCrCb2RGB, worker=ew)
+        lab = cv.cvt_color(rgb, cv.COLOR_RGB2LAB, worker=ew)
+        rgb_back_l = cv.cvt_color(lab, cv.COLOR_LAB2RGB, worker=ew)
+        assert float(np.abs(rgb_back_y.astype(np.float64) - rgb.astype(np.float64)).mean()) < 2.0
+        assert float(np.abs(rgb_back_l.astype(np.float64) - rgb.astype(np.float64)).mean()) < 2.5
+        if cv2 is not None:
+            cv_ycrcb = cv2.cvtColor(rgb, cv2.COLOR_RGB2YCrCb)
+            cv_lab = cv2.cvtColor(rgb, cv2.COLOR_RGB2LAB)
+            assert float(np.abs(ycrcb.astype(np.float64) - cv_ycrcb.astype(np.float64)).max()) <= 2.0
+            assert float(np.abs(lab.astype(np.float64) - cv_lab.astype(np.float64)).max()) <= 3.0
+
+        # 4. min_area_rect, min_enclosing_circle, fit_line (vs cv2)
+        rect_pts = np.array([[10.0, 20.0], [30.0, 20.0], [30.0, 30.0], [10.0, 30.0]], dtype=np.float64)
+        (rcx, rcy), (rw, rh), _ = cv.min_area_rect(rect_pts, worker=ew)
+        assert abs(rcx - 20.0) < 1e-6 and abs(rcy - 25.0) < 1e-6 and abs(rw * rh - 200.0) < 1e-5
+        (ccx, ccy), cr = cv.min_enclosing_circle(rect_pts, worker=ew)
+        assert abs(ccx - 20.0) < 1e-6 and abs(ccy - 25.0) < 1e-6 and abs(cr - np.hypot(10.0, 5.0)) < 1e-5
+        line_pts = np.column_stack([np.linspace(0, 50, 20), 2.0 * np.linspace(0, 50, 20) + 5.0])
+        line_pts[19, 1] += 200.0
+        l_l1 = cv.fit_line(line_pts, dist_type=cv.DIST_L1, worker=ew)
+        slope = l_l1[1] / l_l1[0]
+        assert abs(slope - 2.0) < 0.01
+        l_huber = cv.fit_line(line_pts, dist_type=cv.DIST_HUBER, worker=ew)
+        assert abs((l_huber[1] / l_huber[0]) - 2.0) < 0.15
+
+        # 5. Hough Lines P & Hough Circles
+        edge_img = np.zeros((64, 64), dtype=np.uint8)
+        edge_img[20, 8:56] = 255
+        lines = cv.hough_lines_p(edge_img, threshold=20, min_line_length=25.0, max_line_gap=3, worker=ew)
+        assert len(lines) >= 1 and any(abs(l[1] - 20) <= 2 and abs(l[3] - 20) <= 2 for l in lines)
+        circ_img = np.zeros((80, 80), dtype=np.uint8)
+        yy, xx = np.mgrid[0:80, 0:80]
+        circ_img[((xx - 40) ** 2 + (yy - 40) ** 2) <= 18 ** 2] = 220
+        circles = cv.hough_circles(circ_img, min_dist=15.0, grad_thresh=80.0, acc_thresh=12, min_radius=12, max_radius=24, worker=ew)
+        assert len(circles) >= 1 and abs(circles[0, 0] - 40.0) <= 2.0 and abs(circles[0, 1] - 40.0) <= 2.0 and abs(circles[0, 2] - 18.0) <= 2.0
+
+        # 6. Watershed, flood_fill, corner_sub_pix
+        ws_img = np.zeros((32, 32, 3), dtype=np.uint8)
+        ws_img[:, :16] = [20, 20, 20]
+        ws_img[:, 16:] = [230, 230, 230]
+        ws_mk = np.zeros((32, 32), dtype=np.int32)
+        ws_mk[16, 4] = 1
+        ws_mk[16, 28] = 2
+        ws_out = cv.watershed(ws_img, ws_mk, worker=ew)
+        assert ws_out[16, 8] == 1 and ws_out[16, 24] == 2 and np.any(ws_out[1:31, 15:18] == -1)
+        ff_in = np.zeros((16, 16), dtype=np.uint8)
+        ff_in[4:12, 4:12] = 50
+        cnt_f, ff_out = cv.flood_fill(ff_in, (6, 6), 200, lo_diff=5, up_diff=5, worker=ew)
+        assert cnt_f == 64 and int(ff_out[6, 6]) == 200 and int(ff_out[0, 0]) == 0
+        cb = np.zeros((48, 48), dtype=np.uint8)
+        cb[:24, :24] = 240
+        cb[24:, 24:] = 240
+        ref = cv.corner_sub_pix(cb, np.array([[22.4, 24.8]]), win_size=(5, 5), worker=ew)
+        assert abs(ref[0, 0] - 23.5) < 0.35 and abs(ref[0, 1] - 23.5) < 0.35
+
+        # 7. 3D Geometry: Rodrigues, project_points, solve_pnp, find_fundamental_mat, find_essential_mat, triangulate_points
+        rv_true = np.array([0.25, -0.35, 0.15], dtype=np.float64)
+        tv_true = np.array([0.4, -0.2, 5.0], dtype=np.float64)
+        K = np.array([[600.0, 0.0, 320.0], [0.0, 600.0, 240.0], [0.0, 0.0, 1.0]], dtype=np.float64)
+        dist5 = np.array([-0.1, 0.02, 0.001, -0.001, 0.0], dtype=np.float64)
+        R_mat = cv.rodrigues(rv_true, worker=ew)
+        rv_back = cv.rodrigues(R_mat, worker=ew)
+        assert np.allclose(rv_back, rv_true, atol=1e-9)
+        if cv2 is not None:
+            cv_R, _ = cv2.Rodrigues(rv_true)
+            assert np.allclose(R_mat, cv_R, atol=1e-10)
+        obj3d = rng.uniform(-1.5, 1.5, size=(16, 3))
+        uv_proj = cv.project_points(obj3d, rv_true, tv_true, K, dist5, worker=ew)
+        if cv2 is not None:
+            cv_uv, _ = cv2.projectPoints(obj3d, rv_true, tv_true, K, dist5)
+            assert np.allclose(uv_proj, cv_uv.reshape(-1, 2), atol=1e-7)
+        ok_pnp, rv_est, tv_est = cv.solve_pnp(obj3d, uv_proj, K, dist5, worker=ew)
+        assert ok_pnp and np.allclose(rv_est, rv_true, atol=1e-4) and np.allclose(tv_est, tv_true, atol=1e-4)
+
+        P1 = K @ np.hstack([np.eye(3), np.zeros((3, 1))])
+        P2 = K @ np.hstack([R_mat, tv_true.reshape(3, 1)])
+        pts3d_w = rng.uniform([-1.2, -1.0, 3.0], [1.2, 1.0, 6.0], size=(24, 3))
+        uv1 = cv.project_points(pts3d_w, np.zeros(3), np.zeros(3), K, worker=ew)
+        uv2 = cv.project_points(pts3d_w, rv_true, tv_true, K, worker=ew)
+        F_mat, f_mask = cv.find_fundamental_mat(uv1, uv2, ransac_reproj_threshold=1.0, max_iters=300, worker=ew)
+        assert int(f_mask.sum()) == 24 and abs(np.linalg.det(F_mat)) < 1e-6
+        E_mat, e_mask = cv.find_essential_mat(uv1, uv2, K, threshold=1.0, max_iters=300, worker=ew)
+        assert int(e_mask.sum()) == 24 and abs(np.linalg.det(E_mat)) < 1e-6
+        tri4 = cv.triangulate_points(P1, P2, uv1, uv2, worker=ew)
+        tri3 = (tri4[:3] / tri4[3:4]).T
+        assert np.allclose(tri3, pts3d_w, atol=1e-5)
+
+        # 8. Tier 4 & Modern Beyond-OpenCV: OBB-IoU/NMS, Hungarian, Guided Filter, SSIM, SLIC, CIoU, WBF, ByteTrack
+        assert abs(cv.obb_iou([50, 50, 20, 10, 30], [50, 50, 20, 10, 30], worker=ew) - 1.0) < 1e-9
+        obb_boxes = np.array([[50, 50, 20, 10, 30], [51, 50, 20, 10, 31], [120, 120, 20, 10, 0]], dtype=np.float64)
+        obb_keep = cv.obb_nms(obb_boxes, [0.9, 0.8, 0.7], iou_threshold=0.5, worker=ew)
+        assert obb_keep.tolist() == [0, 2]
+
+        cost_m = np.array([[10.0, 2.0, 8.0], [1.0, 9.0, 7.0], [6.0, 5.0, 1.5]], dtype=np.float64)
+        assign = cv.hungarian(cost_m, worker=ew)
+        assert assign.tolist() == [1, 0, 2]
+
+        gf = cv.guided_filter(gray, gray, radius=3, eps=0.01, worker=ew)
+        assert gf.shape == gray.shape and gf.dtype == np.uint8
+
+        s_id, s_map = cv.ssim(gray, gray, full=True, worker=ew)
+        s_diff = cv.ssim(gray, rgb[:, :, 1], worker=ew)
+        assert abs(s_id - 1.0) < 1e-9 and s_map.shape == gray.shape and s_diff < 0.5
+
+        slic_lbl = cv.slic_superpixels(rgb, n_segments=16, compactness=10.0, n_iters=6, worker=ew)
+        assert slic_lbl.shape == (48, 64) and len(np.unique(slic_lbl)) >= 8
+
+        assert abs(cv.ciou([10, 10, 30, 30], [10, 10, 30, 30], worker=ew) - 1.0) < 1e-9
+        fb, fs, fc = cv.wbf(
+            [[10, 10, 50, 50], [12, 11, 51, 49], [100, 100, 140, 140]],
+            [0.9, 0.8, 0.7], [0, 0, 1], num_models=2.0, iou_threshold=0.5, worker=ew,
+        )
+        assert len(fb) == 2 and fc.tolist() == [0, 1] and abs(fs[0] - 0.85) < 1e-9
+
+        bt_m, bt_ut, bt_uh = cv.bytetrack_associate(
+            [[10, 10, 50, 50], [100, 100, 140, 140]],
+            [[11, 10, 51, 50], [101, 101, 141, 140]],
+            [0.85, 0.25], high_thresh=0.5, low_thresh=0.1, iou_thresh=0.3, worker=ew,
+        )
+        assert bt_m == [(0, 0), (1, 1)] and bt_ut == [] and bt_uh == []
+
+    print("  [PASS] Tier 1-4 & Beyond-OpenCV pure-Rattle suite (op 159-178: imread/imwrite, filter2d, pyrUp, LAB/YCrCb, geometry, Hough, watershed, floodFill, subPix, 3D calib/PnP/F/E/triangulate, OBB-NMS, Hungarian, GuidedFilter, SSIM, SLIC, CIoU, WBF, ByteTrack)")
+
+
 if __name__ == "__main__":
     test_brief_orb_and_hamming()
     test_optical_flow_bm_and_lk()
@@ -1227,4 +1387,5 @@ if __name__ == "__main__":
     test_new_core_imgproc_contours_ransac()
     test_opencv_standard_upgrades()
     test_complete_audit_closure()
+    test_tier1_to_tier4_and_modern_ops()
     print("ALL v0.6 TESTS PASSED")
