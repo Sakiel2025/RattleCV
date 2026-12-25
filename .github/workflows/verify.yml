@@ -280,14 +280,15 @@ jobs:
           EXPECTED_VERSION=$(python3 -c 'import tomllib; print(tomllib.load(open("pyproject.toml", "rb"))["project"]["version"])')
           cd /tmp
           /tmp/rattlecv-smoke/bin/python - <<'PY'
-          import os, rattlecv
-          assert rattlecv.__version__ == os.environ["EXPECTED_VERSION"]
-          assert rattlecv.detect([(0,0,4,4,0,70), (0,0,4,4,0,90)], minimum=70, p=1, q=2) == [1]
-          assert rattlecv.giou_above((0,0,4,4), (0,0,4,4), 3, 2) is True
-          assert rattlecv.bilinear_q8(0, 100, 100, 200, 128, 128) == 100
-          with rattlecv.Worker() as w:
-              assert w.detect(rattlecv.Frame([(0,0,32,32,0,65535)])) == [0]
-          print("Wheel smoke test PASSED:", rattlecv.__version__)
+          import os
+          import rattlecv as rcv
+          assert rcv.__version__ == os.environ["EXPECTED_VERSION"]
+          assert rcv.detect([(0,0,4,4,0,70), (0,0,4,4,0,90)], minimum=70, p=1, q=2) == [1]
+          assert rcv.giou_above((0,0,4,4), (0,0,4,4), 3, 2) is True
+          assert rcv.bilinear_q8(0, 100, 100, 200, 128, 128) == 100
+          with rcv.Worker() as w:
+              assert w.detect(rcv.Frame([(0,0,32,32,0,65535)])) == [0]
+          print("Wheel smoke test PASSED:", rcv.__version__)
           PY
       - name: Exercise packaged codecs, drawing and worker pool outside checkout
         working-directory: ${{ runner.temp }}

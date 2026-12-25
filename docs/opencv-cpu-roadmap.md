@@ -10,7 +10,7 @@
 
 | 编号 | 差距项 | 现状问题 | 优化目标 | 状态 |
 | --- | --- | --- | --- | --- |
-| **P1.1** | `cvextra` 每图启进程开销 | `_resize.py` / `_extra.py` 每次调用都 `subprocess.run` 启动新 `cvextra` 进程；1080p→640×640 三通道 Resize 耗时 17–19 ms（OpenCV 0.48–0.76 ms） | 为 `cvextra` 引入常驻 `ExtraWorker`（基于 `socketpair` + C 桥接 `librcv.so` 零拷贝读写），支持在 `cv.resize(..., worker=...)` 及其他算子中复用 | ✅ 已完成 |
+| **P1.1** | `cvextra` 每图启进程开销 | `_resize.py` / `_extra.py` 每次调用都 `subprocess.run` 启动新 `cvextra` 进程；1080p→640×640 三通道 Resize 耗时 17–19 ms（OpenCV 0.48–0.76 ms） | 为 `cvextra` 引入常驻 `ExtraWorker`（基于 `socketpair` + C 桥接 `librcv.so` 零拷贝读写），支持在 `rcv.resize(..., worker=...)` 及其他算子中复用 | ✅ 已完成 |
 | **P1.2** | `resize` 内核标量重复除法与 IO 开销 | `resize_nearest_gray` / `resize_bilinear_gray` 内层循环重复计算行偏移与 x 方向除法；`cvextra` 逐字节 `input.byte()` 读入 | 提升 `cvextra` 为 64KB 批量读缓冲；新增预计算 x 映射表 `fill_nearest_lut` / `fill_bilinear_center_lut`；新增原生 HWC3 内核 + C 侧零拷贝 `rcv_exchange_hdr_bytes` | ✅ 已完成 |
 | **P1.3** | 进程内零拷贝与 SIMD / 原生多线程 | 跨进程 IPC 仍有图像拷贝开销；此前未显式使用 Rattle 原生 SIMD 与线程库 | 经核查上游 Rattle `3237c1496`：**已原生支持** `std::simd`（`u8x32` 等）、`std::thread` 及 C ABI 共享库（`extern "C"` / `rattle_exports` / `rattle_join`，但外部调用导出需 `proved = False`）。已优先落地 Rattle 原生 AVX2 `u8x32` SIMD（保留 `proved = True`）于 `threshold_binary`、`saturating_sub`（形态学梯度）、`erode_3x3`、`dilate_3x3`（`objdump` 已实证生成 `%ymm` AVX2 指令） | ✅ SIMD 已落地（`proved = True`）；C ABI 进程内调用受限于外部导出 `proved = False`，暂保留 Verified IPC |
 
@@ -39,7 +39,7 @@
 
 1. **常驻 `ExtraWorker` 与无死锁双向 C 桥接（P1.1）**：
    - 在 `native/bridge.c` 新增 `rcv_exchange_bytes`（基于 `poll()` + `MSG_DONTWAIT`，支持 1080p/4K 大图双向流式传输且不死锁），通过 `native/build.sh`（`-Wall -Wextra -Werror`）零告警编译为 `build/librcv.so`。
-   - 在 `python/native_worker.py` 新增 `ExtraWorker`，并在 `python/rattlecv/__init__.py` 导出；`cv.resize` 及所有新 `imgproc` 算子均支持 `worker=ExtraWorker()` 复用。
+   - 在 `python/native_worker.py` 新增 `ExtraWorker`，并在 `python/rattlecv/__init__.py` 导出；`rcv.resize` 及所有新 `imgproc` 算子均支持 `worker=ExtraWorker()` 复用。
 2. **半像素中心对齐双线性缩放（P3.1）与 IO/循环优化（P1.2）**：
    - 在 `vision/src/lib.rt` 新增 `bilinear_center_coord` 与 `resize_bilinear_center_gray`，在 `vision/specs/Lib.antt` / `vision/proofs/Invariants.antt` / `vision/proofs/Lib.antt` 完成 `specs.Pixels` 逐像素机器证明。
    - 在 `python/rattlecv/_resize.py` 新增 `"bilinear_center"` / `"linear_opencv"` 插值模式。
