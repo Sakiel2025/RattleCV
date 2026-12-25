@@ -581,8 +581,19 @@ def test_draw_text_and_branded_gui():
 def test_gui_debugging_suite():
     import json
     import tempfile
+    import time
     import urllib.request
     from pathlib import Path
+
+    def _wait_state(base_url, pred, timeout=3.0):
+        deadline = time.monotonic() + timeout
+        last = None
+        while True:
+            with urllib.request.urlopen(base_url + "api/state", timeout=5) as resp:
+                last = json.loads(resp.read().decode("utf-8"))
+            if pred(last) or time.monotonic() >= deadline:
+                return last
+            time.sleep(0.015)
 
     with rcv.ExtraWorker() as ew:
         try:
@@ -595,10 +606,12 @@ def test_gui_debugging_suite():
             rcv.imshow("HistWin", f0, inspect=True, history=4)
             rcv.imshow("HistWin", f1)
             rcv.imshow("HistWin", f2)
-            with urllib.request.urlopen(url + "api/state", timeout=5) as resp:
-                st = json.loads(resp.read().decode("utf-8"))
-                hw = st["windows"]["HistWin"]
-                assert hw["inspect"] == 1 and hw["history_cap"] == 4 and hw["history_len"] == 3
+            st = _wait_state(
+                url,
+                lambda s: "HistWin" in s.get("windows", {}) and s["windows"]["HistWin"].get("history_len") == 3,
+            )
+            hw = st["windows"]["HistWin"]
+            assert hw["inspect"] == 1 and hw["history_cap"] == 4 and hw["history_len"] == 3, hw
             with urllib.request.urlopen(url + "hist/HistWin/1.bmp", timeout=5) as resp:
                 decoded_h1 = rcv.decode_bmp(resp.read(), worker=ew)
                 assert np.array_equal(decoded_h1, f1)
@@ -611,12 +624,20 @@ def test_gui_debugging_suite():
             rcv.enable_history("HistWin", 0)
             rcv.set_inspect("HistWin", False)
             rcv.imshow("HistWin", f2, history=4)
+            st = _wait_state(
+                url,
+                lambda s: (
+                    "Pre" in s.get("windows", {})
+                    and s["windows"]["Pre"].get("history_len") == 1
+                    and s["windows"]["HistWin"].get("history_len") == 1
+                    and s["windows"]["HistWin"].get("inspect") == 0
+                ),
+            )
+            windows = st["windows"]
+            assert windows["Pre"]["history_len"] == 1 and windows["Pre"]["inspect"] == 1, windows["Pre"]
+            assert windows["HistWin"]["history_len"] == 1 and windows["HistWin"]["inspect"] == 0, windows["HistWin"]
             with urllib.request.urlopen(url + "hist/HistWin/0.bmp", timeout=5) as resp:
                 assert np.array_equal(rcv.decode_bmp(resp.read(), worker=ew), f2)
-            with urllib.request.urlopen(url + "api/state", timeout=5) as resp:
-                windows = json.load(resp)["windows"]
-                assert windows["Pre"]["history_len"] == 1 and windows["Pre"]["inspect"] == 1
-                assert windows["HistWin"]["history_len"] == 1 and windows["HistWin"]["inspect"] == 0
 
             # Ring-buffer eviction: /snap/<win>/<version>.bmp stays pinned to frame number
             # and dimension changes (4x3 -> 8x8) decode each historical frame with its own QOI header.
@@ -629,11 +650,19 @@ def test_gui_debugging_suite():
             rcv.imshow("RingResize", big_f)
             rcv.imshow("RingResize", big_f2)  # evicts version 1 (small_f); retains versions 2,3,4
             rcv.imshow("RingPeer", big_f2, history=3, history_group=1)
-            with urllib.request.urlopen(url + "api/state", timeout=5) as resp:
-                wmap = json.load(resp)["windows"]
-                rr = wmap["RingResize"]
-                assert rr["version"] == 4 and rr["history_len"] == 3 and rr["history_cap"] == 3
-                assert rr["history_group"] == 1 and wmap["RingPeer"]["history_group"] == 1
+            st = _wait_state(
+                url,
+                lambda s: (
+                    "RingResize" in s.get("windows", {})
+                    and "RingPeer" in s.get("windows", {})
+                    and s["windows"]["RingResize"].get("version") == 4
+                    and s["windows"]["RingPeer"].get("history_group") == 1
+                ),
+            )
+            wmap = st["windows"]
+            rr = wmap["RingResize"]
+            assert rr["version"] == 4 and rr["history_len"] == 3 and rr["history_cap"] == 3, rr
+            assert rr["history_group"] == 1 and wmap["RingPeer"]["history_group"] == 1, wmap
             import urllib.error
             try:
                 urllib.request.urlopen(url + "snap/RingResize/1.bmp", timeout=5)
@@ -659,6 +688,10 @@ def test_gui_debugging_suite():
             rcv.set_trackbar_pos("level", "Timeline", 8)
             rcv.imshow("Timeline", f2)
             rcv.imshow("Timeline", f2[:8, :10])
+            _wait_state(
+                url,
+                lambda s: "Timeline" in s.get("windows", {}) and s["windows"]["Timeline"].get("version") == 4,
+            )
             with urllib.request.urlopen(url + "info/Timeline/2.json", timeout=5) as resp:
                 info = json.load(resp)
                 assert (info["width"], info["height"], info["meta"]) == (24, 16, "sample two")
