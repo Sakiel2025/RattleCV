@@ -9,8 +9,9 @@ from std.List use List
 from std.Path use ◌≡◌, refl
 from std.Logic use inl, inr, ◌⊎◌
 use Rattle.vision.specs as specs
-from Rattle.vision.specs use Pixels, PixelsI32, ElemSpec, SwapRB, HsvSpec, Hwc3Nearest, Hwc4Nearest, sum_prefix, sum_list
-from RattleIntegers.Integer use ℤ, pos
+from Rattle.vision.specs use Pixels, PixelsI32, ElemSpec, SwapRB, HsvSpec, Hwc3Nearest, Hwc4Nearest, sum_prefix, sum_list, f64_zero
+from RattleIntegers.Integer use ℤ, pos, neg_ℤ, ◌≤ℤ◌, ◌+ℤ◌
+from RattleIeee.Float use Float
 
 mul_le : (a A b B : ℕ) → a ≤ A → b ≤ B → a * b ≤ A * B
 mul_le a A b B ha hb = grind
@@ -510,3 +511,162 @@ resize_nearest_hwc4-loop-x-preserved h =
          (grind (hsx, h.s_base.is, h.srow.is, get_elem?-eq-get_or {A = ℕ} _ 0))
          (grind (hsx, h.s_base.is, h.srow.is, get_elem?-eq-get_or {A = ℕ} _ 0))
          (grind (hsx, h.s_base.is, h.srow.is, get_elem?-eq-get_or {A = ℕ} _ 0)))
+
+pub obb_nms_f64-loop-j-init {𝓁} : needs.obb_nms_f64-loop-j-init-goal {𝓁}
+obb_nms_f64-loop-j-init h =
+    let (_, _, _, _, _, prev_nz) = h.loop-i.invariant in
+    (omega, grind length-set,
+     λ k hk.
+         let cases : (k < h.loop-i.keep_n) ⊎ (k ≡ h.loop-i.keep_n) = omega in
+         elim cases [
+             inl earlier ↦
+                 let hnz = prev_nz k earlier in
+                 grind (hnz, get_or-set_same, get_or-set-ne)
+           | inr same ↦
+                 grind (get_or-set_same, get_or-set-ne)
+         ])
+
+pub obb_nms_f64-loop-j-preserved {𝓁} : needs.obb_nms_f64-loop-j-preserved-goal {𝓁}
+obb_nms_f64-loop-j-preserved h =
+    let (_, _, prev_nz) = h.loop-j.invariant in
+    elim h.after-if-idx_j-n.branch [
+        inl way ↦
+            elim way.if-obb_iou_pair_f64-iou_thresh.branch [
+                inl w2 ↦
+                    (omega, grind,
+                     λ k hk.
+                         let hnz = prev_nz k hk in
+                         grind (hnz, get_or-set_same, get_or-set-ne))
+              | inr w2 ↦
+                    (omega, grind, λ k hk. grind prev_nz)
+            ]
+      | inr way ↦
+            (omega, grind, λ k hk. grind prev_nz)
+    ]
+
+pub obb_nms_f64-loop-i-preserved {𝓁} : needs.obb_nms_f64-loop-i-preserved-goal {𝓁}
+obb_nms_f64-loop-i-preserved h =
+    let (_, _, _, _, (prev_ok, prev_dist), prev_nz) = h.loop-i.invariant in
+    elim h.after-if-idx_i-n.branch [
+        inl way ↦
+            (omega, omega, grind, grind,
+             ((λ k hk. grind (prev_ok, get_or-set_same, get_or-set-ne)),
+              (λ a b hab hb.
+                  let cases : (b < h.loop-i.keep_n) ⊎ (b ≡ h.loop-i.keep_n) = omega in
+                  elim cases [
+                      inl earlier ↦
+                          let hd = prev_dist a b hab earlier in
+                          grind (hd, get_or-set-ne)
+                    | inr same ↦
+                          let hnz = prev_nz a omega in
+                          grind (hnz, get_elem?-eq-get_or {A = ℕ} _ 0, get_or-set_same, get_or-set-ne)
+                  ])),
+             (λ k hk. grind way.loop-j.invariant.2))
+      | inr way ↦
+            (omega, omega, grind, grind,
+             ((λ k hk. grind prev_ok), (λ a b hab hb. grind prev_dist)),
+             (λ k hk. grind prev_nz))
+    ]
+
+pub hungarian_f64-loop-r0-preserved {𝓁} : needs.hungarian_f64-loop-r0-preserved-goal {𝓁}
+hungarian_f64-loop-r0-preserved h =
+    (omega, grind length-set,
+     λ r hr.
+         let cases : (r < h.loop-r0.r0) ⊎ (r ≡ h.loop-r0.r0) = omega in
+         elim cases [
+             inl earlier ↦ let old = h.loop-r0.invariant.2 r earlier in grind get_or-set-ne
+           | inr same ↦ grind get_or-set_same
+         ])
+
+pub hungarian_f64-loop-c1-preserved {𝓁} : needs.hungarian_f64-loop-c1-preserved-goal {𝓁}
+hungarian_f64-loop-c1-preserved h =
+    let (_, _, _, prev_rng, prev_inj, prev_cost) = h.loop-c1.invariant in
+    elim h.after-if-r1-ge1.branch [
+        inl way ↦
+            elim way.after-if-ri-n_rows.branch [
+                inl w2 ↦
+                    (omega, omega, grind,
+                     (λ r hr.
+                         let cases : (r ≡ way.ri.result) ⊎ (¬ (r ≡ way.ri.result)) = grind in
+                         elim cases [
+                             inl same ↦ inr (grind get_or-set_same, grind get_or-set_same)
+                           | inr diff ↦
+                                 elim (prev_rng r hr) [
+                                     inl unm ↦ inl (grind (unm, get_or-set-ne))
+                                   | inr bnd ↦ inr (grind (bnd.0, get_or-set-ne), grind (bnd.1, get_or-set-ne))
+                                 ]
+                         ]),
+                     (λ r1 r2 hr12 hr2 hpos.
+                         let c1 : (r1 ≡ way.ri.result) ⊎ (¬ (r1 ≡ way.ri.result)) = grind in
+                         elim c1 [
+                             inl s1 ↦
+                                 elim (prev_rng r2 hr2) [
+                                     inl unm ↦ grind (unm, get_or-set_same, get_or-set-ne)
+                                   | inr bnd ↦ grind (bnd.1, get_or-set_same, get_or-set-ne)
+                                 ]
+                           | inr d1 ↦
+                                 let c2 : (r2 ≡ way.ri.result) ⊎ (¬ (r2 ≡ way.ri.result)) = grind in
+                                 elim c2 [
+                                     inl s2 ↦
+                                         elim (prev_rng r1 omega) [
+                                             inl unm ↦ grind (unm, get_or-set_same, get_or-set-ne)
+                                           | inr bnd ↦ grind (bnd.1, get_or-set_same, get_or-set-ne)
+                                         ]
+                                   | inr d2 ↦
+                                         let hinj = prev_inj r1 r2 hr12 hr2 (grind get_or-set-ne) in
+                                         grind (hinj, get_or-set-ne)
+                                 ]
+                         ]),
+                     (λ r c hr hc heq.
+                         let cases : (r ≡ way.ri.result) ⊎ (¬ (r ≡ way.ri.result)) = grind in
+                         elim cases [
+                             inl same ↦
+                                 grind (get_elem?-eq-get_or {A = Float} _ f64_zero, get_or-set_same)
+                           | inr diff ↦
+                                 let hcost = prev_cost r c hr hc (grind get_or-set-ne) in
+                                 grind hcost
+                         ]))
+              | inr w2 ↦
+                    (omega, omega, grind,
+                     (λ r hr.
+                         elim (prev_rng r hr) [
+                             inl unm ↦ inl (grind unm)
+                           | inr bnd ↦ inr (grind bnd.0, grind bnd.1)
+                         ]),
+                     (λ r1 r2 hr12 hr2 hpos. grind prev_inj),
+                     (λ r c hr hc heq. grind prev_cost))
+            ]
+      | inr way ↦
+            (omega, omega, grind,
+             (λ r hr.
+                 elim (prev_rng r hr) [
+                     inl unm ↦ inl (grind unm)
+                   | inr bnd ↦ inr (grind bnd.0, grind bnd.1)
+                 ]),
+             (λ r1 r2 hr12 hr2 hpos. grind prev_inj),
+             (λ r c hr hc heq. grind prev_cost))
+    ]
+
+pub wbf_fuse_f64-loop-i-preserved {𝓁} : needs.wbf_fuse_f64-loop-i-preserved-goal {𝓁}
+wbf_fuse_f64-loop-i-preserved h =
+    let (_, _, _, _, _, _, _, prev_ne) = h.loop-i.invariant in
+    elim h.if-idx-n.branch [
+        inl way ↦
+            elim way.if-best_c-n_clusters.branch [
+                inl w2 ↦
+                    elim w2.if-cnts-lt1000000.branch [
+                        inl w3 ↦
+                            (omega, omega, grind, grind, grind, grind, grind,
+                             λ c hc. grind (prev_ne, get_or-set_same, get_or-set-ne))
+                      | inr w3 ↦
+                            (omega, omega, grind, grind, grind, grind, grind,
+                             λ c hc. grind prev_ne)
+                    ]
+              | inr w2 ↦
+                    (omega, omega, grind, grind, grind, grind, grind,
+                     λ c hc. grind (prev_ne, get_or-set_same, get_or-set-ne))
+            ]
+      | inr way ↦
+            (omega, omega, grind, grind, grind, grind, grind,
+             λ c hc. grind prev_ne)
+    ]

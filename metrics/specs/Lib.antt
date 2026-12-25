@@ -1,7 +1,10 @@
 from Rattle.rattlecv.types use Rect
-from Prim.Native.Nat use ℕ, min, max, ◌*◌, ◌+◌, ◌-◌
-from std.Bool use Bool
-from native.Bool use ltb
+from Prim.Native.Nat use ℕ, min, max, ◌*◌, ◌+◌, ◌-◌, ◌<◌, ◌≤◌
+from std.List use List
+from native.List use get_or
+from std.Bool use Bool, cond
+from native.Bool use ltb, leb
+from std.Path use ◌≡◌
 
 abbrev pub inter_area : Rect → Rect → ℕ
 inter_area a b = (min a.x2 b.x2 - max a.x1 b.x1) * (min a.y2 b.y2 - max a.y1 b.y1)
@@ -19,3 +22,25 @@ giou_gt a b p q =
     let u = union_area a b in
     let c = enc_area a b in
     ltb ((u * c) * p) ((i * c + u * u) * q)
+
+abbrev pub area_hi_u16 : ℕ → ℕ → ℕ → ℕ → ℕ
+area_hi_u16 x1 y1 x2 y2 =
+    let w = cond (leb x1 x2) (x2 - x1 + 1) 1 in
+    let h = cond (leb y1 y2) (y2 - y1 + 1) 1 in
+    w * h
+
+abbrev pub RankBefore : List ℕ → ℕ → ℕ → Type 0
+RankBefore s x y =
+    (get_or s y 0 ≤ get_or s x 0)
+    × (get_or s y 0 ≡ get_or s x 0 → x < y)
+
+-- Semantic output contract for adaptive_nms_f64:
+-- 1. Every kept index is in [0, n) and satisfies score >= minimum.
+-- 2. Kept indices are strictly ranked by descending score with stable tie-breaking (hence pairwise distinct).
+abbrev pub AdaptiveKept : List ℕ → List ℕ → ℕ → ℕ → ℕ → Type 0
+AdaptiveKept scores out_ids n minimum cnt =
+    ((j : ℕ) → j < cnt →
+        (get_or out_ids j 0 < n)
+        × (minimum ≤ get_or scores (get_or out_ids j 0) 0))
+    × ((a b : ℕ) → a < b → b < cnt →
+        RankBefore scores (get_or out_ids a 0) (get_or out_ids b 0))

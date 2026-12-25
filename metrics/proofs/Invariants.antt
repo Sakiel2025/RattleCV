@@ -2,8 +2,9 @@ from RattleGenerated.Prelude use ThisTarget
 mod invariants ⦃this_target : ThisTarget⦄ where
 from Rattle.metrics.crate.given use big_cmp-given, big_cmp36-given, big_add-given, big_sub-given, big_sub36-given, big_mul36-given, big_mul_u16-given, adaptive_nms_f64-given
 from Prim.Native.Nat use ℕ, ◌-◌, ◌≤◌, ◌<◌, ◌*◌
-from native.List use length
+from native.List use length, get_or
 from std.Path use ◌≡◌
+from Rattle.metrics.specs use AdaptiveKept, RankBefore
 
 abbrev pub big_cmp {𝓁} : big_cmp-given {𝓁, _}
 big_cmp = record {
@@ -53,10 +54,12 @@ abbrev pub adaptive_nms_f64 {𝓁} : adaptive_nms_f64-given {𝓁, _}
 adaptive_nms_f64 = record {
     loop-init_i = λ now. (now.init_i ≤ now.valid) × (length now.keep.old ≡ now.n);
     loop-init_i-measure = λ now. now.valid - now.init_i;
-    loop-i = λ now. (now.i ≤ now.valid) × (length now.keep.old ≡ now.n) × (now.comps ≤ 1000000000000) × (now.refines ≤ 1000000000000);
+    loop-i = λ now. (now.i ≤ now.valid) × (length now.keep.old ≡ now.n) × (now.comps ≤ 1000000000000) × (now.refines ≤ now.comps);
     loop-i-measure = λ now. now.valid - now.i;
-    loop-k = λ now. (now.k ≤ now.i) × (length now.keep.old ≡ now.n) × (now.comps ≤ 1000000000000) × (now.refines ≤ 1000000000000);
+    loop-k = λ now. (now.k ≤ now.i) × (length now.keep.old ≡ now.n) × (now.comps ≤ 1000000000000) × (now.refines ≤ now.comps);
     loop-k-measure = λ now. now.i - now.k;
-    loop-m = λ now. (now.m ≤ now.valid) × (now.out_cnt ≤ now.n) × (length now.out_ids.old ≡ now.n);
+    loop-m = λ now. (now.m ≤ now.valid) × (now.out_cnt ≤ now.m) × (length now.out_ids.old ≡ now.n)
+        × AdaptiveKept now.scores.now now.out_ids.old now.n now.minimum now.out_cnt
+        × ((j k : ℕ) → j < now.out_cnt → now.m ≤ k → k < now.valid → RankBefore now.scores.now (get_or now.out_ids.old j 0) (get_or now.order.old k 0));
     loop-m-measure = λ now. now.valid - now.m;
 }

@@ -313,7 +313,11 @@ mod tests {
 
 #[total]
 fn span_m1_u16(lo: u16, hi: u16) -> u64
-    ensures { result ≤ 65535 }
+    ensures {
+        (result ≤ 65535)
+        × (hi ≤ lo + 1 → result ≡ 0)
+        × (lo + 1 < hi → result + lo + 1 ≡ hi)
+    }
 {
     let l = lo as u64;
     let h = hi as u64;
@@ -322,7 +326,11 @@ fn span_m1_u16(lo: u16, hi: u16) -> u64
 
 #[total]
 fn span_p1_u16(lo: u16, hi: u16) -> u64
-    ensures { result ≤ 65536 }
+    ensures {
+        (result ≤ 65536)
+        × (hi + 1 ≤ lo → result ≡ 0)
+        × (lo < hi + 1 → result + lo ≡ hi + 1)
+    }
 {
     let l = lo as u64;
     let h = hi as u64;
@@ -331,7 +339,7 @@ fn span_p1_u16(lo: u16, hi: u16) -> u64
 
 #[total]
 fn box_area_lo_u16(x1: u16, y1: u16, x2: u16, y2: u16) -> u64
-    ensures { result ≤ 4294836225 }
+    ensures { (result ≤ 4294836225) × (result ≤ specs.area_hi_u16 x1 y1 x2 y2) }
 {
     let w = span_m1_u16(x1, x2);
     let h = span_m1_u16(y1, y2);
@@ -340,7 +348,7 @@ fn box_area_lo_u16(x1: u16, y1: u16, x2: u16, y2: u16) -> u64
 
 #[total]
 fn box_area_hi_u16(x1: u16, y1: u16, x2: u16, y2: u16) -> u64
-    ensures { result ≤ 4294967296 }
+    ensures { (result ≤ 4294967296) × (result ≡ specs.area_hi_u16 x1 y1 x2 y2) }
 {
     let w = if x2 >= x1 { (x2 - x1) as u64 + 1 } else { 1 };
     let h = if y2 >= y1 { (y2 - y1) as u64 + 1 } else { 1 };
@@ -351,6 +359,7 @@ fn box_area_hi_u16(x1: u16, y1: u16, x2: u16, y2: u16) -> u64
 /// quantized by rounding with max coordinate error +-0.5.
 /// Allows degenerate grid boxes (x1 <= x2, y1 <= y2).
 /// Returns (inter_lo, inter_hi, union_lo, union_hi).
+/// Formally proved interval soundness: inter_lo <= inter_hi and union_lo <= union_hi.
 #[total]
 pub fn adaptive_bounds_u16(
     ax1: u16, ay1: u16, ax2: u16, ay2: u16,
@@ -361,6 +370,8 @@ pub fn adaptive_bounds_u16(
         × (result.1 ≤ 4294967296)
         × (result.2 ≤ 8589934592)
         × (result.3 ≤ 8589934592)
+        × (result.0 ≤ result.1)
+        × (result.2 ≤ result.3)
     }
 {
     let x_lo = if ax1 > bx1 { ax1 } else { bx1 };
@@ -368,8 +379,14 @@ pub fn adaptive_bounds_u16(
     let y_lo = if ay1 > by1 { ay1 } else { by1 };
     let y_hi = if ay2 < by2 { ay2 } else { by2 };
 
-    let il = span_m1_u16(x_lo, x_hi) * span_m1_u16(y_lo, y_hi);
-    let ih = span_p1_u16(x_lo, x_hi) * span_p1_u16(y_lo, y_hi);
+    let sx_lo = span_m1_u16(x_lo, x_hi);
+    let sy_lo = span_m1_u16(y_lo, y_hi);
+    let sx_hi = span_p1_u16(x_lo, x_hi);
+    let sy_hi = span_p1_u16(y_lo, y_hi);
+    prove! { sx_lo ≤ sx_hi };
+    prove! { sy_lo ≤ sy_hi };
+    let il = sx_lo * sy_lo;
+    let ih = sx_hi * sy_hi;
 
     let al = box_area_lo_u16(ax1, ay1, ax2, ay2);
     let bl = box_area_lo_u16(bx1, by1, bx2, by2);
@@ -379,7 +396,8 @@ pub fn adaptive_bounds_u16(
     let ul = if m1 > ab_sub { m1 } else { ab_sub };
 
     let sum_hi = box_area_hi_u16(ax1, ay1, ax2, ay2) + box_area_hi_u16(bx1, by1, bx2, by2);
-    let uh = if sum_hi >= il { sum_hi - il } else { 0 };
+    let uh_raw = if sum_hi >= il { sum_hi - il } else { 0 };
+    let uh = if uh_raw >= ul { uh_raw } else { ul };
     (il, ih, ul, uh)
 }
 
@@ -390,7 +408,9 @@ pub fn adaptive_classify_u16(
     ax1: u16, ay1: u16, ax2: u16, ay2: u16,
     bx1: u16, by1: u16, bx2: u16, by2: u16,
     p: u16, q: u16,
-) -> u8 {
+) -> u8
+    ensures { (result ≤ 2) × (q ≤ p → result ≡ 0) }
+{
     if p >= q || q == 0 {
         return 0;
     }
@@ -716,7 +736,12 @@ pub fn adaptive_nms_f64(
         × (length keep.old ≡ n)
         × (length out_ids.old ≡ n)
     }
-    ensures { result.0 ≤ n }
+    ensures {
+        (result.0 ≤ n)
+        × (result.2 ≤ result.1)
+        × (length out_ids.new ≡ n)
+        × specs.AdaptiveKept scores.now out_ids.new n minimum result.0
+    }
 {
     if n == 0 {
         return (0, 0, 0);
@@ -772,7 +797,7 @@ pub fn adaptive_nms_f64(
                                 } else if v == 1 {
                                     true
                                 } else {
-                                    if refines < 1000000000000u64 {
+                                    if refines < comps {
                                         refines += 1;
                                     }
                                     f64_exact_iou_above(

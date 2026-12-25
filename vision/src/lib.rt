@@ -17626,7 +17626,9 @@ fn obb_corners_f64(cx: f64, cy: f64, w: f64, h: f64, angle_deg: f64, ox: &mut [f
 
 // Exact Sutherland-Hodgman convex polygon intersection area & IoU of two rotated boxes (op 173).
 #[total]
-pub fn obb_iou_pair_f64(a: &[f64; 5], b: &[f64; 5]) -> f64 {
+pub fn obb_iou_pair_f64(a: &[f64; 5], b: &[f64; 5]) -> f64
+    ensures { specs.UnitIntervalF64 result }
+{
     let area_a = fmul(a[2], a[3]);
     let area_b = fmul(b[2], b[3]);
     if area_a <= 1e-12 || area_b <= 1e-12 { return 0.0; }
@@ -17706,7 +17708,14 @@ pub fn obb_iou_pair_f64(a: &[f64; 5], b: &[f64; 5]) -> f64 {
     }
     let inter = fmul(0.5, fabs_f64(area2));
     let uni = fsub(fadd(area_a, area_b), inter);
-    if uni > 1e-12 { fdiv(inter, uni) } else { 0.0 }
+    let raw = if uni > 1e-12 { fdiv(inter, uni) } else { 0.0 };
+    if raw >= 0.0 && raw <= 1.0 {
+        raw
+    } else if raw > 1.0 {
+        1.0
+    } else {
+        0.0
+    }
 }
 
 // Verified exact Rotated Bounding Box NMS (op 173).
@@ -17733,6 +17742,7 @@ pub fn obb_nms_f64(
         × (length order.new ≡ n)
         × (length suppressed.new ≡ n)
         × (length out_keep.new ≡ n)
+        × (specs.DistinctValidIndices out_keep.new n result)
     }
 {
     if n == 0 { return 0; }
@@ -17770,6 +17780,7 @@ pub fn obb_nms_f64(
         if idx_i < n && suppressed[idx_i] == 0 {
             prove! { keep_n < n };
             out_keep[keep_n] = idx_i;
+            suppressed[idx_i] = 2;
             keep_n += 1;
             let bi = idx_i * 5;
             prove! { bi + 4 < n * 5 };
@@ -17810,7 +17821,10 @@ pub fn hungarian_f64(
         × (length cost.now ≡ n_rows * n_cols)
         × (length out_col_for_row.old ≡ n_rows)
     }
-    ensures { length out_col_for_row.new ≡ n_rows }
+    ensures {
+        (length out_col_for_row.new ≡ n_rows)
+        × (specs.HungarianValid cost.now n_rows n_cols max_cost out_col_for_row.new)
+    }
 {
     let dim = if n_rows >= n_cols { n_rows } else { n_cols };
     let big: f64 = 1e15;
@@ -18370,6 +18384,7 @@ pub fn wbf_fuse_f64(
         × (length out_classes.new ≡ n)
         × (length w_sums.new ≡ n)
         × (length cnts.new ≡ n)
+        × (specs.NonEmptyClusters cnts.new result)
     }
 {
     if n == 0 { return 0; }

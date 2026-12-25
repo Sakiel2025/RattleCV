@@ -64,14 +64,14 @@ pip install --pre "rattlecv[numpy]" # 含 NumPy NMS 与图像处理接口
 - `threshold_binary`、`erode_3x3`、`dilate_3x3`、形态学梯度（`saturating_sub`）、`absdiff` 与 `bitwise_*` 均已接入 Rattle 原生 `std::simd`（`u8x32`）向量化内核（保留 `proved = True` 并生成 AVX2 `%ymm` 指令）。
 
 **验证层级与边界划分如下：**
-1. **算法语义正确性证明（AnTT）**：整数目标检测后处理 `pipeline` 的端到端规格（稳定排序、置信度过滤、精确同类 NMS）、核心 `resize`/滤波/色彩算子的逐像素规格，以及直方图计数守恒定理（`sum(hist) == n`）。
-2. **内存安全、边界安全、防溢出与必终止证明（`#[total]`）**：全部 Rattle 计算内核（含 `adaptive_nms_f64`、72-limb 精确 IoU、图像编解码及 `op 33–186` 扩展算子）均通过形式化证明无越界、无整数溢出、无除零且必终止，并满足明确的输出长度/上界后置条件。
+1. **算法语义正确性证明（AnTT）**：整数目标检测后处理 `pipeline` 的端到端规格（稳定排序、置信度过滤、精确同类 NMS）、核心 `resize`/滤波/色彩算子的逐像素规格、直方图计数守恒定理（`sum(hist) == n`），以及 `main` 分支中核心招牌算子的语义定理：`adaptive_bounds_u16`/`adaptive_classify_u16`/`adaptive_nms_f64`（区间上下界健全性 `i_lo ≤ i_hi`、`u_lo ≤ u_hi`，`AdaptiveKept` 合法下标/阈值达标/严格排序去重，`refines ≤ comps`）、`hungarian_f64`（合法列范围、一一对应单射匹配与 IEEE-754 代价门控 `cost[r, c] ≤ max_cost`）、`obb_iou_pair_f64`（IEEE-754 `0.0 ≤ result ≤ 1.0` 且非 NaN）、`obb_nms_f64`（合法且两两互异的输出下标）与 `wbf_fuse_f64`（非空融合簇不变量）。
+2. **内存安全、边界安全、防溢出与必终止证明（`#[total]`）**：全部 Rattle 计算内核（含 72-limb 精确 IoU、图像编解码及 `op 33–186` 扩展算子）均通过形式化证明无越界、无整数溢出、无除零且必终止，并满足明确的输出长度/上界后置条件。
 3. **编译与 x86-64 机器码验证**：三个独立可执行程序（`cvpipe`、`cvextra`、`cvgui`）均以 `proved = True` 编译、通过 `.verdict` 校验，并检验原生执行与 `x86-run` 模型执行的逐字节一致性。
 4. **Python 接口、C 通信与差分测试（位于形式化证明边界之外）**：参数检查、IPC/SHM 通信、GUI 交互与进程管理、轻量适配计算（如连通域最终浮点质心除法、`moments` 的 `cx`/`cy` 质心与 `letterbox` 返回的浮点比例），以及面向 OpenCV、NumPy 与 `fractions.Fraction` 的数值差分测试。
 
 **Rattle 层还提供**[矩阵乘法与转置、三维向量点积与叉积、针孔相机投影](vision/src/lib.rt)以及[一维卡尔曼滤波](tracker/src/lib.rt)。这些功能没有独立的 Python 顶层接口。
 
-**功能边界**　RattleCV 的视觉计算内核（含常规 NMS、自适应精度 FP64 NMS 与精确 binary64 有理数 IoU、几何/滤波/形态学、Suzuki-Abe 轮廓拓扑、24 阶矩与 Hu 不变矩、Felzenszwalb 精确 L2 距离变换、Hartley+LM RANSAC 单应性估计、ORB/光流与纯 Rattle 编解码）使用 Rattle 实现，Python 和 C 负责接口绑定、参数量化、任务调度、数据传输及极少量接口适配计算（如连通域最终浮点质心除法与 Letterbox 返回的浮点比例）。RattleCV 内置纯 Rattle 图像编解码（P5/P6 PNM、24-bit 无压缩 BMP、RGB/RGBA QOI，以及 `main` 分支的 RFC 2083/1951 PNG 与 ITU-T T.81 Baseline JPEG）以及纯 Rattle 原生 WebGUI / 实时推流与终端预览（`cvgui` + `imshow`、`create_trackbar`、`set_mouse_callback`、`select_roi`、`wait_key`、`term_show`，位于 `main` 未发版），目前不提供视频采集与文件读写（`videoio`）、神经网络推理（`dnn`）或 GPU 加速。Rattle 上游已支持 C ABI 共享库（`extern "C"`），但外部调用路径需 `proved = False`，因此 RattleCV 采用独立的已验证可执行文件 + IPC 以保留完整可执行程序证明。
+**功能边界**　RattleCV 的视觉计算内核（含常规 NMS、自适应精度 FP64 NMS 与精确 binary64 有理数 IoU、几何/滤波/形态学、Suzuki-Abe 轮廓拓扑、24 个 0–3 阶矩分量与 Hu 不变矩、Felzenszwalb 精确 L2 距离变换、Hartley+LM RANSAC 单应性估计、ORB/光流与纯 Rattle 编解码）使用 Rattle 实现，Python 和 C 负责接口绑定、参数量化、任务调度、数据传输及极少量接口适配计算（如连通域最终浮点质心除法与 Letterbox 返回的浮点比例）。RattleCV 内置纯 Rattle 图像编解码（P5/P6 PNM、24-bit 无压缩 BMP、RGB/RGBA QOI，以及 `main` 分支的 RFC 2083/1951 PNG 与 ITU-T T.81 Baseline JPEG）以及纯 Rattle 原生 WebGUI / 实时推流与终端预览（`cvgui` + `imshow`、`create_trackbar`、`set_mouse_callback`、`select_roi`、`wait_key`、`term_show`，位于 `main` 未发版），目前不提供视频采集与文件读写（`videoio`）、神经网络推理（`dnn`）或 GPU 加速。Rattle 上游已支持 C ABI 共享库（`extern "C"`），但外部调用路径需 `proved = False`，因此 RattleCV 采用独立的已验证可执行文件 + IPC 以保留完整可执行程序证明。
 
 ## 证明范围
 

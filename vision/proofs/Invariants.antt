@@ -6,7 +6,7 @@ from RattleIntegers.Integer use pos, neg_ℤ, ◌≤ℤ◌
 from native.List use length, get_or
 from std.Path use ◌≡◌
 from Prim.Native.Nat use ◌+◌
-from Rattle.vision.specs use Pixels, PixelsI32, ElemSpec, SwapRB, HsvSpec, Hwc3Nearest, Hwc4Nearest, sum_list, nearest, linear, linear_center, border_const, flip_h, flip_v, thresh_bin, bt601_gray, gaussian_3x3, erode_3x3, dilate_3x3, sobel_mag_3x3, rot90_cw, rot90_ccw, rot180, box_blur_3x3, conv3x3_i32, roi_byte
+from Rattle.vision.specs use Pixels, PixelsI32, ElemSpec, SwapRB, HsvSpec, Hwc3Nearest, Hwc4Nearest, sum_list, nearest, linear, linear_center, border_const, flip_h, flip_v, thresh_bin, bt601_gray, gaussian_3x3, erode_3x3, dilate_3x3, sobel_mag_3x3, rot90_cw, rot90_ccw, rot180, box_blur_3x3, conv3x3_i32, roi_byte, HungarianRange, HungarianInjective, HungarianCostGated, DistinctValidIndices, NonEmptyClusters
 
 abbrev pub resize_nearest_gray {𝓁} : resize_nearest_gray-given {𝓁, _}
 resize_nearest_gray = record {
@@ -2605,9 +2605,12 @@ obb_nms_f64 = record {
     loop-si-measure = λ now. now.n - now.si;
     loop-sj = λ now. (now.sj ≤ now.si) × (length now.order.old ≡ now.n);
     loop-sj-measure = λ now. now.sj;
-    loop-i = λ now. (now.i ≤ now.n) × (now.keep_n ≤ now.i) × (length now.suppressed.old ≡ now.n) × (length now.out_keep.old ≡ now.n);
+    loop-i = λ now. (now.i ≤ now.n) × (now.keep_n ≤ now.i) × (length now.suppressed.old ≡ now.n) × (length now.out_keep.old ≡ now.n)
+        × DistinctValidIndices now.out_keep.old now.n now.keep_n
+        × ((k : ℕ) → k < now.keep_n → ¬ (get_or now.suppressed.old (get_or now.out_keep.old k 0) 0 ≡ 0));
     loop-i-measure = λ now. now.n - now.i;
-    loop-j = λ now. (now.j ≤ now.n) × (length now.suppressed.old ≡ now.n);
+    loop-j = λ now. (now.j ≤ now.n) × (length now.suppressed.old ≡ now.n)
+        × ((k : ℕ) → k < now.keep_n → ¬ (get_or now.suppressed.old (get_or now.out_keep.old k 0) 0 ≡ 0));
     loop-j-measure = λ now. now.n - now.j;
 }
 
@@ -2623,9 +2626,13 @@ hungarian_f64 = record {
     loop-j2-measure = λ now. now.dim + 1 - now.j2;
     loop-aug = λ now. (now.aug ≤ now.dim + 1);
     loop-aug-measure = λ now. now.dim + 1 - now.aug;
-    loop-r0 = λ now. (now.r0 ≤ now.n_rows) × (length now.out_col_for_row.old ≡ now.n_rows);
+    loop-r0 = λ now. (now.r0 ≤ now.n_rows) × (length now.out_col_for_row.old ≡ now.n_rows)
+        × ((r : ℕ) → r < now.r0 → get_or now.out_col_for_row.old r (neg_ℤ (pos 1)) ≡ neg_ℤ (pos 1));
     loop-r0-measure = λ now. now.n_rows - now.r0;
-    loop-c1 = λ now. (1 ≤ now.c1) × (now.c1 ≤ now.n_cols + 1) × (length now.out_col_for_row.old ≡ now.n_rows);
+    loop-c1 = λ now. (1 ≤ now.c1) × (now.c1 ≤ now.n_cols + 1) × (length now.out_col_for_row.old ≡ now.n_rows)
+        × HungarianRange now.out_col_for_row.old now.n_rows (now.c1 - 1)
+        × HungarianInjective now.out_col_for_row.old now.n_rows
+        × HungarianCostGated now.cost.now now.n_rows now.n_cols now.max_cost now.out_col_for_row.old;
     loop-c1-measure = λ now. now.n_cols + 1 - now.c1;
 }
 
@@ -2703,7 +2710,8 @@ wbf_fuse_f64 = record {
     loop-si-measure = λ now. now.n - now.si;
     loop-sj = λ now. (now.sj ≤ now.si) × (length now.order.old ≡ now.n);
     loop-sj-measure = λ now. now.sj;
-    loop-i = λ now. (now.i ≤ now.n) × (now.n_clusters ≤ now.i) × (length now.out_boxes.old ≡ now.n * 4) × (length now.out_scores.old ≡ now.n) × (length now.out_classes.old ≡ now.n) × (length now.w_sums.old ≡ now.n) × (length now.cnts.old ≡ now.n);
+    loop-i = λ now. (now.i ≤ now.n) × (now.n_clusters ≤ now.i) × (length now.out_boxes.old ≡ now.n * 4) × (length now.out_scores.old ≡ now.n) × (length now.out_classes.old ≡ now.n) × (length now.w_sums.old ≡ now.n) × (length now.cnts.old ≡ now.n)
+        × NonEmptyClusters now.cnts.old now.n_clusters;
     loop-i-measure = λ now. now.n - now.i;
     loop-c = λ now. (now.c ≤ now.n_clusters) × (now.best_c ≤ now.n);
     loop-c-measure = λ now. now.n_clusters - now.c;

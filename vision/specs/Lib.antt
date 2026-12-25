@@ -1,6 +1,10 @@
 from Prim.Native.Nat use ℕ, min, max, ◌*◌, ◌+◌, ◌-◌, ◌/◌, ◌%◌, ◌<◌, ◌≤◌, zero, suc
-from RattleIntegers.Integer use ℤ, pos, ◌*ℤ◌, ◌+ℤ◌
-from std.Bool use cond, ◌&&◌
+from RattleIntegers.Integer use ℤ, pos, neg_ℤ, ◌*ℤ◌, ◌+ℤ◌, ◌≤ℤ◌
+from std.Bool use cond, ◌&&◌, true
+from std.Logic use ◌⊎◌
+from RattleIeee.Float use Float, binary64
+from RattleIeee.Compare use le
+from RattleIeee.Bits use of_bits
 from native.Bool use ltb, leb
 from std.List use List
 from native.List use get_or
@@ -249,3 +253,51 @@ Hwc4Nearest dst src x_lut sw sh dw dh n =
         × (get_or dst (db + 1) 0 ≡ get_or src (sb + 1) 0)
         × (get_or dst (db + 2) 0 ≡ get_or src (sb + 2) 0)
         × (get_or dst (db + 3) 0 ≡ get_or src (sb + 3) 0)
+
+-- IEEE-754 double-precision unit interval [0.0, 1.0] (implies not NaN, non-negative, and <= 1.0).
+abbrev pub f64_zero : Float
+f64_zero = of_bits binary64 0
+
+abbrev pub f64_one : Float
+f64_one = of_bits binary64 4607182418800017408
+
+abbrev pub UnitIntervalF64 : Float → Type 0
+UnitIntervalF64 x = (le f64_zero x ≡ true) × (le x f64_one ≡ true)
+
+-- Hungarian assignment range: every row in [0, n_rows) is either unmatched (-1) or in [0, upper_col).
+abbrev pub HungarianRange : List ℤ → ℕ → ℕ → Type 0
+HungarianRange out n_rows upper_col =
+    (r : ℕ) → r < n_rows →
+        (get_or out r (neg_ℤ (pos 1)) ≡ neg_ℤ (pos 1))
+        ⊎ ((pos 0 ≤ℤ get_or out r (neg_ℤ (pos 1))) × (get_or out r (neg_ℤ (pos 1)) +ℤ pos 1 ≤ℤ pos upper_col))
+
+-- Hungarian one-to-one partial matching (injectivity): no two distinct rows share a column.
+abbrev pub HungarianInjective : List ℤ → ℕ → Type 0
+HungarianInjective out n_rows =
+    (r1 r2 : ℕ) → r1 < r2 → r2 < n_rows →
+        pos 0 ≤ℤ get_or out r1 (neg_ℤ (pos 1)) →
+        ¬ (get_or out r1 (neg_ℤ (pos 1)) ≡ get_or out r2 (neg_ℤ (pos 1)))
+
+-- Hungarian cost-gating soundness: every matched pair (r, c) satisfies cost[r * n_cols + c] <= max_cost.
+abbrev pub HungarianCostGated : List Float → ℕ → ℕ → Float → List ℤ → Type 0
+HungarianCostGated cost n_rows n_cols max_cost out =
+    (r c : ℕ) → r < n_rows → c < n_cols →
+        get_or out r (neg_ℤ (pos 1)) ≡ pos c →
+        le (get_or cost (r * n_cols + c) f64_zero) max_cost ≡ true
+
+abbrev pub HungarianValid : List Float → ℕ → ℕ → Float → List ℤ → Type 0
+HungarianValid cost n_rows n_cols max_cost out =
+    HungarianRange out n_rows n_cols
+    × HungarianInjective out n_rows
+    × HungarianCostGated cost n_rows n_cols max_cost out
+
+-- Every emitted detection index in [0, count) is valid (< n) and pairwise distinct (no duplicates).
+abbrev pub DistinctValidIndices : List ℕ → ℕ → ℕ → Type 0
+DistinctValidIndices out n count =
+    ((k : ℕ) → k < count → get_or out k 0 < n)
+    × ((a b : ℕ) → a < b → b < count → ¬ (get_or out a 0 ≡ get_or out b 0))
+
+-- Every emitted WBF cluster in [0, n_clusters) has at least one fused box.
+abbrev pub NonEmptyClusters : List ℕ → ℕ → Type 0
+NonEmptyClusters cnts n_clusters =
+    (c : ℕ) → c < n_clusters → 1 ≤ get_or cnts c 0

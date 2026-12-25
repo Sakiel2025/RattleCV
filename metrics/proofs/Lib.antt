@@ -1,8 +1,9 @@
-from RattleGenerated.Prelude use ThisTarget
+from RattleGenerated.Prelude use ThisTarget, inl, inr
 mod proofs ⦃this_target : ThisTarget⦄ where
 pub from Rattle.core.specs.Lemmas.Auto use auto as default_tactic
 use Rattle.metrics.crate.needs as needs
 from Prim.Native.Nat use ℕ, ◌*◌, ◌+◌, ◌<◌, ◌≤◌
+from native.List use get_elem?-eq-get_or, get_or-set_same, get_or-set-ne
 
 mul_le : (a A b B : ℕ) → a ≤ A → b ≤ B → a * b ≤ A * B
 mul_le a A b B ha hb = grind
@@ -51,3 +52,31 @@ pub adaptive_classify-overflow_mul-i_hi-else-i_lo-u_hi {𝓁} : needs.adaptive_c
 adaptive_classify-overflow_mul-i_hi-else-i_lo-u_hi known =
     let h = mul_le known.i_hi.result 18446744073709551615 known.q128.result 65535 omega omega in
     omega h
+
+pub adaptive_bounds_u16-returns {𝓁} : needs.adaptive_bounds_u16-returns-goal {𝓁}
+adaptive_bounds_u16-returns known =
+    let h_il = mul_le known.span_m1_u16-sx_lo.result known.span_p1_u16-sx_hi.result known.span_m1_u16-sy_lo.result known.span_p1_u16-sy_hi.result omega omega in
+    (grind, grind, grind, grind, omega h_il, omega)
+
+pub adaptive_nms_f64-loop-m-preserved {𝓁} : needs.adaptive_nms_f64-loop-m-preserved-goal {𝓁}
+adaptive_nms_f64-loop-m-preserved h =
+    let (_, _, _, (kept_ok, kept_ord), prev_lt) = h.loop-m.invariant in
+    let (_, sorted_ord, _) = h.stable_sort.ensures.value in
+    let (_, split_hi, _) = h.cutoff-raw_valid.ensures.value in
+    elim h.if-keep-ne0-2.branch [
+      inl way ↦ elim way.after-if-id_m-n.branch [
+        inl way2 ↦
+          (omega, omega, grind,
+           ((λ j hj. grind (kept_ok, split_hi, get_elem?-eq-get_or {A = ℕ} _ 0, get_or-set_same, get_or-set-ne)),
+            (λ a b hab hb. grind (kept_ord, prev_lt, get_elem?-eq-get_or {A = ℕ} _ 0, get_or-set_same, get_or-set-ne))),
+           (λ j k hj hk1 hk2. grind (prev_lt, sorted_ord, get_elem?-eq-get_or {A = ℕ} _ 0, get_or-set_same, get_or-set-ne)))
+      | inr way2 ↦
+          (omega, omega, grind,
+           ((λ j hj. grind kept_ok), (λ a b hab hb. grind kept_ord)),
+           (λ j k hj hk1 hk2. grind prev_lt))
+      ]
+    | inr way ↦
+        (omega, omega, grind,
+         ((λ j hj. grind kept_ok), (λ a b hab hb. grind kept_ord)),
+         (λ j k hj hk1 hk2. grind prev_lt))
+    ]
