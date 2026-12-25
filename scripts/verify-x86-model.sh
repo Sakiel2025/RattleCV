@@ -222,9 +222,26 @@ extra_payload = (
     + struct.pack("<8H13d", 140, 2, 2, 2, 2, 1, 0, 0, 10.0, 10.0, 1.0, 1.0, 0.0, 0.0, 0.0, 0.0, 0.0, 10.0, 10.0, 1.0, 1.0) + bytes([10, 20, 30, 40])
     + struct.pack("<4H", 141, 2, 2, 3) + bytes([10, 20, 30, 40, 50, 60, 70, 80, 90, 100, 110, 120])
     + struct.pack("<HI", 142, 4) + b"BAD!"
+    # op 143-158: ORB quadtree+cont-angle, f64 PyrLK, f64 remap, LMEDS, LINE_AA, Hershey font, RGB+mask TM, Voronoi DT, JPEG codec, f64 suite, masked core
+    + struct.pack("<4HI", 143, 8, 8, 20, 16) + bytes([0]*64)
+    + struct.pack("<HI3H4H4H4i", 144, 4, 16, 16, 4, 2, 12, 2, 12, 2, 2, 12, 12, 10, 20, 30, 40)
+    + struct.pack("<4H2H", 145, 8, 8, 1, 4, 4) + bytes([100]*64)
+    + struct.pack("<6Hd4d", 146, 8, 8, 1, 2, 5, 1e-4, 4.0, 4.0, 0.0, 0.0) + bytes([50]*64) + bytes([50]*64)
+    + struct.pack("<8H", 147, 2, 2, 2, 2, 1, 1, 0) + bytes([10, 20, 30, 40]) + struct.pack("<8d", 0.0, 1.0, 0.0, 1.0, 0.0, 0.0, 1.0, 1.0)
+    + struct.pack("<H2IQ", 148, 4, 1, 42) + struct.pack("<16d", 0.0, 10.0, 10.0, 0.0, 0.0, 0.0, 10.0, 10.0, 1.0, 11.0, 11.0, 1.0, 2.0, 2.0, 12.0, 12.0)
+    + struct.pack("<7H4d", 149, 4, 4, 255, 0, 0, 2, 0.0, 0.0, 3.0, 3.0) + bytes(48)
+    + struct.pack("<9H3d", 150, 8, 8, 255, 255, 255, 1, 1, 1, 1.0, 7.0, 0.25) + b"A" + bytes(3 * 64)
+    + struct.pack("<8H", 151, 3, 3, 3, 2, 2, 5, 1) + bytes([50]*27) + bytes([50]*12) + bytes([1, 1, 1, 1])
+    + struct.pack("<3H", 152, 3, 3) + bytes([0, 0, 0, 0, 1, 0, 0, 0, 0])
+    + struct.pack("<5H", 153, 8, 8, 1, 80) + bytes([128]*64)
+    + struct.pack("<HI", 154, 4) + b"BAD!"
+    + struct.pack("<2HIH2d4d", 155, 4, 4, 0, 0.5, 1.0, 0.1, 0.6, 0.4, 0.9)
+    + struct.pack("<HI2H", 156, 4, 1, 0) + bytes([10, 20, 30, 40]) + bytes([5, 5, 5, 5]) + bytes([1, 0, 1, 0])
+    + struct.pack("<3H", 157, 2, 2) + bytes([10, 20, 30, 40]) + bytes([1, 0, 1, 0])
+    + struct.pack("<HI", 158, 4) + bytes([10, 20, 10, 40]) + bytes([1, 0, 1, 0])
     + struct.pack("<H", 0)
 )
 extra_out = run_and_compare("cvextra", cvextra, extra_payload)
-assert len(extra_out) >= 6 and extra_out[-6:] == bytes(6), f"unexpected tail output: {extra_out[-6:]!r}"
-print("x86-model passed: cvextra matched native output on GIoU/DIoU/Soft-NMS/Adaptive and op 33-88, 91-142.")
+assert len(extra_out) >= 1024 and struct.unpack("<I", extra_out[-1024 + 10 * 4 : -1024 + 11 * 4])[0] == 2, "unexpected masked hist tail"
+print("x86-model passed: cvextra matched native output on GIoU/DIoU/Soft-NMS/Adaptive and op 33-88, 91-158.")
 PY

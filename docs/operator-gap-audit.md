@@ -1,17 +1,17 @@
 # RattleCV 现有算子功能差距审查与升级记录（对照 OpenCV 标准）
 
 > 本文档最初对 RattleCV `main` 分支（commit `c2fe610`）中已实现的全部视觉算子进行代码级审计。
-> **最新状态**：以下审计出的 **P0（8/8 项）** 与 **P1（核心 10/12 项）** 差距已全部使用 **100% 纯 Rattle（`#[total]`、`proved = True`、AnTT 形式化证明）** 完成升级，并通过了与 OpenCV（`cv2`）的逐项差分测试（`op 124–142`）。
+> **最新状态**：以下审计出的 **P0（8/8 项）、P1（12/12 项）与 P2（通用浮点与掩码支持）** 已全部使用 **100% 纯 Rattle（`#[total]`、`proved = True`、AnTT 形式化证明）** 完成升级（`op 124–158`），并通过与 OpenCV（`cv2`）的逐项差分测试。
 
 ---
 
 ## 一、总览与升级状态
 
-| 等级 | 涉及算子组 | 当前升级状态（纯 Rattle `op 124–142`） |
+| 等级 | 涉及算子组 | 当前升级状态（纯 Rattle `op 124–158`） |
 |---|---|---|
-| **P0：核心算法缩水** | `find_contours`, `find_homography`, `match_template`, `distance_transform`, `moments`, `point_polygon_test`, `draw_line`/`polylines`, `PNG codec` | ✅ **已全部升级达标**（Suzuki-Abe 内孔洞+层级树、Hartley+LM、6 种模板匹配、Felzenszwalb 精确 L2 距离变换、24 矩+7 Hu 矩、f64 有符号点到多边形距离、粗线绘制、纯 Rattle RFC 2083/1951 PNG 编解码） |
-| **P1：常用选项与语义对齐** | `good_features_to_track`, `canny`, `clahe`, `adaptive_threshold`, `threshold`, `connected_components`, `morphology_ex`, `warp_*`/`undistort`, `normalize`, `bilateral_filter`/`laplacian` | ✅ **已全部补齐**（纯 Rattle 3×3 NMS+mask+Harris GFTT、Canny ap=5/7+L2、CLAHE 相对倍率、Gaussian 自适应阈值、5 模式+Otsu/Triangle 阈值、8-连通域、TOPHAT/BLACKHAT/HITMISS+任意核、INTER_NEAREST/LINEAR/CUBIC+5 边界+newCameraMatrix、NORM_L1/L2/INF+mask、3D RGB 双边滤波、多核 Laplacian） |
-| **P2 / 长尾项（暂留后续）** | 全线通用 `float32/int16` 重载、全线 `mask`、JPEG 编解码、Hershey 矢量字体、ORB 四叉树/1.2× 缩放金字塔 | ⏳ 明确记录为后续路线图（`draw_text` 仍为 5×7 点阵、`codecs` 覆盖 PNM/BMP/QOI/PNG） |
+| **P0：核心算法缩水（8/8）** | `find_contours`, `find_homography`, `match_template`, `distance_transform`, `moments`, `point_polygon_test`, `draw_text`/`draw_line`/`polylines`, `PNG + JPEG codecs` | ✅ **全部达标**：Suzuki-Abe 内孔洞+层级树、Hartley+LM+LMEDS、全 6 模式（含 RGB+mask）模板匹配、Felzenszwalb 精确 L2+Voronoi 标签距离变换、24 矩+7 Hu 矩、`f64` 有符号距离、SDF `LINE_AA` 粗线 + Hershey 矢量字体、纯 Rattle RFC 2083/1951 PNG & ITU-T T.81 Baseline JPEG（支持 4:2:0 解码） |
+| **P1：常用选项与语义对齐（12/12）** | `orb_detect_and_compute`, `optical_flow_pyr_lk`, `good_features_to_track`, `canny`, `clahe`, `adaptive_threshold`, `threshold`, `connected_components`, `morphology_ex`, `warp_*`/`undistort`/`remap`, `normalize`, `bilateral_filter`/`laplacian` | ✅ **全部达标**：1.2× 8 层 ORB 金字塔 + FAST-9 NMS + QuadTree 均匀分布 + 连续角描述子、`f64` 亚像素 PyrLK（含 `err`/`min_eig_threshold`/`backward_check`）、纯 Rattle GFTT、Canny ap=5/7+L2、CLAHE 相对倍率、Gaussian 自适应阈值、5 模式+Otsu/Triangle 阈值、8-连通域、TOPHAT/BLACKHAT/HITMISS+任意核、`INTER_NEAREST/LINEAR/CUBIC`+5 边界+`new_camera_matrix`+`f64 remap`、`NORM_L1/L2/INF`+`mask`、3D RGB 双边滤波、多核 Laplacian |
+| **P2：系统性能力增强** | 通用 `float32`/`float64` 算子套件、核心算子全线 `mask` 参数 | ✅ **已补齐**：`gaussian_blur`/`box_blur`/`sobel`/`laplacian`/`resize`/`warp_affine`/`warp_perspective`/`remap`/`threshold` 均原生支持 `float32`/`float64`（`op 155`）；`add`/`subtract`/`bitwise_*`/`pixel_min`/`pixel_max`/`absdiff`/`mean_std_dev`/`min_max_loc`/`calc_hist` 均原生支持 `mask`（`op 156–158`） |
 
 ---
 

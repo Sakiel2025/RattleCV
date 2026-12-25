@@ -59,8 +59,36 @@ def resize(image, dsize, interpolation="bilinear", *, worker=None):
             out_planes.view(dtype="u1").ravel()[:] = memoryview(raw).cast("B")
         res = out_planes[0] if src.ndim == 2 else np.ascontiguousarray(np.moveaxis(out_planes, 0, 2))
         return res.astype(np.uint16, copy=False)
+    if src.dtype in (np.float32, np.float64):
+        if src.ndim not in (2, 3) or (src.ndim == 3 and src.shape[2] not in (1, 3, 4)):
+            raise ValueError("expected HW or HWC with 1, 3 or 4 channels")
+        sh, sw = src.shape[:2]
+        dw, dh = dsize
+        if any(isinstance(x, (bool, np.bool_)) for x in (dw, dh)):
+            raise TypeError("dimensions must be integers")
+        dw, dh = operator.index(dw), operator.index(dh)
+        if not all(1 <= x <= 8192 for x in (sw, sh, dw, dh)):
+            raise ValueError("source and destination dimensions must be in [1, 8192]")
+        interp_map = {"nearest": 0, "bilinear": 1, "bilinear_center": 1, "linear_opencv": 1, "cubic": 2, "bicubic": 2}
+        if interpolation not in interp_map:
+            raise ValueError("float resize supports 'nearest', 'bilinear', 'linear_opencv', 'cubic'")
+        im = interp_map[interpolation]
+        orig_dtype = src.dtype
+        planes = src[None] if src.ndim == 2 else np.moveaxis(src, 2, 0)
+        hdr = struct.pack("<7H", 155, 1, sw, sh, dw, dh, im)
+        payload = b"".join(hdr + np.ascontiguousarray(p, dtype="<f8").tobytes() for p in planes)
+        out_planes = np.empty((len(planes), dh, dw), dtype="<f8")
+        if worker is not None:
+            worker.exchange_into(payload, out_planes)
+        else:
+            raw = _run(payload)
+            if len(raw) != out_planes.nbytes:
+                raise RuntimeError("incorrect cvextra float resize response size")
+            out_planes.view(dtype="u1").ravel()[:] = memoryview(raw).cast("B")
+        res = out_planes[0] if src.ndim == 2 else np.ascontiguousarray(np.moveaxis(out_planes, 0, 2))
+        return res.astype(orig_dtype, copy=False)
     if src.dtype != np.uint8:
-        raise TypeError("expected uint8 or uint16 image")
+        raise TypeError("expected uint8, uint16, float32, or float64 image")
     if src.ndim not in (2, 3) or (src.ndim == 3 and src.shape[2] not in (1, 3, 4)):
         raise ValueError("expected HW or HWC with 1, 3 or 4 channels")
     sh, sw = src.shape[:2]

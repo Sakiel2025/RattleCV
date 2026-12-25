@@ -1065,6 +1065,154 @@ def test_opencv_standard_upgrades():
     print("  [PASS] OpenCV-standard pure-Rattle upgrades (op 124-142: Suzuki-Abe, 24-moments+Hu, L2 DT, Hartley+LM, 6-mode TM, 3D bilateral, GFTT, CC8, PNG)")
 
 
+def test_complete_audit_closure():
+    try:
+        import cv2
+    except ImportError:
+        cv2 = None
+
+    rng = np.random.default_rng(777)
+    rgb = rng.integers(30, 225, size=(48, 64, 3), dtype=np.uint8)
+    # Smooth gradient + geometric shapes for clean JPEG & optical flow testing
+    yy, xx = np.mgrid[0:64, 0:64]
+    smooth_rgb = np.stack([
+        ((xx * 3 + yy) % 256).astype(np.uint8),
+        ((yy * 3 + 40) % 256).astype(np.uint8),
+        (((xx + yy) * 2) % 256).astype(np.uint8),
+    ], axis=2)
+
+    with cv.ExtraWorker() as ew:
+        # 1. Upgraded ORB: 1.2x 8-level pyramid + FAST-9 NMS + QuadTree + continuous-angle ORB-256 (op 143-145)
+        tex = np.zeros((160, 160), dtype=np.uint8)
+        for y in range(16, 144, 16):
+            for x in range(16, 144, 16):
+                tex[y : y + 8, x : x + 8] = 220
+        kps, descs = cv.orb_detect_and_compute(tex, nfeatures=120, nlevels=8, scale_factor=1.2, use_octree=True, worker=ew)
+        assert len(kps) >= 30 and descs.shape == (len(kps), 32)
+        assert len(set(kps[:, 2].tolist())) >= 3
+
+        # 2. Upgraded f64 sub-pixel PyrLK with return_err & backward_check (op 146)
+        # Non-periodic multi-scale texture (avoids checkerboard spatial aliasing at coarse pyramid levels)
+        ly, lx = np.mgrid[0:128, 0:128].astype(np.float64)
+        lk_img = np.clip(
+            128.0
+            + 55.0 * np.sin(lx * 0.13) * np.cos(ly * 0.11)
+            + 35.0 * np.cos(lx * 0.29 + ly * 0.17)
+            + 25.0 * np.sin((lx - ly) * 0.23),
+            0.0,
+            255.0,
+        ).astype(np.uint8)
+        lk_shift = np.roll(np.roll(lk_img, 6, axis=1), -5, axis=0)
+        pts = np.array([[48.0, 48.0], [80.0, 64.0], [64.0, 88.0]], dtype=np.float64)
+        nxt, st, err = cv.optical_flow_pyr_lk(lk_img, lk_shift, pts, max_level=3, win_radius=5, return_err=True, backward_check=True, worker=ew)
+        assert int(st.sum()) == 3 and float(err.max()) < 5.0
+        assert float(np.abs((nxt - pts) - np.array([6.0, -5.0])).max()) < 0.25
+
+        # 3. f64 sub-pixel remap (op 147) & LMEDS homography (op 148)
+        my_f, mx_f = np.mgrid[0:48, 0:64].astype(np.float64)
+        rem_cub = cv.remap(rgb, mx_f, my_f, cv.BORDER_REFLECT_101, interpolation=cv.INTER_CUBIC, worker=ew)
+        assert np.array_equal(rem_cub, rgb)
+
+        sp = rng.uniform(0.0, 500.0, size=(24, 2))
+        true_H = np.array([[1.08, -0.05, 14.0], [0.06, 0.94, -9.0], [1e-4, -1e-4, 1.0]], dtype=np.float64)
+        proj = np.hstack([sp, np.ones((24, 1))]) @ true_H.T
+        dp = proj[:, :2] / proj[:, 2:3]
+        dp[18:] += rng.uniform(80.0, 150.0, size=(6, 2))
+        H_lmeds, m_lmeds = cv.find_homography(sp, dp, method=cv.LMEDS, max_iters=600, seed=13, worker=ew)
+        assert H_lmeds is not None and int(m_lmeds[:18].sum()) == 18 and np.allclose(H_lmeds, true_H, atol=1e-4)
+
+        # 4. LINE_AA anti-aliased line (op 149) & Hershey Simplex vector text (op 150)
+        canvas = np.zeros((64, 160, 3), dtype=np.uint8)
+        aa_ln = cv.draw_line(canvas, (5, 5), (60, 40), (255, 255, 255), thickness=2, line_type=cv.LINE_AA, worker=ew)
+        # Anti-aliased line must produce intermediate blended gray values strictly between 0 and 255
+        mid_vals = aa_ln[(aa_ln[:, :, 0] > 10) & (aa_ln[:, :, 0] < 245)]
+        assert len(mid_vals) > 10
+        txt_img = cv.draw_text(canvas, "RATTLE 2.0!", (8, 44), (0, 240, 180), scale=1.1, font_face=cv.FONT_HERSHEY_SIMPLEX, thickness=2, line_type=cv.LINE_AA, worker=ew)
+        assert int(np.count_nonzero(txt_img)) > 300
+
+        # 5. Color RGB + Masked match_template (op 151) & Voronoi L2 DT (op 152)
+        tmpl_rgb = rgb[10:20, 12:22].copy()
+        t_mask = np.ones((10, 10), dtype=np.uint8)
+        t_mask[0:3, 0:3] = 0
+        mt_rgb = cv.match_template(rgb, tmpl_rgb, method=cv.TM_CCOEFF_NORMED, mask=t_mask, worker=ew)
+        assert abs(float(mt_rgb[10, 12]) - 1.0) < 1e-4
+        if cv2 is not None:
+            mt_rgb_unm = cv.match_template(rgb, tmpl_rgb, method=cv.TM_CCOEFF_NORMED, worker=ew)
+            cv_mt_rgb = cv2.matchTemplate(rgb, tmpl_rgb, cv2.TM_CCOEFF_NORMED)
+            assert np.allclose(mt_rgb_unm, cv_mt_rgb, atol=1e-4)
+
+        dt_in = np.full((16, 16), 255, dtype=np.uint8)
+        dt_in[2, 3] = 0
+        dt_in[13, 12] = 0
+        dt_d, dt_lbl = cv.distance_transform_with_labels(dt_in, worker=ew)
+        assert dt_lbl[2, 3] == 2 * 16 + 3 + 1 and dt_lbl[3, 4] == dt_lbl[2, 3]
+        assert dt_lbl[13, 12] == 13 * 16 + 12 + 1 and dt_lbl[12, 11] == dt_lbl[13, 12]
+        assert abs(float(dt_d[3, 4]) - np.sqrt(2.0)) < 1e-4
+
+        # 6. Pure-Rattle Baseline JPEG codec (op 153-154) + OpenCV 4:2:0 JPEG bidirectional interop!
+        jpg_rgb = cv.encode_jpeg(smooth_rgb, quality=92, worker=ew)
+        assert jpg_rgb[:2] == b"\xff\xd8" and jpg_rgb[-2:] == b"\xff\xd9"
+        dec_rgb = cv.decode_jpeg(jpg_rgb, worker=ew)
+        assert dec_rgb.shape == smooth_rgb.shape
+        mae_self = float(np.abs(dec_rgb.astype(np.float64) - smooth_rgb.astype(np.float64)).mean())
+        assert mae_self < 3.0, f"JPEG self roundtrip MAE too high: {mae_self}"
+        jpg_gray = cv.encode_jpeg(smooth_rgb[:, :, 0], quality=92, worker=ew)
+        dec_gray = cv.decode_jpeg(jpg_gray, worker=ew)
+        assert dec_gray.shape == (64, 64) and float(np.abs(dec_gray.astype(np.float64) - smooth_rgb[:, :, 0].astype(np.float64)).mean()) < 3.0
+        if cv2 is not None:
+            # OpenCV decodes our pure-Rattle JPEG
+            cv_dec = cv2.imdecode(np.frombuffer(jpg_rgb, dtype=np.uint8), cv2.IMREAD_COLOR)[:, :, ::-1]
+            assert float(np.abs(cv_dec.astype(np.float64) - dec_rgb.astype(np.float64)).mean()) < 1.5
+            # Our pure-Rattle decoder decodes OpenCV's real 4:2:0 subsampled JPEG!
+            ok_j, cv_jpg = cv2.imencode(".jpg", smooth_rgb[:, :, ::-1], [cv2.IMWRITE_JPEG_QUALITY, 90])
+            assert ok_j
+            r_dec_cv = cv.decode_jpeg(cv_jpg.tobytes(), worker=ew)
+            cv_dec_cv = cv2.imdecode(cv_jpg, cv2.IMREAD_COLOR)[:, :, ::-1]
+            assert r_dec_cv.shape == smooth_rgb.shape
+            mae_interop = float(np.abs(r_dec_cv.astype(np.float64) - cv_dec_cv.astype(np.float64)).mean())
+            assert mae_interop < 2.5, f"Rattle JPEG decoder vs OpenCV 4:2:0 MAE too high: {mae_interop}"
+
+        # 7. P2 Universal float32 image processing suite (op 155)
+        f_img = rng.uniform(-5.0, 5.0, size=(24, 32)).astype(np.float32)
+        f_blur = cv.gaussian_blur(f_img, 5, 1.0, worker=ew)
+        f_box = cv.box_blur(f_img, 3, worker=ew)
+        f_sob = cv.sobel(f_img, 1, 0, 3, worker=ew)
+        f_lap = cv.laplacian(f_img, ksize=1, worker=ew)
+        f_res = cv.resize(f_img, (16, 12), "linear_opencv", worker=ew)
+        f_wrp = cv.warp_affine(f_img, np.array([[1.0, 0.0, 0.0], [0.0, 1.0, 0.0]]), (32, 24), worker=ew)
+        _, f_thr = cv.threshold(f_img, 0.0, 1.0, cv.THRESH_BINARY, worker=ew)
+        assert f_blur.dtype == np.float32 and f_box.dtype == np.float32 and f_sob.dtype == np.float32
+        assert f_lap.dtype == np.float32 and f_res.shape == (12, 16) and f_res.dtype == np.float32
+        assert np.allclose(f_wrp, f_img, atol=1e-6)
+        assert np.array_equal(f_thr, np.where(f_img > 0.0, 1.0, 0.0).astype(np.float32))
+        if cv2 is not None:
+            cv_f_box = cv2.boxFilter(f_img, -1, (3, 3), borderType=cv2.BORDER_REFLECT_101)
+            cv_f_sob = cv2.Sobel(f_img, -1, 1, 0, ksize=3, borderType=cv2.BORDER_REFLECT_101)
+            cv_f_res = cv2.resize(f_img, (16, 12), interpolation=cv2.INTER_LINEAR)
+            assert np.allclose(f_box, cv_f_box, atol=1e-5)
+            assert np.allclose(f_sob, cv_f_sob, atol=1e-5)
+            assert np.allclose(f_res, cv_f_res, atol=1e-5)
+
+        # 8. P2 Universal mask support on core ops, stats & hist (op 156-158)
+        a8 = rng.integers(0, 200, size=(20, 24), dtype=np.uint8)
+        b8 = rng.integers(0, 100, size=(20, 24), dtype=np.uint8)
+        msk = np.zeros((20, 24), dtype=np.uint8)
+        msk[4:14, 5:18] = 255
+        m_add = cv.add(a8, b8, mask=msk, worker=ew)
+        assert np.all(m_add[msk == 0] == 0)
+        assert np.array_equal(m_add[msk > 0], np.minimum(255, a8[msk > 0].astype(np.int32) + b8[msk > 0].astype(np.int32)).astype(np.uint8))
+        m_and = cv.bitwise_and(a8, b8, mask=msk, worker=ew)
+        assert np.array_equal(m_and[msk > 0], a8[msk > 0] & b8[msk > 0]) and np.all(m_and[msk == 0] == 0)
+        mu_m, sd_m = cv.mean_std_dev(a8, mask=msk, worker=ew)
+        assert abs(mu_m[0] - a8[msk > 0].mean()) < 1e-9 and abs(sd_m[0] - a8[msk > 0].std()) < 1e-9
+        mn_m, mx_m, _, _ = cv.min_max_loc(a8, mask=msk, worker=ew)
+        assert mn_m == int(a8[msk > 0].min()) and mx_m == int(a8[msk > 0].max())
+        h_m = cv.calc_hist(a8, mask=msk, worker=ew)
+        assert int(h_m.sum()) == int(np.count_nonzero(msk))
+
+    print("  [PASS] Complete audit closure (op 143-158: ORB QuadTree, f64 PyrLK, LMEDS, LINE_AA, Hershey, RGB+mask TM, Voronoi DT, JPEG 4:2:0 interop, float32 suite, masked core)")
+
+
 if __name__ == "__main__":
     test_brief_orb_and_hamming()
     test_optical_flow_bm_and_lk()
@@ -1078,4 +1226,5 @@ if __name__ == "__main__":
     test_gui_debugging_suite()
     test_new_core_imgproc_contours_ransac()
     test_opencv_standard_upgrades()
+    test_complete_audit_closure()
     print("ALL v0.6 TESTS PASSED")

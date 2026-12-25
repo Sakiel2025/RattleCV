@@ -12401,3 +12401,2881 @@ pub fn decode_png_u8(
     }
     true
 }
+
+// ============================================================
+// Section 26: ORB QuadTree + Continuous Angle, f64 PyrLK, f64 Remap, LMEDS Homography (op 143-148)
+// ============================================================
+
+#[total]
+pub fn fast_corners_nms_gray(
+    src: &[u8],
+    w: usize,
+    h: usize,
+    thresh: u8,
+    max_pts: usize,
+    score_buf: &mut [i32],
+    out_x: &mut [u16],
+    out_y: &mut [u16],
+    out_score: &mut [i32],
+) -> usize
+    requires {
+        (0 < w) × (0 < h) × (w ≤ 4096) × (h ≤ 4096)
+        × (0 < max_pts) × (max_pts ≤ 65536)
+        × (length src.now ≡ w * h)
+        × (length score_buf.old ≡ w * h)
+        × (length out_x.old ≡ max_pts)
+        × (length out_y.old ≡ max_pts)
+        × (length out_score.old ≡ max_pts)
+    }
+    ensures {
+        (length score_buf.new ≡ w * h)
+        × (length out_x.new ≡ max_pts)
+        × (length out_y.new ≡ max_pts)
+        × (length out_score.new ≡ max_pts)
+        × (result ≤ max_pts)
+    }
+{
+    let n = w * h;
+    let mut zi: usize = 0;
+    while zi < n {
+        prove! { zi < n };
+        score_buf[zi] = 0;
+        zi += 1;
+    }
+    if w < 7 || h < 7 {
+        return 0;
+    }
+    let rx: [i32; 16] = [0, 1, 2, 3, 3, 3, 2, 1, 0, -1, -2, -3, -3, -3, -2, -1];
+    let ry: [i32; 16] = [-3, -3, -2, -1, 0, 1, 2, 3, 3, 3, 2, 1, 0, -1, -2, -3];
+    let t = thresh as i32;
+
+    let mut y: usize = 3;
+    while y + 3 < h {
+        let mut x: usize = 3;
+        while x + 3 < w {
+            let c = src[y * w + x] as i32;
+            let hi = c + t;
+            let lo = c - t;
+            // Quick cardinal rejection (pixels 0, 4, 8, 12)
+            let p0 = src[(y - 3) * w + x] as i32;
+            let p4 = src[y * w + (x + 3)] as i32;
+            let p8 = src[(y + 3) * w + x] as i32;
+            let p12 = src[y * w + (x - 3)] as i32;
+            let mut nb: u32 = 0;
+            let mut nd: u32 = 0;
+            if p0 > hi { nb += 1; } else if p0 < lo { nd += 1; }
+            if p4 > hi { nb += 1; } else if p4 < lo { nd += 1; }
+            if p8 > hi { nb += 1; } else if p8 < lo { nd += 1; }
+            if p12 > hi { nb += 1; } else if p12 < lo { nd += 1; }
+            if nb >= 3 || nd >= 3 {
+                let mut ring: [u8; 16] = [0; 16];
+                let mut ri: usize = 0;
+                while ri < 16 {
+                    let nx = ((x as i32) + rx[ri]) as usize;
+                    let ny = ((y as i32) + ry[ri]) as usize;
+                    prove! { nx < w × ny < h };
+                    ring[ri] = src[ny * w + nx];
+                    ri += 1;
+                }
+                let mut run_b: u32 = 0;
+                let mut run_d: u32 = 0;
+                let mut max_b: u32 = 0;
+                let mut max_d: u32 = 0;
+                let mut k: usize = 0;
+                while k < 25 {
+                    let v = ring[k % 16] as i32;
+                    if v > hi {
+                        run_b += 1;
+                        if run_b > max_b { max_b = run_b; }
+                        run_d = 0;
+                    } else if v < lo {
+                        run_d += 1;
+                        if run_d > max_d { max_d = run_d; }
+                        run_b = 0;
+                    } else {
+                        run_b = 0;
+                        run_d = 0;
+                    }
+                    k += 1;
+                }
+                if max_b >= 9 || max_d >= 9 {
+                    // Sum of excess differences over the 16-pixel ring
+                    let mut sc: u32 = 0;
+                    let mut si: usize = 0;
+                    while si < 16 {
+                        let rv = ring[si] as i32;
+                        let ad = if rv >= c { (rv - c) as u32 } else { (c - rv) as u32 };
+                        let tu = thresh as u32;
+                        if ad > tu { sc += ad - tu; }
+                        si += 1;
+                    }
+                    let idx = y * w + x;
+                    prove! { idx < n };
+                    score_buf[idx] = if sc > 0 { sc as i32 } else { 1 };
+                }
+            }
+            x += 1;
+        }
+        y += 1;
+    }
+
+    // 3x3 local non-maximum suppression
+    let mut cnt: usize = 0;
+    let mut y2: usize = 3;
+    while y2 + 3 < h && cnt < max_pts {
+        let mut x2: usize = 3;
+        while x2 + 3 < w && cnt < max_pts {
+            let idx = y2 * w + x2;
+            prove! { idx < n };
+            let s = score_buf[idx];
+            if s > 0 {
+                let s_ul = score_buf[(y2 - 1) * w + (x2 - 1)];
+                let s_u  = score_buf[(y2 - 1) * w + x2];
+                let s_ur = score_buf[(y2 - 1) * w + (x2 + 1)];
+                let s_l  = score_buf[y2 * w + (x2 - 1)];
+                let s_r  = score_buf[y2 * w + (x2 + 1)];
+                let s_dl = score_buf[(y2 + 1) * w + (x2 - 1)];
+                let s_d  = score_buf[(y2 + 1) * w + x2];
+                let s_dr = score_buf[(y2 + 1) * w + (x2 + 1)];
+                if s > s_ul && s > s_u && s > s_ur && s > s_l && s >= s_r && s >= s_dl && s >= s_d && s >= s_dr {
+                    prove! { cnt < max_pts };
+                    out_x[cnt] = x2 as u16;
+                    out_y[cnt] = y2 as u16;
+                    out_score[cnt] = s;
+                    cnt += 1;
+                }
+            }
+            x2 += 1;
+        }
+        y2 += 1;
+    }
+    cnt
+}
+
+// Verified OpenCV-style QuadTree (distributeOctTree) spatial uniform keypoint distribution.
+// Returns count of selected keypoints written as original indices in out_idx[0..cnt].
+#[total]
+pub fn orb_octree_distribute(
+    in_x: &[u16],
+    in_y: &[u16],
+    in_score: &[i32],
+    n_in: usize,
+    w: u16,
+    h: u16,
+    target_n: usize,
+    node_box: &mut [u16],
+    node_cnt: &mut [u32],
+    node_active: &mut [u8],
+    pt_node: &mut [u16],
+    out_idx: &mut [u32],
+) -> usize
+    requires {
+        (0 < n_in) × (n_in ≤ 65536)
+        × (0 < target_n) × (target_n ≤ 4096)
+        × (0 < w) × (0 < h)
+        × (length in_x.now ≡ n_in)
+        × (length in_y.now ≡ n_in)
+        × (length in_score.now ≡ n_in)
+        × (length node_box.old ≡ 16384 * 4)
+        × (length node_cnt.old ≡ 16384)
+        × (length node_active.old ≡ 16384)
+        × (length pt_node.old ≡ n_in)
+        × (length out_idx.old ≡ target_n)
+    }
+    ensures {
+        (length node_box.new ≡ 16384 * 4)
+        × (length node_cnt.new ≡ 16384)
+        × (length node_active.new ≡ 16384)
+        × (length pt_node.new ≡ n_in)
+        × (length out_idx.new ≡ target_n)
+        × (result ≤ target_n)
+    }
+{
+    let mut zi: usize = 0;
+    while zi < 16384 {
+        prove! { zi < 16384 };
+        node_cnt[zi] = 0;
+        node_active[zi] = 0;
+        zi += 1;
+    }
+    node_box[0] = 0;
+    node_box[1] = 0;
+    node_box[2] = w;
+    node_box[3] = h;
+    node_cnt[0] = n_in as u32;
+    node_active[0] = 1;
+    let mut pi: usize = 0;
+    while pi < n_in {
+        prove! { pi < n_in };
+        pt_node[pi] = 0;
+        pi += 1;
+    }
+    let mut n_nodes: usize = 1;
+    let mut active_cnt: usize = 1;
+
+    // Iteratively subdivide active nodes with >1 point until active_cnt >= target_n (max 12 depth rounds)
+    let mut round: usize = 0;
+    while round < 12 && active_cnt < target_n && n_nodes + 4 <= 16384 {
+        let cur_limit = n_nodes;
+        let mut split_any = false;
+        let mut ni: usize = 0;
+        while ni < cur_limit && active_cnt < target_n && n_nodes + 4 <= 16384 {
+            prove! { ni < 16384 };
+            if node_active[ni] != 0 && node_cnt[ni] > 1 {
+                let x0 = node_box[ni * 4];
+                let y0 = node_box[ni * 4 + 1];
+                let x1 = node_box[ni * 4 + 2];
+                let y1 = node_box[ni * 4 + 3];
+                if x1 >= x0 && y1 >= y0 && ((x1 - x0) > 1 || (y1 - y0) > 1) {
+                    let mx = x0 + (x1 - x0) / 2;
+                    let my = y0 + (y1 - y0) / 2;
+                    let c0 = n_nodes;
+                    let c1 = n_nodes + 1;
+                    let c2 = n_nodes + 2;
+                    let c3 = n_nodes + 3;
+                    prove! { c3 < 16384 };
+                    node_box[c0 * 4] = x0; node_box[c0 * 4 + 1] = y0; node_box[c0 * 4 + 2] = mx; node_box[c0 * 4 + 3] = my;
+                    node_box[c1 * 4] = mx; node_box[c1 * 4 + 1] = y0; node_box[c1 * 4 + 2] = x1; node_box[c1 * 4 + 3] = my;
+                    node_box[c2 * 4] = x0; node_box[c2 * 4 + 1] = my; node_box[c2 * 4 + 2] = mx; node_box[c2 * 4 + 3] = y1;
+                    node_box[c3 * 4] = mx; node_box[c3 * 4 + 1] = my; node_box[c3 * 4 + 2] = x1; node_box[c3 * 4 + 3] = y1;
+                    node_cnt[c0] = 0; node_cnt[c1] = 0; node_cnt[c2] = 0; node_cnt[c3] = 0;
+                    node_active[c0] = 0; node_active[c1] = 0; node_active[c2] = 0; node_active[c3] = 0;
+
+                    let mut k: usize = 0;
+                    while k < n_in {
+                        prove! { k < n_in };
+                        if (pt_node[k] as usize) == ni {
+                            let px = in_x[k];
+                            let py = in_y[k];
+                            let q: usize = if py < my {
+                                if px < mx { c0 } else { c1 }
+                            } else {
+                                if px < mx { c2 } else { c3 }
+                            };
+                            prove! { q < 16384 };
+                            pt_node[k] = q as u16;
+                            if node_cnt[q] < 1000000 { node_cnt[q] += 1; }
+                        }
+                        k += 1;
+                    }
+                    let mut added: usize = 0;
+                    if node_cnt[c0] > 0 { node_active[c0] = 1; added += 1; }
+                    if node_cnt[c1] > 0 { node_active[c1] = 1; added += 1; }
+                    if node_cnt[c2] > 0 { node_active[c2] = 1; added += 1; }
+                    if node_cnt[c3] > 0 { node_active[c3] = 1; added += 1; }
+                    node_active[ni] = 0;
+                    if active_cnt > 0 { active_cnt -= 1; }
+                    active_cnt += added;
+                    n_nodes += 4;
+                    split_any = true;
+                }
+            }
+            ni += 1;
+        }
+        if !split_any { break; }
+        round += 1;
+    }
+
+    // For each active leaf node, pick the highest-scoring keypoint
+    let mut out_cnt: usize = 0;
+    let mut li: usize = 0;
+    while li < n_nodes && out_cnt < target_n {
+        prove! { li < 16384 };
+        if node_active[li] != 0 && node_cnt[li] > 0 {
+            let mut best_k: usize = 0;
+            let mut best_s: i32 = -1;
+            let mut found = false;
+            let mut k2: usize = 0;
+            while k2 < n_in {
+                prove! { k2 < n_in };
+                if (pt_node[k2] as usize) == li {
+                    let s = in_score[k2];
+                    if !found || s > best_s {
+                        best_s = s;
+                        best_k = k2;
+                        found = true;
+                    }
+                }
+                k2 += 1;
+            }
+            if found {
+                prove! { out_cnt < target_n };
+                out_idx[out_cnt] = best_k as u32;
+                out_cnt += 1;
+            }
+        }
+        li += 1;
+    }
+    out_cnt
+}
+
+// Verified continuous-angle ORB-256 descriptor extraction using exact f64 intensity centroid
+// (cos theta = m10 / r, sin theta = m01 / r) with zero 16-bin angle quantization.
+#[total]
+pub fn orb_descriptors_f64_angle_gray(
+    src: &[u8],
+    w: usize,
+    h: usize,
+    kpts: &[u16],
+    num_kp: usize,
+    out_descs: &mut [u8],
+)
+    requires {
+        (0 < w) × (0 < h) × (w ≤ 8192) × (h ≤ 8192)
+        × (num_kp ≤ 16384)
+        × (length src.now ≡ w * h)
+        × (length kpts.now ≡ num_kp * 2)
+        × (length out_descs.old ≡ num_kp * 32)
+    }
+    ensures { length out_descs.new ≡ num_kp * 32 }
+{
+    let mut k: usize = 0;
+    while k < num_kp {
+        let kx_idx = k * 2;
+        prove! { kx_idx + 1 < num_kp * 2 };
+        let rx = kpts[kx_idx] as usize;
+        let ry = kpts[kx_idx + 1] as usize;
+        let cx = if rx < w { rx } else { w - 1 };
+        let cy = if ry < h { ry } else { h - 1 };
+
+        // Circular patch intensity centroid (radius 7)
+        let mut m10: f64 = 0.0;
+        let mut m01: f64 = 0.0;
+        let mut dy_u: usize = 0;
+        while dy_u < 15 {
+            let dy = (dy_u as i32) - 7;
+            let mut dx_u: usize = 0;
+            while dx_u < 15 {
+                let dx = (dx_u as i32) - 7;
+                if dx * dx + dy * dy <= 49 {
+                    let v = sample_clamped_i32(src, w, h, (cx as i32) + dx, (cy as i32) + dy) as f64;
+                    m10 = fadd(m10, fmul(dx as f64, v));
+                    m01 = fadd(m01, fmul(dy as f64, v));
+                }
+                dx_u += 1;
+            }
+            dy_u += 1;
+        }
+        let r = fsqrt(fadd(fmul(m10, m10), fmul(m01, m01)));
+        let cos_t = if r > 1e-9 { fdiv(m10, r) } else { 1.0 };
+        let sin_t = if r > 1e-9 { fdiv(m01, r) } else { 0.0 };
+
+        let mut byte_i: usize = 0;
+        while byte_i < 32 {
+            let mut acc: u8 = 0;
+            let mut b: usize = 0;
+            while b < 8 {
+                let bit_idx = byte_i * 8 + b;
+                prove! { bit_idx < 256 };
+                let (x1, y1, x2, y2) = brief_pair_offsets(bit_idx);
+                let fx1 = fsub(fmul(x1 as f64, cos_t), fmul(y1 as f64, sin_t));
+                let fy1 = fadd(fmul(x1 as f64, sin_t), fmul(y1 as f64, cos_t));
+                let fx2 = fsub(fmul(x2 as f64, cos_t), fmul(y2 as f64, sin_t));
+                let fy2 = fadd(fmul(x2 as f64, sin_t), fmul(y2 as f64, cos_t));
+                let raw_rx1 = f64_to_i32_sat(fadd(fx1, if fx1 >= 0.0 { 0.5 } else { -0.5 }));
+                let raw_ry1 = f64_to_i32_sat(fadd(fy1, if fy1 >= 0.0 { 0.5 } else { -0.5 }));
+                let raw_rx2 = f64_to_i32_sat(fadd(fx2, if fx2 >= 0.0 { 0.5 } else { -0.5 }));
+                let raw_ry2 = f64_to_i32_sat(fadd(fy2, if fy2 >= 0.0 { 0.5 } else { -0.5 }));
+                let rx1 = if raw_rx1 < -64 { -64 } else if raw_rx1 > 64 { 64 } else { raw_rx1 };
+                let ry1 = if raw_ry1 < -64 { -64 } else if raw_ry1 > 64 { 64 } else { raw_ry1 };
+                let rx2 = if raw_rx2 < -64 { -64 } else if raw_rx2 > 64 { 64 } else { raw_rx2 };
+                let ry2 = if raw_ry2 < -64 { -64 } else if raw_ry2 > 64 { 64 } else { raw_ry2 };
+                let p1 = sample_clamped_i32(src, w, h, (cx as i32) + rx1, (cy as i32) + ry1);
+                let p2 = sample_clamped_i32(src, w, h, (cx as i32) + rx2, (cy as i32) + ry2);
+                if p1 < p2 {
+                    acc = acc | ((1u8) << (b as u32));
+                }
+                b += 1;
+            }
+            let d_idx = k * 32 + byte_i;
+            prove! { d_idx < num_kp * 32 };
+            out_descs[d_idx] = acc;
+            byte_i += 1;
+        }
+        k += 1;
+    }
+}
+
+// Exact unrounded IEEE-754 f64 bilinear interpolation with BORDER_REPLICATE (for sub-pixel LK optical flow).
+#[total]
+fn sample_bilinear_f64(src: &[u8], w: usize, h: usize, fx: f64, fy: f64) -> f64
+    requires { (0 < w) × (0 < h) × (w ≤ 8192) × (h ≤ 8192) × (length src.now ≡ w * h) }
+{
+    let raw_ix0 = f64_to_i32_sat(if fx < 0.0 { fsub(fx, 1.0) } else { fx });
+    let raw_iy0 = f64_to_i32_sat(if fy < 0.0 { fsub(fy, 1.0) } else { fy });
+    let ix0 = if raw_ix0 < -1000000 { -1000000 } else if raw_ix0 > 1000000 { 1000000 } else { raw_ix0 };
+    let iy0 = if raw_iy0 < -1000000 { -1000000 } else if raw_iy0 > 1000000 { 1000000 } else { raw_iy0 };
+    let tx = fsub(fx, ix0 as f64);
+    let ty = fsub(fy, iy0 as f64);
+    let tx_c = if tx < 0.0 { 0.0 } else if tx > 1.0 { 1.0 } else { tx };
+    let ty_c = if ty < 0.0 { 0.0 } else if ty > 1.0 { 1.0 } else { ty };
+    let v00 = sample_clamped_i32(src, w, h, ix0, iy0) as f64;
+    let v10 = sample_clamped_i32(src, w, h, ix0 + 1, iy0) as f64;
+    let v01 = sample_clamped_i32(src, w, h, ix0, iy0 + 1) as f64;
+    let v11 = sample_clamped_i32(src, w, h, ix0 + 1, iy0 + 1) as f64;
+    let top = fadd(fmul(fsub(1.0, tx_c), v00), fmul(tx_c, v10));
+    let bot = fadd(fmul(fsub(1.0, tx_c), v01), fmul(tx_c, v11));
+    fadd(fmul(fsub(1.0, ty_c), top), fmul(ty_c, bot))
+}
+
+#[total]
+fn fit_homography_4pt_f64(
+    sx: &[f64; 4],
+    sy: &[f64; 4],
+    dx: &[f64; 4],
+    dy: &[f64; 4],
+    out_h: &mut [f64; 9],
+) -> bool {
+    let mut a: [f64; 64] = [0.0; 64];
+    let mut b: [f64; 8] = [0.0; 8];
+    let mut sol: [f64; 8] = [0.0; 8];
+    let mut i: usize = 0;
+    while i < 4 {
+        let x = sx[i];
+        let y = sy[i];
+        let u = dx[i];
+        let v = dy[i];
+        let r0 = i * 2;
+        let r1 = r0 + 1;
+        a[r0 * 8] = x; a[r0 * 8 + 1] = y; a[r0 * 8 + 2] = 1.0;
+        a[r0 * 8 + 6] = fsub(0.0, fmul(u, x)); a[r0 * 8 + 7] = fsub(0.0, fmul(u, y));
+        b[r0] = u;
+        a[r1 * 8 + 3] = x; a[r1 * 8 + 4] = y; a[r1 * 8 + 5] = 1.0;
+        a[r1 * 8 + 6] = fsub(0.0, fmul(v, x)); a[r1 * 8 + 7] = fsub(0.0, fmul(v, y));
+        b[r1] = v;
+        i += 1;
+    }
+    if !solve_linear_f64(&mut a, &mut b, 8, &mut sol) {
+        return false;
+    }
+    out_h[0] = sol[0]; out_h[1] = sol[1]; out_h[2] = sol[2];
+    out_h[3] = sol[3]; out_h[4] = sol[4]; out_h[5] = sol[5];
+    out_h[6] = sol[6]; out_h[7] = sol[7]; out_h[8] = 1.0;
+    true
+}
+
+// Verified IEEE-754 f64 sub-pixel iterative Lucas-Kanade optical flow with min_eig_threshold and L1 residual err.
+#[total]
+pub fn optical_flow_lk_f64_gray(
+    prev: &[u8],
+    curr: &[u8],
+    w: usize,
+    h: usize,
+    pts_x: &[f64],
+    pts_y: &[f64],
+    init_dx: &[f64],
+    init_dy: &[f64],
+    n_pts: usize,
+    win_r: usize,
+    max_iters: usize,
+    min_eig_thresh: f64,
+    out_dx: &mut [f64],
+    out_dy: &mut [f64],
+    out_status: &mut [u8],
+    out_err: &mut [f64],
+)
+    requires {
+        (0 < w) × (0 < h) × (w ≤ 8192) × (h ≤ 8192)
+        × (n_pts ≤ 16384)
+        × (1 ≤ win_r) × (win_r ≤ 15)
+        × (1 ≤ max_iters) × (max_iters ≤ 50)
+        × (length prev.now ≡ w * h)
+        × (length curr.now ≡ w * h)
+        × (length pts_x.now ≡ n_pts)
+        × (length pts_y.now ≡ n_pts)
+        × (length init_dx.now ≡ n_pts)
+        × (length init_dy.now ≡ n_pts)
+        × (length out_dx.old ≡ n_pts)
+        × (length out_dy.old ≡ n_pts)
+        × (length out_status.old ≡ n_pts)
+        × (length out_err.old ≡ n_pts)
+    }
+    ensures {
+        (length out_dx.new ≡ n_pts)
+        × (length out_dy.new ≡ n_pts)
+        × (length out_status.new ≡ n_pts)
+        × (length out_err.new ≡ n_pts)
+    }
+{
+    let diam_u = 2 * win_r + 1;
+    let diam = diam_u as f64;
+    let win_area = fmul(diam, diam);
+    let wr_i = win_r as i32;
+    let mut k: usize = 0;
+    while k < n_pts {
+        prove! { k < n_pts };
+        let px = pts_x[k];
+        let py = pts_y[k];
+        let mut dx = init_dx[k];
+        let mut dy = init_dy[k];
+
+        // Compute spatial gradient structure tensor G on prev patch
+        let mut gxx: f64 = 0.0;
+        let mut gxy: f64 = 0.0;
+        let mut gyy: f64 = 0.0;
+        let mut wy: usize = 0;
+        while wy < diam_u {
+            let wy_i = (wy as i32) - wr_i;
+            let mut wx: usize = 0;
+            while wx < diam_u {
+                let wx_i = (wx as i32) - wr_i;
+                let sx = fadd(px, wx_i as f64);
+                let sy = fadd(py, wy_i as f64);
+                let ix = fmul(0.5, fsub(
+                    sample_bilinear_f64(prev, w, h, fadd(sx, 1.0), sy),
+                    sample_bilinear_f64(prev, w, h, fsub(sx, 1.0), sy),
+                ));
+                let iy = fmul(0.5, fsub(
+                    sample_bilinear_f64(prev, w, h, sx, fadd(sy, 1.0)),
+                    sample_bilinear_f64(prev, w, h, sx, fsub(sy, 1.0)),
+                ));
+                gxx = fadd(gxx, fmul(ix, ix));
+                gxy = fadd(gxy, fmul(ix, iy));
+                gyy = fadd(gyy, fmul(iy, iy));
+                wx += 1;
+            }
+            wy += 1;
+        }
+        let tr = fadd(gxx, gyy);
+        let diff = fsub(gxx, gyy);
+        let disc = fsqrt(fadd(fmul(diff, diff), fmul(4.0, fmul(gxy, gxy))));
+        let min_eig = fdiv(fmul(0.5, fsub(tr, disc)), win_area);
+        let det = fsub(fmul(gxx, gyy), fmul(gxy, gxy));
+
+        if min_eig < min_eig_thresh || fabs_f64(det) < 1e-9 {
+            out_dx[k] = dx;
+            out_dy[k] = dy;
+            out_status[k] = 0;
+            out_err[k] = 0.0;
+        } else {
+            let inv_det = fdiv(1.0, det);
+            let mut it: usize = 0;
+            while it < max_iters {
+                let mut bx: f64 = 0.0;
+                let mut by: f64 = 0.0;
+                let mut wy2: usize = 0;
+                while wy2 < diam_u {
+                    let wy2_i = (wy2 as i32) - wr_i;
+                    let mut wx2: usize = 0;
+                    while wx2 < diam_u {
+                        let wx2_i = (wx2 as i32) - wr_i;
+                        let sx = fadd(px, wx2_i as f64);
+                        let sy = fadd(py, wy2_i as f64);
+                        let i0 = sample_bilinear_f64(prev, w, h, sx, sy);
+                        let i1 = sample_bilinear_f64(curr, w, h, fadd(sx, dx), fadd(sy, dy));
+                        let dt_v = fsub(i0, i1);
+                        let ix = fmul(0.5, fsub(
+                            sample_bilinear_f64(prev, w, h, fadd(sx, 1.0), sy),
+                            sample_bilinear_f64(prev, w, h, fsub(sx, 1.0), sy),
+                        ));
+                        let iy = fmul(0.5, fsub(
+                            sample_bilinear_f64(prev, w, h, sx, fadd(sy, 1.0)),
+                            sample_bilinear_f64(prev, w, h, sx, fsub(sy, 1.0)),
+                        ));
+                        bx = fadd(bx, fmul(dt_v, ix));
+                        by = fadd(by, fmul(dt_v, iy));
+                        wx2 += 1;
+                    }
+                    wy2 += 1;
+                }
+                let vx = fmul(fsub(fmul(gyy, bx), fmul(gxy, by)), inv_det);
+                let vy = fmul(fsub(fmul(gxx, by), fmul(gxy, bx)), inv_det);
+                dx = fadd(dx, vx);
+                dy = fadd(dy, vy);
+                if fadd(fmul(vx, vx), fmul(vy, vy)) < 1e-6 {
+                    break;
+                }
+                if fabs_f64(dx) > (w as f64) || fabs_f64(dy) > (h as f64) {
+                    break;
+                }
+                it += 1;
+            }
+            let nx = fadd(px, dx);
+            let ny = fadd(py, dy);
+            let in_bounds = nx >= 0.0 && ny >= 0.0 && nx < (w as f64) && ny < (h as f64);
+            let mut err_sum: f64 = 0.0;
+            let mut wy3: usize = 0;
+            while wy3 < diam_u {
+                let wy3_i = (wy3 as i32) - wr_i;
+                let mut wx3: usize = 0;
+                while wx3 < diam_u {
+                    let wx3_i = (wx3 as i32) - wr_i;
+                    let sx = fadd(px, wx3_i as f64);
+                    let sy = fadd(py, wy3_i as f64);
+                    let i0 = sample_bilinear_f64(prev, w, h, sx, sy);
+                    let i1 = sample_bilinear_f64(curr, w, h, fadd(sx, dx), fadd(sy, dy));
+                    err_sum = fadd(err_sum, fabs_f64(fsub(i0, i1)));
+                    wx3 += 1;
+                }
+                wy3 += 1;
+            }
+            out_dx[k] = dx;
+            out_dy[k] = dy;
+            out_status[k] = if in_bounds { 1 } else { 0 };
+            out_err[k] = fdiv(err_sum, win_area);
+        }
+        k += 1;
+    }
+}
+
+// Verified IEEE-754 f64 sub-pixel general image remap (INTER_NEAREST/LINEAR/CUBIC + 5 border modes).
+#[total]
+pub fn remap_f64_ext_gray(
+    src: &[u8],
+    sw: usize,
+    sh: usize,
+    map_x: &[f64],
+    map_y: &[f64],
+    dw: usize,
+    dh: usize,
+    interp: u8,
+    border_type: u8,
+    border_val: u8,
+    dst: &mut [u8],
+)
+    requires {
+        (0 < sw) × (0 < sh) × (sw ≤ 8192) × (sh ≤ 8192)
+        × (0 < dw) × (0 < dh) × (dw ≤ 8192) × (dh ≤ 8192)
+        × (length src.now ≡ sw * sh)
+        × (length map_x.now ≡ dw * dh)
+        × (length map_y.now ≡ dw * dh)
+        × (length dst.old ≡ dw * dh)
+    }
+    ensures { length dst.new ≡ dw * dh }
+{
+    let n = dw * dh;
+    let mut i: usize = 0;
+    while i < n {
+        prove! { i < n };
+        dst[i] = sample_interp_f64(src, sw, sh, map_x[i], map_y[i], interp, border_type, border_val);
+        i += 1;
+    }
+}
+
+// Verified LMEDS (Least Median of Squares) + Hartley-LM homography estimator.
+#[total]
+pub fn find_homography_lmeds_f64(
+    src_x: &[f64],
+    src_y: &[f64],
+    dst_x: &[f64],
+    dst_y: &[f64],
+    n: usize,
+    max_iters: usize,
+    seed: u64,
+    err_buf: &mut [f64],
+    out_h: &mut [f64; 9],
+    out_mask: &mut [u8],
+) -> (bool, usize)
+    requires {
+        (4 ≤ n) × (n ≤ 16384) × (max_iters ≤ 4096)
+        × (length src_x.now ≡ n)
+        × (length src_y.now ≡ n)
+        × (length dst_x.now ≡ n)
+        × (length dst_y.now ≡ n)
+        × (length err_buf.old ≡ n)
+        × (length out_mask.old ≡ n)
+    }
+    ensures {
+        (length err_buf.new ≡ n)
+        × (length out_mask.new ≡ n)
+        × (result.1 ≤ n)
+    }
+{
+    let mut state: u64 = seed % 2147483648;
+    let mut best_med: f64 = 1e30;
+    let mut best_h: [f64; 9] = [1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0];
+    let mut found = false;
+    let n64 = n as u64;
+    let mid = n / 2;
+
+    let mut it: usize = 0;
+    while it < max_iters {
+        state = (state * 1103515245 + 12345) % 2147483648;
+        let i0 = (state % n64) as usize;
+        state = (state * 1103515245 + 12345) % 2147483648;
+        let i1 = (state % n64) as usize;
+        state = (state * 1103515245 + 12345) % 2147483648;
+        let i2 = (state % n64) as usize;
+        state = (state * 1103515245 + 12345) % 2147483648;
+        let i3 = (state % n64) as usize;
+        if i0 != i1 && i0 != i2 && i0 != i3 && i1 != i2 && i1 != i3 && i2 != i3 {
+            prove! { i0 < n × i1 < n × i2 < n × i3 < n };
+            let mut cand_h: [f64; 9] = [0.0; 9];
+            let sx4: [f64; 4] = [src_x[i0], src_x[i1], src_x[i2], src_x[i3]];
+            let sy4: [f64; 4] = [src_y[i0], src_y[i1], src_y[i2], src_y[i3]];
+            let dx4: [f64; 4] = [dst_x[i0], dst_x[i1], dst_x[i2], dst_x[i3]];
+            let dy4: [f64; 4] = [dst_y[i0], dst_y[i1], dst_y[i2], dst_y[i3]];
+            if fit_homography_4pt_f64(&sx4, &sy4, &dx4, &dy4, &mut cand_h) {
+                // Evaluate squared reprojection errors and insert into sorted err_buf (or partial selection)
+                let mut k: usize = 0;
+                while k < n {
+                    prove! { k < n };
+                    let x = src_x[k];
+                    let y = src_y[k];
+                    let w = fadd(fadd(fmul(cand_h[6], x), fmul(cand_h[7], y)), cand_h[8]);
+                    let e2 = if fabs_f64(w) > 1e-12 {
+                        let px = fdiv(fadd(fadd(fmul(cand_h[0], x), fmul(cand_h[1], y)), cand_h[2]), w);
+                        let py = fdiv(fadd(fadd(fmul(cand_h[3], x), fmul(cand_h[4], y)), cand_h[5]), w);
+                        let rx = fsub(px, dst_x[k]);
+                        let ry = fsub(py, dst_y[k]);
+                        fadd(fmul(rx, rx), fmul(ry, ry))
+                    } else {
+                        1e20
+                    };
+                    err_buf[k] = e2;
+                    k += 1;
+                }
+                // Find median via counting/selection: sort err_buf (insertion sort for n <= 512, else sample stride)
+                if n <= 512 {
+                    let mut si: usize = 1;
+                    while si < n {
+                        let key = err_buf[si];
+                        let mut sj = si;
+                        while sj > 0 && err_buf[sj - 1] > key {
+                            err_buf[sj] = err_buf[sj - 1];
+                            sj -= 1;
+                        }
+                        err_buf[sj] = key;
+                        si += 1;
+                    }
+                    let med = err_buf[mid];
+                    if !found || med < best_med {
+                        best_med = med;
+                        best_h = cand_h;
+                        found = true;
+                    }
+                } else {
+                    // Strided 256-sample median estimator for large n
+                    let mut samp: [f64; 256] = [0.0; 256];
+                    let mut si2: usize = 0;
+                    while si2 < 256 {
+                        let idx = (si2 * n) / 256;
+                        prove! { idx < n };
+                        let key = err_buf[idx];
+                        let mut sj2 = si2;
+                        while sj2 > 0 && samp[sj2 - 1] > key {
+                            samp[sj2] = samp[sj2 - 1];
+                            sj2 -= 1;
+                        }
+                        samp[sj2] = key;
+                        si2 += 1;
+                    }
+                    let med = samp[128];
+                    if !found || med < best_med {
+                        best_med = med;
+                        best_h = cand_h;
+                        found = true;
+                    }
+                }
+            }
+        }
+        it += 1;
+    }
+    if !found {
+        let mut z: usize = 0;
+        while z < n { prove! { z < n }; out_mask[z] = 0; z += 1; }
+        return (false, 0);
+    }
+    // OpenCV LMEDS robust scale sigma = 1.4826 * (1 + 5/(n-4)) * sqrt(best_med)
+    let denom_n = if n > 4 { (n - 4) as f64 } else { 1.0 };
+    let sigma = fmul(fmul(1.4826, fadd(1.0, fdiv(5.0, denom_n))), fsqrt(best_med));
+    let t_val = fmul(2.5, sigma);
+    let thresh_sq = if fmul(t_val, t_val) > 1e-6 { fmul(t_val, t_val) } else { 1e-6 };
+    let mut inl: usize = 0;
+    let mut m: usize = 0;
+    while m < n {
+        prove! { m < n };
+        let x = src_x[m];
+        let y = src_y[m];
+        let w = fadd(fadd(fmul(best_h[6], x), fmul(best_h[7], y)), best_h[8]);
+        let ok = if fabs_f64(w) > 1e-12 {
+            let px = fdiv(fadd(fadd(fmul(best_h[0], x), fmul(best_h[1], y)), best_h[2]), w);
+            let py = fdiv(fadd(fadd(fmul(best_h[3], x), fmul(best_h[4], y)), best_h[5]), w);
+            let rx = fsub(px, dst_x[m]);
+            let ry = fsub(py, dst_y[m]);
+            fadd(fmul(rx, rx), fmul(ry, ry)) <= thresh_sq
+        } else {
+            false
+        };
+        if ok { out_mask[m] = 1; inl += 1; } else { out_mask[m] = 0; }
+        m += 1;
+    }
+    *out_h = best_h;
+    if inl >= 4 {
+        refine_homography_hartley_lm_f64(src_x, src_y, dst_x, dst_y, out_mask, n, out_h);
+    }
+    (true, inl)
+}
+
+// ============================================================
+// Section 27: Anti-Aliased Drawing, Hershey Vector Font, RGB/Mask Template Match, Voronoi L2 DT (op 149-152)
+// ============================================================
+
+// Verified SDF anti-aliased line segment with arbitrary thickness 1..=64 on uint8 HWC3 image.
+#[total]
+pub fn draw_line_aa_hwc3(
+    img: &mut [u8],
+    w: usize,
+    h: usize,
+    x0: f64,
+    y0: f64,
+    x1: f64,
+    y1: f64,
+    r: u8,
+    g: u8,
+    b: u8,
+    thickness: usize,
+)
+    requires {
+        (0 < w) × (0 < h) × (w ≤ 8192) × (h ≤ 8192)
+        × (1 ≤ thickness) × (thickness ≤ 64)
+        × (length img.old ≡ 3 * w * h)
+    }
+    ensures { length img.new ≡ 3 * w * h }
+{
+    let half_w = fmul(thickness as f64, 0.5);
+    let pad = fadd(half_w, 2.0);
+    let min_xf = fsub(if x0 < x1 { x0 } else { x1 }, pad);
+    let max_xf = fadd(if x0 > x1 { x0 } else { x1 }, pad);
+    let min_yf = fsub(if y0 < y1 { y0 } else { y1 }, pad);
+    let max_yf = fadd(if y0 > y1 { y0 } else { y1 }, pad);
+    let raw_bx0 = f64_to_i32_sat(min_xf);
+    let raw_bx1 = f64_to_i32_sat(fadd(max_xf, 1.0));
+    let raw_by0 = f64_to_i32_sat(min_yf);
+    let raw_by1 = f64_to_i32_sat(fadd(max_yf, 1.0));
+    let w_i = w as i32;
+    let h_i = h as i32;
+    if raw_bx1 < 0 || raw_by1 < 0 || raw_bx0 >= w_i || raw_by0 >= h_i {
+        return;
+    }
+    let bx0 = (if raw_bx0 < 0 { 0 } else { raw_bx0 }) as usize;
+    let bx1 = (if raw_bx1 >= w_i { w_i - 1 } else { raw_bx1 }) as usize;
+    let by0 = (if raw_by0 < 0 { 0 } else { raw_by0 }) as usize;
+    let by1 = (if raw_by1 >= h_i { h_i - 1 } else { raw_by1 }) as usize;
+    if bx0 > bx1 || by0 > by1 { return; }
+
+    let dx = fsub(x1, x0);
+    let dy = fsub(y1, y0);
+    let len2 = fadd(fmul(dx, dx), fmul(dy, dy));
+    let rf = r as f64;
+    let gf = g as f64;
+    let bf = b as f64;
+
+    let mut py = by0;
+    while py <= by1 {
+        let mut px = bx0;
+        while px <= bx1 {
+            let pxf = px as f64;
+            let pyf = py as f64;
+            let vx = fsub(pxf, x0);
+            let vy = fsub(pyf, y0);
+            let t_raw = if len2 > 1e-12 { fdiv(fadd(fmul(vx, dx), fmul(vy, dy)), len2) } else { 0.0 };
+            let t = if t_raw < 0.0 { 0.0 } else if t_raw > 1.0 { 1.0 } else { t_raw };
+            let cx = fadd(x0, fmul(t, dx));
+            let cy = fadd(y0, fmul(t, dy));
+            let ex = fsub(pxf, cx);
+            let ey = fsub(pyf, cy);
+            let dist = fsqrt(fadd(fmul(ex, ex), fmul(ey, ey)));
+            let alpha = fsub(fadd(half_w, 0.5), dist);
+            if alpha > 0.0 {
+                let a = if alpha >= 1.0 { 1.0 } else { alpha };
+                let inv_a = fsub(1.0, a);
+                let base = (py * w + px) * 3;
+                prove! { base + 2 < 3 * w * h };
+                if a >= 0.999 {
+                    img[base] = r;
+                    img[base + 1] = g;
+                    img[base + 2] = b;
+                } else {
+                    img[base] = f64_to_u8_sat(fadd(fadd(fmul(img[base] as f64, inv_a), fmul(rf, a)), 0.5));
+                    img[base + 1] = f64_to_u8_sat(fadd(fadd(fmul(img[base + 1] as f64, inv_a), fmul(gf, a)), 0.5));
+                    img[base + 2] = f64_to_u8_sat(fadd(fadd(fmul(img[base + 2] as f64, inv_a), fmul(bf, a)), 0.5));
+                }
+            }
+            px += 1;
+        }
+        py += 1;
+    }
+}
+
+// Hershey Simplex vector stroke glyph table (14x20 normalized em-box; 255 = pen up).
+// Returns (num_coords_bytes, advance_width). Each point is (x, y) with y=0 at top, y=20 at baseline.
+#[total]
+fn hershey_glyph_strokes(ch: u8, out: &mut [u8; 48]) -> (usize, usize)
+    ensures { (result.0 ≤ 48) × (result.1 ≤ 32) }
+{
+    let c = if ch >= 97 && ch <= 122 { ch - 32 } else { ch }; // uppercase fold for crisp simplex coverage
+    let mut n: usize = 0;
+    let mut adv: usize = 16;
+    if c == 32 { adv = 10; return (0, adv); }
+    // Digits 0..9
+    if c == 48 { // '0'
+        let d: [u8; 20] = [4,0, 10,0, 14,4, 14,16, 10,20, 4,20, 0,16, 0,4, 4,0, 255,255];
+        let mut i: usize = 0; while i < 18 { out[i] = d[i]; i += 1; } return (18, 18);
+    }
+    if c == 49 { // '1'
+        let d: [u8; 10] = [3,4, 7,0, 7,20, 255,255, 3,20];
+        out[0]=3; out[1]=4; out[2]=7; out[3]=0; out[4]=7; out[5]=20; out[6]=255; out[7]=255; out[8]=3; out[9]=20; out[10]=11; out[11]=20;
+        let _ = d; return (12, 16);
+    }
+    if c == 50 { // '2'
+        let d: [u8; 16] = [0,5, 3,0, 11,0, 14,4, 14,8, 0,20, 14,20, 255,255];
+        let mut i: usize = 0; while i < 14 { out[i] = d[i]; i += 1; } return (14, 18);
+    }
+    if c == 51 { // '3'
+        let d: [u8; 22] = [1,0, 13,0, 7,8, 11,8, 14,11, 14,17, 11,20, 3,20, 0,17, 255,255, 0,0];
+        let mut i: usize = 0; while i < 18 { out[i] = d[i]; i += 1; } return (18, 18);
+    }
+    if c == 52 { // '4'
+        let d: [u8; 14] = [11,20, 11,0, 0,14, 14,14, 255,255, 0,0, 0,0];
+        let mut i: usize = 0; while i < 8 { out[i] = d[i]; i += 1; } return (8, 18);
+    }
+    if c == 53 { // '5'
+        let d: [u8; 18] = [13,0, 2,0, 1,9, 10,8, 14,11, 14,17, 10,20, 3,20, 0,17];
+        let mut i: usize = 0; while i < 18 { out[i] = d[i]; i += 1; } return (18, 18);
+    }
+    if c == 54 { // '6'
+        let d: [u8; 22] = [13,3, 10,0, 4,0, 0,5, 0,16, 4,20, 10,20, 14,16, 14,12, 10,9, 0,11];
+        let mut i: usize = 0; while i < 22 { out[i] = d[i]; i += 1; } return (22, 18);
+    }
+    if c == 55 { // '7'
+        let d: [u8; 6] = [0,0, 14,0, 4,20];
+        let mut i: usize = 0; while i < 6 { out[i] = d[i]; i += 1; } return (6, 18);
+    }
+    if c == 56 { // '8'
+        let d: [u8; 26] = [4,0, 10,0, 13,3, 13,7, 10,9, 4,9, 1,7, 1,3, 4,0, 255,255, 4,9, 0,12, 0,17];
+        let mut i: usize = 0; while i < 26 { out[i] = d[i]; i += 1; }
+        out[26]=4; out[27]=20; out[28]=10; out[29]=20; out[30]=14; out[31]=17; out[32]=14; out[33]=12; out[34]=10; out[35]=9;
+        return (36, 18);
+    }
+    if c == 57 { // '9'
+        let d: [u8; 22] = [14,9, 10,12, 4,12, 0,9, 0,4, 4,0, 10,0, 14,4, 14,15, 10,20, 2,20];
+        let mut i: usize = 0; while i < 22 { out[i] = d[i]; i += 1; } return (22, 18);
+    }
+    // Uppercase A..Z
+    if c == 65 { // A
+        let d: [u8; 12] = [0,20, 7,0, 14,20, 255,255, 2,13, 12,13];
+        let mut i: usize = 0; while i < 12 { out[i] = d[i]; i += 1; } return (12, 18);
+    }
+    if c == 66 { // B
+        let d: [u8; 24] = [0,20, 0,0, 10,0, 13,3, 13,7, 10,10, 0,10, 10,10, 14,13, 14,17, 10,20, 0,20];
+        let mut i: usize = 0; while i < 24 { out[i] = d[i]; i += 1; } return (24, 18);
+    }
+    if c == 67 { // C
+        let d: [u8; 16] = [14,4, 10,0, 4,0, 0,4, 0,16, 4,20, 10,20, 14,16];
+        let mut i: usize = 0; while i < 16 { out[i] = d[i]; i += 1; } return (16, 18);
+    }
+    if c == 68 { // D
+        let d: [u8; 14] = [0,20, 0,0, 9,0, 14,5, 14,15, 9,20, 0,20];
+        let mut i: usize = 0; while i < 14 { out[i] = d[i]; i += 1; } return (14, 18);
+    }
+    if c == 69 { // E
+        let d: [u8; 14] = [13,0, 0,0, 0,20, 13,20, 255,255, 0,10, 10,10];
+        let mut i: usize = 0; while i < 14 { out[i] = d[i]; i += 1; } return (14, 17);
+    }
+    if c == 70 { // F
+        let d: [u8; 12] = [13,0, 0,0, 0,20, 255,255, 0,10, 10,10];
+        let mut i: usize = 0; while i < 12 { out[i] = d[i]; i += 1; } return (12, 16);
+    }
+    if c == 71 { // G
+        let d: [u8; 20] = [14,4, 10,0, 4,0, 0,4, 0,16, 4,20, 10,20, 14,16, 14,11, 8,11];
+        let mut i: usize = 0; while i < 20 { out[i] = d[i]; i += 1; } return (20, 18);
+    }
+    if c == 72 { // H
+        let d: [u8; 16] = [0,0, 0,20, 255,255, 14,0, 14,20, 255,255, 0,10, 14,10];
+        let mut i: usize = 0; while i < 16 { out[i] = d[i]; i += 1; } return (16, 18);
+    }
+    if c == 73 { // I
+        let d: [u8; 16] = [2,0, 10,0, 255,255, 6,0, 6,20, 255,255, 2,20, 10,20];
+        let mut i: usize = 0; while i < 16 { out[i] = d[i]; i += 1; } return (16, 14);
+    }
+    if c == 74 { // J
+        let d: [u8; 10] = [12,0, 12,16, 8,20, 3,20, 0,16];
+        let mut i: usize = 0; while i < 10 { out[i] = d[i]; i += 1; } return (10, 16);
+    }
+    if c == 75 { // K
+        let d: [u8; 16] = [0,0, 0,20, 255,255, 14,0, 0,12, 255,255, 5,8, 14,20];
+        let mut i: usize = 0; while i < 16 { out[i] = d[i]; i += 1; } return (16, 18);
+    }
+    if c == 76 { // L
+        let d: [u8; 6] = [0,0, 0,20, 13,20];
+        let mut i: usize = 0; while i < 6 { out[i] = d[i]; i += 1; } return (6, 16);
+    }
+    if c == 77 { // M
+        let d: [u8; 10] = [0,20, 0,0, 7,12, 14,0, 14,20];
+        let mut i: usize = 0; while i < 10 { out[i] = d[i]; i += 1; } return (10, 19);
+    }
+    if c == 78 { // N
+        let d: [u8; 8] = [0,20, 0,0, 14,20, 14,0];
+        let mut i: usize = 0; while i < 8 { out[i] = d[i]; i += 1; } return (8, 18);
+    }
+    if c == 79 { // O
+        let d: [u8; 18] = [4,0, 10,0, 14,4, 14,16, 10,20, 4,20, 0,16, 0,4, 4,0];
+        let mut i: usize = 0; while i < 18 { out[i] = d[i]; i += 1; } return (18, 18);
+    }
+    if c == 80 { // P
+        let d: [u8; 14] = [0,20, 0,0, 10,0, 14,3, 14,8, 10,11, 0,11];
+        let mut i: usize = 0; while i < 14 { out[i] = d[i]; i += 1; } return (14, 18);
+    }
+    if c == 81 { // Q
+        let d: [u8; 24] = [4,0, 10,0, 14,4, 14,16, 10,20, 4,20, 0,16, 0,4, 4,0, 255,255, 9,14, 15,21];
+        let mut i: usize = 0; while i < 24 { out[i] = d[i]; i += 1; } return (24, 19);
+    }
+    if c == 82 { // R
+        let d: [u8; 20] = [0,20, 0,0, 10,0, 14,3, 14,8, 10,11, 0,11, 255,255, 8,11, 14,20];
+        let mut i: usize = 0; while i < 20 { out[i] = d[i]; i += 1; } return (20, 18);
+    }
+    if c == 83 { // S
+        let d: [u8; 20] = [13,3, 10,0, 4,0, 0,3, 0,7, 4,9, 10,11, 14,13, 14,17, 10,20];
+        let mut i: usize = 0; while i < 20 { out[i] = d[i]; i += 1; }
+        out[20]=4; out[21]=20; out[22]=0; out[23]=17; return (24, 18);
+    }
+    if c == 84 { // T
+        let d: [u8; 10] = [0,0, 14,0, 255,255, 7,0, 7,20];
+        let mut i: usize = 0; while i < 10 { out[i] = d[i]; i += 1; } return (10, 18);
+    }
+    if c == 85 { // U
+        let d: [u8; 12] = [0,0, 0,16, 4,20, 10,20, 14,16, 14,0];
+        let mut i: usize = 0; while i < 12 { out[i] = d[i]; i += 1; } return (12, 18);
+    }
+    if c == 86 { // V
+        let d: [u8; 6] = [0,0, 7,20, 14,0];
+        let mut i: usize = 0; while i < 6 { out[i] = d[i]; i += 1; } return (6, 18);
+    }
+    if c == 87 { // W
+        let d: [u8; 10] = [0,0, 3,20, 7,8, 11,20, 14,0];
+        let mut i: usize = 0; while i < 10 { out[i] = d[i]; i += 1; } return (10, 19);
+    }
+    if c == 88 { // X
+        let d: [u8; 10] = [0,0, 14,20, 255,255, 14,0, 0,20];
+        let mut i: usize = 0; while i < 10 { out[i] = d[i]; i += 1; } return (10, 18);
+    }
+    if c == 89 { // Y
+        let d: [u8; 12] = [0,0, 7,10, 14,0, 255,255, 7,10, 7,20];
+        let mut i: usize = 0; while i < 12 { out[i] = d[i]; i += 1; } return (12, 18);
+    }
+    if c == 90 { // Z
+        let d: [u8; 8] = [0,0, 14,0, 0,20, 14,20];
+        let mut i: usize = 0; while i < 8 { out[i] = d[i]; i += 1; } return (8, 18);
+    }
+    // Common punctuation: . , : - + / ! ( ) _ =
+    if c == 46 { out[0]=5; out[1]=18; out[2]=7; out[3]=18; out[4]=7; out[5]=20; out[6]=5; out[7]=20; return (8, 10); }
+    if c == 44 { out[0]=6; out[1]=18; out[2]=4; out[3]=22; return (4, 10); }
+    if c == 58 { out[0]=6; out[1]=6; out[2]=6; out[3]=8; out[4]=255; out[5]=255; out[6]=6; out[7]=17; out[8]=6; out[9]=19; return (10, 10); }
+    if c == 45 { out[0]=2; out[1]=10; out[2]=12; out[3]=10; return (4, 15); }
+    if c == 43 { out[0]=2; out[1]=10; out[2]=12; out[3]=10; out[4]=255; out[5]=255; out[6]=7; out[7]=5; out[8]=7; out[9]=15; return (10, 15); }
+    if c == 47 { out[0]=12; out[1]=0; out[2]=2; out[3]=20; return (4, 15); }
+    if c == 33 { out[0]=6; out[1]=0; out[2]=6; out[3]=13; out[4]=255; out[5]=255; out[6]=6; out[7]=18; out[8]=6; out[9]=20; return (10, 12); }
+    if c == 40 { out[0]=10; out[1]=0; out[2]=5; out[3]=5; out[4]=5; out[5]=15; out[6]=10; out[7]=20; return (8, 13); }
+    if c == 41 { out[0]=4; out[1]=0; out[2]=9; out[3]=5; out[4]=9; out[5]=15; out[6]=4; out[7]=20; return (8, 13); }
+    if c == 95 { out[0]=0; out[1]=20; out[2]=14; out[3]=20; return (4, 16); }
+    if c == 61 { out[0]=2; out[1]=7; out[2]=12; out[3]=7; out[4]=255; out[5]=255; out[6]=2; out[7]=13; out[8]=12; out[9]=13; return (10, 15); }
+    // Default box glyph for any other symbol
+    out[0]=2; out[1]=2; out[2]=12; out[3]=2; out[4]=12; out[5]=18; out[6]=2; out[7]=18; out[8]=2; out[9]=2;
+    n = 10;
+    (n, adv)
+}
+
+// Verified Hershey vector stroke text renderer with continuous f64 font_scale, thickness, and LINE_AA.
+#[total]
+pub fn draw_text_hershey_hwc3(
+    img: &mut [u8],
+    w: usize,
+    h: usize,
+    org_x: f64,
+    org_y: f64,
+    text: &[u8],
+    font_scale: f64,
+    r: u8,
+    g: u8,
+    b: u8,
+    thickness: usize,
+    anti_alias: bool,
+)
+    requires {
+        (0 < w) × (0 < h) × (w ≤ 8192) × (h ≤ 8192)
+        × (1 ≤ thickness) × (thickness ≤ 64)
+        × (length text.now ≤ 256)
+        × (length img.old ≡ 3 * w * h)
+    }
+    ensures { length img.new ≡ 3 * w * h }
+{
+    let sc = if font_scale < 0.1 { 0.1 } else if font_scale > 20.0 { 20.0 } else { font_scale };
+    let mut pen_x = org_x;
+    let base_y = fsub(org_y, fmul(20.0, sc)); // OpenCV putText org is bottom-left baseline
+    let tlen = text.len();
+    let mut ci: usize = 0;
+    while ci < tlen {
+        prove! { ci < tlen };
+        let mut strokes: [u8; 48] = [0; 48];
+        let (nb, adv) = hershey_glyph_strokes(text[ci], &mut strokes);
+        let mut have_prev = false;
+        let mut px: f64 = 0.0;
+        let mut py: f64 = 0.0;
+        let mut si: usize = 0;
+        while si + 1 < nb {
+            prove! { si + 1 < 48 };
+            let gx = strokes[si];
+            let gy = strokes[si + 1];
+            if gx == 255 {
+                have_prev = false;
+            } else {
+                let nx = fadd(pen_x, fmul(gx as f64, sc));
+                let ny = fadd(base_y, fmul(gy as f64, sc));
+                if have_prev {
+                    if anti_alias {
+                        draw_line_aa_hwc3(img, w, h, px, py, nx, ny, r, g, b, thickness);
+                    } else {
+                        let ix0 = f64_to_i32_sat(fadd(px, 0.5));
+                        let iy0 = f64_to_i32_sat(fadd(py, 0.5));
+                        let ix1 = f64_to_i32_sat(fadd(nx, 0.5));
+                        let iy1 = f64_to_i32_sat(fadd(ny, 0.5));
+                        draw_line_thick_hwc3(img, w, h, ix0, iy0, ix1, iy1, r, g, b, thickness);
+                    }
+                }
+                px = nx;
+                py = ny;
+                have_prev = true;
+            }
+            si += 2;
+        }
+        pen_x = fadd(pen_x, fmul(adv as f64, sc));
+        ci += 1;
+    }
+}
+
+// Verified multi-channel (1 or 3 ch) + optional binary mask template matching across all 6 OpenCV modes.
+#[total]
+pub fn match_template_rgb_mask_f64(
+    src: &[u8],
+    w: usize,
+    h: usize,
+    ch: usize,
+    tmpl: &[u8],
+    mask: &[u8],
+    use_mask: bool,
+    tw: usize,
+    th: usize,
+    mode: u8,
+    dst: &mut [f64],
+)
+    requires {
+        (0 < tw) × (0 < th) × (tw ≤ w) × (th ≤ h)
+        × (w ≤ 4096) × (h ≤ 4096) × (tw ≤ 512) × (th ≤ 512)
+        × (1 ≤ ch) × (ch ≤ 3)
+        × (length src.now ≡ w * h * ch)
+        × (length tmpl.now ≡ tw * th * ch)
+        × (length mask.now ≡ tw * th)
+        × (length dst.old ≡ (w - tw + 1) * (h - th + 1))
+    }
+    ensures { length dst.new ≡ (w - tw + 1) * (h - th + 1) }
+{
+    let ow = w - tw + 1;
+    let oh = h - th + 1;
+    // Compute per-channel masked template mean & total zero-mean energy (matches OpenCV multi-channel CCOEFF)
+    let mut t_sum: [f64; 3] = [0.0; 3];
+    let mut t_sq: f64 = 0.0;
+    let mut m_cnt: f64 = 0.0;
+    let mut ty0: usize = 0;
+    while ty0 < th {
+        let mut tx0: usize = 0;
+        while tx0 < tw {
+            let m_on = (!use_mask) || (mask[ty0 * tw + tx0] != 0);
+            if m_on {
+                m_cnt = fadd(m_cnt, 1.0);
+                let mut c0: usize = 0;
+                while c0 < ch {
+                    let tv = tmpl[(ty0 * tw + tx0) * ch + c0] as f64;
+                    t_sum[c0] = fadd(t_sum[c0], tv);
+                    t_sq = fadd(t_sq, fmul(tv, tv));
+                    c0 += 1;
+                }
+            }
+            tx0 += 1;
+        }
+        ty0 += 1;
+    }
+    let mut t_mean: [f64; 3] = [0.0; 3];
+    let mut t_mean_sq_sum: f64 = 0.0;
+    let mut cm0: usize = 0;
+    while cm0 < ch {
+        let tm = if m_cnt > 0.0 { fdiv(t_sum[cm0], m_cnt) } else { 0.0 };
+        t_mean[cm0] = tm;
+        t_mean_sq_sum = fadd(t_mean_sq_sum, fmul(tm, tm));
+        cm0 += 1;
+    }
+    let t_var = fsub(t_sq, fmul(m_cnt, t_mean_sq_sum));
+
+    let mut oy: usize = 0;
+    while oy < oh {
+        let mut ox: usize = 0;
+        while ox < ow {
+            let mut s_sum: [f64; 3] = [0.0; 3];
+            let mut s_sq: f64 = 0.0;
+            let mut dot: f64 = 0.0;
+            let mut ssd: f64 = 0.0;
+            let mut ty: usize = 0;
+            while ty < th {
+                let mut tx: usize = 0;
+                while tx < tw {
+                    let m_on = (!use_mask) || (mask[ty * tw + tx] != 0);
+                    if m_on {
+                        let sy = oy + ty;
+                        let sx = ox + tx;
+                        prove! { sy < h };
+                        prove! { sx < w };
+                        let s_base = (sy * w + sx) * ch;
+                        let t_base = (ty * tw + tx) * ch;
+                        let mut c: usize = 0;
+                        while c < ch {
+                            if s_base < 100000000 && t_base < 100000000 && s_base + c < src.len() && t_base + c < tmpl.len() {
+                                let sv = src[s_base + c] as f64;
+                                let tv = tmpl[t_base + c] as f64;
+                                s_sum[c] = fadd(s_sum[c], sv);
+                                s_sq = fadd(s_sq, fmul(sv, sv));
+                                dot = fadd(dot, fmul(sv, tv));
+                                let d = fsub(sv, tv);
+                                ssd = fadd(ssd, fmul(d, d));
+                            }
+                            c += 1;
+                        }
+                    }
+                    tx += 1;
+                }
+                ty += 1;
+            }
+            let val: f64 = if mode == 0 {
+                ssd
+            } else if mode == 1 {
+                let den = fsqrt(fmul(s_sq, t_sq));
+                if den > 1e-12 { fdiv(ssd, den) } else { 0.0 }
+            } else if mode == 2 {
+                dot
+            } else if mode == 3 {
+                let den = fsqrt(fmul(s_sq, t_sq));
+                if den > 1e-12 { fdiv(dot, den) } else { 0.0 }
+            } else {
+                let mut mean_cross: f64 = 0.0;
+                let mut s_mean_sq: f64 = 0.0;
+                let mut cm1: usize = 0;
+                while cm1 < ch {
+                    let sm = if m_cnt > 0.0 { fdiv(s_sum[cm1], m_cnt) } else { 0.0 };
+                    mean_cross = fadd(mean_cross, fmul(sm, t_mean[cm1]));
+                    s_mean_sq = fadd(s_mean_sq, fmul(sm, sm));
+                    cm1 += 1;
+                }
+                let num = fsub(dot, fmul(m_cnt, mean_cross));
+                if mode == 4 {
+                    num
+                } else {
+                    let s_var = fsub(s_sq, fmul(m_cnt, s_mean_sq));
+                    let den = fsqrt(fmul(if s_var > 0.0 { s_var } else { 0.0 }, if t_var > 0.0 { t_var } else { 0.0 }));
+                    if den > 1e-12 { fdiv(num, den) } else { 0.0 }
+                }
+            };
+            let didx = oy * ow + ox;
+            prove! { didx < ow * oh };
+            dst[didx] = val;
+            ox += 1;
+        }
+        oy += 1;
+    }
+}
+
+// Verified exact Felzenszwalb-Huttenlocher L2 Euclidean distance transform WITH Voronoi nearest-zero-pixel labels.
+// Label value = (nearest_y * w + nearest_x + 1) as u32 (0 if no zero pixel exists).
+#[total]
+pub fn distance_transform_voronoi_gray(
+    src: &[u8],
+    w: usize,
+    h: usize,
+    dst: &mut [f64],
+    labels: &mut [u32],
+    g_buf: &mut [f64],
+    col_y: &mut [u32],
+    v_buf: &mut [i32],
+    z_buf: &mut [f64],
+)
+    requires {
+        (0 < w) × (0 < h) × (w ≤ 4096) × (h ≤ 4096)
+        × (length src.now ≡ w * h)
+        × (length dst.old ≡ w * h)
+        × (length labels.old ≡ w * h)
+        × (length g_buf.old ≡ w * h)
+        × (length col_y.old ≡ w * h)
+        × (length v_buf.old ≡ w)
+        × (length z_buf.old ≡ w + 1)
+    }
+    ensures {
+        (length dst.new ≡ w * h)
+        × (length labels.new ≡ w * h)
+        × (length g_buf.new ≡ w * h)
+        × (length col_y.new ≡ w * h)
+        × (length v_buf.new ≡ w)
+        × (length z_buf.new ≡ w + 1)
+    }
+{
+    let inf: f64 = 1e18;
+    // Pass 1: exact 1D distance + nearest zero row index along columns
+    let mut x1: usize = 0;
+    while x1 < w {
+        let mut y_down: usize = 0;
+        let mut last_y: u32 = 0;
+        let mut have_z = false;
+        while y_down < h {
+            let idx = y_down * w + x1;
+            prove! { idx < w * h };
+            if src[idx] == 0 {
+                g_buf[idx] = 0.0;
+                col_y[idx] = y_down as u32;
+                last_y = y_down as u32;
+                have_z = true;
+            } else if have_z {
+                g_buf[idx] = ((y_down as u32) - last_y) as f64;
+                col_y[idx] = last_y;
+            } else {
+                g_buf[idx] = inf;
+                col_y[idx] = 0;
+            }
+            y_down += 1;
+        }
+        let mut y_up: usize = h;
+        let mut next_y: u32 = h as u32;
+        let mut have_u = false;
+        while y_up > 0 {
+            y_up -= 1;
+            let idx = y_up * w + x1;
+            prove! { idx < w * h };
+            let mut d = g_buf[idx];
+            if src[idx] == 0 {
+                next_y = y_up as u32;
+                have_u = true;
+                d = 0.0;
+                col_y[idx] = y_up as u32;
+            } else if have_u {
+                let cand = (next_y - (y_up as u32)) as f64;
+                if cand < d {
+                    d = cand;
+                    col_y[idx] = next_y;
+                }
+            }
+            g_buf[idx] = if d < 1e8 { fmul(d, d) } else { inf };
+        }
+        x1 += 1;
+    }
+
+    // Pass 2: 1D parabola lower envelope along rows -> dst + Voronoi label
+    let mut y2: usize = 0;
+    while y2 < h {
+        let row = y2 * w;
+        let mut k: usize = 0;
+        v_buf[0] = 0;
+        z_buf[0] = -1e20;
+        z_buf[1] = 1e20;
+        let mut q: usize = 1;
+        while q < w {
+            let gq = g_buf[row + q];
+            let qf = q as f64;
+            let mut step: usize = 0;
+            while step < w {
+                prove! { k < w };
+                let vk_i = v_buf[k];
+                let vk = if vk_i >= 0 { vk_i as usize } else { 0 };
+                let vkf = vk as f64;
+                let gvk = if vk < w { g_buf[row + vk] } else { inf };
+                let denom = fmul(2.0, fsub(qf, vkf));
+                let s = if fabs_f64(denom) > 1e-12 {
+                    fdiv(fsub(fadd(gq, fmul(qf, qf)), fadd(gvk, fmul(vkf, vkf))), denom)
+                } else {
+                    1e20
+                };
+                if s <= z_buf[k] {
+                    if k > 0 { k -= 1; } else { break; }
+                } else {
+                    if k + 1 < w {
+                        k += 1;
+                        v_buf[k] = q as i32;
+                        z_buf[k] = s;
+                        z_buf[k + 1] = 1e20;
+                    }
+                    break;
+                }
+                step += 1;
+            }
+            q += 1;
+        }
+        let mut kk: usize = 0;
+        let mut q2: usize = 0;
+        while q2 < w {
+            let q2f = q2 as f64;
+            while kk + 1 < w && z_buf[kk + 1] < q2f {
+                kk += 1;
+            }
+            prove! { kk < w };
+            let vk = v_buf[kk];
+            let vku = if vk >= 0 && (vk as usize) < w { vk as usize } else { 0 };
+            let diff = fsub(q2f, vku as f64);
+            let sq_d = fadd(fmul(diff, diff), g_buf[row + vku]);
+            let didx = row + q2;
+            prove! { didx < w * h };
+            if sq_d < 1e16 {
+                dst[didx] = fsqrt(sq_d);
+                let sy = col_y[row + vku] as usize;
+                labels[didx] = if sy < h { (sy * w + vku + 1) as u32 } else { 0 };
+            } else {
+                dst[didx] = 0.0;
+                labels[didx] = 0;
+            }
+            q2 += 1;
+        }
+        y2 += 1;
+    }
+}
+
+// ============================================================
+// Section 28: Verified Pure-Rattle ITU-T T.81 Baseline JPEG Codec (op 153-154)
+// ============================================================
+
+#[total]
+fn fdct_8x8(inp: &[f64; 64], out: &mut [f64; 64]) {
+    // Separable 2D 8x8 Type-II DCT using exact cos((2*x+1)*u*pi/16) table
+    let cos_tbl: [f64; 64] = [
+        1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0,
+        0.9807852804032304, 0.8314696123025452, 0.5555702330196023, 0.19509032201612833,
+        -0.1950903220161282, -0.5555702330196022, -0.8314696123025453, -0.9807852804032304,
+        0.9238795325112867, 0.38268343236508984, -0.3826834323650897, -0.9238795325112867,
+        -0.9238795325112868, -0.3826834323650899, 0.3826834323650896, 0.9238795325112867,
+        0.8314696123025452, -0.1950903220161282, -0.9807852804032304, -0.5555702330196022,
+        0.5555702330196022, 0.9807852804032304, 0.19509032201612833, -0.8314696123025452,
+        0.7071067811865476, -0.7071067811865475, -0.7071067811865477, 0.7071067811865474,
+        0.7071067811865477, -0.7071067811865474, -0.7071067811865477, 0.7071067811865474,
+        0.5555702330196023, -0.9807852804032304, 0.19509032201612833, 0.8314696123025453,
+        -0.8314696123025452, -0.19509032201612866, 0.9807852804032304, -0.5555702330196022,
+        0.38268343236508984, -0.9238795325112867, 0.9238795325112868, -0.3826834323650899,
+        -0.38268343236508956, 0.9238795325112865, -0.9238795325112868, 0.3826834323650899,
+        0.19509032201612833, -0.5555702330196022, 0.8314696123025453, -0.9807852804032304,
+        0.9807852804032304, -0.8314696123025452, 0.555570233019602, -0.19509032201612833,
+    ];
+    let mut tmp: [f64; 64] = [0.0; 64];
+    let mut y: usize = 0;
+    while y < 8 {
+        let mut u: usize = 0;
+        while u < 8 {
+            let mut s: f64 = 0.0;
+            let mut x: usize = 0;
+            while x < 8 {
+                s = fadd(s, fmul(inp[y * 8 + x], cos_tbl[u * 8 + x]));
+                x += 1;
+            }
+            let cu = if u == 0 { 0.35355339059327373 } else { 0.5 };
+            tmp[y * 8 + u] = fmul(cu, s);
+            u += 1;
+        }
+        y += 1;
+    }
+    let mut u2: usize = 0;
+    while u2 < 8 {
+        let mut v: usize = 0;
+        while v < 8 {
+            let mut s: f64 = 0.0;
+            let mut y2: usize = 0;
+            while y2 < 8 {
+                s = fadd(s, fmul(tmp[y2 * 8 + u2], cos_tbl[v * 8 + y2]));
+                y2 += 1;
+            }
+            let cv = if v == 0 { 0.35355339059327373 } else { 0.5 };
+            out[v * 8 + u2] = fmul(cv, s);
+            v += 1;
+        }
+        u2 += 1;
+    }
+}
+
+#[total]
+fn idct_8x8(coeff: &[f64; 64], out: &mut [f64; 64]) {
+    let cos_tbl: [f64; 64] = [
+        1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0,
+        0.9807852804032304, 0.8314696123025452, 0.5555702330196023, 0.19509032201612833,
+        -0.1950903220161282, -0.5555702330196022, -0.8314696123025453, -0.9807852804032304,
+        0.9238795325112867, 0.38268343236508984, -0.3826834323650897, -0.9238795325112867,
+        -0.9238795325112868, -0.3826834323650899, 0.3826834323650896, 0.9238795325112867,
+        0.8314696123025452, -0.1950903220161282, -0.9807852804032304, -0.5555702330196022,
+        0.5555702330196022, 0.9807852804032304, 0.19509032201612833, -0.8314696123025452,
+        0.7071067811865476, -0.7071067811865475, -0.7071067811865477, 0.7071067811865474,
+        0.7071067811865477, -0.7071067811865474, -0.7071067811865477, 0.7071067811865474,
+        0.5555702330196023, -0.9807852804032304, 0.19509032201612833, 0.8314696123025453,
+        -0.8314696123025452, -0.19509032201612866, 0.9807852804032304, -0.5555702330196022,
+        0.38268343236508984, -0.9238795325112867, 0.9238795325112868, -0.3826834323650899,
+        -0.38268343236508956, 0.9238795325112865, -0.9238795325112868, 0.3826834323650899,
+        0.19509032201612833, -0.5555702330196022, 0.8314696123025453, -0.9807852804032304,
+        0.9807852804032304, -0.8314696123025452, 0.555570233019602, -0.19509032201612833,
+    ];
+    let mut tmp: [f64; 64] = [0.0; 64];
+    let mut v: usize = 0;
+    while v < 8 {
+        let mut x: usize = 0;
+        while x < 8 {
+            let mut s: f64 = 0.0;
+            let mut u: usize = 0;
+            while u < 8 {
+                let cu = if u == 0 { 0.35355339059327373 } else { 0.5 };
+                s = fadd(s, fmul(fmul(cu, coeff[v * 8 + u]), cos_tbl[u * 8 + x]));
+                u += 1;
+            }
+            tmp[v * 8 + x] = s;
+            x += 1;
+        }
+        v += 1;
+    }
+    let mut x2: usize = 0;
+    while x2 < 8 {
+        let mut y: usize = 0;
+        while y < 8 {
+            let mut s: f64 = 0.0;
+            let mut v2: usize = 0;
+            while v2 < 8 {
+                let cv = if v2 == 0 { 0.35355339059327373 } else { 0.5 };
+                s = fadd(s, fmul(fmul(cv, tmp[v2 * 8 + x2]), cos_tbl[v2 * 8 + y]));
+                v2 += 1;
+            }
+            out[y * 8 + x2] = s;
+            y += 1;
+        }
+        x2 += 1;
+    }
+}
+
+#[total]
+fn jpeg_write_bits(
+    out: &mut [u8],
+    cap: usize,
+    pos: &mut usize,
+    bit_buf: &mut u32,
+    bit_cnt: &mut u32,
+    code: u32,
+    nbits: u32,
+)
+    requires { (length out.old ≡ cap) × (pos.old ≤ cap) × (bit_cnt.old < 8) × (nbits ≤ 16) }
+    ensures { (length out.new ≡ cap) × (pos.new ≤ cap) × (bit_cnt.new < 8) }
+{
+    let mut k: u32 = 0;
+    while k < nbits {
+        let shift = (nbits - 1) - k;
+        let bit = (code >> shift) & 1;
+        *bit_buf = ((*bit_buf) << 1) | bit;
+        *bit_cnt += 1;
+        if *bit_cnt >= 8 {
+            let byte = ((*bit_buf) & 0xFF) as u8;
+            if *pos < cap {
+                let p = *pos;
+                prove! { p < cap };
+                out[p] = byte;
+                *pos = p + 1;
+            }
+            if byte == 0xFF && *pos < cap {
+                let p2 = *pos;
+                prove! { p2 < cap };
+                out[p2] = 0x00;
+                *pos = p2 + 1;
+            }
+            *bit_buf = 0;
+            *bit_cnt = 0;
+        }
+        k += 1;
+    }
+}
+
+#[total]
+fn jpeg_build_enc_huff(bits: &[u8; 16], vals: &[u8], n_vals: usize, codes: &mut [u16; 256], lens: &mut [u8; 256])
+    requires { (n_vals ≤ 256) × (length vals.now ≡ n_vals) }
+{
+    let mut z: usize = 0;
+    while z < 256 { codes[z] = 0; lens[z] = 0; z += 1; }
+    let mut code: u32 = 0;
+    let mut vi: usize = 0;
+    let mut l: usize = 0;
+    while l < 16 {
+        let cnt = bits[l] as usize;
+        let mut c: usize = 0;
+        while c < cnt && vi < n_vals {
+            prove! { vi < n_vals };
+            let sym = vals[vi] as usize;
+            codes[sym] = (code & 0xFFFF) as u16;
+            lens[sym] = (l + 1) as u8;
+            code = (code + 1) & 0xFFFF;
+            vi += 1;
+            c += 1;
+        }
+        code = (code << 1) & 0xFFFF;
+        l += 1;
+    }
+}
+
+#[total]
+fn jpeg_val_cat(val: i32) -> (u32, u32)
+    ensures { result.0 ≤ 11 }
+{
+    let av: u32 = if val < 0 {
+        if val < -2047 { 2047 } else { (-val) as u32 }
+    } else if val > 2047 {
+        2047
+    } else {
+        val as u32
+    };
+    let mut cat: u32 = 0;
+    let mut t = av;
+    let mut step: usize = 0;
+    while step < 11 && t > 0 {
+        t = t >> 1;
+        cat += 1;
+        step += 1;
+    }
+    let bits: u32 = if val < 0 {
+        let mask = ((1u32) << cat).wrapping_sub(1);
+        (!av) & mask
+    } else {
+        av
+    };
+    (cat, bits)
+}
+
+#[total]
+fn jpeg_encode_block(
+    block: &[f64; 64],
+    qtable: &[u8; 64],
+    zz: &[u8; 64],
+    dc_codes: &[u16; 256],
+    dc_lens: &[u8; 256],
+    ac_codes: &[u16; 256],
+    ac_lens: &[u8; 256],
+    prev_dc: &mut i32,
+    out: &mut [u8],
+    cap: usize,
+    pos: &mut usize,
+    bit_buf: &mut u32,
+    bit_cnt: &mut u32,
+)
+    requires { (length out.old ≡ cap) × (pos.old ≤ cap) × (bit_cnt.old < 8) }
+    ensures { (length out.new ≡ cap) × (pos.new ≤ cap) × (bit_cnt.new < 8) }
+{
+    let mut dct: [f64; 64] = [0.0; 64];
+    fdct_8x8(block, &mut dct);
+    let mut qz: [i32; 64] = [0; 64];
+    let mut i: usize = 0;
+    while i < 64 {
+        let zi = (zz[i] as usize) & 63;
+        prove! { zi < 64 };
+        let qv = if qtable[i] == 0 { 1.0 } else { qtable[i] as f64 };
+        let d = fdiv(dct[zi], qv);
+        let q_i = f64_to_i32_sat(fadd(d, if d >= 0.0 { 0.5 } else { -0.5 }));
+        qz[i] = if q_i < -1023 { -1023 } else if q_i > 1023 { 1023 } else { q_i };
+        i += 1;
+    }
+    let dc = if qz[0] < -1023 { -1023 } else if qz[0] > 1023 { 1023 } else { qz[0] };
+    let pd = if *prev_dc < -1023 { -1023 } else if *prev_dc > 1023 { 1023 } else { *prev_dc };
+    let diff = dc - pd;
+    *prev_dc = dc;
+    let (dc_cat, dc_bits) = jpeg_val_cat(diff);
+    let dc_len = dc_lens[dc_cat as usize] as u32;
+    if dc_len <= 16 {
+        jpeg_write_bits(out, cap, pos, bit_buf, bit_cnt, dc_codes[dc_cat as usize] as u32, dc_len);
+    }
+    if dc_cat > 0 {
+        jpeg_write_bits(out, cap, pos, bit_buf, bit_cnt, dc_bits, dc_cat);
+    }
+
+    let mut last_nz: usize = 0;
+    let mut lni: usize = 1;
+    while lni < 64 {
+        if qz[lni] != 0 { last_nz = lni; }
+        lni += 1;
+    }
+    let mut k: usize = 1;
+    let mut zrun: usize = 0;
+    while k <= last_nz {
+        let v = qz[k];
+        if v == 0 {
+            zrun += 1;
+            if zrun == 16 {
+                let zlen = ac_lens[0xF0] as u32;
+                if zlen <= 16 {
+                    jpeg_write_bits(out, cap, pos, bit_buf, bit_cnt, ac_codes[0xF0] as u32, zlen);
+                }
+                zrun = 0;
+            }
+        } else {
+            let (ac_cat, ac_bits) = jpeg_val_cat(v);
+            let sym = ((zrun & 15) << 4) | ((ac_cat as usize) & 15);
+            prove! { sym < 256 };
+            let alen = ac_lens[sym] as u32;
+            if alen <= 16 {
+                jpeg_write_bits(out, cap, pos, bit_buf, bit_cnt, ac_codes[sym] as u32, alen);
+            }
+            if ac_cat > 0 {
+                jpeg_write_bits(out, cap, pos, bit_buf, bit_cnt, ac_bits, ac_cat);
+            }
+            zrun = 0;
+        }
+        k += 1;
+    }
+    if last_nz < 63 {
+        let elen = ac_lens[0] as u32;
+        if elen <= 16 {
+            jpeg_write_bits(out, cap, pos, bit_buf, bit_cnt, ac_codes[0] as u32, elen);
+        }
+    }
+}
+
+#[total]
+fn jpeg_fill_mcu_block(
+    src: &[u8],
+    w: usize,
+    h: usize,
+    ch: usize,
+    bx: usize,
+    by: usize,
+    is_rgb: bool,
+    blk_y: &mut [f64; 64],
+    blk_cb: &mut [f64; 64],
+    blk_cr: &mut [f64; 64],
+)
+    requires {
+        (0 < w) × (0 < h) × (w ≤ 4096) × (h ≤ 4096)
+        × (1 ≤ ch) × (ch ≤ 3)
+        × (bx ≤ 513) × (by ≤ 513)
+        × (length src.now ≡ w * h * ch)
+    }
+{
+    let mut py: usize = 0;
+    while py < 8 {
+        let sy = if by * 8 + py < h { by * 8 + py } else { h - 1 };
+        let mut px: usize = 0;
+        while px < 8 {
+            let sx = if bx * 8 + px < w { bx * 8 + px } else { w - 1 };
+            let bi = py * 8 + px;
+            let pix_i = sy * w + sx;
+            if is_rgb && ch == 3 {
+                let si = pix_i * 3;
+                prove! { si + 2 < w * h * ch };
+                let r = src[si] as f64;
+                let g = src[si + 1] as f64;
+                let b = src[si + 2] as f64;
+                blk_y[bi] = fsub(fadd(fadd(fmul(0.299, r), fmul(0.587, g)), fmul(0.114, b)), 128.0);
+                blk_cb[bi] = fadd(fsub(fmul(-0.168736, r), fmul(0.331264, g)), fmul(0.5, b));
+                blk_cr[bi] = fsub(fsub(fmul(0.5, r), fmul(0.418688, g)), fmul(0.081312, b));
+            } else {
+                let si = pix_i * ch;
+                prove! { si < w * h * ch };
+                blk_y[bi] = fsub(src[si] as f64, 128.0);
+            }
+            px += 1;
+        }
+        py += 1;
+    }
+}
+
+#[total]
+fn jpeg_push_slice(out: &mut [u8], cap: usize, pos: &mut usize, bytes: &[u8])
+    requires { (length out.old ≡ cap) × (pos.old ≤ cap) }
+    ensures { (length out.new ≡ cap) × (pos.new ≤ cap) }
+{
+    let n = bytes.len();
+    let mut i: usize = 0;
+    while i < n {
+        if *pos < cap {
+            let p = *pos;
+            prove! { p < cap };
+            out[p] = bytes[i];
+            *pos = p + 1;
+        }
+        i += 1;
+    }
+}
+
+// Verified ITU-T T.81 Baseline Sequential DCT JPEG encoder for Gray (ch=1) or RGB (ch=3, 4:4:4 YCbCr).
+#[total]
+pub fn encode_jpeg_u8(
+    src: &[u8],
+    w: usize,
+    h: usize,
+    ch: usize,
+    quality: u8,
+    out: &mut [u8],
+) -> usize
+    requires {
+        (0 < w) × (0 < h) × (w ≤ 4096) × (h ≤ 4096)
+        × (1 ≤ ch) × (ch ≤ 3)
+        × (length src.now ≡ w * h * ch)
+        × (1024 ≤ length out.old)
+    }
+    ensures { (length out.new ≡ length out.old) × (result ≤ length out.old) }
+{
+    let cap = out.len();
+    let zz: [u8; 64] = [
+         0,  1,  8, 16,  9,  2,  3, 10, 17, 24, 32, 25, 18, 11,  4,  5,
+        12, 19, 26, 33, 40, 48, 41, 34, 27, 20, 13,  6,  7, 14, 21, 28,
+        35, 42, 49, 56, 57, 50, 43, 36, 29, 22, 15, 23, 30, 37, 44, 51,
+        58, 59, 52, 45, 38, 31, 39, 46, 53, 60, 61, 54, 47, 55, 62, 63,
+    ];
+    let base_ql: [u8; 64] = [
+        16, 11, 12, 14, 12, 10, 16, 14, 13, 14, 18, 17, 16, 19, 24, 40,
+        26, 24, 22, 22, 24, 49, 35, 37, 29, 40, 58, 51, 61, 60, 57, 51,
+        56, 55, 64, 72, 92, 78, 64, 68, 87, 69, 55, 56, 80,109, 81, 87,
+        95, 98,103,104,103, 62, 77,113,121,112,100,120, 92,101,103, 99,
+    ];
+    let base_qc: [u8; 64] = [
+        17, 18, 18, 24, 21, 24, 47, 26, 26, 47, 99, 66, 56, 66, 99, 99,
+        99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99,
+        99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99,
+        99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99,
+    ];
+    let q_clamped: u32 = if quality < 1 { 1 } else if quality > 100 { 100 } else { quality as u32 };
+    let scale: u32 = if q_clamped < 50 { 5000 / q_clamped } else { 200 - 2 * q_clamped };
+    let mut ql: [u8; 64] = [1; 64];
+    let mut qc: [u8; 64] = [1; 64];
+    let mut qi: usize = 0;
+    while qi < 64 {
+        let vl = ((base_ql[qi] as u32) * scale + 50) / 100;
+        let vc = ((base_qc[qi] as u32) * scale + 50) / 100;
+        ql[qi] = (if vl < 1 { 1 } else if vl > 255 { 255 } else { vl }) as u8;
+        qc[qi] = (if vc < 1 { 1 } else if vc > 255 { 255 } else { vc }) as u8;
+        qi += 1;
+    }
+
+    let dc0_bits: [u8; 16] = [0,1,5,1,1,1,1,1,1,0,0,0,0,0,0,0];
+    let dc0_vals: [u8; 12] = [0,1,2,3,4,5,6,7,8,9,10,11];
+    let dc1_bits: [u8; 16] = [0,3,1,1,1,1,1,1,1,1,1,0,0,0,0,0];
+    let dc1_vals: [u8; 12] = [0,1,2,3,4,5,6,7,8,9,10,11];
+    let ac0_bits: [u8; 16] = [0,2,1,3,3,2,4,3,5,5,4,4,0,0,1,125];
+    let ac0_vals: [u8; 162] = [
+        0x01,0x02,0x03,0x00,0x04,0x11,0x05,0x12,0x21,0x31,0x41,0x06,0x13,0x51,0x61,0x07,
+        0x22,0x71,0x14,0x32,0x81,0x91,0xA1,0x08,0x23,0x42,0xB1,0xC1,0x15,0x52,0xD1,0xF0,
+        0x24,0x33,0x62,0x72,0x82,0x09,0x0A,0x16,0x17,0x18,0x19,0x1A,0x25,0x26,0x27,0x28,
+        0x29,0x2A,0x34,0x35,0x36,0x37,0x38,0x39,0x3A,0x43,0x44,0x45,0x46,0x47,0x48,0x49,
+        0x4A,0x53,0x54,0x55,0x56,0x57,0x58,0x59,0x5A,0x63,0x64,0x65,0x66,0x67,0x68,0x69,
+        0x6A,0x73,0x74,0x75,0x76,0x77,0x78,0x79,0x7A,0x83,0x84,0x85,0x86,0x87,0x88,0x89,
+        0x8A,0x92,0x93,0x94,0x95,0x96,0x97,0x98,0x99,0x9A,0xA2,0xA3,0xA4,0xA5,0xA6,0xA7,
+        0xA8,0xA9,0xAA,0xB2,0xB3,0xB4,0xB5,0xB6,0xB7,0xB8,0xB9,0xBA,0xC2,0xC3,0xC4,0xC5,
+        0xC6,0xC7,0xC8,0xC9,0xCA,0xD2,0xD3,0xD4,0xD5,0xD6,0xD7,0xD8,0xD9,0xDA,0xE1,0xE2,
+        0xE3,0xE4,0xE5,0xE6,0xE7,0xE8,0xE9,0xEA,0xF1,0xF2,0xF3,0xF4,0xF5,0xF6,0xF7,0xF8,
+        0xF9,0xFA,
+    ];
+    let ac1_bits: [u8; 16] = [0,2,1,2,4,4,3,4,7,5,4,4,0,1,2,119];
+    let ac1_vals: [u8; 162] = [
+        0x00,0x01,0x02,0x03,0x11,0x04,0x05,0x21,0x31,0x06,0x12,0x41,0x51,0x07,0x61,0x71,
+        0x13,0x22,0x32,0x81,0x08,0x14,0x42,0x91,0xA1,0xB1,0xC1,0x09,0x23,0x33,0x52,0xF0,
+        0x15,0x62,0x72,0xD1,0x0A,0x16,0x24,0x34,0xE1,0x25,0xF1,0x17,0x18,0x19,0x1A,0x26,
+        0x27,0x28,0x29,0x2A,0x35,0x36,0x37,0x38,0x39,0x3A,0x43,0x44,0x45,0x46,0x47,0x48,
+        0x49,0x4A,0x53,0x54,0x55,0x56,0x57,0x58,0x59,0x5A,0x63,0x64,0x65,0x66,0x67,0x68,
+        0x69,0x6A,0x73,0x74,0x75,0x76,0x77,0x78,0x79,0x7A,0x82,0x83,0x84,0x85,0x86,0x87,
+        0x88,0x89,0x8A,0x92,0x93,0x94,0x95,0x96,0x97,0x98,0x99,0x9A,0xA2,0xA3,0xA4,0xA5,
+        0xA6,0xA7,0xA8,0xA9,0xAA,0xB2,0xB3,0xB4,0xB5,0xB6,0xB7,0xB8,0xB9,0xBA,0xC2,0xC3,
+        0xC4,0xC5,0xC6,0xC7,0xC8,0xC9,0xCA,0xD2,0xD3,0xD4,0xD5,0xD6,0xD7,0xD8,0xD9,0xDA,
+        0xE2,0xE3,0xE4,0xE5,0xE6,0xE7,0xE8,0xE9,0xEA,0xF2,0xF3,0xF4,0xF5,0xF6,0xF7,0xF8,
+        0xF9,0xFA,
+    ];
+    let mut dc0_c: [u16; 256] = [0; 256]; let mut dc0_l: [u8; 256] = [0; 256];
+    let mut ac0_c: [u16; 256] = [0; 256]; let mut ac0_l: [u8; 256] = [0; 256];
+    let mut dc1_c: [u16; 256] = [0; 256]; let mut dc1_l: [u8; 256] = [0; 256];
+    let mut ac1_c: [u16; 256] = [0; 256]; let mut ac1_l: [u8; 256] = [0; 256];
+    jpeg_build_enc_huff(&dc0_bits, &dc0_vals, 12, &mut dc0_c, &mut dc0_l);
+    jpeg_build_enc_huff(&ac0_bits, &ac0_vals, 162, &mut ac0_c, &mut ac0_l);
+    jpeg_build_enc_huff(&dc1_bits, &dc1_vals, 12, &mut dc1_c, &mut dc1_l);
+    jpeg_build_enc_huff(&ac1_bits, &ac1_vals, 162, &mut ac1_c, &mut ac1_l);
+
+    let mut pos: usize = 0;
+    let is_rgb = ch == 3;
+    let ncomp: u8 = if is_rgb { 3 } else { 1 };
+    let hdr_soi: [u8; 20] = [
+        0xFF, 0xD8, 0xFF, 0xE0, 0x00, 0x10, 0x4A, 0x46, 0x49, 0x46, 0x00,
+        0x01, 0x01, 0x00, 0x00, 0x01, 0x00, 0x01, 0x00, 0x00,
+    ];
+    jpeg_push_slice(out, cap, &mut pos, &hdr_soi);
+    let dqt0_h: [u8; 5] = [0xFF, 0xDB, 0x00, 67, 0];
+    jpeg_push_slice(out, cap, &mut pos, &dqt0_h);
+    jpeg_push_slice(out, cap, &mut pos, &ql);
+    if is_rgb {
+        let dqt1_h: [u8; 5] = [0xFF, 0xDB, 0x00, 67, 1];
+        jpeg_push_slice(out, cap, &mut pos, &dqt1_h);
+        jpeg_push_slice(out, cap, &mut pos, &qc);
+    }
+    let sof_h: [u8; 10] = [
+        0xFF, 0xC0, 0x00, (8 + 3 * (ncomp as usize)) as u8, 8,
+        ((h >> 8) & 0xFF) as u8, (h & 0xFF) as u8,
+        ((w >> 8) & 0xFF) as u8, (w & 0xFF) as u8, ncomp,
+    ];
+    jpeg_push_slice(out, cap, &mut pos, &sof_h);
+    let c1: [u8; 3] = [1, 0x11, 0];
+    jpeg_push_slice(out, cap, &mut pos, &c1);
+    if is_rgb {
+        let c23: [u8; 6] = [2, 0x11, 1, 3, 0x11, 1];
+        jpeg_push_slice(out, cap, &mut pos, &c23);
+    }
+    let dht_dc0: [u8; 5] = [0xFF, 0xC4, 0x00, 31, 0x00];
+    jpeg_push_slice(out, cap, &mut pos, &dht_dc0);
+    jpeg_push_slice(out, cap, &mut pos, &dc0_bits);
+    jpeg_push_slice(out, cap, &mut pos, &dc0_vals);
+    let dht_ac0: [u8; 5] = [0xFF, 0xC4, 0x00, 181, 0x10];
+    jpeg_push_slice(out, cap, &mut pos, &dht_ac0);
+    jpeg_push_slice(out, cap, &mut pos, &ac0_bits);
+    jpeg_push_slice(out, cap, &mut pos, &ac0_vals);
+    if is_rgb {
+        let dht_dc1: [u8; 5] = [0xFF, 0xC4, 0x00, 31, 0x01];
+        jpeg_push_slice(out, cap, &mut pos, &dht_dc1);
+        jpeg_push_slice(out, cap, &mut pos, &dc1_bits);
+        jpeg_push_slice(out, cap, &mut pos, &dc1_vals);
+        let dht_ac1: [u8; 5] = [0xFF, 0xC4, 0x00, 181, 0x11];
+        jpeg_push_slice(out, cap, &mut pos, &dht_ac1);
+        jpeg_push_slice(out, cap, &mut pos, &ac1_bits);
+        jpeg_push_slice(out, cap, &mut pos, &ac1_vals);
+    }
+    let sos_h: [u8; 7] = [0xFF, 0xDA, 0x00, (6 + 2 * (ncomp as usize)) as u8, ncomp, 1, 0x00];
+    jpeg_push_slice(out, cap, &mut pos, &sos_h);
+    if is_rgb {
+        let sos_c: [u8; 4] = [2, 0x11, 3, 0x11];
+        jpeg_push_slice(out, cap, &mut pos, &sos_c);
+    }
+    let sos_t: [u8; 3] = [0, 63, 0];
+    jpeg_push_slice(out, cap, &mut pos, &sos_t);
+
+    let mut bit_buf: u32 = 0;
+    let mut bit_cnt: u32 = 0;
+    let mut prev_y: i32 = 0;
+    let mut prev_cb: i32 = 0;
+    let mut prev_cr: i32 = 0;
+    let bw = (w + 7) / 8;
+    let bh = (h + 7) / 8;
+    let mut by: usize = 0;
+    while by < bh {
+        let mut bx: usize = 0;
+        while bx < bw {
+            let mut blk_y: [f64; 64] = [0.0; 64];
+            let mut blk_cb: [f64; 64] = [0.0; 64];
+            let mut blk_cr: [f64; 64] = [0.0; 64];
+            jpeg_fill_mcu_block(src, w, h, ch, bx, by, is_rgb, &mut blk_y, &mut blk_cb, &mut blk_cr);
+            jpeg_encode_block(&blk_y, &ql, &zz, &dc0_c, &dc0_l, &ac0_c, &ac0_l, &mut prev_y, out, cap, &mut pos, &mut bit_buf, &mut bit_cnt);
+            if is_rgb {
+                jpeg_encode_block(&blk_cb, &qc, &zz, &dc1_c, &dc1_l, &ac1_c, &ac1_l, &mut prev_cb, out, cap, &mut pos, &mut bit_buf, &mut bit_cnt);
+                jpeg_encode_block(&blk_cr, &qc, &zz, &dc1_c, &dc1_l, &ac1_c, &ac1_l, &mut prev_cr, out, cap, &mut pos, &mut bit_buf, &mut bit_cnt);
+            }
+            bx += 1;
+        }
+        by += 1;
+    }
+    if bit_cnt > 0 && bit_cnt < 8 {
+        let pad = 8 - bit_cnt;
+        jpeg_write_bits(out, cap, &mut pos, &mut bit_buf, &mut bit_cnt, ((1u32) << pad).wrapping_sub(1), pad);
+    }
+    let eoi: [u8; 2] = [0xFF, 0xD9];
+    jpeg_push_slice(out, cap, &mut pos, &eoi);
+    pos
+}
+
+// Verified zero-OOB JPEG header parser (finds SOF0/SOF1 width, height, channels).
+#[total]
+pub fn decode_jpeg_header(data: &[u8]) -> (bool, usize, usize, usize) {
+    let dlen = data.len();
+    if dlen < 4 || data[0] != 0xFF || data[1] != 0xD8 {
+        return (false, 0, 0, 0);
+    }
+    let mut pos: usize = 2;
+    let mut iter: usize = 0;
+    while iter < 4096 && pos + 2 <= dlen {
+        if data[pos] != 0xFF {
+            pos += 1;
+            iter += 1;
+            continue;
+        }
+        let mut m_step: usize = 0;
+        while m_step < 16 && pos < dlen && data[pos] == 0xFF {
+            pos += 1;
+            m_step += 1;
+        }
+        if pos >= dlen { break; }
+        let marker = data[pos];
+        pos += 1;
+        if marker == 0xD9 || marker == 0xDA { break; }
+        if marker == 0x00 || (marker >= 0xD0 && marker <= 0xD7) || marker == 0x01 {
+            iter += 1;
+            continue;
+        }
+        if pos + 2 > dlen { break; }
+        let seg_len = (((data[pos] as usize) << 8) | (data[pos + 1] as usize));
+        if seg_len < 2 || seg_len > dlen - pos { break; }
+        if (marker == 0xC0 || marker == 0xC1) && seg_len >= 8 {
+            let prec = data[pos + 2];
+            let h = ((data[pos + 3] as usize) << 8) | (data[pos + 4] as usize);
+            let w = ((data[pos + 5] as usize) << 8) | (data[pos + 6] as usize);
+            let nc = data[pos + 7] as usize;
+            if prec == 8 && w > 0 && h > 0 && w <= 4096 && h <= 4096 && (nc == 1 || nc == 3) {
+                return (true, w, h, nc);
+            }
+            return (false, 0, 0, 0);
+        }
+        pos += seg_len;
+        iter += 1;
+    }
+    (false, 0, 0, 0)
+}
+
+#[total]
+fn jpeg_next_bit(data: &[u8], dlen: usize, pos: &mut usize, bit_buf: &mut u32, bit_cnt: &mut u32) -> Option<u32>
+    requires { length data.now ≡ dlen }
+{
+    if *bit_cnt == 0 {
+        if *pos >= dlen { return None; }
+        let b = data[*pos];
+        *pos += 1;
+        if b == 0xFF {
+            if *pos >= dlen { return None; }
+            let nxt = data[*pos];
+            if nxt == 0x00 {
+                *pos += 1;
+            } else {
+                // Unexpected marker inside scan -> pad with 0
+                *bit_buf = 0;
+                *bit_cnt = 8;
+                *bit_cnt -= 1;
+                return Some(0);
+            }
+        }
+        *bit_buf = b as u32;
+        *bit_cnt = 8;
+    }
+    *bit_cnt -= 1;
+    let shift = *bit_cnt;
+    if shift < 32 { Some(((*bit_buf) >> shift) & 1) } else { Some(0) }
+}
+
+#[total]
+fn jpeg_read_bits(data: &[u8], dlen: usize, pos: &mut usize, bit_buf: &mut u32, bit_cnt: &mut u32, n: u32) -> Option<u32>
+    requires { (length data.now ≡ dlen) × (n ≤ 16) }
+{
+    let mut v: u32 = 0;
+    let mut i: u32 = 0;
+    while i < n {
+        let Some(b) = jpeg_next_bit(data, dlen, pos, bit_buf, bit_cnt) else { return None; };
+        v = (v << 1) | b;
+        i += 1;
+    }
+    Some(v)
+}
+
+#[total]
+fn jpeg_huff_dec(
+    data: &[u8],
+    dlen: usize,
+    pos: &mut usize,
+    bit_buf: &mut u32,
+    bit_cnt: &mut u32,
+    counts: &[u8],
+    c_off: usize,
+    syms: &[u8],
+    s_off: usize,
+    s_cap: usize,
+) -> Option<u8>
+    requires {
+        (length data.now ≡ dlen)
+        × (c_off + 16 ≤ length counts.now)
+        × (s_off + s_cap ≤ length syms.now)
+        × (s_cap ≤ 256)
+    }
+{
+    let mut code: u32 = 0;
+    let mut first: u32 = 0;
+    let mut idx: usize = 0;
+    let mut len: usize = 0;
+    while len < 16 {
+        let Some(b) = jpeg_next_bit(data, dlen, pos, bit_buf, bit_cnt) else { return None; };
+        code = (code << 1) | b;
+        let cnt = counts[c_off + len] as u32;
+        if code >= first && (code - first) < cnt {
+            let si = idx + ((code - first) as usize);
+            if si < s_cap {
+                prove! { s_off + si < length syms.now };
+                return Some(syms[s_off + si]);
+            }
+            return None;
+        }
+        idx += cnt as usize;
+        first = (first + cnt) << 1;
+        if idx > 256 || first > 131072 { return None; }
+        len += 1;
+    }
+    None
+}
+
+#[total]
+fn jpeg_extend(val: u32, nbits: u32) -> i32
+    requires { nbits ≤ 15 }
+    ensures { (neg_ℤ (pos 65536) ≤ℤ result) × (result ≤ℤ pos 65536) }
+{
+    if nbits == 0 { return 0; }
+    let v = val & 0x7FFF;
+    let half = (1u32) << (nbits - 1);
+    if v < half {
+        let full = ((1u32) << nbits).wrapping_sub(1) & 0x7FFF;
+        (v as i32) - (full as i32)
+    } else {
+        v as i32
+    }
+}
+
+// Verified zero-OOB ITU-T T.81 Baseline Sequential DCT JPEG decoder.
+// Supports 1-ch grayscale and 3-ch RGB (4:4:4, 4:2:2, and 4:2:0 subsampling), arbitrary DHT, DQT, and DRI.
+#[total]
+pub fn decode_jpeg_u8(
+    data: &[u8],
+    w: usize,
+    h: usize,
+    ch: usize,
+    dst: &mut [u8],
+) -> bool
+    requires {
+        (0 < w) × (0 < h) × (w ≤ 4096) × (h ≤ 4096)
+        × (1 ≤ ch) × (ch ≤ 3)
+        × (length dst.old ≡ w * h * ch)
+    }
+    ensures { length dst.new ≡ w * h * ch }
+{
+    let dlen = data.len();
+    if dlen < 4 || data[0] != 0xFF || data[1] != 0xD8 { return false; }
+    let zz: [u8; 64] = [
+         0,  1,  8, 16,  9,  2,  3, 10, 17, 24, 32, 25, 18, 11,  4,  5,
+        12, 19, 26, 33, 40, 48, 41, 34, 27, 20, 13,  6,  7, 14, 21, 28,
+        35, 42, 49, 56, 57, 50, 43, 36, 29, 22, 15, 23, 30, 37, 44, 51,
+        58, 59, 52, 45, 38, 31, 39, 46, 53, 60, 61, 54, 47, 55, 62, 63,
+    ];
+    let mut qtables: [u16; 256] = [16; 256]; // 4 x 64
+    let mut dc_cnt: [u8; 64] = [0; 64];     // 4 x 16
+    let mut dc_sym: [u8; 1024] = [0; 1024]; // 4 x 256
+    let mut ac_cnt: [u8; 64] = [0; 64];     // 4 x 16
+    let mut ac_sym: [u8; 1024] = [0; 1024]; // 4 x 256
+    let mut comp_id: [u8; 3] = [1, 2, 3];
+    let mut h_samp: [usize; 3] = [1, 1, 1];
+    let mut v_samp: [usize; 3] = [1, 1, 1];
+    let mut qt_sel: [usize; 3] = [0, 0, 0];
+    let mut dc_sel: [usize; 3] = [0, 0, 0];
+    let mut ac_sel: [usize; 3] = [0, 0, 0];
+    let mut restart_int: usize = 0;
+    let mut have_sof = false;
+    let mut have_sos = false;
+
+    let mut pos: usize = 2;
+    let mut miter: usize = 0;
+    while miter < 4096 && pos + 2 <= dlen && !have_sos {
+        if data[pos] != 0xFF { pos += 1; miter += 1; continue; }
+        let mut ms: usize = 0;
+        while ms < 16 && pos < dlen && data[pos] == 0xFF { pos += 1; ms += 1; }
+        if pos >= dlen { break; }
+        let marker = data[pos];
+        pos += 1;
+        if marker == 0xD9 { break; }
+        if marker == 0x00 || (marker >= 0xD0 && marker <= 0xD7) || marker == 0x01 { miter += 1; continue; }
+        if pos + 2 > dlen { return false; }
+        let seg_len = ((data[pos] as usize) << 8) | (data[pos + 1] as usize);
+        if seg_len < 2 || seg_len > dlen - pos { return false; }
+        let seg_end = pos + seg_len;
+        let mut sp = pos + 2;
+        if marker == 0xDB {
+            // DQT
+            let mut qiter: usize = 0;
+            while qiter < 8 && sp < seg_end {
+                let pq_tq = data[sp];
+                sp += 1;
+                let pq = (pq_tq >> 4) & 0x0F;
+                let tq = (pq_tq & 0x0F) as usize;
+                if tq >= 4 { return false; }
+                if pq == 0 {
+                    if sp + 64 > seg_end { return false; }
+                    let mut qi: usize = 0;
+                    while qi < 64 {
+                        qtables[tq * 64 + qi] = data[sp + qi] as u16;
+                        qi += 1;
+                    }
+                    sp += 64;
+                } else if pq == 1 {
+                    if sp + 128 > seg_end { return false; }
+                    let mut qi2: usize = 0;
+                    while qi2 < 64 {
+                        qtables[tq * 64 + qi2] = ((data[sp + qi2 * 2] as u16) << 8) | (data[sp + qi2 * 2 + 1] as u16);
+                        qi2 += 1;
+                    }
+                    sp += 128;
+                } else {
+                    return false;
+                }
+                qiter += 1;
+            }
+        } else if marker == 0xC4 {
+            // DHT
+            let mut hiter: usize = 0;
+            while hiter < 16 && sp + 17 <= seg_end {
+                let tc_th = data[sp];
+                sp += 1;
+                let tc = (tc_th >> 4) & 0x0F;
+                let th = (tc_th & 0x0F) as usize;
+                if tc > 1 || th >= 4 { return false; }
+                let mut total_s: usize = 0;
+                let mut bi: usize = 0;
+                while bi < 16 {
+                    let c = data[sp + bi];
+                    if tc == 0 { dc_cnt[th * 16 + bi] = c; } else { ac_cnt[th * 16 + bi] = c; }
+                    total_s += c as usize;
+                    bi += 1;
+                }
+                sp += 16;
+                if total_s > 256 || sp + total_s > seg_end { return false; }
+                let mut si: usize = 0;
+                while si < total_s {
+                    if tc == 0 { dc_sym[th * 256 + si] = data[sp + si]; } else { ac_sym[th * 256 + si] = data[sp + si]; }
+                    si += 1;
+                }
+                sp += total_s;
+                hiter += 1;
+            }
+        } else if marker == 0xDD && seg_len >= 4 {
+            restart_int = ((data[sp] as usize) << 8) | (data[sp + 1] as usize);
+        } else if (marker == 0xC0 || marker == 0xC1) && seg_len >= 8 {
+            let nc = data[sp + 5] as usize;
+            if nc != ch || sp + 6 + nc * 3 > seg_end { return false; }
+            let mut ci: usize = 0;
+            while ci < nc {
+                comp_id[ci] = data[sp + 6 + ci * 3];
+                let hv = data[sp + 7 + ci * 3];
+                let hs = ((hv >> 4) & 0x0F) as usize;
+                let vs = (hv & 0x0F) as usize;
+                let qt = data[sp + 8 + ci * 3] as usize;
+                if hs < 1 || hs > 2 || vs < 1 || vs > 2 || qt >= 4 { return false; }
+                h_samp[ci] = hs;
+                v_samp[ci] = vs;
+                qt_sel[ci] = qt;
+                ci += 1;
+            }
+            have_sof = true;
+        } else if marker == 0xDA && seg_len >= 6 {
+            let ns = data[sp] as usize;
+            if ns != ch || sp + 1 + ns * 2 > seg_end { return false; }
+            let mut si2: usize = 0;
+            while si2 < ns {
+                let cid = data[sp + 1 + si2 * 2];
+                let td_ta = data[sp + 2 + si2 * 2];
+                let td = ((td_ta >> 4) & 0x0F) as usize;
+                let ta = (td_ta & 0x0F) as usize;
+                if td >= 4 || ta >= 4 { return false; }
+                // Match component ID
+                let mut match_c = si2;
+                let mut mc: usize = 0;
+                while mc < ch {
+                    if comp_id[mc] == cid { match_c = mc; }
+                    mc += 1;
+                }
+                if match_c < 3 {
+                    dc_sel[match_c] = td;
+                    ac_sel[match_c] = ta;
+                }
+                si2 += 1;
+            }
+            have_sos = true;
+        }
+        pos = seg_end;
+        miter += 1;
+    }
+    if !have_sof || !have_sos { return false; }
+
+    let h_max = if ch == 3 && h_samp[0] == 2 { 2usize } else { 1usize };
+    let v_max = if ch == 3 && v_samp[0] == 2 { 2usize } else { 1usize };
+    let mcu_w = h_max * 8;
+    let mcu_h = v_max * 8;
+    let mcus_x = (w + mcu_w - 1) / mcu_w;
+    let mcus_y = (h + mcu_h - 1) / mcu_h;
+
+    let mut bit_buf: u32 = 0;
+    let mut bit_cnt: u32 = 0;
+    let mut prev_dc: [i32; 3] = [0; 3];
+    let mut mcu_done: usize = 0;
+
+    let mut my: usize = 0;
+    while my < mcus_y {
+        let mut mx: usize = 0;
+        while mx < mcus_x {
+            if restart_int > 0 && mcu_done > 0 && (mcu_done % restart_int) == 0 {
+                // Align to next byte and skip RSTm marker if present
+                bit_cnt = 0;
+                bit_buf = 0;
+                prev_dc[0] = 0; prev_dc[1] = 0; prev_dc[2] = 0;
+                if pos < dlen && dlen - pos >= 2 && data[pos] == 0xFF && data[pos + 1] >= 0xD0 && data[pos + 1] <= 0xD7 {
+                    pos += 2;
+                }
+            }
+            // Decode up to 4 blocks for Y (2x2), 1 block for Cb, 1 block for Cr
+            let mut y_px: [f64; 256] = [0.0; 256];   // up to 16x16
+            let mut cb_px: [f64; 256] = [0.0; 256];
+            let mut cr_px: [f64; 256] = [0.0; 256];
+
+            let mut c_idx: usize = 0;
+            while c_idx < ch {
+                let hs = if h_samp[c_idx] == 2 { 2usize } else { 1usize };
+                let vs = if v_samp[c_idx] == 2 { 2usize } else { 1usize };
+                let qsel = qt_sel[c_idx] % 4;
+                let dsel = dc_sel[c_idx] % 4;
+                let asel = ac_sel[c_idx] % 4;
+                let qbase = qsel * 64;
+                let dbase = dsel * 16;
+                let dsym_base = dsel * 256;
+                let abase = asel * 16;
+                let asym_base = asel * 256;
+                let mut sv: usize = 0;
+                while sv < vs {
+                    let mut sh_i: usize = 0;
+                    while sh_i < hs {
+                        let mut coeff: [f64; 64] = [0.0; 64];
+                        let Some(dc_cat_u8) = jpeg_huff_dec(data, dlen, &mut pos, &mut bit_buf, &mut bit_cnt, &dc_cnt, dbase, &dc_sym, dsym_base, 256) else { return false; };
+                        let dc_cat = (dc_cat_u8 & 0x0F) as u32;
+                        if dc_cat > 15 { return false; }
+                        let dc_raw = if dc_cat > 0 {
+                            let Some(v) = jpeg_read_bits(data, dlen, &mut pos, &mut bit_buf, &mut bit_cnt, dc_cat) else { return false; };
+                            v
+                        } else { 0 };
+                        let diff = jpeg_extend(dc_raw, dc_cat);
+                        let pd = if prev_dc[c_idx] < -100000 { -100000 } else if prev_dc[c_idx] > 100000 { 100000 } else { prev_dc[c_idx] };
+                        let dc_val = pd + diff;
+                        prev_dc[c_idx] = dc_val;
+                        coeff[0] = fmul(dc_val as f64, qtables[qbase] as f64);
+
+                        let mut k: usize = 1;
+                        let mut ac_it: usize = 0;
+                        while k < 64 && ac_it < 64 {
+                            let Some(rs) = jpeg_huff_dec(data, dlen, &mut pos, &mut bit_buf, &mut bit_cnt, &ac_cnt, abase, &ac_sym, asym_base, 256) else { return false; };
+                            if rs == 0x00 { break; }
+                            let run = ((rs >> 4) & 0x0F) as usize;
+                            let size = (rs & 0x0F) as u32;
+                            if rs == 0xF0 {
+                                k += 16;
+                            } else {
+                                k += run;
+                                if k >= 64 || size > 15 { return false; }
+                                let ac_raw = if size > 0 {
+                                    let Some(v) = jpeg_read_bits(data, dlen, &mut pos, &mut bit_buf, &mut bit_cnt, size) else { return false; };
+                                    v
+                                } else { 0 };
+                                let av = jpeg_extend(ac_raw, size);
+                                let zi = (zz[k] as usize) & 63;
+                                prove! { zi < 64 };
+                                coeff[zi] = fmul(av as f64, qtables[qbase + k] as f64);
+                                k += 1;
+                            }
+                            ac_it += 1;
+                        }
+                        let mut spatial: [f64; 64] = [0.0; 64];
+                        idct_8x8(&coeff, &mut spatial);
+                        let mut py: usize = 0;
+                        while py < 8 {
+                            let mut px: usize = 0;
+                            while px < 8 {
+                                let dst_i = (sv * 8 + py) * (hs * 8) + (sh_i * 8 + px);
+                                prove! { dst_i < 256 };
+                                if c_idx == 0 {
+                                    y_px[dst_i] = spatial[py * 8 + px];
+                                } else if c_idx == 1 {
+                                    cb_px[dst_i] = spatial[py * 8 + px];
+                                } else {
+                                    cr_px[dst_i] = spatial[py * 8 + px];
+                                }
+                                px += 1;
+                            }
+                            py += 1;
+                        }
+                        sh_i += 1;
+                    }
+                    sv += 1;
+                }
+                c_idx += 1;
+            }
+
+            // Write MCU pixels to dst with YCbCr -> RGB and upsampling for 4:2:0 / 4:2:2 / 4:4:4
+            let hs1 = if h_samp[1] == 2 { 2usize } else { 1usize };
+            let vs1 = if v_samp[1] == 2 { 2usize } else { 1usize };
+            let mut dy: usize = 0;
+            while dy < mcu_h {
+                let iy = my * mcu_h + dy;
+                if iy < h {
+                    let mut dx: usize = 0;
+                    while dx < mcu_w {
+                        let ix = mx * mcu_w + dx;
+                        if ix < w {
+                            let yv = fadd(y_px[dy * mcu_w + dx], 128.0);
+                            if ch == 1 {
+                                let di = iy * w + ix;
+                                prove! { di < w * h * ch };
+                                dst[di] = f64_to_u8_sat(fadd(yv, 0.5));
+                            } else if ch == 3 {
+                                let c_dx = (dx * hs1) / h_max;
+                                let c_dy = (dy * vs1) / v_max;
+                                let c_idx_px = c_dy * (hs1 * 8) + c_dx;
+                                prove! { c_idx_px < 256 };
+                                let cb = cb_px[c_idx_px];
+                                let cr = cr_px[c_idx_px];
+                                let r_f = fadd(yv, fmul(1.402, cr));
+                                let g_f = fsub(fsub(yv, fmul(0.344136, cb)), fmul(0.714136, cr));
+                                let b_f = fadd(yv, fmul(1.772, cb));
+                                let di = (iy * w + ix) * 3;
+                                prove! { di + 2 < w * h * 3 };
+                                dst[di] = f64_to_u8_sat(fadd(r_f, 0.5));
+                                dst[di + 1] = f64_to_u8_sat(fadd(g_f, 0.5));
+                                dst[di + 2] = f64_to_u8_sat(fadd(b_f, 0.5));
+                            }
+                        }
+                        dx += 1;
+                    }
+                }
+                dy += 1;
+            }
+            if mcu_done < 100000000 { mcu_done += 1; }
+            mx += 1;
+        }
+        my += 1;
+    }
+    true
+}
+
+// ============================================================
+// Section 29: P2 Universal float32/float64 Image Processing Suite & Masked Core Ops (op 155-158)
+// ============================================================
+
+#[total]
+fn sample_f64_border(src: &[f64], w: usize, h: usize, x: i32, y: i32, border_type: u8, border_val: f64) -> f64
+    requires { (0 < w) × (0 < h) × (w ≤ 8192) × (h ≤ 8192) × (length src.now ≡ w * h) }
+{
+    if x < -16384 || x > 16384 || y < -16384 || y > 16384 {
+        return border_val;
+    }
+    let Some(rx) = border_index_verified(x, w, border_type) else { return border_val; };
+    let Some(ry) = border_index_verified(y, h, border_type) else { return border_val; };
+    if rx < w && ry < h {
+        let idx = ry * w + rx;
+        prove! { idx < w * h };
+        src[idx]
+    } else {
+        border_val
+    }
+}
+
+#[total]
+fn cubic_w(offset: f64, t: f64) -> f64 {
+    let x = fabs_f64(fsub(t, offset));
+    if x < 1.0 {
+        fadd(fmul(fmul(1.25, x), fmul(x, x)), fadd(fmul(-2.25, fmul(x, x)), 1.0))
+    } else if x < 2.0 {
+        fadd(fmul(fmul(-0.75, x), fmul(x, x)), fadd(fmul(3.75, fmul(x, x)), fadd(fmul(-6.0, x), 3.0)))
+    } else {
+        0.0
+    }
+}
+
+#[total]
+fn sample_f64_interp(src: &[f64], w: usize, h: usize, fx: f64, fy: f64, interp: u8, border_type: u8, border_val: f64) -> f64
+    requires { (0 < w) × (0 < h) × (w ≤ 8192) × (h ≤ 8192) × (length src.now ≡ w * h) }
+{
+    if interp == 0 {
+        let raw_ix = f64_to_i32_sat(fadd(fx, if fx >= 0.0 { 0.5 } else { -0.5 }));
+        let raw_iy = f64_to_i32_sat(fadd(fy, if fy >= 0.0 { 0.5 } else { -0.5 }));
+        let ix = if raw_ix < -1000000 { -1000000 } else if raw_ix > 1000000 { 1000000 } else { raw_ix };
+        let iy = if raw_iy < -1000000 { -1000000 } else if raw_iy > 1000000 { 1000000 } else { raw_iy };
+        return sample_f64_border(src, w, h, ix, iy, border_type, border_val);
+    }
+    let raw_ix0 = f64_to_i32_sat(if fx < 0.0 { fsub(fx, 1.0) } else { fx });
+    let raw_iy0 = f64_to_i32_sat(if fy < 0.0 { fsub(fy, 1.0) } else { fy });
+    let ix0 = if raw_ix0 < -1000000 { -1000000 } else if raw_ix0 > 1000000 { 1000000 } else { raw_ix0 };
+    let iy0 = if raw_iy0 < -1000000 { -1000000 } else if raw_iy0 > 1000000 { 1000000 } else { raw_iy0 };
+    let tx = fsub(fx, ix0 as f64);
+    let ty = fsub(fy, iy0 as f64);
+    let tx_c = if tx < 0.0 { 0.0 } else if tx > 1.0 { 1.0 } else { tx };
+    let ty_c = if ty < 0.0 { 0.0 } else if ty > 1.0 { 1.0 } else { ty };
+    if interp == 1 {
+        let v00 = sample_f64_border(src, w, h, ix0, iy0, border_type, border_val);
+        let v10 = sample_f64_border(src, w, h, ix0 + 1, iy0, border_type, border_val);
+        let v01 = sample_f64_border(src, w, h, ix0, iy0 + 1, border_type, border_val);
+        let v11 = sample_f64_border(src, w, h, ix0 + 1, iy0 + 1, border_type, border_val);
+        let top = fadd(fmul(fsub(1.0, tx_c), v00), fmul(tx_c, v10));
+        let bot = fadd(fmul(fsub(1.0, tx_c), v01), fmul(tx_c, v11));
+        return fadd(fmul(fsub(1.0, ty_c), top), fmul(ty_c, bot));
+    }
+    let wx = [cubic_w(-1.0, tx_c), cubic_w(0.0, tx_c), cubic_w(1.0, tx_c), cubic_w(2.0, tx_c)];
+    let wy = [cubic_w(-1.0, ty_c), cubic_w(0.0, ty_c), cubic_w(1.0, ty_c), cubic_w(2.0, ty_c)];
+    let mut acc: f64 = 0.0;
+    let mut j: usize = 0;
+    while j < 4 {
+        let mut row_v: f64 = 0.0;
+        let mut i: usize = 0;
+        while i < 4 {
+            let p = sample_f64_border(src, w, h, ix0 + (i as i32) - 1, iy0 + (j as i32) - 1, border_type, border_val);
+            row_v = fadd(row_v, fmul(wx[i], p));
+            i += 1;
+        }
+        acc = fadd(acc, fmul(wy[j], row_v));
+        j += 1;
+    }
+    acc
+}
+
+// Verified separable 2D f64 convolution (supports GaussianBlur, BoxBlur, Sobel, Laplacian on float32/float64 images).
+#[total]
+pub fn sep_filter_f64_gray(
+    src: &[f64],
+    w: usize,
+    h: usize,
+    kx: &[f64],
+    kw: usize,
+    ky: &[f64],
+    kh: usize,
+    border_type: u8,
+    border_val: f64,
+    tmp: &mut [f64],
+    dst: &mut [f64],
+)
+    requires {
+        (0 < w) × (0 < h) × (w ≤ 4096) × (h ≤ 4096)
+        × (1 ≤ kw) × (kw ≤ 63) × (1 ≤ kh) × (kh ≤ 63)
+        × (length src.now ≡ w * h)
+        × (length kx.now ≡ kw)
+        × (length ky.now ≡ kh)
+        × (length tmp.old ≡ w * h)
+        × (length dst.old ≡ w * h)
+    }
+    ensures { (length tmp.new ≡ w * h) × (length dst.new ≡ w * h) }
+{
+    let rx = (kw / 2) as i32;
+    let ry = (kh / 2) as i32;
+    let mut y: usize = 0;
+    while y < h {
+        let mut x: usize = 0;
+        while x < w {
+            let mut acc: f64 = 0.0;
+            let mut k: usize = 0;
+            while k < kw {
+                let p = sample_f64_border(src, w, h, (x as i32) + (k as i32) - rx, y as i32, border_type, border_val);
+                acc = fadd(acc, fmul(p, kx[k]));
+                k += 1;
+            }
+            let idx = y * w + x;
+            prove! { idx < w * h };
+            tmp[idx] = acc;
+            x += 1;
+        }
+        y += 1;
+    }
+    let mut y2: usize = 0;
+    while y2 < h {
+        let mut x2: usize = 0;
+        while x2 < w {
+            let mut acc: f64 = 0.0;
+            let mut k2: usize = 0;
+            while k2 < kh {
+                let p = sample_f64_border(tmp, w, h, x2 as i32, (y2 as i32) + (k2 as i32) - ry, border_type, border_val);
+                acc = fadd(acc, fmul(p, ky[k2]));
+                k2 += 1;
+            }
+            let idx = y2 * w + x2;
+            prove! { idx < w * h };
+            dst[idx] = acc;
+            x2 += 1;
+        }
+        y2 += 1;
+    }
+}
+
+// Verified f64 resize (INTER_NEAREST / INTER_LINEAR / INTER_CUBIC, OpenCV half-pixel center alignment).
+#[total]
+pub fn resize_f64_gray(
+    src: &[f64],
+    sw: usize,
+    sh: usize,
+    dw: usize,
+    dh: usize,
+    interp: u8,
+    dst: &mut [f64],
+)
+    requires {
+        (0 < sw) × (0 < sh) × (sw ≤ 8192) × (sh ≤ 8192)
+        × (0 < dw) × (0 < dh) × (dw ≤ 8192) × (dh ≤ 8192)
+        × (length src.now ≡ sw * sh)
+        × (length dst.old ≡ dw * dh)
+    }
+    ensures { length dst.new ≡ dw * dh }
+{
+    let sx_scale = fdiv(sw as f64, dw as f64);
+    let sy_scale = fdiv(sh as f64, dh as f64);
+    let mut y: usize = 0;
+    while y < dh {
+        let fy = if interp == 0 {
+            fmul(y as f64, sy_scale)
+        } else {
+            fsub(fmul(fadd(y as f64, 0.5), sy_scale), 0.5)
+        };
+        let mut x: usize = 0;
+        while x < dw {
+            let fx = if interp == 0 {
+                fmul(x as f64, sx_scale)
+            } else {
+                fsub(fmul(fadd(x as f64, 0.5), sx_scale), 0.5)
+            };
+            let idx = y * dw + x;
+            prove! { idx < dw * dh };
+            dst[idx] = sample_f64_interp(src, sw, sh, fx, fy, interp, 1, 0.0);
+            x += 1;
+        }
+        y += 1;
+    }
+}
+
+// Verified f64 homography/affine warp (INTER_NEAREST/LINEAR/CUBIC + 5 border modes).
+#[total]
+pub fn warp_homography_f64_gray(
+    src: &[f64],
+    sw: usize,
+    sh: usize,
+    inv_h: &[f64; 9],
+    dw: usize,
+    dh: usize,
+    interp: u8,
+    border_type: u8,
+    border_val: f64,
+    dst: &mut [f64],
+)
+    requires {
+        (0 < sw) × (0 < sh) × (sw ≤ 8192) × (sh ≤ 8192)
+        × (0 < dw) × (0 < dh) × (dw ≤ 8192) × (dh ≤ 8192)
+        × (length src.now ≡ sw * sh)
+        × (length dst.old ≡ dw * dh)
+    }
+    ensures { length dst.new ≡ dw * dh }
+{
+    let mut y: usize = 0;
+    while y < dh {
+        let yf = y as f64;
+        let mut x: usize = 0;
+        while x < dw {
+            let xf = x as f64;
+            let wz = fadd(fadd(fmul(inv_h[6], xf), fmul(inv_h[7], yf)), inv_h[8]);
+            let idx = y * dw + x;
+            prove! { idx < dw * dh };
+            if fabs_f64(wz) > 1e-12 {
+                let sx = fdiv(fadd(fadd(fmul(inv_h[0], xf), fmul(inv_h[1], yf)), inv_h[2]), wz);
+                let sy = fdiv(fadd(fadd(fmul(inv_h[3], xf), fmul(inv_h[4], yf)), inv_h[5]), wz);
+                dst[idx] = sample_f64_interp(src, sw, sh, sx, sy, interp, border_type, border_val);
+            } else {
+                dst[idx] = border_val;
+            }
+            x += 1;
+        }
+        y += 1;
+    }
+}
+
+// Verified f64 general remap (INTER_NEAREST/LINEAR/CUBIC + 5 border modes).
+#[total]
+pub fn remap_f64_gray(
+    src: &[f64],
+    sw: usize,
+    sh: usize,
+    map_x: &[f64],
+    map_y: &[f64],
+    dw: usize,
+    dh: usize,
+    interp: u8,
+    border_type: u8,
+    border_val: f64,
+    dst: &mut [f64],
+)
+    requires {
+        (0 < sw) × (0 < sh) × (sw ≤ 8192) × (sh ≤ 8192)
+        × (0 < dw) × (0 < dh) × (dw ≤ 8192) × (dh ≤ 8192)
+        × (length src.now ≡ sw * sh)
+        × (length map_x.now ≡ dw * dh)
+        × (length map_y.now ≡ dw * dh)
+        × (length dst.old ≡ dw * dh)
+    }
+    ensures { length dst.new ≡ dw * dh }
+{
+    let n = dw * dh;
+    let mut i: usize = 0;
+    while i < n {
+        prove! { i < n };
+        dst[i] = sample_f64_interp(src, sw, sh, map_x[i], map_y[i], interp, border_type, border_val);
+        i += 1;
+    }
+}
+
+// Verified f64 thresholding (modes 0..4: BINARY, BINARY_INV, TRUNC, TOZERO, TOZERO_INV).
+#[total]
+pub fn threshold_f64(
+    src: &[f64],
+    n: usize,
+    thresh: f64,
+    maxval: f64,
+    mode: u8,
+    dst: &mut [f64],
+)
+    requires { (0 < n) × (n ≤ 67108864) × (length src.now ≡ n) × (length dst.old ≡ n) }
+    ensures { length dst.new ≡ n }
+{
+    let mut i: usize = 0;
+    while i < n {
+        prove! { i < n };
+        let v = src[i];
+        let out_v: f64 = if mode == 0 {
+            if v > thresh { maxval } else { 0.0 }
+        } else if mode == 1 {
+            if v > thresh { 0.0 } else { maxval }
+        } else if mode == 2 {
+            if v > thresh { thresh } else { v }
+        } else if mode == 3 {
+            if v > thresh { v } else { 0.0 }
+        } else {
+            if v > thresh { 0.0 } else { v }
+        };
+        dst[i] = out_v;
+        i += 1;
+    }
+}
+
+// Verified masked per-element binary/unary uint8 ops (op 156):
+// sub_op: 0=add, 1=sub, 2=and, 3=or, 4=xor, 5=not, 6=min, 7=max, 8=absdiff.
+#[total]
+pub fn masked_core_op_u8(
+    a: &[u8],
+    b: &[u8],
+    mask: &[u8],
+    n: usize,
+    ch: usize,
+    sub_op: u8,
+    dst: &mut [u8],
+)
+    requires {
+        (0 < n) × (n ≤ 67108864) × (1 ≤ ch) × (ch ≤ 4)
+        × (length a.now ≡ n * ch)
+        × (length b.now ≡ n * ch)
+        × (length mask.now ≡ n)
+        × (length dst.old ≡ n * ch)
+    }
+    ensures { length dst.new ≡ n * ch }
+{
+    let mut i: usize = 0;
+    while i < n {
+        let on = mask[i] != 0;
+        let base = i * ch;
+        let mut c: usize = 0;
+        while c < ch {
+            let idx = base + c;
+            prove! { idx < n * ch };
+            if !on {
+                dst[idx] = 0;
+            } else {
+                let va = a[idx];
+                let vb = b[idx];
+                let r: u8 = if sub_op == 0 {
+                    let s = (va as u16) + (vb as u16);
+                    if s > 255 { 255 } else { s as u8 }
+                } else if sub_op == 1 {
+                    if va >= vb { va - vb } else { 0 }
+                } else if sub_op == 2 {
+                    va & vb
+                } else if sub_op == 3 {
+                    va | vb
+                } else if sub_op == 4 {
+                    va ^ vb
+                } else if sub_op == 5 {
+                    !va
+                } else if sub_op == 6 {
+                    if va < vb { va } else { vb }
+                } else if sub_op == 7 {
+                    if va > vb { va } else { vb }
+                } else {
+                    if va >= vb { va - vb } else { vb - va }
+                };
+                dst[idx] = r;
+            }
+            c += 1;
+        }
+        i += 1;
+    }
+}
+
+// Verified masked stats (mean_std_dev + min_max_loc) on uint8 grayscale image (op 157).
+// Writes [count, sum, sum_sq, min_v, max_v, min_x, min_y, max_x, max_y] as 9 u64 values.
+#[total]
+pub fn masked_stats_gray(
+    src: &[u8],
+    mask: &[u8],
+    w: usize,
+    h: usize,
+    out_stats: &mut [u64; 9],
+)
+    requires {
+        (0 < w) × (0 < h) × (w ≤ 8192) × (h ≤ 8192)
+        × (length src.now ≡ w * h)
+        × (length mask.now ≡ w * h)
+    }
+{
+    let mut cnt: u64 = 0;
+    let mut sum: u64 = 0;
+    let mut sum_sq: u64 = 0;
+    let mut min_v: u8 = 255;
+    let mut max_v: u8 = 0;
+    let mut min_x: u64 = 0;
+    let mut min_y: u64 = 0;
+    let mut max_x: u64 = 0;
+    let mut max_y: u64 = 0;
+    let mut y: usize = 0;
+    while y < h {
+        let mut x: usize = 0;
+        while x < w {
+            let idx = y * w + x;
+            prove! { idx < w * h };
+            if mask[idx] != 0 {
+                let v = src[idx];
+                let v64 = v as u64;
+                if cnt == 0 || v < min_v { min_v = v; min_x = x as u64; min_y = y as u64; }
+                if cnt == 0 || v > max_v { max_v = v; max_x = x as u64; max_y = y as u64; }
+                cnt += 1;
+                sum += v64;
+                sum_sq += v64 * v64;
+            }
+            x += 1;
+        }
+        y += 1;
+    }
+    out_stats[0] = cnt;
+    out_stats[1] = sum;
+    out_stats[2] = sum_sq;
+    out_stats[3] = if cnt == 0 { 0 } else { min_v as u64 };
+    out_stats[4] = if cnt == 0 { 0 } else { max_v as u64 };
+    out_stats[5] = min_x;
+    out_stats[6] = min_y;
+    out_stats[7] = max_x;
+    out_stats[8] = max_y;
+}
+
+// Verified masked 256-bin uint32 histogram (op 158).
+#[total]
+pub fn masked_calc_hist_u8(
+    src: &[u8],
+    mask: &[u8],
+    n: usize,
+    hist: &mut [u32; 256],
+)
+    requires { (0 < n) × (n ≤ 67108864) × (length src.now ≡ n) × (length mask.now ≡ n) }
+{
+    let mut z: usize = 0;
+    while z < 256 { hist[z] = 0; z += 1; }
+    let mut i: usize = 0;
+    while i < n {
+        prove! { i < n };
+        if mask[i] != 0 {
+            let b = src[i] as usize;
+            if hist[b] < 67108864 { hist[b] += 1; }
+        }
+        i += 1;
+    }
+}
