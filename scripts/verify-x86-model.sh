@@ -267,9 +267,14 @@ extra_payload = (
     + struct.pack("<4Hd", 184, 4, 4, 2, 50.0) + bytes([20]*24 + [230]*24) + bytes([0]*8 + [3]*8)
     + struct.pack("<5H8d", 185, 0, 2, 2, 0, 1.0, 2.0, 3.0, 4.0, 0.0, 0.0, 0.0, 0.0)
     + struct.pack("<5H2dQ12d", 186, 6, 2, 2, 5, 1.5769, 0.8951, 42, 0.0, 0.0, 0.1, 0.0, 0.0, 0.1, 5.0, 5.0, 5.1, 5.0, 5.0, 5.1)
+    # op 187-190: apply_color_map, draw_ellipse, box_points, measure_text_size
+    + struct.pack("<HIH", 187, 4, 2) + bytes([0, 85, 170, 255])
+    + struct.pack("<7Hi7d", 188, 8, 8, 255, 128, 0, 1, 1, 4.0, 4.0, 3.0, 2.0, 30.0, 0.0, 360.0) + bytes(3 * 64)
+    + struct.pack("<H5d", 189, 10.0, 20.0, 8.0, 4.0, 45.0)
+    + struct.pack("<4Hd", 190, 1, 1, 5, 1.0) + b"Hello"
     + struct.pack("<H", 0)
 )
 extra_out = run_and_compare("cvextra", cvextra, extra_payload)
-assert len(extra_out) >= 96, "unexpected UMAP tail length"
-print("x86-model passed: cvextra matched native output on GIoU/DIoU/Soft-NMS/Adaptive and op 33-88, 91-186.")
+assert len(extra_out) >= 12, "unexpected tail length"
+print("x86-model passed: cvextra matched native output on GIoU/DIoU/Soft-NMS/Adaptive and op 33-88, 91-190.")
 PY

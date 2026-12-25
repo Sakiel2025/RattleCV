@@ -4068,3 +4068,140 @@ def umap_embed(data, n_neighbors=15, n_epochs=120, a=1.5769, b=0.8951, seed=42, 
     out = np.empty((n, 2), dtype="<f8")
     _exec(hdr + arr.tobytes(), out, worker)
     return out.astype(np.float64, copy=False)
+
+
+# OpenCV-compatible colormap IDs (op 187)
+COLORMAP_BONE = 1
+COLORMAP_JET = 2
+COLORMAP_HOT = 11
+COLORMAP_PLASMA = 13
+COLORMAP_INFERNO = 14
+COLORMAP_VIRIDIS = 16
+COLORMAP_TURBO = 20
+
+
+def apply_color_map(src, colormap=COLORMAP_JET, *, worker=None):
+    """Apply a verified pure-Rattle colormap LUT to a grayscale uint8 image (op 187).
+    Accepts 2D ``(H, W)`` or 3D ``(H, W, 1)`` uint8 images (or RGB converted via luminance)
+    and returns an RGB ``(H, W, 3)`` uint8 image.
+    """
+    np = _import_numpy()
+    arr = np.asarray(src)
+    if arr.dtype != np.uint8:
+        raise ValueError("apply_color_map expects a uint8 image")
+    if arr.ndim == 3 and arr.shape[2] == 1:
+        gray = np.ascontiguousarray(arr[:, :, 0])
+    elif arr.ndim == 3 and arr.shape[2] == 3:
+        gray = rgb_to_gray(arr, worker=worker)
+    elif arr.ndim == 2:
+        gray = np.ascontiguousarray(arr)
+    else:
+        raise ValueError("apply_color_map expects a 2D grayscale or 3-channel uint8 image")
+    h, w = gray.shape
+    n = h * w
+    out = np.empty((h, w, 3), dtype=np.uint8)
+    _exec(struct.pack("<HIH", 187, n, int(colormap)) + gray.tobytes(), out, worker)
+    return out
+
+
+def draw_ellipse(
+    image,
+    center,
+    axes,
+    angle=0.0,
+    start_angle=0.0,
+    end_angle=360.0,
+    color=(255, 255, 255),
+    thickness=1,
+    line_type=LINE_8,
+    *,
+    worker=None,
+):
+    """Draw a verified rotated ellipse or elliptical arc on an HWC3 uint8 image (op 188).
+    Pass ``thickness < 0`` (e.g. ``-1``) for a filled ellipse, or ``line_type=LINE_AA`` for anti-aliased outlines.
+    """
+    np = _import_numpy()
+    arr = np.ascontiguousarray(np.asarray(image))
+    if arr.ndim != 3 or arr.shape[2] != 3 or arr.dtype != np.uint8:
+        raise ValueError("draw_ellipse expects an HWC3 uint8 image")
+    h, w, _ = arr.shape
+    cx, cy = float(center[0]), float(center[1])
+    ax, ay = float(axes[0]), float(axes[1])
+    r, g, b = int(color[0]) & 255, int(color[1]) & 255, int(color[2]) & 255
+    aa = 1 if int(line_type) == LINE_AA else 0
+    hdr = struct.pack(
+        "<7Hi7d",
+        188, w, h, r, g, b, aa, int(thickness),
+        cx, cy, ax, ay, float(angle), float(start_angle), float(end_angle),
+    )
+    out = np.empty_like(arr)
+    _exec(hdr + arr.tobytes(), out, worker)
+    return out
+
+
+def box_points(rect, *, worker=None):
+    """Convert a rotated rectangle ``((cx, cy), (w, h), angle_deg)`` to its 4 corner points ``(4, 2)`` float64 (op 189)."""
+    np = _import_numpy()
+    (cx, cy), (bw, bh), ang = rect
+    out = np.empty((4, 2), dtype="<f8")
+    _exec(struct.pack("<H5d", 189, float(cx), float(cy), float(bw), float(bh), float(ang)), out, worker)
+    return out.astype(np.float64, copy=False)
+
+
+def get_text_size(text, font_face=FONT_HERSHEY_SIMPLEX, font_scale=1.0, thickness=1, *, worker=None):
+    """Measure verified text bounding box ``((width, height), baseline)`` matching ``draw_text`` (op 190)."""
+    np = _import_numpy()
+    tb = str(text).encode("ascii", errors="replace")[:256]
+    th = max(1, min(64, int(thickness)))
+    ff = 0 if int(font_face) == FONT_BITMAP else 1
+    out = np.empty(3, dtype="<u4")
+    _exec(struct.pack("<4Hd", 190, ff, th, len(tb), float(font_scale)) + tb, out, worker)
+    return (int(out[0]), int(out[1])), int(out[2])
+
+
+def imdecode(buf, flags=IMREAD_COLOR, *, worker=None):
+    """Decode an image from in-memory bytes (PNG, JPEG, BMP, QOI, PNM) using pure-Rattle verified decoders."""
+    np = _import_numpy()
+    data = bytes(buf) if isinstance(buf, (bytes, bytearray, memoryview)) else bytes(np.asarray(buf, dtype=np.uint8).tobytes())
+    if len(data) < 4:
+        raise ValueError("imdecode: buffer too short to identify image format")
+    if data[:8] == b"\x89PNG\r\n\x1a\n":
+        img = decode_png(data, worker=worker)
+    elif data[:2] == b"\xff\xd8":
+        img = decode_jpeg(data, worker=worker)
+    elif data[:2] == b"BM":
+        img = decode_bmp(data, worker=worker)
+    elif data[:4] == b"qoif":
+        img = decode_qoi(data, worker=worker)
+    elif data[:2] in (b"P5", b"P6"):
+        img = decode_pnm(data, worker=worker)
+    else:
+        raise ValueError("imdecode: unsupported or unrecognized image header")
+    if flags == IMREAD_GRAYSCALE:
+        if img.ndim == 3 and img.shape[2] == 3:
+            return rgb_to_gray(img, worker=worker)
+        if img.ndim == 3 and img.shape[2] == 4:
+            return rgb_to_gray(img[:, :, :3], worker=worker)
+        return img
+    if flags == IMREAD_COLOR:
+        if img.ndim == 2:
+            return np.stack([img, img, img], axis=-1)
+        if img.ndim == 3 and img.shape[2] == 4:
+            return np.ascontiguousarray(img[:, :, :3])
+    return img
+
+
+def imencode(ext, image, quality=90, *, worker=None):
+    """Encode a uint8 image to in-memory bytes using pure-Rattle verified encoders. Returns ``(True, bytes)``."""
+    e = str(ext).lower().lstrip(".")
+    if e == "png":
+        return True, encode_png(image, worker=worker)
+    if e in ("jpg", "jpeg"):
+        return True, encode_jpeg(image, quality=quality, worker=worker)
+    if e == "bmp":
+        return True, encode_bmp(image, worker=worker)
+    if e == "qoi":
+        return True, encode_qoi(image, worker=worker)
+    if e in ("pnm", "ppm", "pgm"):
+        return True, encode_pnm(image, worker=worker)
+    raise ValueError(f"imencode: unsupported extension {ext!r}")

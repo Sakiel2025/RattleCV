@@ -1460,6 +1460,54 @@ def test_advanced_modern_cv_suite():
     print("  [PASS] Advanced Modern CV pure-Rattle suite (op 179-186: MSRCR Retinex, DCP Dehaze, Marching Squares, Laplacian Blend, K-Means++, GrabCut, 2D FFT/PhaseCorrelate, UMAP)")
 
 
+def test_last_mile_cpu_helpers():
+    with rcv.ExtraWorker() as ew:
+        # 1. apply_color_map (op 187)
+        ramp = np.arange(256, dtype=np.uint8).reshape(16, 16)
+        for cmap in (rcv.COLORMAP_BONE, rcv.COLORMAP_JET, rcv.COLORMAP_HOT, rcv.COLORMAP_PLASMA, rcv.COLORMAP_INFERNO, rcv.COLORMAP_VIRIDIS, rcv.COLORMAP_TURBO):
+            cm = rcv.apply_color_map(ramp, cmap, worker=ew)
+            assert cm.shape == (16, 16, 3) and cm.dtype == np.uint8
+            assert int(cm.max()) > int(cm.min())
+        # JET low=blue, high=red
+        jet = rcv.apply_color_map(np.array([[0, 255]], dtype=np.uint8), rcv.COLORMAP_JET, worker=ew)
+        assert int(jet[0, 0, 2]) > 100 and int(jet[0, 1, 0]) > 100
+
+        # 2. draw_ellipse (op 188) - filled & outlined LINE_AA
+        canvas = np.zeros((40, 40, 3), dtype=np.uint8)
+        filled = rcv.draw_ellipse(canvas, (20, 20), (10, 6), angle=30.0, color=(0, 255, 0), thickness=-1, worker=ew)
+        assert tuple(filled[20, 20].tolist()) == (0, 255, 0) and tuple(filled[0, 0].tolist()) == (0, 0, 0)
+        outline = rcv.draw_ellipse(canvas, (20, 20), (10, 6), angle=0.0, color=(255, 0, 0), thickness=1, line_type=rcv.LINE_AA, worker=ew)
+        assert int(outline[:, :, 0].sum()) > 500 and int(outline[20, 20, 0]) == 0
+
+        # 3. box_points (op 189)
+        rect = ((10.0, 20.0), (8.0, 4.0), 0.0)
+        pts = rcv.box_points(rect, worker=ew)
+        assert pts.shape == (4, 2)
+        assert np.allclose(pts.mean(axis=0), [10.0, 20.0], atol=1e-9)
+        assert np.allclose(pts.max(axis=0) - pts.min(axis=0), [8.0, 4.0], atol=1e-9)
+
+        # 4. get_text_size (op 190)
+        (bw, bh), bbase = rcv.get_text_size("RattleCV", font_face=rcv.FONT_BITMAP, font_scale=2.0, worker=ew)
+        assert (bw, bh, bbase) == ((8 * 6 - 1) * 2, 14, 0)
+        (hw, hh), hbase = rcv.get_text_size("RattleCV", font_face=rcv.FONT_HERSHEY_SIMPLEX, font_scale=1.0, thickness=2, worker=ew)
+        assert hw > 80 and hh >= 21 and hbase >= 5
+
+        # 5. imencode / imdecode (unified in-memory bytes roundtrip)
+        rgb = np.zeros((16, 20, 3), dtype=np.uint8)
+        rgb[4:12, 5:15] = [200, 120, 60]
+        for ext in (".png", ".bmp", ".qoi", ".ppm"):
+            ok, buf = rcv.imencode(ext, rgb, worker=ew)
+            assert ok and isinstance(buf, bytes) and len(buf) > 16
+            dec = rcv.imdecode(buf, rcv.IMREAD_COLOR, worker=ew)
+            assert np.array_equal(dec, rgb)
+        ok_j, jbuf = rcv.imencode(".jpg", rgb, quality=95, worker=ew)
+        assert ok_j and jbuf[:2] == b"\xff\xd8"
+        jdec = rcv.imdecode(jbuf, rcv.IMREAD_GRAYSCALE, worker=ew)
+        assert jdec.shape == (16, 20) and jdec.dtype == np.uint8
+
+    print("  [PASS] Last-mile CPU CV helpers (op 187-190: apply_color_map, draw_ellipse, box_points, get_text_size, imdecode/imencode)")
+
+
 if __name__ == "__main__":
     test_brief_orb_and_hamming()
     test_optical_flow_bm_and_lk()
@@ -1476,4 +1524,5 @@ if __name__ == "__main__":
     test_complete_audit_closure()
     test_tier1_to_tier4_and_modern_ops()
     test_advanced_modern_cv_suite()
+    test_last_mile_cpu_helpers()
     print("ALL v0.6 TESTS PASSED")

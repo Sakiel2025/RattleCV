@@ -234,6 +234,19 @@ from ._imgproc import (
     ifft_2d,
     phase_correlate,
     umap_embed,
+    COLORMAP_BONE,
+    COLORMAP_JET,
+    COLORMAP_HOT,
+    COLORMAP_PLASMA,
+    COLORMAP_INFERNO,
+    COLORMAP_VIRIDIS,
+    COLORMAP_TURBO,
+    apply_color_map,
+    draw_ellipse,
+    box_points,
+    get_text_size,
+    imdecode,
+    imencode,
 )
 from ._core import Frame, command, detect, encode, run_batch
 from ._extra import (
@@ -617,6 +630,19 @@ __all__ = [
     "ifft_2d",
     "phase_correlate",
     "umap_embed",
+    "COLORMAP_BONE",
+    "COLORMAP_JET",
+    "COLORMAP_HOT",
+    "COLORMAP_PLASMA",
+    "COLORMAP_INFERNO",
+    "COLORMAP_VIRIDIS",
+    "COLORMAP_TURBO",
+    "apply_color_map",
+    "draw_ellipse",
+    "box_points",
+    "get_text_size",
+    "imdecode",
+    "imencode",
 ]
 
 

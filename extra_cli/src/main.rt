@@ -9,8 +9,10 @@ use vision::{
     ImageLayout,
     Rect32,
     adaptive_threshold_mean_gray,
+    apply_color_map_gray_to_rgb,
     bilinear_q8,
     box_blur_3x3_image,
+    box_points_f64,
     brief_descriptors_gray,
     calc_hist_u8,
     canny_3x3_gray,
@@ -36,8 +38,10 @@ use vision::{
     dilate_3x3_simd_gray,
     dilate_5x5_gray,
     distance_transform_voronoi_gray,
+    draw_ellipse_hwc3,
     draw_line_aa_hwc3,
     draw_text_hershey_hwc3,
+    measure_text_size,
     encode_bmp_rgb24,
     encode_jpeg_u8,
     encode_pnm,
@@ -4237,6 +4241,75 @@ fn handle_v06(op: u16, input: &mut Input, scratch: &mut Scratch) -> Option<()> {
         umap_embed_f64(data.as_slice(), n, d, k_nn, n_epochs, a_p, b_p, seed, dmat.as_mut_slice(), pmat.as_mut_slice(), out_xy.as_mut_slice());
         let mut out_b: Vec<u8> = Vec::with_capacity(n * 16);
         let mut k: usize = 0; while k < n * 2 { for b in out_xy[k].to_bits().to_le_bytes() { out_b.push(b); } k += 1; }
+        let Ok(()) = io::write_all(1, out_b.as_slice()) else { return None; };
+        return Some(());
+    }
+    // op 187: apply_color_map_gray_to_rgb (n: u32, colormap: u16, src: [u8; n] -> dst: [u8; n*3])
+    if op == 187 {
+        let n = input.u32_word()? as usize;
+        let cmap = input.word()? as usize;
+        if n == 0 || n > 67108864 { return None; }
+        let src = input.read_bytes(n)?;
+        let mut dst = alloc_zeros_u8(n * 3)?;
+        if src.len() != n || dst.len() != n * 3 { return None; }
+        apply_color_map_gray_to_rgb(src.as_slice(), n, cmap, dst.as_mut_slice());
+        let Ok(()) = io::write_all(1, dst.as_slice()) else { return None; };
+        return Some(());
+    }
+    // op 188: draw_ellipse_hwc3
+    if op == 188 {
+        let w = input.word()? as usize;
+        let h = input.word()? as usize;
+        let r = (input.word()? & 255) as u8;
+        let g = (input.word()? & 255) as u8;
+        let b = (input.word()? & 255) as u8;
+        let aa = input.word()? != 0;
+        let thickness = input.i32_word()?;
+        let cx = f64::from_bits(input.u64_word()?);
+        let cy = f64::from_bits(input.u64_word()?);
+        let ax = f64::from_bits(input.u64_word()?);
+        let ay = f64::from_bits(input.u64_word()?);
+        let angle = f64::from_bits(input.u64_word()?);
+        let start_a = f64::from_bits(input.u64_word()?);
+        let end_a = f64::from_bits(input.u64_word()?);
+        if w == 0 || h == 0 || w > 8192 || h > 8192 { return None; }
+        let mut img = input.read_bytes(3 * w * h)?;
+        if img.len() != 3 * w * h { return None; }
+        draw_ellipse_hwc3(img.as_mut_slice(), w, h, cx, cy, ax, ay, angle, start_a, end_a, r, g, b, thickness, aa);
+        let Ok(()) = io::write_all(1, img.as_slice()) else { return None; };
+        return Some(());
+    }
+    // op 189: box_points_f64 (cx, cy, w, h, angle_deg: 5*f64 -> 8*f64)
+    if op == 189 {
+        let cx = f64::from_bits(input.u64_word()?);
+        let cy = f64::from_bits(input.u64_word()?);
+        let bw = f64::from_bits(input.u64_word()?);
+        let bh = f64::from_bits(input.u64_word()?);
+        let ang = f64::from_bits(input.u64_word()?);
+        let mut out_xy: [f64; 8] = [0.0; 8];
+        box_points_f64(cx, cy, bw, bh, ang, &mut out_xy);
+        let mut out_b: Vec<u8> = Vec::with_capacity(64);
+        let mut k: usize = 0; while k < 8 { for b in out_xy[k].to_bits().to_le_bytes() { out_b.push(b); } k += 1; }
+        let Ok(()) = io::write_all(1, out_b.as_slice()) else { return None; };
+        return Some(());
+    }
+    // op 190: measure_text_size (font_face: u16, thickness: u16, text_len: u16, font_scale: f64, text -> w, h, baseline: 3*u32)
+    if op == 190 {
+        let font_face = input.word()? as usize;
+        let thickness = input.word()? as usize;
+        let tlen = input.word()? as usize;
+        let font_scale = f64::from_bits(input.u64_word()?);
+        if thickness == 0 || thickness > 64 || tlen > 256 { return None; }
+        let text = input.read_bytes(tlen)?;
+        if text.len() != tlen { return None; }
+        let (tw, th, tb) = measure_text_size(text.as_slice(), font_face, font_scale, thickness);
+        let tw32 = (if tw > 1000000 { 1000000 } else { tw }) as u32;
+        let th32 = (if th > 1000000 { 1000000 } else { th }) as u32;
+        let tb32 = (if tb > 1000000 { 1000000 } else { tb }) as u32;
+        let mut out_b: Vec<u8> = Vec::with_capacity(12);
+        for b in tw32.to_le_bytes() { out_b.push(b); }
+        for b in th32.to_le_bytes() { out_b.push(b); }
+        for b in tb32.to_le_bytes() { out_b.push(b); }
         let Ok(()) = io::write_all(1, out_b.as_slice()) else { return None; };
         return Some(());
     }
