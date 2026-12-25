@@ -1,4 +1,4 @@
-"""Check every output byte against an independent integer reference."""
+"""Check resize pixels, supported dtypes and input validation."""
 import struct
 import subprocess
 import unittest
@@ -50,12 +50,22 @@ class ResizeTests(unittest.TestCase):
         a = np.full((3,4096,4), 255, dtype=np.uint8)
         np.testing.assert_array_equal(resize(a, (4096,3)), a)
 
+    def test_float_bilinear(self):
+        for dtype in (np.float32, np.float64):
+            with self.subTest(dtype=dtype):
+                a = np.array([[-1.5, 2.5]], dtype=dtype)
+                out = resize(a, (3, 1))
+                self.assertEqual(out.dtype, a.dtype)
+                np.testing.assert_array_equal(out, [[-1.5, 0.5, 2.5]])
+
     def test_invalid(self):
         a = np.zeros((1,2), dtype=np.uint8)
         for size in ((0,1), (1,8193), (-1,2), (1.5,2), (True,2)):
             with self.assertRaises((ValueError, TypeError)):
                 resize(a, size)
-        for bad in (a.astype(float), a[:0], a.ravel(), a[None, :, :]):
+        with self.assertRaises(TypeError):
+            resize(a.astype(np.int32), (1, 1))
+        for bad in (a[:0], a.ravel(), a[None, :, :]):
             with self.assertRaises((ValueError, TypeError)):
                 resize(bad, (1,1))
         with self.assertRaises(ValueError):

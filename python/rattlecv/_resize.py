@@ -1,4 +1,4 @@
-"""Whole-image uint8 resize through the Rattle vision kernels."""
+"""Whole-image resize through the Rattle vision kernels."""
 import operator
 import struct
 
@@ -16,10 +16,12 @@ _INTERP_OPS = {
 
 
 def resize(image, dsize, interpolation="bilinear", *, worker=None):
-    """Resize a uint8 HW or HWC array to (width, height), preserving channels.
+    """Resize an HW or HWC array to (width, height), preserving dtype and channels.
 
-    Each dimension must be 1..4096 and channels must be 1, 3 or 4.
-    Supported interpolation modes:
+    Each dimension must be 1..8192 and channels must be 1, 3 or 4.
+    uint16 supports only "nearest". float32 and float64 support "nearest",
+    "bilinear" (also "bilinear_center" and "linear_opencv") and "cubic"
+    (also "bicubic"). For uint8, supported modes include:
       - ``"nearest"``: floor(dst * src / dst_len), matches OpenCV INTER_NEAREST.
       - ``"bilinear"``: top-left aligned Q8 bilinear interpolation.
       - ``"bilinear_center"`` / ``"linear_opencv"``: half-pixel center-aligned
