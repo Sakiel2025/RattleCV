@@ -320,7 +320,7 @@ from ._debug import (
     verify_case,
 )
 
-__version__ = "0.6.0a2"
+__version__ = "0.6.0"
 
 __all__ = [
     "__version__",
