@@ -36,7 +36,20 @@
 
 | OpenCV API | RattleCV 对应实现 |
 | --- | --- |
-| `cv2.subtract` | `vision::saturating_sub_simd_u8` (internal op 71) |
+| `cv2.add` | `rattlecv.add` (`vision::sat_add_simd_u8`, op 103) |
+| `cv2.subtract` | `rattlecv.subtract` (`vision::saturating_sub_simd_u8`, op 71) |
+| `cv2.min` / `cv2.max` | `rattlecv.pixel_min`, `rattlecv.pixel_max` (SIMD, op 104) |
+| `cv2.absdiff` | `rattlecv.absdiff` (SIMD, op 79) |
+| `cv2.bitwise_and/or/xor/not` | `rattlecv.bitwise_and/or/xor/not` (SIMD, op 80) |
+| `cv2.inRange` | `rattlecv.in_range` (op 81) |
+| `cv2.LUT` | `rattlecv.lut` (op 82) |
+| `cv2.addWeighted` | `rattlecv.add_weighted` (op 83) |
+| `cv2.countNonZero` | `rattlecv.count_non_zero` (op 84) |
+| `cv2.minMaxLoc` | `rattlecv.min_max_loc` (op 85) |
+| `cv2.meanStdDev` | `rattlecv.mean_std_dev` (op 105) |
+| `cv2.convertScaleAbs` | `rattlecv.convert_scale_abs` (op 106) |
+| `cv2.normalize` | `rattlecv.normalize` (op 107) |
+| `cv2.findNonZero` | `rattlecv.find_non_zero` (op 108) |
 
 **函数（112）：**
 
@@ -77,6 +90,15 @@
 | `cv2.threshold` | `rattlecv.threshold_binary` (SIMD), `otsu_threshold` |
 | `cv2.warpAffine` | `rattlecv.warp_affine` |
 | `cv2.warpPerspective` | `rattlecv.warp_perspective` |
+| `cv2.Laplacian` | `rattlecv.laplacian` (op 109) |
+| `cv2.Scharr` | `rattlecv.scharr` (op 110) |
+| `cv2.remap` | `rattlecv.remap` (op 111) |
+| `cv2.bilateralFilter` | `rattlecv.bilateral_filter` (op 112) |
+| `cv2.matchTemplate` | `rattlecv.match_template` (op 113) |
+| `cv2.goodFeaturesToTrack` | `rattlecv.good_features_to_track` (op 114) |
+| `cv2.getRotationMatrix2D` | `rattlecv.get_rotation_matrix_2d` |
+| `cv2.getAffineTransform` | `rattlecv.get_affine_transform` (op 122) |
+| `cv2.getPerspectiveTransform` | `rattlecv.get_perspective_transform` (op 123) |
 | `cv2.CLAHE` | `rattlecv.clahe` |
 | `cv2.KalmanFilter` | `rattlecv.KalmanBox` / `tracker::Kalman1D` |
 
@@ -96,6 +118,14 @@
 | --- | --- |
 | `cv2.connectedComponents` | `rattlecv.connected_components` |
 | `cv2.connectedComponentsWithStats` | `rattlecv.connected_components_with_stats` |
+| `cv2.findContours` / `cv2.drawContours` | `rattlecv.find_contours` (op 115), `rattlecv.draw_contours` |
+| `cv2.convexHull` | `rattlecv.convex_hull` (op 116) |
+| `cv2.contourArea` / `cv2.arcLength` / `cv2.boundingRect` / `cv2.moments` | `rattlecv.contour_area`, `arc_length`, `bounding_rect`, `moments` (op 117) |
+| `cv2.pointPolygonTest` | `rattlecv.point_polygon_test` (op 118) |
+| `cv2.approxPolyDP` | `rattlecv.approx_poly_dp` (op 119) |
+| `cv2.fillPoly` / `cv2.polylines` | `rattlecv.fill_poly` (op 120), `rattlecv.polylines` |
+| `cv2.distanceTransform` | `rattlecv.distance_transform` (op 121) |
+| `cv2.rectangle` / `cv2.line` / `cv2.circle` / `cv2.putText` | `rattlecv.draw_rect/line/circle/text` (op 86–88, 100) |
 
 **函数（71）：**
 
@@ -115,6 +145,8 @@
 | `cv2.transpose` | `vision::mat_transpose` (Rattle internal) |
 | `cv2.undistort` | `rattlecv.undistort` |
 | `cv2.undistortPoints` | `rattlecv.undistort_points` |
+| `cv2.estimateAffine2D` | `rattlecv.estimate_affine_2d` (RANSAC, op 122) |
+| `cv2.findHomography` | `rattlecv.find_homography` (RANSAC + DLT, op 123) |
 
 **函数（92）：**
 

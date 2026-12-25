@@ -173,6 +173,13 @@ CPU image operations support strided multichannel views in `crop_roi`, constant,
 
 For uint8 HWC3 inputs, `letterbox(..., swap_rb=True)` combines channel swapping, resizing and padding in one request. The grayscale and four-channel paths ignore `swap_rb`.
 
+> **`main` branch (unreleased, post-`0.6.0a2`)**: Additional pure-Rattle verified kernels (`#[total]`, `proved = True`) are available on `main`:
+> - **Core SIMD & stats (`op 79–85, 103–108`)**: `add`, `subtract`, `pixel_min`, `pixel_max`, `absdiff`, `bitwise_and/or/xor/not`, `in_range`, `lut`, `add_weighted`, `count_non_zero`, `min_max_loc`, `mean_std_dev`, `convert_scale_abs`, `normalize`, `find_non_zero`.
+> - **Arbitrary odd kernels, filtering & features (`op 91–99, 109–114`)**: `erode`/`dilate` (arbitrary odd struct elems), `gaussian_blur`, `box_blur`, `median_blur`, `sobel`, `laplacian`, `scharr`, `remap`, `bilateral_filter`, `match_template`, `good_features_to_track` (Shi-Tomasi), `pyr_down`, `harris_response`, `orb_detect_and_compute`, `optical_flow_pyr_lk`, `get_rotation_matrix_2d`, `get_affine_transform`, `get_perspective_transform`.
+> - **Contours, polygon geometry, drawing & distance transform (`op 86–88, 100, 115–121`)**: `find_contours`, `draw_contours`, `convex_hull` (Andrew's monotone chain), `contour_area`, `arc_length`, `bounding_rect`, `moments`, `point_polygon_test`, `approx_poly_dp`, `fill_poly`, `polylines`, `draw_rect/line/circle/text`, `distance_transform` (exact L1).
+> - **2D robust geometry (`op 122–123`)**: deterministic RANSAC + inlier least-squares `estimate_affine_2d` and `find_homography`.
+> - **Interactive GUI & CV Debugging Suite (`cvgui`, `op 101–102`)**: `imshow`, `compare` (Image Diff), `inspect_detections`, `tensor_view`, QOI-compressed `history` & `capture_on`, `pipeline`, `serve`, `export_case` / `verify_case`, `term_show`.
+
 With `ExtraWorker` persistent buffer and `memfd` SHM reuse (`taskset -c 2`, resolved Linux-native binary path, 5 warmup + 30 interleaved rounds; raw data in [imgproc-cpu.json](benchmarks/results/imgproc-cpu.json)), single-core 1920×1080×3 → 640×640×3 `linear_opencv` resize runs in **2.45 ms (~408 FPS)**, and single-IPC fused YOLO letterbox (BGR→RGB + resize + pad) runs in **1.70 ms (~589 FPS)**; batched 4-worker `ExtraWorkerPool` reaches **1.44 ms/frame (~694 FPS)**.
 
 The table below compares RattleCV (out-of-process SHM + formally verified standalone binary) directly against OpenCV 5.1 (in-process C++ SIMD) on 1080p inputs across 1 core (`CPU 2`) and 4 cores (`CPU 2,4,6,8`), 30-round median (ms):

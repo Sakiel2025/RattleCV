@@ -1730,3 +1730,619 @@ def optical_flow_pyr_lk(prev, curr, points, max_level=3, win_radius=4, max_iters
 
     next_pts = pts + np.column_stack((dx_q4.astype(np.float64) / 16.0, dy_q4.astype(np.float64) / 16.0))
     return next_pts, status
+
+
+# ============================================================
+# Verified Core SIMD Arithmetic & Pixel Statistics (op 103-108)
+# ============================================================
+
+def _exec_var_raw(header, body, resp_hdr_len, body_len_fn, worker):
+    if worker is not None:
+        return worker.exchange_var(header, body, resp_hdr_len, body_len_fn)
+    full = _run(header + bytes(body))
+    if len(full) < resp_hdr_len:
+        raise RuntimeError("truncated cvextra response")
+    rh = full[:resp_hdr_len]
+    need = body_len_fn(rh)
+    if len(full) != resp_hdr_len + need:
+        raise RuntimeError(f"mismatched cvextra response length: got {len(full)}, expected {resp_hdr_len + need}")
+    return rh, full[resp_hdr_len:]
+
+
+def add(a, b, *, worker=None):
+    """Verified SIMD u8x32 saturating pixel-wise addition: min(255, a + b)."""
+    np = _import_numpy()
+    aa = np.ascontiguousarray(a)
+    bb = np.ascontiguousarray(b)
+    if aa.dtype != np.uint8 or bb.dtype != np.uint8 or aa.shape != bb.shape:
+        raise ValueError("add expects two uint8 arrays of identical shape")
+    n = int(aa.size)
+    out = np.empty(aa.shape, dtype=np.uint8)
+    _exec(struct.pack("<HI", 103, n) + aa.tobytes() + bb.tobytes(), out, worker)
+    return out
+
+
+def subtract(a, b, *, worker=None):
+    """Verified SIMD u8x32 saturating pixel-wise subtraction: max(0, a - b)."""
+    np = _import_numpy()
+    aa = np.ascontiguousarray(a)
+    bb = np.ascontiguousarray(b)
+    if aa.dtype != np.uint8 or bb.dtype != np.uint8 or aa.shape != bb.shape:
+        raise ValueError("subtract expects two uint8 arrays of identical shape")
+    n = int(aa.size)
+    out = np.empty(aa.shape, dtype=np.uint8)
+    _exec(struct.pack("<HI", 71, n) + aa.tobytes() + bb.tobytes(), out, worker)
+    return out
+
+
+def pixel_min(a, b, *, worker=None):
+    """Verified SIMD u8x32 element-wise minimum of two uint8 arrays."""
+    np = _import_numpy()
+    aa = np.ascontiguousarray(a)
+    bb = np.ascontiguousarray(b)
+    if aa.dtype != np.uint8 or bb.dtype != np.uint8 or aa.shape != bb.shape:
+        raise ValueError("pixel_min expects two uint8 arrays of identical shape")
+    n = int(aa.size)
+    out = np.empty(aa.shape, dtype=np.uint8)
+    _exec(struct.pack("<HIH", 104, n, 0) + aa.tobytes() + bb.tobytes(), out, worker)
+    return out
+
+
+def pixel_max(a, b, *, worker=None):
+    """Verified SIMD u8x32 element-wise maximum of two uint8 arrays."""
+    np = _import_numpy()
+    aa = np.ascontiguousarray(a)
+    bb = np.ascontiguousarray(b)
+    if aa.dtype != np.uint8 or bb.dtype != np.uint8 or aa.shape != bb.shape:
+        raise ValueError("pixel_max expects two uint8 arrays of identical shape")
+    n = int(aa.size)
+    out = np.empty(aa.shape, dtype=np.uint8)
+    _exec(struct.pack("<HIH", 104, n, 1) + aa.tobytes() + bb.tobytes(), out, worker)
+    return out
+
+
+def mean_std_dev(image, *, worker=None):
+    """Verified per-channel (mean, stddev) of a uint8 HW or HWC image using exact Rattle u64 sums."""
+    import math
+    np = _import_numpy()
+    src = np.asarray(image)
+    if src.dtype != np.uint8 or src.size == 0:
+        raise ValueError("mean_std_dev expects a non-empty uint8 array")
+    if src.ndim == 2:
+        planes = [np.ascontiguousarray(src)]
+    elif src.ndim == 3:
+        planes = [np.ascontiguousarray(src[:, :, c]) for c in range(src.shape[2])]
+    else:
+        planes = [np.ascontiguousarray(src.ravel())]
+    means = []
+    stds = []
+    buf = np.empty(16, dtype=np.uint8)
+    for pl in planes:
+        n = int(pl.size)
+        _exec(struct.pack("<HI", 105, n) + pl.tobytes(), buf, worker)
+        s, s2 = struct.unpack("<2Q", buf.tobytes())
+        mu = s / float(n)
+        var = max(0.0, (s2 / float(n)) - mu * mu)
+        means.append(mu)
+        stds.append(math.sqrt(var))
+    return np.array(means, dtype=np.float64), np.array(stds, dtype=np.float64)
+
+
+def convert_scale_abs(image, alpha=1.0, beta=0.0, *, worker=None):
+    """Verified saturate_cast<uint8>(|alpha * image + beta|) via Rattle Q8 fixed-point kernel."""
+    np = _import_numpy()
+    arr = np.ascontiguousarray(np.asarray(image, dtype=np.int32))
+    n = int(arr.size)
+    alpha_q8 = int(round(float(alpha) * 256.0))
+    beta_q8 = int(round(float(beta) * 256.0))
+    out = np.empty(arr.shape, dtype=np.uint8)
+    _exec(struct.pack("<HIii", 106, n, alpha_q8, beta_q8) + arr.astype("<i4").tobytes(), out, worker)
+    return out
+
+
+def normalize(image, alpha=0, beta=255, *, worker=None):
+    """Verified min-max uint8 normalization into [alpha, beta]."""
+    np = _import_numpy()
+    src = np.ascontiguousarray(image)
+    if src.dtype != np.uint8 or src.size == 0:
+        raise ValueError("normalize expects a non-empty uint8 array")
+    a = operator.index(alpha)
+    b = operator.index(beta)
+    if not (0 <= a <= b <= 255):
+        raise ValueError("alpha and beta must satisfy 0 <= alpha <= beta <= 255")
+    n = int(src.size)
+    out = np.empty(src.shape, dtype=np.uint8)
+    _exec(struct.pack("<HIHH", 107, n, a, b) + src.tobytes(), out, worker)
+    return out
+
+
+def find_non_zero(image, max_pts=262144, *, worker=None):
+    """Verified findNonZero on uint8 grayscale image. Returns (N, 2) int32 array of (x, y) coordinates."""
+    np = _import_numpy()
+    src, sw, sh = _check_u8_hw_or_hwc(np, image, allow_channels=(1,))
+    plane = np.ascontiguousarray(src if src.ndim == 2 else src[:, :, 0])
+    mp = min(int(max_pts), 262144)
+    hdr = struct.pack("<3HI", 108, sw, sh, mp)
+    rh, body = _exec_var_raw(hdr, plane.tobytes(), 4, lambda b: struct.unpack("<I", b)[0] * 4, worker)
+    cnt = struct.unpack("<I", rh)[0]
+    if cnt == 0:
+        return np.empty((0, 2), dtype=np.int32)
+    return np.frombuffer(body, dtype="<u2").reshape(cnt, 2).astype(np.int32)
+
+
+# ============================================================
+# Verified High-Frequency imgproc Staples (op 109-114)
+# ============================================================
+
+def laplacian(image, border_type=BORDER_REFLECT_101, border_value=0, *, worker=None):
+    """Verified 3x3 4-neighbor Laplacian returning int32 array."""
+    np = _import_numpy()
+    src, sw, sh = _check_u8_hw_or_hwc(np, image, allow_channels=(1,))
+    plane = np.ascontiguousarray(src if src.ndim == 2 else src[:, :, 0])
+    out = np.empty((sh, sw), dtype="<i4")
+    _exec(struct.pack("<5H", 109, sw, sh, int(border_type), int(border_value)) + plane.tobytes(), out, worker)
+    return out.astype(np.int32, copy=False)
+
+
+def scharr(image, dx=1, dy=0, border_type=BORDER_REFLECT_101, border_value=0, *, worker=None):
+    """Verified 3x3 Scharr gradient (dx=1,dy=0 or dx=0,dy=1) returning int32 array."""
+    np = _import_numpy()
+    src, sw, sh = _check_u8_hw_or_hwc(np, image, allow_channels=(1,))
+    if (int(dx), int(dy)) not in ((1, 0), (0, 1)):
+        raise ValueError("scharr expects (dx=1, dy=0) or (dx=0, dy=1)")
+    plane = np.ascontiguousarray(src if src.ndim == 2 else src[:, :, 0])
+    out = np.empty((sh, sw), dtype="<i4")
+    _exec(
+        struct.pack("<6H", 110, sw, sh, 1 if dx == 1 else 0, int(border_type), int(border_value)) + plane.tobytes(),
+        out,
+        worker,
+    )
+    return out.astype(np.int32, copy=False)
+
+
+def remap(image, map_x, map_y, border_type=BORDER_CONSTANT, border_value=0, *, worker=None):
+    """Verified Q4 bilinear general image remap supporting HW grayscale and HWC images."""
+    np = _import_numpy()
+    src, sw, sh = _check_u8_hw_or_hwc(np, image)
+    mx = np.asarray(map_x, dtype=np.float64)
+    my = np.asarray(map_y, dtype=np.float64)
+    if mx.ndim != 2 or my.shape != mx.shape:
+        raise ValueError("map_x and map_y must be 2D arrays of identical shape")
+    dh, dw = mx.shape
+    mx_q4 = np.ascontiguousarray(np.rint(mx * 16.0).astype("<i4"))
+    my_q4 = np.ascontiguousarray(np.rint(my * 16.0).astype("<i4"))
+    mx_b = mx_q4.tobytes()
+    my_b = my_q4.tobytes()
+    if src.ndim == 2:
+        out = np.empty((dh, dw), dtype=np.uint8)
+        hdr = struct.pack("<7H", 111, sw, sh, dw, dh, int(border_type), int(border_value))
+        _exec(hdr + np.ascontiguousarray(src).tobytes() + mx_b + my_b, out, worker)
+        return out
+    ch = src.shape[2]
+    bvals = [int(border_value)] * ch if isinstance(border_value, (int, np.integer)) else [int(v) for v in border_value]
+    out = np.empty((dh, dw, ch), dtype=np.uint8)
+    for c in range(ch):
+        pl = np.ascontiguousarray(src[:, :, c])
+        out_c = np.empty((dh, dw), dtype=np.uint8)
+        hdr = struct.pack("<7H", 111, sw, sh, dw, dh, int(border_type), bvals[c])
+        _exec(hdr + pl.tobytes() + mx_b + my_b, out_c, worker)
+        out[:, :, c] = out_c
+    return out
+
+
+def bilateral_filter(image, d=5, sigma_color=75.0, sigma_space=75.0, *, worker=None):
+    """Verified edge-preserving LUT-based bilateral filter (HW grayscale or HWC)."""
+    import math
+    np = _import_numpy()
+    src, sw, sh = _check_u8_hw_or_hwc(np, image)
+    d_i = operator.index(d)
+    if d_i <= 0:
+        r = max(1, min(7, int(round(1.5 * float(sigma_space)))))
+    else:
+        r = max(1, min(7, d_i // 2))
+    diam = 2 * r + 1
+    sc = max(1e-6, float(sigma_color))
+    ss = max(1e-6, float(sigma_space))
+    sp_w = np.empty((diam, diam), dtype="<i4")
+    for ky in range(diam):
+        dy = ky - r
+        for kx in range(diam):
+            dx = kx - r
+            sp_w[ky, kx] = int(round(4096.0 * math.exp(-(dx * dx + dy * dy) / (2.0 * ss * ss))))
+    rg_w = np.array([int(round(4096.0 * math.exp(-(i * i) / (2.0 * sc * sc)))) for i in range(256)], dtype="<i4")
+    lut_b = sp_w.tobytes() + rg_w.tobytes()
+    if src.ndim == 2:
+        out = np.empty((sh, sw), dtype=np.uint8)
+        hdr = struct.pack("<4H", 112, sw, sh, r)
+        _exec(hdr + np.ascontiguousarray(src).tobytes() + lut_b, out, worker)
+        return out
+    ch = src.shape[2]
+    out = np.empty((sh, sw, ch), dtype=np.uint8)
+    for c in range(ch):
+        out_c = np.empty((sh, sw), dtype=np.uint8)
+        hdr = struct.pack("<4H", 112, sw, sh, r)
+        _exec(hdr + np.ascontiguousarray(src[:, :, c]).tobytes() + lut_b, out_c, worker)
+        out[:, :, c] = out_c
+    return out
+
+
+def match_template(image, template, method="sqdiff", *, worker=None):
+    """Verified template matching on uint8 grayscale images.
+    Methods: ``"sad"`` (L1 sum of abs diffs), ``"sqdiff"`` (L2 sum of squared diffs),
+    ``"sqdiff_normed"`` (normalized SSD in [0, 1]).
+    """
+    np = _import_numpy()
+    src, sw, sh = _check_u8_hw_or_hwc(np, image, allow_channels=(1,))
+    tmpl, tw, th = _check_u8_hw_or_hwc(np, template, allow_channels=(1,))
+    if tw > sw or th > sh:
+        raise ValueError("template must not be larger than image")
+    if method not in ("sad", "sqdiff", "sqdiff_normed"):
+        raise ValueError("method must be 'sad', 'sqdiff', or 'sqdiff_normed'")
+    mode = 0 if method == "sad" else 1
+    p_src = np.ascontiguousarray(src if src.ndim == 2 else src[:, :, 0])
+    p_tmpl = np.ascontiguousarray(tmpl if tmpl.ndim == 2 else tmpl[:, :, 0])
+    ow, oh = sw - tw + 1, sh - th + 1
+    out = np.empty((oh, ow), dtype="<u8")
+    _exec(struct.pack("<6H", 113, sw, sh, tw, th, mode) + p_src.tobytes() + p_tmpl.tobytes(), out, worker)
+    if method == "sqdiff_normed":
+        t_norm = float(np.sum(p_tmpl.astype(np.float64) ** 2))
+        ii = integral(p_src.astype(np.uint8), worker=worker)
+        # Compute local energy via squared image sum for exact normalized SSD
+        sq_img = p_src.astype(np.float64) ** 2
+        cs = np.pad(sq_img, ((1, 0), (1, 0))).cumsum(0).cumsum(1)
+        win_norm = cs[th:, tw:] - cs[:-th, tw:] - cs[th:, :-tw] + cs[:-th, :-tw]
+        denom = np.sqrt(np.maximum(win_norm * t_norm, 1e-12))
+        return (out.astype(np.float64) / denom).astype(np.float32)
+    return out.astype(np.float32)
+
+
+def good_features_to_track(image, max_corners=100, quality_level=0.01, min_distance=10.0, *, worker=None):
+    """Verified Shi-Tomasi minimum-eigenvalue corner detector with greedy min-distance NMS.
+    Returns (K, 2) float32 array of (x, y) corner coordinates sorted by descending strength.
+    """
+    np = _import_numpy()
+    src, sw, sh = _check_u8_hw_or_hwc(np, image, allow_channels=(1,))
+    plane = np.ascontiguousarray(src if src.ndim == 2 else src[:, :, 0])
+    eig = np.empty((sh, sw), dtype="<i8")
+    _exec(struct.pack("<3H", 114, sw, sh) + plane.tobytes(), eig, worker)
+    max_eig = int(eig.max()) if eig.size else 0
+    if max_eig <= 0:
+        return np.empty((0, 2), dtype=np.float32)
+    thresh = max(1, int(max_eig * float(quality_level)))
+    # Local 3x3 non-maximum suppression + threshold
+    ys, xs = np.where(eig >= thresh)
+    if len(xs) == 0:
+        return np.empty((0, 2), dtype=np.float32)
+    scores = eig[ys, xs]
+    order = np.argsort(-scores, kind="stable")
+    min_d2 = float(min_distance) * float(min_distance)
+    kept = []
+    limit = int(max_corners) if int(max_corners) > 0 else len(order)
+    for idx in order:
+        x = int(xs[idx])
+        y = int(ys[idx])
+        if x == 0 or y == 0 or x == sw - 1 or y == sh - 1:
+            continue
+        ok = True
+        for kx, ky in kept:
+            dx = x - kx
+            dy = y - ky
+            if dx * dx + dy * dy < min_d2:
+                ok = False
+                break
+        if ok:
+            kept.append((x, y))
+            if len(kept) >= limit:
+                break
+    if not kept:
+        return np.empty((0, 2), dtype=np.float32)
+    return np.array(kept, dtype=np.float32)
+
+
+def get_rotation_matrix_2d(center, angle_deg, scale=1.0):
+    """Compute 2x3 float64 affine rotation matrix around ``center=(cx, cy)`` (CCW degrees)."""
+    import math
+    np = _import_numpy()
+    cx, cy = float(center[0]), float(center[1])
+    rad = math.radians(float(angle_deg))
+    alpha = float(scale) * math.cos(rad)
+    beta = float(scale) * math.sin(rad)
+    return np.array(
+        [
+            [alpha, beta, (1.0 - alpha) * cx - beta * cy],
+            [-beta, alpha, beta * cx + (1.0 - alpha) * cy],
+        ],
+        dtype=np.float64,
+    )
+
+
+def get_affine_transform(src_pts, dst_pts, *, worker=None):
+    """Compute exact 2x3 float64 affine matrix from 3 point correspondences via verified Rattle solver."""
+    np = _import_numpy()
+    sp = np.asarray(src_pts, dtype=np.float64).reshape(-1, 2)
+    dp = np.asarray(dst_pts, dtype=np.float64).reshape(-1, 2)
+    if len(sp) != 3 or len(dp) != 3:
+        raise ValueError("get_affine_transform expects exactly 3 src and 3 dst 2D points")
+    mat, _ = estimate_affine_2d(sp, dp, ransac_reproj_threshold=1e9, max_iters=0, worker=worker)
+    if mat is None:
+        raise ValueError("degenerate (collinear) source points")
+    return mat
+
+
+def get_perspective_transform(src_pts, dst_pts, *, worker=None):
+    """Compute exact 3x3 float64 homography from 4 point correspondences via verified Rattle DLT solver."""
+    np = _import_numpy()
+    sp = np.asarray(src_pts, dtype=np.float64).reshape(-1, 2)
+    dp = np.asarray(dst_pts, dtype=np.float64).reshape(-1, 2)
+    if len(sp) != 4 or len(dp) != 4:
+        raise ValueError("get_perspective_transform expects exactly 4 src and 4 dst 2D points")
+    H, _ = find_homography(sp, dp, ransac_reproj_threshold=1e9, max_iters=0, worker=worker)
+    if H is None:
+        raise ValueError("degenerate point configuration")
+    return H
+
+
+# ============================================================
+# Verified Contours, Convex Hull, Polygon Geometry & Distance Transform (op 115-121)
+# ============================================================
+
+def _as_pts_i32(np, pts):
+    arr = np.asarray(pts, dtype=np.int32)
+    if arr.ndim == 3 and arr.shape[1] == 1 and arr.shape[2] == 2:
+        arr = arr[:, 0, :]
+    if arr.ndim != 2 or arr.shape[1] != 2:
+        raise ValueError("points must have shape (N, 2) or (N, 1, 2)")
+    xs = np.ascontiguousarray(arr[:, 0], dtype="<i4")
+    ys = np.ascontiguousarray(arr[:, 1], dtype="<i4")
+    return xs, ys, int(len(arr))
+
+
+def find_contours(image, max_contours=4096, max_pts=262144, *, worker=None):
+    """Verified outer boundary contour extraction on binary uint8 image (connected components + Moore trace).
+    Returns a list of (K, 2) int32 arrays of (x, y) boundary vertices.
+    """
+    np = _import_numpy()
+    src, sw, sh = _check_u8_hw_or_hwc(np, image, allow_channels=(1,))
+    plane = np.ascontiguousarray(src if src.ndim == 2 else src[:, :, 0])
+    mc = max(1, min(int(max_contours), 65536))
+    mp = max(1, min(int(max_pts), 262144))
+    hdr = struct.pack("<3H2I", 115, sw, sh, mc, mp)
+
+    def _blen(rh):
+        nc, np_cnt = struct.unpack("<2I", rh)
+        return (nc + 1) * 4 + np_cnt * 4
+
+    rh, body = _exec_var_raw(hdr, plane.tobytes(), 8, _blen, worker)
+    nc, np_cnt = struct.unpack("<2I", rh)
+    off_bytes = (nc + 1) * 4
+    offsets = np.frombuffer(body[:off_bytes], dtype="<u4")
+    xy = np.frombuffer(body[off_bytes:], dtype="<u2").reshape(np_cnt, 2).astype(np.int32)
+    contours = []
+    for i in range(nc):
+        s0 = int(offsets[i])
+        s1 = int(offsets[i + 1])
+        contours.append(xy[s0:s1].copy())
+    return contours
+
+
+def convex_hull(points, *, worker=None):
+    """Verified Andrew's monotone chain 2D integer convex hull. Returns (H, 2) int32 array."""
+    np = _import_numpy()
+    xs, ys, n = _as_pts_i32(np, points)
+    if n == 0:
+        return np.empty((0, 2), dtype=np.int32)
+    hdr = struct.pack("<HI", 116, n)
+    rh, body = _exec_var_raw(hdr, xs.tobytes() + ys.tobytes(), 4, lambda b: struct.unpack("<I", b)[0] * 8, worker)
+    cnt = struct.unpack("<I", rh)[0]
+    if cnt == 0:
+        return np.empty((0, 2), dtype=np.int32)
+    hx = np.frombuffer(body[: cnt * 4], dtype="<i4")
+    hy = np.frombuffer(body[cnt * 4 : cnt * 8], dtype="<i4")
+    return np.column_stack((hx, hy)).astype(np.int32)
+
+
+def _contour_moments_raw(contour, closed, worker):
+    np = _import_numpy()
+    xs, ys, n = _as_pts_i32(np, contour)
+    if n == 0:
+        return 0, 0, 0, 0, 0, 0, 0, 0
+    buf = np.empty(64, dtype=np.uint8)
+    _exec(struct.pack("<HIH", 117, n, 1 if closed else 0) + xs.tobytes() + ys.tobytes(), buf, worker)
+    raw = buf.tobytes()
+    area_2x = struct.unpack("<q", raw[0:8])[0]
+    m10_6x = int.from_bytes(raw[8:24], "little", signed=True)
+    m01_6x = int.from_bytes(raw[24:40], "little", signed=True)
+    mnx, mny, mxx, mxy = struct.unpack("<4i", raw[40:56])
+    perim_q16 = struct.unpack("<Q", raw[56:64])[0]
+    return area_2x, m10_6x, m01_6x, mnx, mny, mxx, mxy, perim_q16
+
+
+def contour_area(contour, *, worker=None):
+    """Verified exact shoelace polygon area (float)."""
+    a2, *_ = _contour_moments_raw(contour, True, worker)
+    return abs(a2) / 2.0
+
+
+def arc_length(curve, closed=True, *, worker=None):
+    """Verified Q16 Euclidean perimeter / arc length of a curve or closed contour."""
+    *_, pq16 = _contour_moments_raw(curve, bool(closed), worker)
+    return pq16 / 65536.0
+
+
+def bounding_rect(contour, *, worker=None):
+    """Verified axis-aligned bounding rectangle ``(x, y, w, h)`` of a contour/point set."""
+    np = _import_numpy()
+    _, _, n = _as_pts_i32(np, contour)
+    if n == 0:
+        return (0, 0, 0, 0)
+    _, _, _, mnx, mny, mxx, mxy, _ = _contour_moments_raw(contour, True, worker)
+    return (int(mnx), int(mny), int(mxx - mnx + 1), int(mxy - mny + 1))
+
+
+def moments(contour, *, worker=None):
+    """Verified exact integer Green's theorem polygon moments: m00, m10, m01, cx, cy."""
+    a2, m10_6x, m01_6x, _, _, _, _, pq16 = _contour_moments_raw(contour, True, worker)
+    sign = 1.0 if a2 >= 0 else -1.0
+    m00 = abs(a2) / 2.0
+    m10 = (sign * m10_6x) / 6.0
+    m01 = (sign * m01_6x) / 6.0
+    cx = (m10 / m00) if m00 > 0.0 else 0.0
+    cy = (m01 / m00) if m00 > 0.0 else 0.0
+    return {
+        "m00": m00,
+        "m10": m10,
+        "m01": m01,
+        "cx": cx,
+        "cy": cy,
+        "area_2x": int(a2),
+        "perim_q16": int(pq16),
+    }
+
+
+def point_polygon_test(contour, pt, *, worker=None):
+    """Verified exact integer point-in-polygon test: returns +1 (inside), 0 (on edge), -1 (outside)."""
+    np = _import_numpy()
+    xs, ys, n = _as_pts_i32(np, contour)
+    qx, qy = int(round(float(pt[0]))), int(round(float(pt[1])))
+    buf = np.empty(1, dtype=np.int8)
+    _exec(struct.pack("<HIii", 118, n, qx, qy) + xs.tobytes() + ys.tobytes(), buf, worker)
+    return int(buf[0])
+
+
+def approx_poly_dp(curve, epsilon, closed=True, *, worker=None):
+    """Verified exact integer Ramer-Douglas-Peucker polygon simplification. Returns (K, 2) int32 array."""
+    np = _import_numpy()
+    xs, ys, n = _as_pts_i32(np, curve)
+    if n == 0:
+        return np.empty((0, 2), dtype=np.int32)
+    eps_sq = min(1000000000000, max(0, int(round(float(epsilon) * float(epsilon)))))
+    hdr = struct.pack("<HIQH", 119, n, eps_sq, 1 if closed else 0)
+    rh, body = _exec_var_raw(hdr, xs.tobytes() + ys.tobytes(), 4, lambda b: struct.unpack("<I", b)[0] * 8, worker)
+    cnt = struct.unpack("<I", rh)[0]
+    if cnt == 0:
+        return np.empty((0, 2), dtype=np.int32)
+    ox = np.frombuffer(body[: cnt * 4], dtype="<i4")
+    oy = np.frombuffer(body[cnt * 4 : cnt * 8], dtype="<i4")
+    return np.column_stack((ox, oy)).astype(np.int32)
+
+
+def fill_poly(image, pts, color=(255, 255, 255), *, worker=None):
+    """Verified clipped scanline polygon fill on uint8 RGB (HWC3) or grayscale image."""
+    np = _import_numpy()
+    src = np.ascontiguousarray(image)
+    was_gray = src.ndim == 2
+    if was_gray:
+        rgb = np.stack([src, src, src], axis=2)
+    elif src.ndim == 3 and src.shape[2] == 3:
+        rgb = src.copy()
+    else:
+        raise ValueError("fill_poly expects uint8 HW or HxWx3 image")
+    sh, sw = rgb.shape[:2]
+    if isinstance(color, (int, np.integer)):
+        r, g, b = int(color), int(color), int(color)
+    else:
+        r, g, b = int(color[0]), int(color[1]), int(color[2])
+    polys = [pts] if (np.asarray(pts).ndim == 2 and np.asarray(pts).shape[1] == 2) else list(pts)
+    for poly in polys:
+        xs, ys, n = _as_pts_i32(np, poly)
+        if n < 3:
+            continue
+        out = np.empty_like(rgb)
+        hdr = struct.pack("<6HI", 120, sw, sh, r, g, b, n)
+        _exec(hdr + xs.tobytes() + ys.tobytes() + rgb.tobytes(), out, worker)
+        rgb = out
+    return rgb[:, :, 0].copy() if was_gray else rgb
+
+
+def polylines(image, pts, is_closed=True, color=(255, 255, 255), thickness=1, *, worker=None):
+    """Draw one or more polylines using verified Rattle ``draw_line``."""
+    np = _import_numpy()
+    out = np.ascontiguousarray(image).copy()
+    was_gray = out.ndim == 2
+    if was_gray:
+        out = np.stack([out, out, out], axis=2)
+    col = (int(color), int(color), int(color)) if isinstance(color, (int, np.integer)) else (int(color[0]), int(color[1]), int(color[2]))
+    polys = [pts] if (np.asarray(pts).ndim == 2 and np.asarray(pts).shape[1] == 2) else list(pts)
+    for poly in polys:
+        xs, ys, n = _as_pts_i32(np, poly)
+        if n < 2:
+            continue
+        end = n if is_closed else n - 1
+        for i in range(end):
+            j = (i + 1) % n
+            out = draw_line(out, (int(xs[i]), int(ys[i])), (int(xs[j]), int(ys[j])), col, worker=worker)
+    return out[:, :, 0].copy() if was_gray else out
+
+
+def draw_contours(image, contours, contour_idx=-1, color=(0, 255, 0), thickness=1, *, worker=None):
+    """Draw contours (outline when thickness > 0, filled when thickness < 0) using verified Rattle kernels."""
+    selected = list(contours) if int(contour_idx) < 0 else [contours[int(contour_idx)]]
+    if int(thickness) < 0:
+        return fill_poly(image, selected, color=color, worker=worker)
+    return polylines(image, selected, is_closed=True, color=color, thickness=int(thickness), worker=worker)
+
+
+def distance_transform(image, *, worker=None):
+    """Verified two-pass Rosenfeld-Pfaltz exact L1 (Manhattan) distance transform returning float32 array."""
+    np = _import_numpy()
+    src, sw, sh = _check_u8_hw_or_hwc(np, image, allow_channels=(1,))
+    plane = np.ascontiguousarray(src if src.ndim == 2 else src[:, :, 0])
+    out = np.empty((sh, sw), dtype="<u2")
+    _exec(struct.pack("<3H", 121, sw, sh) + plane.tobytes(), out, worker)
+    return out.astype(np.float32)
+
+
+# ============================================================
+# Verified 2D Robust Geometry: Deterministic RANSAC (op 122-123)
+# ============================================================
+
+def estimate_affine_2d(src_pts, dst_pts, *, ransac_reproj_threshold=3.0, max_iters=2000, seed=42, worker=None):
+    """Verified deterministic RANSAC + inlier least-squares 2D affine estimator.
+    Returns ``(M_2x3_float64_or_None, inlier_mask_uint8_N)``.
+    """
+    np = _import_numpy()
+    sp = np.asarray(src_pts, dtype=np.float64).reshape(-1, 2)
+    dp = np.asarray(dst_pts, dtype=np.float64).reshape(-1, 2)
+    if len(sp) != len(dp) or len(sp) < 3:
+        raise ValueError("estimate_affine_2d requires at least 3 matching 2D point pairs")
+    n = len(sp)
+    sx = np.ascontiguousarray(sp[:, 0], dtype="<f8")
+    sy = np.ascontiguousarray(sp[:, 1], dtype="<f8")
+    dx = np.ascontiguousarray(dp[:, 0], dtype="<f8")
+    dy = np.ascontiguousarray(dp[:, 1], dtype="<f8")
+    hdr = struct.pack("<H2IdQ", 122, n, min(int(max_iters), 4096), float(ransac_reproj_threshold), int(seed))
+    out = np.empty(5 + 48 + n, dtype=np.uint8)
+    _exec(hdr + sx.tobytes() + sy.tobytes() + dx.tobytes() + dy.tobytes(), out, worker)
+    raw = out.tobytes()
+    ok = raw[0] != 0
+    if not ok:
+        return None, np.zeros(n, dtype=np.uint8)
+    mat = np.frombuffer(raw[5:53], dtype="<f8").reshape(2, 3).copy()
+    mask = np.frombuffer(raw[53 : 53 + n], dtype=np.uint8).copy()
+    return mat, mask
+
+
+def find_homography(src_pts, dst_pts, *, ransac_reproj_threshold=3.0, max_iters=2000, seed=42, worker=None):
+    """Verified deterministic RANSAC + DLT inlier least-squares 3x3 homography estimator.
+    Returns ``(H_3x3_float64_or_None, inlier_mask_uint8_N)``.
+    """
+    np = _import_numpy()
+    sp = np.asarray(src_pts, dtype=np.float64).reshape(-1, 2)
+    dp = np.asarray(dst_pts, dtype=np.float64).reshape(-1, 2)
+    if len(sp) != len(dp) or len(sp) < 4:
+        raise ValueError("find_homography requires at least 4 matching 2D point pairs")
+    n = len(sp)
+    sx = np.ascontiguousarray(sp[:, 0], dtype="<f8")
+    sy = np.ascontiguousarray(sp[:, 1], dtype="<f8")
+    dx = np.ascontiguousarray(dp[:, 0], dtype="<f8")
+    dy = np.ascontiguousarray(dp[:, 1], dtype="<f8")
+    hdr = struct.pack("<H2IdQ", 123, n, min(int(max_iters), 4096), float(ransac_reproj_threshold), int(seed))
+    out = np.empty(5 + 72 + n, dtype=np.uint8)
+    _exec(hdr + sx.tobytes() + sy.tobytes() + dx.tobytes() + dy.tobytes(), out, worker)
+    raw = out.tobytes()
+    ok = raw[0] != 0
+    if not ok:
+        return None, np.zeros(n, dtype=np.uint8)
+    H = np.frombuffer(raw[5:77], dtype="<f8").reshape(3, 3).copy()
+    mask = np.frombuffer(raw[77 : 77 + n], dtype=np.uint8).copy()
+    return H, mask

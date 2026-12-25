@@ -734,6 +734,150 @@ def test_gui_debugging_suite():
     print("  [PASS] RattleCV Debugging Suite (Pixel Inspector, QOI History, Diff op 102, Detection Inspector, Tensor Viewer, Pipeline, Serve, Export Case)")
 
 
+def test_new_core_imgproc_contours_ransac():
+    try:
+        import cv2
+    except ImportError:
+        cv2 = None
+
+    rng = np.random.default_rng(1234)
+    img = rng.integers(0, 256, size=(32, 40), dtype=np.uint8)
+    img2 = rng.integers(0, 256, size=(32, 40), dtype=np.uint8)
+    rgb = rng.integers(0, 256, size=(24, 32, 3), dtype=np.uint8)
+
+    with cv.ExtraWorker() as ew:
+        # Block 4: Core SIMD & pixel stats (op 103-108 + op 71)
+        s_add = cv.add(img, img2, worker=ew)
+        s_sub = cv.subtract(img, img2, worker=ew)
+        s_min = cv.pixel_min(img, img2, worker=ew)
+        s_max = cv.pixel_max(img, img2, worker=ew)
+        assert np.array_equal(s_add, np.minimum(255, img.astype(np.int32) + img2.astype(np.int32)).astype(np.uint8))
+        assert np.array_equal(s_sub, np.maximum(0, img.astype(np.int32) - img2.astype(np.int32)).astype(np.uint8))
+        assert np.array_equal(s_min, np.minimum(img, img2))
+        assert np.array_equal(s_max, np.maximum(img, img2))
+
+        mu, sd = cv.mean_std_dev(rgb, worker=ew)
+        assert np.allclose(mu, rgb.reshape(-1, 3).mean(axis=0), atol=1e-9)
+        assert np.allclose(sd, rgb.reshape(-1, 3).std(axis=0), atol=1e-9)
+
+        signed = np.array([-300, -10, 0, 50, 300], dtype=np.int32)
+        csa = cv.convert_scale_abs(signed, alpha=1.0, beta=0.0, worker=ew)
+        assert np.array_equal(csa, np.array([255, 10, 0, 50, 255], dtype=np.uint8))
+
+        norm = cv.normalize(np.array([10, 20, 30, 50], dtype=np.uint8), 0, 255, worker=ew)
+        assert norm[0] == 0 and norm[-1] == 255
+
+        bin_mask = np.zeros((10, 12), dtype=np.uint8)
+        bin_mask[2, 5] = 255
+        bin_mask[7, 9] = 1
+        nz = cv.find_non_zero(bin_mask, worker=ew)
+        assert np.array_equal(nz, np.array([[5, 2], [9, 7]], dtype=np.int32))
+
+        # Block 2: imgproc staples (op 109-114)
+        lap = cv.laplacian(img, cv.BORDER_REFLECT_101, worker=ew)
+        sch_x = cv.scharr(img, dx=1, dy=0, border_type=cv.BORDER_REFLECT_101, worker=ew)
+        sch_y = cv.scharr(img, dx=0, dy=1, border_type=cv.BORDER_REFLECT_101, worker=ew)
+        if cv2 is not None:
+            cv_lap = cv2.Laplacian(img, cv2.CV_16S, ksize=1, borderType=cv2.BORDER_REFLECT_101).astype(np.int32)
+            cv_sx = cv2.Scharr(img, cv2.CV_16S, 1, 0, borderType=cv2.BORDER_REFLECT_101).astype(np.int32)
+            cv_sy = cv2.Scharr(img, cv2.CV_16S, 0, 1, borderType=cv2.BORDER_REFLECT_101).astype(np.int32)
+            assert np.array_equal(lap, cv_lap)
+            assert np.array_equal(sch_x, cv_sx)
+            assert np.array_equal(sch_y, cv_sy)
+
+        # Remap identity + shift
+        yy, xx = np.mgrid[0:24, 0:32].astype(np.float32)
+        rem_id = cv.remap(rgb, xx, yy, cv.BORDER_REPLICATE, worker=ew)
+        assert np.array_equal(rem_id, rgb)
+
+        # Bilateral filter preserves sharp step edge while smoothing flat noise
+        step_img = np.zeros((20, 20), dtype=np.uint8)
+        step_img[:, 10:] = 220
+        bil = cv.bilateral_filter(step_img, d=5, sigma_color=25.0, sigma_space=5.0, worker=ew)
+        assert bil[10, 9] < 10 and bil[10, 10] > 210
+
+        # Match template finds exact patch location
+        tmpl = img[8:16, 12:20].copy()
+        mt_sad = cv.match_template(img, tmpl, method="sad", worker=ew)
+        mt_ssd = cv.match_template(img, tmpl, method="sqdiff", worker=ew)
+        assert mt_sad[8, 12] == 0.0 and mt_ssd[8, 12] == 0.0
+
+        # Shi-Tomasi good_features_to_track detects synthetic square corners
+        box_img = np.zeros((32, 32), dtype=np.uint8)
+        box_img[8:24, 8:24] = 220
+        corners = cv.good_features_to_track(box_img, max_corners=10, quality_level=0.1, min_distance=5.0, worker=ew)
+        assert len(corners) >= 4
+
+        # Rotation / affine / perspective transform solvers
+        R = cv.get_rotation_matrix_2d((10.0, 10.0), 90.0, 1.0)
+        assert np.allclose(R[:, :2], [[0.0, 1.0], [-1.0, 0.0]], atol=1e-12)
+        src3 = np.array([[0.0, 0.0], [10.0, 0.0], [0.0, 10.0]])
+        dst3 = np.array([[5.0, 2.0], [25.0, 2.0], [5.0, 32.0]])
+        M3 = cv.get_affine_transform(src3, dst3, worker=ew)
+        assert np.allclose(M3, [[2.0, 0.0, 5.0], [0.0, 3.0, 2.0]], atol=1e-9)
+        src4 = np.array([[0.0, 0.0], [10.0, 0.0], [10.0, 10.0], [0.0, 10.0]])
+        dst4 = np.array([[3.0, 4.0], [13.0, 4.0], [13.0, 14.0], [3.0, 14.0]])
+        H4 = cv.get_perspective_transform(src4, dst4, worker=ew)
+        assert np.allclose(H4, [[1.0, 0.0, 3.0], [0.0, 1.0, 4.0], [0.0, 0.0, 1.0]], atol=1e-9)
+
+        # Block 1: Contours, convex hull, polygon geometry, drawing, distance transform (op 115-121)
+        shape_mask = np.zeros((24, 24), dtype=np.uint8)
+        shape_mask[4:12, 5:15] = 255
+        contours = cv.find_contours(shape_mask, worker=ew)
+        assert len(contours) == 1 and len(contours[0]) >= 20
+        bx, by, bw, bh = cv.bounding_rect(contours[0], worker=ew)
+        assert (bx, by, bw, bh) == (5, 4, 10, 8)
+
+        pts_sq = np.array([[0, 0], [10, 0], [10, 10], [0, 10], [5, 5], [3, 7]], dtype=np.int32)
+        hull = cv.convex_hull(pts_sq, worker=ew)
+        assert len(hull) == 4
+        assert abs(cv.contour_area(hull, worker=ew) - 100.0) < 1e-9
+        assert abs(cv.arc_length(hull, closed=True, worker=ew) - 40.0) < 1e-3
+        mom = cv.moments(hull, worker=ew)
+        assert abs(mom["m00"] - 100.0) < 1e-9 and abs(mom["cx"] - 5.0) < 1e-6 and abs(mom["cy"] - 5.0) < 1e-6
+        assert cv.point_polygon_test(hull, (5, 5), worker=ew) == 1
+        assert cv.point_polygon_test(hull, (0, 5), worker=ew) == 0
+        assert cv.point_polygon_test(hull, (15, 5), worker=ew) == -1
+
+        noisy_sq = np.array([[0, 0], [5, 0], [10, 0], [10, 5], [10, 10], [5, 10], [0, 10], [0, 5]], dtype=np.int32)
+        approx = cv.approx_poly_dp(noisy_sq, epsilon=1.0, closed=True, worker=ew)
+        assert len(approx) == 4
+
+        canvas = np.zeros((20, 20, 3), dtype=np.uint8)
+        filled = cv.fill_poly(canvas, hull, color=(200, 100, 50), worker=ew)
+        assert tuple(filled[5, 5]) == (200, 100, 50) and tuple(filled[15, 15]) == (0, 0, 0)
+        outlined = cv.draw_contours(canvas, [hull], -1, color=(0, 255, 0), thickness=1, worker=ew)
+        assert tuple(outlined[0, 5]) == (0, 255, 0)
+
+        dt_in = np.zeros((7, 7), dtype=np.uint8)
+        dt_in[1:6, 1:6] = 255
+        dt = cv.distance_transform(dt_in, worker=ew)
+        assert dt[3, 3] == 3.0 and dt[1, 1] == 1.0 and dt[0, 0] == 0.0
+        if cv2 is not None:
+            cv_dt = cv2.distanceTransform(dt_in, cv2.DIST_L1, 3)
+            assert np.array_equal(dt, cv_dt)
+
+        # Block 3: Deterministic RANSAC affine & homography with 30% outliers (op 122-123)
+        n_in = 20
+        n_out = 8
+        sp = rng.uniform(0.0, 100.0, size=(n_in + n_out, 2))
+        true_A = np.array([[1.2, -0.3, 15.0], [0.4, 0.9, -7.0]], dtype=np.float64)
+        dp_aff = (sp @ true_A[:, :2].T) + true_A[:, 2]
+        dp_aff[n_in:] += rng.uniform(40.0, 90.0, size=(n_out, 2))
+        M_est, mask_aff = cv.estimate_affine_2d(sp, dp_aff, ransac_reproj_threshold=1.0, max_iters=500, seed=42, worker=ew)
+        assert M_est is not None and int(mask_aff.sum()) == n_in and np.allclose(M_est, true_A, atol=1e-6)
+
+        true_H = np.array([[1.1, 0.2, 12.0], [-0.15, 0.95, 8.0], [0.001, -0.0005, 1.0]], dtype=np.float64)
+        homo_in = np.hstack([sp, np.ones((len(sp), 1))])
+        proj = homo_in @ true_H.T
+        dp_h = proj[:, :2] / proj[:, 2:3]
+        dp_h[n_in:] += rng.uniform(50.0, 120.0, size=(n_out, 2))
+        H_est, mask_h = cv.find_homography(sp, dp_h, ransac_reproj_threshold=1.0, max_iters=800, seed=42, worker=ew)
+        assert H_est is not None and int(mask_h.sum()) == n_in and np.allclose(H_est, true_H, atol=1e-5)
+
+    print("  [PASS] Blocks 1-4 (Core SIMD/stats, imgproc staples, contours/hull/polygon/DT, RANSAC affine & homography)")
+
+
 if __name__ == "__main__":
     test_brief_orb_and_hamming()
     test_optical_flow_bm_and_lk()
@@ -745,4 +889,5 @@ if __name__ == "__main__":
     test_multiscale_orb_and_pyr_lk()
     test_draw_text_and_branded_gui()
     test_gui_debugging_suite()
+    test_new_core_imgproc_contours_ransac()
     print("ALL v0.6 TESTS PASSED")

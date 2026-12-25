@@ -173,6 +173,13 @@ RattleCV 是独立的 Bazel 模块。脚本检查六个库及两个命令行程�
 
 对于 uint8 三通道 HWC 图像，`letterbox(..., swap_rb=True)` 在一次请求中完成通道交换、缩放和填充。灰度和四通道路径会忽略 `swap_rb`。
 
+> **`main` 分支新增（未发版，位于 `0.6.0a2` 之后）**：以下全部以纯 Rattle 形式化验证（`#[total]`，`proved = True`）实现：
+> - **核心 SIMD 与像素统计（`op 79–85, 103–108`）**：`add`、`subtract`、`pixel_min`、`pixel_max`、`absdiff`、`bitwise_and/or/xor/not`、`in_range`、`lut`、`add_weighted`、`count_non_zero`、`min_max_loc`、`mean_std_dev`、`convert_scale_abs`、`normalize`、`find_non_zero`。
+> - **任意奇数核滤波与高频图像处理（`op 91–99, 109–114`）**：`erode`/`dilate`（任意奇数结构元）、`gaussian_blur`、`box_blur`、`median_blur`、`sobel`、`laplacian`、`scharr`、`remap`、`bilateral_filter`、`match_template`、`good_features_to_track`（Shi-Tomasi）、`pyr_down`、`harris_response`、`orb_detect_and_compute`、`optical_flow_pyr_lk`、`get_rotation_matrix_2d`、`get_affine_transform`、`get_perspective_transform`。
+> - **轮廓、凸包、多边形几何、绘制与距离变换（`op 86–88, 100, 115–121`）**：`find_contours`、`draw_contours`、`convex_hull`（Andrew 单调链纯整数）、`contour_area`、`arc_length`、`bounding_rect`、`moments`、`point_polygon_test`、`approx_poly_dp`、`fill_poly`、`polylines`、`draw_rect/line/circle/text`、`distance_transform`（精确 L1）。
+> - **二维鲁棒几何（`op 122–123`）**：确定性 RANSAC + 内点最小二乘精修 `estimate_affine_2d` 与 `find_homography`。
+> - **原生交互式 GUI 与视觉调试套件（`cvgui`，`op 101–102`）**：`imshow`、`compare`（图像差异分析）、`inspect_detections`（检测决策追踪）、`tensor_view`、QOI 压缩历史帧与异常捕获 `capture_on`、`pipeline`、`serve`、`export_case` / `verify_case`、`term_show`。
+
 配合 `ExtraWorker` 常驻缓冲与 `memfd` 共享内存复用（`taskset -c 2`，Linux 原生路径，5 轮预热 + 30 轮交错中位数，详见 [imgproc-cpu.json](benchmarks/results/imgproc-cpu.json)），1920×1080×3 → 640×640×3 `linear_opencv` 缩放单核为 **2.45 ms（~408 FPS）**，单次 IPC 融合 YOLO Letterbox（BGR→RGB + 缩放 + 填充）单核仅 **1.70 ms（~589 FPS）**；4-Worker `ExtraWorkerPool` 批处理均摊可达 **1.44 ms/帧（~694 FPS）**。
 
 下表如实对比 RattleCV（跨进程 SHM + 已验证独立可执行文件）与 OpenCV 5.1（进程内 C++ SIMD）在 1080p 下的单核（`CPU 2`）与 4 核（`CPU 2,4,6,8`）中位耗时（ms，30 轮）：
