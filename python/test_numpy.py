@@ -2,7 +2,7 @@
 import unittest
 
 import numpy as np
-import rattlecv as cv
+import rattlecv as rcv
 
 
 class NumPyNMS(unittest.TestCase):
@@ -10,11 +10,11 @@ class NumPyNMS(unittest.TestCase):
         boxes = np.array([[0,0,4,4], [2,0,6,4], [0,0,4,4], [0,0,4,4]], dtype=">u2")
         scores = np.array([3, 3, 5, 2], dtype=np.int32)
         classes = np.array([1, 1, 2, 1], dtype=np.uint8)
-        keep = cv.nms(boxes, scores, classes, minimum=3, p=1, q=3)
+        keep = rcv.nms(boxes, scores, classes, minimum=3, p=1, q=3)
         self.assertEqual(keep.dtype, np.dtype(np.intp))
         self.assertEqual(keep.tolist(), [2, 0, 1])
-        self.assertEqual(cv.nms(boxes, scores, classes, p=1, q=4).tolist(), [2, 0])
-        self.assertEqual(cv.nms(boxes, scores, p=1, q=4).tolist(), [2])
+        self.assertEqual(rcv.nms(boxes, scores, classes, p=1, q=4).tolist(), [2, 0])
+        self.assertEqual(rcv.nms(boxes, scores, p=1, q=4).tolist(), [2])
 
     def test_worker_matches_row_api(self):
         rng = np.random.default_rng(3237)
@@ -28,31 +28,31 @@ class NumPyNMS(unittest.TestCase):
             rows.setflags(write=False)
             minimum = int(rng.integers(0, 32))
             p = int(rng.integers(0, 9))
-            frames.append(cv.Frame(rows.tolist(), minimum, p, 8))
+            frames.append(rcv.Frame(rows.tolist(), minimum, p, 8))
             arrays.append((rows[:, :4], rows[:, 5], rows[:, 4]))
-        expected = cv.run_batch(frames)
-        with cv.Worker() as worker:
+        expected = rcv.run_batch(frames)
+        with rcv.Worker() as worker:
             for args, frame, ref in zip(arrays, frames, expected):
-                indices = cv.nms(*args, minimum=frame.minimum, p=frame.p, q=8, worker=worker)
+                indices = rcv.nms(*args, minimum=frame.minimum, p=frame.p, q=8, worker=worker)
                 self.assertEqual(indices.tolist(), ref)
             self.assertEqual(worker.detect(frames[1]), expected[1])
         with self.assertRaises(RuntimeError):
-            cv.nms(*arrays[1], worker=worker)
+            rcv.nms(*arrays[1], worker=worker)
 
     def test_u16_extremes(self):
         boxes = np.array([[0, 0, 65535, 65535]] * 2, dtype=np.int64)
         scores = np.array([65535, 65535], dtype=np.uint64)
-        self.assertEqual(cv.nms(boxes, scores, minimum=65535, p=65535, q=65535).tolist(), [0, 1])
-        self.assertEqual(cv.nms(boxes[:0], scores[:0]).shape, (0,))
+        self.assertEqual(rcv.nms(boxes, scores, minimum=65535, p=65535, q=65535).tolist(), [0, 1])
+        self.assertEqual(rcv.nms(boxes[:0], scores[:0]).shape, (0,))
 
     def test_largest_packet_and_last_valid_index(self):
         # This packet exceeds socket buffers. 65535 is the wire terminator.
         b = np.tile(np.array([0, 0, 65535, 65535], dtype=np.uint16), (65535, 1))
         scores = np.zeros(65535, dtype=np.uint16)
         scores[-1] = 65535
-        with cv.Worker() as worker:
+        with rcv.Worker() as worker:
             for backend in (None, worker):
-                kept = cv.nms(b, scores, minimum=65535, worker=backend)
+                kept = rcv.nms(b, scores, minimum=65535, worker=backend)
                 self.assertEqual(kept.tolist(), [65534])
 
     def test_reject_before_narrowing(self):
@@ -65,13 +65,13 @@ class NumPyNMS(unittest.TestCase):
             (np.empty((65536, 4), dtype=np.uint16), np.zeros(65536, dtype=np.uint16), None),
         ]:
             with self.assertRaises(ValueError):
-                cv.nms(boxes, scores, labels)
+                rcv.nms(boxes, scores, labels)
         for args in [(b.astype(float), [1]), (b, [0.5]), (b, [1], [True])]:
             with self.assertRaises(TypeError):
-                cv.nms(*args)
+                rcv.nms(*args)
         for kwargs in [dict(q=0), dict(p=3, q=2), dict(minimum=-1), dict(q=65536)]:
             with self.assertRaises(ValueError):
-                cv.nms(b, [0], **kwargs)
+                rcv.nms(b, [0], **kwargs)
 
 
 if __name__ == "__main__":

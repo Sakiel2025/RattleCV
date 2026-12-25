@@ -15,7 +15,7 @@ import torchvision
 from torchvision.ops import box_iou
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "python"))
-from rattlecv import Frame, encode, run_batch
+import rattlecv as rcv
 from test_pipeline import exact, torch_nms
 
 
@@ -55,7 +55,7 @@ def benchmark(path):
         scores = np.rint(np.array(f["scores"])*65535).astype(np.int64)
         labels = np.asarray(f["labels"], dtype=np.int64)
         rows = np.column_stack((grid, labels, scores)).tolist()
-        frames.append(Frame(rows,16384,1,2))
+        frames.append(rcv.Frame(rows,16384,1,2))
         raw.append(orig)
         use = np.flatnonzero(scores >= 16384)
         err, inter, union, ii, jj = pair_stats(grid[use], labels[use])
@@ -64,9 +64,9 @@ def benchmark(path):
         for k in np.flatnonzero((inter > 0) & (inter < union)):
             t = Fraction(int(inter[k]), int(union[k])).limit_denominator(65535)
             pair = [rows[use[ii[k]]], rows[use[jj[k]]]]
-            probes.append(Frame(pair,0,t.numerator,t.denominator))
+            probes.append(rcv.Frame(pair,0,t.numerator,t.denominator))
     expected = [exact(f) for f in frames]
-    actual = run_batch(frames)
+    actual = rcv.run_batch(frames)
     assert actual == expected
     def compare(out):
         return dict(differing_frames=sum(a != b for a,b in zip(expected,out)),
@@ -76,12 +76,12 @@ def benchmark(path):
     raw64 = [torch_nms(f,torch.float64,b) for f,b in zip(frames,raw)]
     e = np.concatenate(errors)
     probe_expected = [exact(f) for f in probes]
-    assert run_batch(probes) == probe_expected
+    assert rcv.run_batch(probes) == probe_expected
     sweep = {}
     for p,q in ((3,10),(2,5),(3,5),(7,10)):
         batch = [f._replace(p=p,q=q) for f in frames]
         reference = [exact(f) for f in batch]
-        assert run_batch(batch) == reference
+        assert rcv.run_batch(batch) == reference
         def differences(dtype, original):
             other = [torch_nms(f,dtype,b if original else None) for f,b in zip(batch,raw)]
             return sum(a != b for a,b in zip(reference,other))
@@ -95,7 +95,7 @@ def benchmark(path):
         i = bad[0]
         case = dict(frame=probes[i], exact=probe_expected[i], torch32=torch_nms(probes[i]),
                     torch64=torch_nms(probes[i],torch.float64))
-    return dict(packet_sha256=hashlib.sha256(encode(frames)).hexdigest(), sweep=sweep,
+    return dict(packet_sha256=hashlib.sha256(rcv.encode(frames)).hexdigest(), sweep=sweep,
                 torch=torch.__version__,torchvision=torchvision.__version__,
                 platform=platform.platform(), weights_sha256=source["weights_sha256"],
                 input_sha256=hashlib.sha256(path.read_bytes()).hexdigest(),
@@ -107,7 +107,7 @@ def benchmark(path):
                 fp64_grid=compare(fixed64), fp64_unrounded_boxes=compare(raw64),
                 adaptive_pairs=len(probes), adaptive_fp32_mismatch=len(bad),
                 adaptive_example=case,
-                python_to_rattle=timed(lambda:run_batch(frames),actual),
+                python_to_rattle=timed(lambda:rcv.run_batch(frames),actual),
                 python_torch32=timed(lambda:[torch_nms(f) for f in frames],fixed32))
 
 

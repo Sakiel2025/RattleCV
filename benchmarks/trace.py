@@ -5,7 +5,7 @@ import sys
 import numpy as np
 import torch
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "python"))
-from rattlecv import Frame, run_batch
+import rattlecv as rcv
 from test_pipeline import torch_nms
 
 
@@ -22,12 +22,12 @@ def trace(path):
         grid = np.rint(raw*32).astype(np.int64)
         scores = np.rint(np.array(f["scores"])*65535).astype(np.int64)
         rows = np.column_stack((grid, np.array(f["labels"],dtype=np.int64), scores)).tolist()
-        frame = Frame(rows,16384,3,10)
+        frame = rcv.Frame(rows,16384,3,10)
         original = torch_nms(frame,torch.float64,raw)
         rounded = torch_nms(frame,torch.float64)
         if original == rounded:
             continue
-        assert run_batch([frame])[0] == rounded
+        assert rcv.run_batch([frame])[0] == rounded
         order = sorted(set(original)^set(rounded), key=lambda i:(-scores[i],i))
         i = order[0]
         for j in original:

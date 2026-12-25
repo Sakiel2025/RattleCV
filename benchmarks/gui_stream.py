@@ -10,7 +10,7 @@ import urllib.parse
 
 import numpy as np
 
-import rattlecv as cv
+import rattlecv as rcv
 
 
 def receive(response, buf, width, height, marker):
@@ -31,7 +31,7 @@ def measure(width, height, count, warmup):
     image = np.random.default_rng(42).integers(256, size=(height, width, 3), dtype=np.uint8)
     buf = bytearray(54 + image.nbytes)
     image[-1, 0] = 0
-    url = urllib.parse.urlsplit(cv.imshow("bench", image))
+    url = urllib.parse.urlsplit(rcv.imshow("bench", image))
     conn = http.client.HTTPConnection(url.hostname, url.port, timeout=20)
     try:
         # The pipe write can finish before the server publishes the initial BMP.
@@ -54,7 +54,7 @@ def measure(width, height, count, warmup):
                 marker = i.to_bytes(3, "little")
                 image[-1, 0] = tuple(reversed(marker))
                 start = time.perf_counter_ns()
-                cv.imshow("bench", image)
+                rcv.imshow("bench", image)
                 sent = time.perf_counter_ns()
                 receive(response, buf, width, height, marker)
                 end = time.perf_counter_ns()
@@ -62,7 +62,7 @@ def measure(width, height, count, warmup):
                     samples.append((sent - start, end - start))
     finally:
         conn.close()
-        cv.destroy_all_windows()
+        rcv.destroy_all_windows()
     submit, total = np.asarray(samples).T / 1e6
     print(f"{width}x{height}  imshow p50={np.median(submit):.2f} ms  "
           f"round trip p50={np.median(total):.2f} ms p95={np.percentile(total, 95):.2f} ms  "

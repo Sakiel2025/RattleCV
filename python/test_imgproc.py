@@ -2,7 +2,7 @@
 import unittest
 import numpy as np
 
-import rattlecv as cv
+import rattlecv as rcv
 
 
 def ref_bilinear_center(src, dsize):
@@ -32,14 +32,14 @@ def ref_bilinear_center(src, dsize):
 class ImgprocTests(unittest.TestCase):
     def test_bilinear_center_and_worker(self):
         rng = np.random.default_rng(2026)
-        with cv.ExtraWorker() as worker:
+        with rcv.ExtraWorker() as worker:
             for channels in ((), (1,), (3,), (4,)):
                 for h, w, size in [(1, 2, (4, 1)), (5, 7, (11, 9)), (9, 13, (4, 3))]:
                     img = rng.integers(256, size=(h, w) + channels, dtype=np.uint8)
                     expected = ref_bilinear_center(img, size)
-                    got_w = cv.resize(img, size, "bilinear_center", worker=worker)
-                    got_alias = cv.resize(img, size, "linear_opencv", worker=worker)
-                    got_once = cv.resize(img, size, "bilinear_center")
+                    got_w = rcv.resize(img, size, "bilinear_center", worker=worker)
+                    got_alias = rcv.resize(img, size, "linear_opencv", worker=worker)
+                    got_once = rcv.resize(img, size, "bilinear_center")
                     np.testing.assert_array_equal(got_w, expected)
                     np.testing.assert_array_equal(got_alias, expected)
                     np.testing.assert_array_equal(got_once, expected)
@@ -51,8 +51,8 @@ class ImgprocTests(unittest.TestCase):
             self.skipTest("opencv not installed")
         rng = np.random.default_rng(42)
         img = rng.integers(256, size=(120, 160, 3), dtype=np.uint8)
-        with cv.ExtraWorker() as worker:
-            ours = cv.resize(img, (80, 60), "linear_opencv", worker=worker)
+        with rcv.ExtraWorker() as worker:
+            ours = rcv.resize(img, (80, 60), "linear_opencv", worker=worker)
         cv_out = cv2.resize(img, (80, 60), interpolation=cv2.INTER_LINEAR)
         max_diff = int(np.max(np.abs(ours.astype(np.int16) - cv_out.astype(np.int16))))
         self.assertLessEqual(max_diff, 1)
@@ -65,22 +65,22 @@ class ImgprocTests(unittest.TestCase):
         b = img[:, :, 2].astype(np.uint32)
         ref_gray = ((77 * r + 150 * g + 29 * b + 128) // 256).astype(np.uint8)
         ref_bgr = img[:, :, ::-1]
-        with cv.ExtraWorker() as worker:
-            np.testing.assert_array_equal(cv.rgb_to_gray(img, worker=worker), ref_gray)
-            np.testing.assert_array_equal(cv.rgb_to_gray(img), ref_gray)
-            np.testing.assert_array_equal(cv.swap_rb(img, worker=worker), ref_bgr)
-            np.testing.assert_array_equal(cv.swap_rb(img), ref_bgr)
+        with rcv.ExtraWorker() as worker:
+            np.testing.assert_array_equal(rcv.rgb_to_gray(img, worker=worker), ref_gray)
+            np.testing.assert_array_equal(rcv.rgb_to_gray(img), ref_gray)
+            np.testing.assert_array_equal(rcv.swap_rb(img, worker=worker), ref_bgr)
+            np.testing.assert_array_equal(rcv.swap_rb(img), ref_bgr)
 
     def test_copy_make_border(self):
         rng = np.random.default_rng(9)
         gray = rng.integers(256, size=(7, 9), dtype=np.uint8)
         rgb = rng.integers(256, size=(7, 9, 3), dtype=np.uint8)
-        with cv.ExtraWorker() as worker:
-            out_g = cv.copy_make_border(gray, 2, 3, 4, 1, value=114, worker=worker)
+        with rcv.ExtraWorker() as worker:
+            out_g = rcv.copy_make_border(gray, 2, 3, 4, 1, value=114, worker=worker)
             ref_g = np.pad(gray, ((2, 3), (4, 1)), mode="constant", constant_values=114)
             np.testing.assert_array_equal(out_g, ref_g)
 
-            out_c = cv.copy_make_border(rgb, 1, 2, 3, 4, value=(10, 20, 30), worker=worker)
+            out_c = rcv.copy_make_border(rgb, 1, 2, 3, 4, value=(10, 20, 30), worker=worker)
             ref_c = np.empty((10, 16, 3), dtype=np.uint8)
             ref_c[:, :, 0] = 10
             ref_c[:, :, 1] = 20
@@ -92,13 +92,13 @@ class ImgprocTests(unittest.TestCase):
         rng = np.random.default_rng(11)
         img = rng.integers(256, size=(11, 13, 3), dtype=np.uint8)
         gray = img[:, :, 0]
-        with cv.ExtraWorker() as worker:
-            np.testing.assert_array_equal(cv.flip(img, 1, worker=worker), img[:, ::-1, :])
-            np.testing.assert_array_equal(cv.flip(img, 0, worker=worker), img[::-1, :, :])
+        with rcv.ExtraWorker() as worker:
+            np.testing.assert_array_equal(rcv.flip(img, 1, worker=worker), img[:, ::-1, :])
+            np.testing.assert_array_equal(rcv.flip(img, 0, worker=worker), img[::-1, :, :])
             ref_th = np.where(img > 120, np.uint8(255), np.uint8(0))
-            np.testing.assert_array_equal(cv.threshold_binary(img, 120, 255, worker=worker), ref_th)
+            np.testing.assert_array_equal(rcv.threshold_binary(img, 120, 255, worker=worker), ref_th)
 
-            blur = cv.box_blur_3x3(gray, worker=worker)
+            blur = rcv.box_blur_3x3(gray, worker=worker)
             ref_blur = gray.copy()
             for y in range(1, gray.shape[0] - 1):
                 for x in range(1, gray.shape[1] - 1):
@@ -106,7 +106,7 @@ class ImgprocTests(unittest.TestCase):
             np.testing.assert_array_equal(blur, ref_blur)
 
             sobel = np.array([-1, 0, 1, -2, 0, 2, -1, 0, 1], dtype=np.int16)
-            conv = cv.conv3x3_i32(gray, sobel, worker=worker)
+            conv = rcv.conv3x3_i32(gray, sobel, worker=worker)
             ref_conv = np.zeros_like(gray, dtype=np.int32)
             k3 = sobel.reshape(3, 3).astype(np.int32)
             for y in range(1, gray.shape[0] - 1):
@@ -116,8 +116,8 @@ class ImgprocTests(unittest.TestCase):
 
     def test_large_1080p_worker_no_deadlock(self):
         img = np.full((1080, 1920, 3), 77, dtype=np.uint8)
-        with cv.ExtraWorker() as worker:
-            out = cv.resize(img, (640, 640), "linear_opencv", worker=worker)
+        with rcv.ExtraWorker() as worker:
+            out = rcv.resize(img, (640, 640), "linear_opencv", worker=worker)
         self.assertEqual(out.shape, (640, 640, 3))
         self.assertTrue(np.all(out == 77))
 
@@ -131,55 +131,55 @@ class ImgprocTests(unittest.TestCase):
         img = rng.integers(256, size=(64, 80, 3), dtype=np.uint8)
         gray = img[:, :, 0]
         k3 = np.ones((3, 3), dtype=np.uint8)
-        with cv.ExtraWorker() as worker:
+        with rcv.ExtraWorker() as worker:
             # 1. INTER_AREA 2x exact downsampling matches cv2.INTER_AREA (within 1 due to rounding tie)
-            area_ours = cv.resize(img, (40, 32), "area", worker=worker)
+            area_ours = rcv.resize(img, (40, 32), "area", worker=worker)
             area_cv = cv2.resize(img, (40, 32), interpolation=cv2.INTER_AREA)
             self.assertLessEqual(int(np.max(np.abs(area_ours.astype(np.int16) - area_cv.astype(np.int16)))), 1)
 
             # 2. Gaussian 3x3 exact match with cv2.GaussianBlur BORDER_REPLICATE
-            g_ours = cv.gaussian_blur_3x3(img, worker=worker)
+            g_ours = rcv.gaussian_blur_3x3(img, worker=worker)
             g_cv = cv2.GaussianBlur(img, (3, 3), 0, borderType=cv2.BORDER_REPLICATE)
             self.assertLessEqual(int(np.max(np.abs(g_ours.astype(np.int16) - g_cv.astype(np.int16)))), 1)
 
             # 3. Erode & Dilate 3x3 exact byte-for-byte match with cv2
             np.testing.assert_array_equal(
-                cv.erode_3x3(img, worker=worker),
+                rcv.erode_3x3(img, worker=worker),
                 cv2.erode(img, k3, borderType=cv2.BORDER_REPLICATE),
             )
             np.testing.assert_array_equal(
-                cv.dilate_3x3(img, worker=worker),
+                rcv.dilate_3x3(img, worker=worker),
                 cv2.dilate(img, k3, borderType=cv2.BORDER_REPLICATE),
             )
 
             # 4. Rotate 90CW, 180, 90CCW exact byte-for-byte match with cv2.rotate
             for code, cv_code in [
-                (cv.ROTATE_90_CLOCKWISE, cv2.ROTATE_90_CLOCKWISE),
-                (cv.ROTATE_180, cv2.ROTATE_180),
-                (cv.ROTATE_90_COUNTERCLOCKWISE, cv2.ROTATE_90_COUNTERCLOCKWISE),
+                (rcv.ROTATE_90_CLOCKWISE, cv2.ROTATE_90_CLOCKWISE),
+                (rcv.ROTATE_180, cv2.ROTATE_180),
+                (rcv.ROTATE_90_COUNTERCLOCKWISE, cv2.ROTATE_90_COUNTERCLOCKWISE),
             ]:
                 np.testing.assert_array_equal(
-                    cv.rotate(img, code, worker=worker),
+                    rcv.rotate(img, code, worker=worker),
                     cv2.rotate(img, cv_code),
                 )
 
             # 5. warpAffine (rotation + translation) matches cv2.warpAffine
             M = cv2.getRotationMatrix2D((40.0, 32.0), 15.0, 0.9)
-            w_ours = cv.warp_affine(gray, M, (80, 64), border_value=0, worker=worker)
+            w_ours = rcv.warp_affine(gray, M, (80, 64), border_value=0, worker=worker)
             w_cv = cv2.warpAffine(gray, M, (80, 64), flags=cv2.INTER_LINEAR, borderValue=0)
             # Interior pixels match closely (border sampling convention may differ by 1px on edges)
             interior_diff = np.abs(w_ours[20:44, 25:55].astype(np.int16) - w_cv[20:44, 25:55].astype(np.int16))
             self.assertLessEqual(float(interior_diff.mean()), 1.0)
 
             # 6. YOLO letterbox end-to-end (64 * 1.6 = 102.4 -> 102, pad_h = 26 -> top = 13)
-            lb, scale, (pl, pt) = cv.letterbox(img, (128, 128), color=114, worker=worker)
+            lb, scale, (pl, pt) = rcv.letterbox(img, (128, 128), color=114, worker=worker)
             self.assertEqual(lb.shape, (128, 128, 3))
             self.assertAlmostEqual(scale, 128 / 80)
             self.assertEqual((pl, pt), (0, 13))
             self.assertTrue(np.all(lb[:13, :, :] == 114))
 
             # 7. Sobel 3x3 magnitude vs cv2.Sobel(|Gx| + |Gy|)
-            sob_ours = cv.sobel_mag_3x3(gray, worker=worker)
+            sob_ours = rcv.sobel_mag_3x3(gray, worker=worker)
             gx = np.abs(cv2.Sobel(gray, cv2.CV_16S, 1, 0, ksize=3, borderType=cv2.BORDER_REPLICATE).astype(np.int32))
             gy = np.abs(cv2.Sobel(gray, cv2.CV_16S, 0, 1, ksize=3, borderType=cv2.BORDER_REPLICATE).astype(np.int32))
             sob_cv = np.clip(gx + gy, 0, 255).astype(np.uint8)
@@ -187,7 +187,7 @@ class ImgprocTests(unittest.TestCase):
 
             # 8. Otsu threshold vs cv2.THRESH_OTSU on bimodal image
             bimodal = np.where(gray > 120, rng.integers(180, 240, size=gray.shape), rng.integers(10, 70, size=gray.shape)).astype(np.uint8)
-            t_ours, bin_ours = cv.otsu_threshold(bimodal, 255, worker=worker)
+            t_ours, bin_ours = rcv.otsu_threshold(bimodal, 255, worker=worker)
             t_cv, bin_cv = cv2.threshold(bimodal, 0, 255, cv2.THRESH_BINARY + cv2.THRESH_OTSU)
             self.assertLessEqual(abs(t_ours - int(t_cv)), 1)
             np.testing.assert_array_equal(bin_ours, bin_cv)
@@ -196,15 +196,15 @@ class ImgprocTests(unittest.TestCase):
             src_pts = np.float32([[0, 0], [79, 0], [79, 63], [0, 63]])
             dst_pts = np.float32([[4, 6], [74, 2], [77, 60], [2, 58]])
             H = cv2.getPerspectiveTransform(src_pts, dst_pts)
-            wp_ours = cv.warp_perspective(gray, H, (80, 64), border_value=0, worker=worker)
+            wp_ours = rcv.warp_perspective(gray, H, (80, 64), border_value=0, worker=worker)
             wp_cv = cv2.warpPerspective(gray, H, (80, 64), flags=cv2.INTER_LINEAR, borderValue=0)
             wp_diff = np.abs(wp_ours[15:50, 15:65].astype(np.int16) - wp_cv[15:50, 15:65].astype(np.int16))
             self.assertLessEqual(float(wp_diff.mean()), 1.0)
 
             # 10. End-to-end verified pipeline: Letterbox -> NMS -> Unmap -> Clip -> KalmanBox
-            self.assertEqual(cv.clip_rect((10, 20, 120, 200), 100, 100, worker=worker), (10, 20, 100, 100))
-            self.assertEqual(cv.letterbox_unmap_rect((10, 20, 110, 120), 10, 20, 200, 200, 400, 400, worker=worker), (0, 0, 200, 200))
-            kf = cv.KalmanBox((10, 20, 50, 60))
+            self.assertEqual(rcv.clip_rect((10, 20, 120, 200), 100, 100, worker=worker), (10, 20, 100, 100))
+            self.assertEqual(rcv.letterbox_unmap_rect((10, 20, 110, 120), 10, 20, 200, 200, 400, 400, worker=worker), (0, 0, 200, 200))
+            kf = rcv.KalmanBox((10, 20, 50, 60))
             est1 = kf.step((20, 20, 60, 60), worker=worker)
             self.assertIsNotNone(est1)
             self.assertGreater(est1[0], 10)
@@ -218,42 +218,42 @@ class ImgprocTests(unittest.TestCase):
         gray = rng.integers(256, size=(64, 80), dtype=np.uint8)
         rgb = rng.integers(256, size=(48, 64, 3), dtype=np.uint8)
         rgba = rng.integers(256, size=(24, 32, 4), dtype=np.uint8)
-        with cv.ExtraWorker() as worker:
+        with rcv.ExtraWorker() as worker:
             # 1. Native HWC4 nearest resize
-            r4 = cv.resize(rgba, (16, 12), "nearest", worker=worker)
-            r4_once = cv.resize(rgba, (16, 12), "nearest")
+            r4 = rcv.resize(rgba, (16, 12), "nearest", worker=worker)
+            r4_once = rcv.resize(rgba, (16, 12), "nearest")
             np.testing.assert_array_equal(r4, r4_once)
 
             # 2. Strided multi-channel ROI crop
-            roi_rgb = cv.crop_roi(rgb, 5, 7, 20, 15, worker=worker)
+            roi_rgb = rcv.crop_roi(rgb, 5, 7, 20, 15, worker=worker)
             np.testing.assert_array_equal(roi_rgb, rgb[7:22, 5:25, :])
             padded_rows = np.zeros((10, 16), dtype=np.uint8)
             padded_rows[:, :12] = rng.integers(256, size=(10, 12), dtype=np.uint8)
-            roi_from_buf = cv.crop_roi(padded_rows, 2, 3, 6, 4, stride=16, worker=worker)
+            roi_from_buf = rcv.crop_roi(padded_rows, 2, 3, 6, 4, stride=16, worker=worker)
             np.testing.assert_array_equal(roi_from_buf, padded_rows[3:7, 2:8])
 
             # 3. 16-bit binary threshold
             img16 = rng.integers(65536, size=(16, 20), dtype=np.uint16)
-            th16 = cv.threshold_binary(img16, 30000, 65535, worker=worker)
+            th16 = rcv.threshold_binary(img16, 30000, 65535, worker=worker)
             ref16 = np.where(img16 > 30000, np.uint16(65535), np.uint16(0))
             np.testing.assert_array_equal(th16, ref16)
 
             # 4. 32-bit coordinate exact IoU (>65535 coordinates)
-            self.assertTrue(cv.rect32_iou_above((100000, 100000, 100100, 100100), (100050, 100000, 100150, 100100), 1, 4, worker=worker))
-            self.assertFalse(cv.rect32_iou_above((100000, 100000, 100100, 100100), (100050, 100000, 100150, 100100), 1, 3, worker=worker))
+            self.assertTrue(rcv.rect32_iou_above((100000, 100000, 100100, 100100), (100050, 100000, 100150, 100100), 1, 4, worker=worker))
+            self.assertFalse(rcv.rect32_iou_above((100000, 100000, 100100, 100100), (100050, 100000, 100150, 100100), 1, 3, worker=worker))
 
             # 5. calc_hist & equalize_hist
-            hist = cv.calc_hist(gray, worker=worker)
+            hist = rcv.calc_hist(gray, worker=worker)
             ref_hist = np.bincount(gray.ravel(), minlength=256).astype(np.uint32)
             np.testing.assert_array_equal(hist, ref_hist)
 
-            eq = cv.equalize_hist(gray, worker=worker)
+            eq = rcv.equalize_hist(gray, worker=worker)
             self.assertEqual(eq.shape, gray.shape)
 
             # 6. Canny on sharp step edge
             step = np.zeros((32, 32), dtype=np.uint8)
             step[:, 16:] = 255
-            edges = cv.canny(step, 50, 150, worker=worker)
+            edges = rcv.canny(step, 50, 150, worker=worker)
             self.assertEqual(int(edges[16, 16]), 255)
             self.assertEqual(int(edges[16, 5]), 0)
 
@@ -265,13 +265,13 @@ class ImgprocTests(unittest.TestCase):
 
             # Bicubic vs cv2.INTER_CUBIC
             smooth = cv2.GaussianBlur(gray, (5, 5), 1.5)
-            cub_ours = cv.resize(smooth, (40, 32), "cubic", worker=worker)
+            cub_ours = rcv.resize(smooth, (40, 32), "cubic", worker=worker)
             cub_cv = cv2.resize(smooth, (40, 32), interpolation=cv2.INTER_CUBIC)
             cub_diff = np.abs(cub_ours[2:-2, 2:-2].astype(np.int16) - cub_cv[2:-2, 2:-2].astype(np.int16))
             self.assertLessEqual(float(cub_diff.mean()), 1.0)
 
             # RGB -> HSV vs cv2.cvtColor(COLOR_RGB2HSV)
-            hsv_ours = cv.rgb_to_hsv(rgb, worker=worker)
+            hsv_ours = rcv.rgb_to_hsv(rgb, worker=worker)
             hsv_cv = cv2.cvtColor(rgb, cv2.COLOR_RGB2HSV)
             np.testing.assert_array_equal(hsv_ours[:, :, 2], hsv_cv[:, :, 2])  # V exact
             self.assertLessEqual(int(np.max(np.abs(hsv_ours[:, :, 1].astype(np.int16) - hsv_cv[:, :, 1].astype(np.int16)))), 1)
@@ -286,7 +286,7 @@ class ImgprocTests(unittest.TestCase):
             # undistort vs cv2.undistort
             K = np.array([[60.0, 0.0, 40.0], [0.0, 60.0, 32.0], [0.0, 0.0, 1.0]], dtype=np.float64)
             D = np.array([-0.15, 0.05, 0.0, 0.0], dtype=np.float64)
-            und_ours = cv.undistort(smooth, K, D, border_value=0, worker=worker)
+            und_ours = rcv.undistort(smooth, K, D, border_value=0, worker=worker)
             und_cv = cv2.undistort(smooth, K, D)
             und_diff = np.abs(und_ours[10:-10, 10:-10].astype(np.int16) - und_cv[10:-10, 10:-10].astype(np.int16))
             self.assertLessEqual(float(und_diff.mean()), 1.5)

@@ -1,7 +1,8 @@
 import unittest
 from fractions import Fraction as F
 import numpy as np
-from adaptive import bounds, detect
+import rattlecv as rcv
+from adaptive import bounds
 
 
 def reference(a,b):
@@ -14,16 +15,16 @@ class Precision(unittest.TestCase):
     def test_limits(self):
         for x in [0.5,np.nextafter(0.5,0),np.nextafter(0.5,1)]:
             rows=[[0,0,1,1,0,1],[0,0,x,1,0,1]]
-            ids,stats=detect(rows,1,1,2)
+            ids,stats=rcv.adaptive_detect(rows,1,1,2)
             self.assertEqual(ids.tolist(),[0] if x>0.5 else [0,1])
             self.assertEqual(stats[1],1)
-        self.assertEqual(detect([[0,0,.01,.01,0,1]]*2,1,0,1)[0].tolist(),[0])
-        self.assertEqual(detect([[0,0,65535,65535,0,1]]*2,1,65534,65535)[0].tolist(),[0])
-        self.assertEqual(detect([],1)[0].tolist(),[])
+        self.assertEqual(rcv.adaptive_detect([[0,0,.01,.01,0,1]]*2,1,0,1)[0].tolist(),[0])
+        self.assertEqual(rcv.adaptive_detect([[0,0,65535,65535,0,1]]*2,1,65534,65535)[0].tolist(),[0])
+        self.assertEqual(rcv.adaptive_detect([],1)[0].tolist(),[])
         for args in [([[1,0,0,1,0,1]],1),([[0,0,1,1,0,float("nan")]],1),
                      ([[0,0,65535,1,0,1]],2),([],3)]:
             with self.assertRaises(ValueError):
-                detect(*args)
+                rcv.adaptive_detect(*args)
 
     def test_fraction_oracle(self):
         rng=np.random.default_rng(46)
@@ -38,7 +39,7 @@ class Precision(unittest.TestCase):
                     if x[i,5]>=.5 and all(x[i,4]!=x[j,4] or reference(x[i],x[j])<=F(p,10)
                                           for j in expected):
                         expected.append(i)
-                self.assertEqual(detect(x,scale,p,10,minimum=.5)[0].tolist(),expected)
+                self.assertEqual(rcv.adaptive_detect(x,scale,p,10,minimum=.5)[0].tolist(),expected)
                 a,b=x[:2]
                 il,ih,ul,uh=bounds(*np.rint(x[:2,:4]*scale).astype(np.int64))
                 iou=reference(a,b)

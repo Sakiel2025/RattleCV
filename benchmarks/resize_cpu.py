@@ -10,7 +10,7 @@ from time import perf_counter_ns
 import cv2
 import numpy as np
 
-import rattlecv
+import rattlecv as rcv
 from rattlecv._extra import _cmd
 
 
@@ -32,9 +32,9 @@ def q8_reference(image, size):
 
 def measure(image, size):
     calls = {
-        "nearest": lambda: rattlecv.resize(image, size, "nearest"),
+        "nearest": lambda: rcv.resize(image, size, "nearest"),
         "cv_nearest": lambda: cv2.resize(image, size, interpolation=cv2.INTER_NEAREST),
-        "bilinear": lambda: rattlecv.resize(image, size),
+        "bilinear": lambda: rcv.resize(image, size),
         "cv_linear": lambda: cv2.resize(image, size, interpolation=cv2.INTER_LINEAR),
     }
     # Warm up all paths. OpenCV linear uses a different coordinate convention.

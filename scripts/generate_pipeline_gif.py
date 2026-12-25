@@ -10,7 +10,7 @@ from PIL import Image, ImageDraw, ImageFilter, ImageFont
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "python"))
-from adaptive import detect as rattle_detect  # noqa: E402
+import rattlecv as rcv  # noqa: E402
 
 SEQ_PATH = ROOT.parent / "RattleResearch" / "full_sequences" / "SNMOT-116.npz"
 IMG_DIR = Path(r"D:\Fussball\tracking\test\test\SNMOT-116\img1")
@@ -197,8 +197,8 @@ def main():
     for step_i, fi in enumerate(selected):
         real_f = fi + 1
         raw = all_frames[fi][:, 1:]
-        pix_idx, _ = rattle_detect(raw, 1, mode="grid")
-        rt_idx, _ = rattle_detect(raw, 32, mode="adaptive")
+        pix_idx, _ = rcv.adaptive_detect(raw, 1, mode="grid")
+        rt_idx, _ = rcv.adaptive_detect(raw, 32, mode="adaptive")
 
         pix_set = set(pix_idx.tolist())
         rt_set = set(rt_idx.tolist())

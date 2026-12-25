@@ -3,8 +3,7 @@ import sys
 from pathlib import Path
 import numpy as np
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]/"python"))
-from adaptive import detect
-from rattlecv import Frame, run_batch
+import rattlecv as rcv
 
 
 def check(path):
@@ -17,9 +16,9 @@ def check(path):
         grid=np.rint(rows*[32,32,32,32,1,65535]).astype(np.int64)
         if (grid[:,2:4]<=grid[:,:2]).any():
             raise ValueError("grid collapsed a box")
-        frames.append(Frame(grid.tolist(),0,3,10))
-        expected.append(detect(rows,32,mode="grid")[0].tolist())
-    if run_batch(frames)!=expected:
+        frames.append(rcv.Frame(grid.tolist(),0,3,10))
+        expected.append(rcv.adaptive_detect(rows,32,mode="grid")[0].tolist())
+    if rcv.run_batch(frames)!=expected:
         raise AssertionError(path)
     print(path.stem,n,flush=True)
 

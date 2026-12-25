@@ -20,7 +20,7 @@ from time import perf_counter_ns
 
 import cv2
 import numpy as np
-import rattlecv as cv
+import rattlecv as rcv
 from rattlecv._extra import _cmd
 
 
@@ -100,22 +100,22 @@ def run_benchmark(warmup: int = 5, rounds: int = 30, mode: str = "both") -> dict
 
     if mode in ("single", "both"):
         cv2.setNumThreads(1)
-        with cv.ExtraWorker(shm_bytes=16 * 1024 * 1024) as ew:
+        with rcv.ExtraWorker(shm_bytes=16 * 1024 * 1024) as ew:
             # Sanity / parity check before timing
-            assert cv.threshold_binary(img_gray, 128, 255, worker=ew).shape == img_gray.shape
+            assert rcv.threshold_binary(img_gray, 128, 255, worker=ew).shape == img_gray.shape
             assert np.array_equal(
-                cv.threshold_binary(img_gray, 128, 255, worker=ew),
+                rcv.threshold_binary(img_gray, 128, 255, worker=ew),
                 cv2.threshold(img_gray, 128, 255, cv2.THRESH_BINARY)[1],
             )
             assert np.array_equal(
-                cv.erode_3x3(img_gray, worker=ew),
+                rcv.erode_3x3(img_gray, worker=ew),
                 cv2.erode(img_gray, kernel3, borderType=cv2.BORDER_REPLICATE),
             )
             result["single_core"] = {
                 "resize_1080_to_640_linear": _interleaved(
                     {
                         "opencv_1t": lambda: cv2.resize(img_rgb, (640, 640), interpolation=cv2.INTER_LINEAR),
-                        "rattlecv_1w_shm": lambda: cv.resize(img_rgb, (640, 640), "linear_opencv", worker=ew),
+                        "rattlecv_1w_shm": lambda: rcv.resize(img_rgb, (640, 640), "linear_opencv", worker=ew),
                     },
                     warmup,
                     rounds,
@@ -123,7 +123,7 @@ def run_benchmark(warmup: int = 5, rounds: int = 30, mode: str = "both") -> dict
                 "letterbox_1080_to_640_swap_rb": _interleaved(
                     {
                         "opencv_1t": lambda: _cv2_letterbox(img_rgb, (640, 640)),
-                        "rattlecv_1w_shm": lambda: cv.letterbox(img_rgb, (640, 640), swap_rb=True, worker=ew),
+                        "rattlecv_1w_shm": lambda: rcv.letterbox(img_rgb, (640, 640), swap_rb=True, worker=ew),
                     },
                     warmup,
                     rounds,
@@ -131,7 +131,7 @@ def run_benchmark(warmup: int = 5, rounds: int = 30, mode: str = "both") -> dict
                 "gaussian_blur_3x3_1080_rgb": _interleaved(
                     {
                         "opencv_1t": lambda: cv2.GaussianBlur(img_rgb, (3, 3), 0, borderType=cv2.BORDER_REPLICATE),
-                        "rattlecv_1w_shm": lambda: cv.gaussian_blur_3x3(img_rgb, worker=ew),
+                        "rattlecv_1w_shm": lambda: rcv.gaussian_blur_3x3(img_rgb, worker=ew),
                     },
                     warmup,
                     rounds,
@@ -139,7 +139,7 @@ def run_benchmark(warmup: int = 5, rounds: int = 30, mode: str = "both") -> dict
                 "threshold_binary_1080_gray": _interleaved(
                     {
                         "opencv_1t": lambda: cv2.threshold(img_gray, 128, 255, cv2.THRESH_BINARY)[1],
-                        "rattlecv_1w_shm_simd": lambda: cv.threshold_binary(img_gray, 128, 255, worker=ew),
+                        "rattlecv_1w_shm_simd": lambda: rcv.threshold_binary(img_gray, 128, 255, worker=ew),
                     },
                     warmup,
                     rounds,
@@ -147,7 +147,7 @@ def run_benchmark(warmup: int = 5, rounds: int = 30, mode: str = "both") -> dict
                 "erode_3x3_1080_gray": _interleaved(
                     {
                         "opencv_1t": lambda: cv2.erode(img_gray, kernel3, borderType=cv2.BORDER_REPLICATE),
-                        "rattlecv_1w_shm_simd": lambda: cv.erode_3x3(img_gray, worker=ew),
+                        "rattlecv_1w_shm_simd": lambda: rcv.erode_3x3(img_gray, worker=ew),
                     },
                     warmup,
                     rounds,
@@ -156,7 +156,7 @@ def run_benchmark(warmup: int = 5, rounds: int = 30, mode: str = "both") -> dict
 
     if mode in ("multi", "both"):
         cv2.setNumThreads(4)
-        with cv.ExtraWorkerPool(4, shm_bytes=16 * 1024 * 1024) as pool:
+        with rcv.ExtraWorkerPool(4, shm_bytes=16 * 1024 * 1024) as pool:
             result["multi_core_4"] = {
                 "resize_1080_to_640_linear_per_frame": _interleaved(
                     {

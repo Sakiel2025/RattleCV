@@ -8,7 +8,7 @@ import json
 from pathlib import Path
 import cv2
 import numpy as np
-import rattlecv as cv
+import rattlecv as rcv
 
 ROOT = Path(__file__).resolve().parents[1]
 ASSETS = ROOT / "docs" / "assets"
@@ -46,15 +46,15 @@ def main():
     shrimp = load_shrimp_rgb(tile_px)
     shrimp_wide = shrimp[36:184, :, :]
 
-    with cv.ExtraWorker() as ew:
-        lb_img, _, _ = cv.letterbox(shrimp_wide, (tile_px, tile_px), color=114, worker=ew)
-        gray = cv.rgb_to_gray(shrimp, worker=ew)
-        sobel = cv.sobel_mag_3x3(gray, worker=ew)
-        otsu_t, otsu_bin = cv.otsu_threshold(gray, 255, worker=ew)
+    with rcv.ExtraWorker() as ew:
+        lb_img, _, _ = rcv.letterbox(shrimp_wide, (tile_px, tile_px), color=114, worker=ew)
+        gray = rcv.rgb_to_gray(shrimp, worker=ew)
+        sobel = rcv.sobel_mag_3x3(gray, worker=ew)
+        otsu_t, otsu_bin = rcv.otsu_threshold(gray, 255, worker=ew)
         src_pts = np.float32([[0, 0], [tile_px - 1, 0], [tile_px - 1, tile_px - 1], [0, tile_px - 1]])
         dst_pts = np.float32([[28, 18], [tile_px - 28, 28], [tile_px - 10, tile_px - 18], [10, tile_px - 28]])
         H_mat = cv2.getPerspectiveTransform(src_pts, dst_pts)
-        persp = cv.warp_perspective(shrimp, H_mat, (tile_px, tile_px), border_value=(245, 243, 238), worker=ew)
+        persp = rcv.warp_perspective(shrimp, H_mat, (tile_px, tile_px), border_value=(245, 243, 238), worker=ew)
 
     logo_raw = (ASSETS / "rattlecv-shrimp.png").read_bytes()
     logo_uri = "data:image/png;base64," + base64.b64encode(logo_raw).decode("ascii")

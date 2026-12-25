@@ -10,7 +10,7 @@ from time import perf_counter_ns
 
 import cv2
 import numpy as np
-import rattlecv as cv
+import rattlecv as rcv
 
 MINIMUM = 16384
 
@@ -98,29 +98,29 @@ def benchmark(path, rounds, warmup=5):
              np.array([MINIMUM] * 4 + [MINIMUM - 1], dtype=np.uint16),
              np.array([0, 0, 0, 1, 0], dtype=np.uint16))
     for result in (opencv(*xywh_arrays(*probe)), opencv(*for_opencv(*probe)),
-                   cv.nms(*probe, minimum=MINIMUM, p=1, q=2)):
+                   rcv.nms(*probe, minimum=MINIMUM, p=1, q=2)):
         if list(result) != [0, 1, 3]:
             raise RuntimeError("incompatible score, tie, class or IoU handling")
     raw = path.read_bytes() if path else None
     inputs = list(from_json(raw) if path else synthetic())
     if not inputs:
         raise ValueError("empty replay")
-    frames = [cv.Frame(np.column_stack((b, c, s)).tolist(), MINIMUM, 1, 2)
+    frames = [rcv.Frame(np.column_stack((b, c, s)).tolist(), MINIMUM, 1, 2)
               for b, s, c in inputs]
-    expected = cv.run_batch(frames)
-    packet_hash = hashlib.sha256(cv.encode(frames)).hexdigest()
+    expected = rcv.run_batch(frames)
+    packet_hash = hashlib.sha256(rcv.encode(frames)).hexdigest()
     arrays = [xywh_arrays(*a) for a in inputs]
     formatted = [for_opencv(*a) for a in inputs]
-    with cv.Worker() as worker:
+    with rcv.Worker() as worker:
         methods = {
             "opencv_arrays_xyxy": lambda: [opencv(*xywh_arrays(*a)) for a in inputs],
             "opencv_arrays_xywh": lambda: [opencv(*a) for a in arrays],
             "opencv_lists_xyxy": lambda: [opencv(*for_opencv(*a)) for a in inputs],
             "opencv_lists_xywh": lambda: [opencv(*a) for a in formatted],
             "worker_rows": lambda: [worker.detect(f) for f in frames],
-            "worker_numpy": lambda: [cv.nms(*a, minimum=MINIMUM, p=1, q=2,
+            "worker_numpy": lambda: [rcv.nms(*a, minimum=MINIMUM, p=1, q=2,
                                              worker=worker) for a in inputs],
-            "oneshot_numpy": lambda: [cv.nms(*a, minimum=MINIMUM, p=1, q=2)
+            "oneshot_numpy": lambda: [rcv.nms(*a, minimum=MINIMUM, p=1, q=2)
                                        for a in inputs],
         }
         results = measure(methods, expected, rounds, warmup=warmup)
@@ -129,7 +129,7 @@ def benchmark(path, rounds, warmup=5):
     return dict(cpu=model, affinity=sorted(os.sched_getaffinity(0)), os=platform.release(),
                 python=platform.python_version(), numpy=np.__version__, opencv=cv2.__version__,
                 opencv_threads=cv2.getNumThreads(), opencl=cv2.ocl.useOpenCL(),
-                cvpipe_sha256=hashlib.sha256(Path(cv.command()[0]).read_bytes()).hexdigest(),
+                cvpipe_sha256=hashlib.sha256(Path(rcv.command()[0]).read_bytes()).hexdigest(),
                 input_sha256=hashlib.sha256(raw).hexdigest() if path else "synthetic-3237",
                 packet_sha256=packet_hash, frames=len(inputs),
                 candidates=sum(len(f.rows) for f in frames),

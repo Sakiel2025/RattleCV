@@ -9,8 +9,7 @@ import sys
 from time import perf_counter
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "python"))
-from rattlecv import Frame, command, encode, run_batch
-from native_worker import Worker
+import rattlecv as rcv
 
 
 def measure(fn):
@@ -29,21 +28,21 @@ def benchmark(path):
     for f in json.loads(path.read_text())['frames']:
         rows = [tuple(round(z*32) for z in box) + (label,round(score*65535))
                 for box,label,score in zip(f["boxes"], f["labels"], f["scores"])]
-        frames.append(Frame(rows,16384,1,2))
-    payload = encode(frames)
-    cmd = command()
-    expected = run_batch(frames)
-    with Worker() as worker:
+        frames.append(rcv.Frame(rows,16384,1,2))
+    payload = rcv.encode(frames)
+    cmd = rcv.command()
+    expected = rcv.run_batch(frames)
+    with rcv.Worker() as worker:
         stream = lambda: [worker.detect(f) for f in frames]
         assert stream() == expected
         persistent = measure(stream)
     def individual():
-        return [run_batch([f])[0] for f in frames]
+        return [rcv.run_batch([f])[0] for f in frames]
     assert individual() == expected
     return dict(input_sha256=hashlib.sha256(path.read_bytes()).hexdigest(),
                 frames=len(frames), persistent=persistent, individual=measure(individual),
                 packet_sha256=hashlib.sha256(payload).hexdigest(),
-                linux_api=measure(lambda: run_batch(frames)),
+                linux_api=measure(lambda: rcv.run_batch(frames)),
                 linux_prepacked=measure(lambda: subprocess.check_output(cmd, input=payload)))
 
 

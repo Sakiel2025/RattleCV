@@ -4,7 +4,7 @@ import subprocess
 import unittest
 
 import numpy as np
-from rattlecv import resize
+import rattlecv as rcv
 from rattlecv._extra import _cmd
 
 
@@ -39,22 +39,22 @@ class ResizeTests(unittest.TestCase):
                 a = rng.integers(256, size=(h,w)+channels, dtype=np.uint8)[:, ::-1]
                 for mode in ("nearest", "bilinear"):
                     with self.subTest(shape=a.shape, size=size, mode=mode):
-                        out = resize(a, size, mode)
+                        out = rcv.resize(a, size, mode)
                         np.testing.assert_array_equal(out, reference(a, size, mode))
                         self.assertEqual(out.dtype, np.uint8)
                         self.assertTrue(out.flags.c_contiguous and out.flags.writeable)
 
     def test_rounding_and_edges(self):
         a = np.array([[0, 255]], dtype=np.uint8)
-        np.testing.assert_array_equal(resize(a, (4,1)), [[0,128,255,255]])
+        np.testing.assert_array_equal(rcv.resize(a, (4,1)), [[0,128,255,255]])
         a = np.full((3,4096,4), 255, dtype=np.uint8)
-        np.testing.assert_array_equal(resize(a, (4096,3)), a)
+        np.testing.assert_array_equal(rcv.resize(a, (4096,3)), a)
 
     def test_float_bilinear(self):
         for dtype in (np.float32, np.float64):
             with self.subTest(dtype=dtype):
                 a = np.array([[-1.5, 2.5]], dtype=dtype)
-                out = resize(a, (3, 1))
+                out = rcv.resize(a, (3, 1))
                 self.assertEqual(out.dtype, a.dtype)
                 np.testing.assert_array_equal(out, [[-1.5, 0.5, 2.5]])
 
@@ -62,14 +62,14 @@ class ResizeTests(unittest.TestCase):
         a = np.zeros((1,2), dtype=np.uint8)
         for size in ((0,1), (1,8193), (-1,2), (1.5,2), (True,2)):
             with self.assertRaises((ValueError, TypeError)):
-                resize(a, size)
+                rcv.resize(a, size)
         with self.assertRaises(TypeError):
-            resize(a.astype(np.int32), (1, 1))
+            rcv.resize(a.astype(np.int32), (1, 1))
         for bad in (a[:0], a.ravel(), a[None, :, :]):
             with self.assertRaises((ValueError, TypeError)):
-                resize(bad, (1,1))
+                rcv.resize(bad, (1,1))
         with self.assertRaises(ValueError):
-            resize(a, (1,1), "lanczos")
+            rcv.resize(a, (1,1), "lanczos")
 
     def test_truncated_or_oversized_wire_input(self):
         for width in (0, 2, 8193):

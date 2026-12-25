@@ -7,7 +7,7 @@ sys.path.insert(0,str(Path(__file__).resolve().parents[1]/"python"))
 import numpy as np
 from scipy.optimize import linear_sum_assignment
 from trackeval.metrics import HOTA, CLEAR, Identity
-from adaptive import detect
+import rattlecv as rcv
 
 variants={"float64":("float64",1),"pixel":("grid",1),"grid32":("grid",32),"adaptive":("adaptive",32)}
 
@@ -71,7 +71,7 @@ def run(args):
         kept=[]
         stats=np.zeros(2,dtype=np.int64)
         for frame in frames:
-            idx,s=detect(frame[:,1:],scale,mode=mode)
+            idx,s=rcv.adaptive_detect(frame[:,1:],scale,mode=mode)
             kept.append(idx)
             stats+=s
         if key=="float64":

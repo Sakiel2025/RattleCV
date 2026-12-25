@@ -3,7 +3,7 @@ import unittest
 
 import torch
 from torchvision.ops import nms
-from rattlecv import Frame, detect, run_batch
+import rattlecv as rcv
 
 
 def exact(frame):
@@ -53,38 +53,38 @@ class Pipeline(unittest.TestCase):
                 x, y = rng.randrange(32), rng.randrange(32)
                 rows.append((x,y,x+rng.randint(1,32),y+rng.randint(1,32),
                              rng.randrange(3),rng.randrange(10)))
-            frames.append(Frame(rows,rng.randrange(11),rng.randrange(9),8))
-        actual = run_batch(frames)
+            frames.append(rcv.Frame(rows,rng.randrange(11),rng.randrange(9),8))
+        actual = rcv.run_batch(frames)
         for i, (out, f) in enumerate(zip(actual, frames)):
             self.assertEqual(out, exact(f), i)
             self.assertEqual(out, torch_nms(f), i)
 
     def test_boundary(self):
         rows = [(0,0,4,4,1,3),(2,0,6,4,1,3),(0,0,4,4,2,5),(0,0,4,4,1,2)]
-        self.assertEqual(detect(rows,3,1,3), [2,0,1])
-        self.assertEqual(detect(rows,3,1,4), [2,0])
-        self.assertEqual(detect(rows,6), [])
-        self.assertEqual(detect([]), [])
-        self.assertEqual(run_batch([]), [])
+        self.assertEqual(rcv.detect(rows,3,1,3), [2,0,1])
+        self.assertEqual(rcv.detect(rows,3,1,4), [2,0])
+        self.assertEqual(rcv.detect(rows,6), [])
+        self.assertEqual(rcv.detect([]), [])
+        self.assertEqual(rcv.run_batch([]), [])
 
     def test_split_batch(self):
         # u16 limits apply to the wire format, not to the total batch size.
-        tail = Frame([(2,2,6,6,0,1)])
-        self.assertEqual(run_batch([Frame([])]*65535+[tail]), [[]]*65535+[[0]])
+        tail = rcv.Frame([(2,2,6,6,0,1)])
+        self.assertEqual(rcv.run_batch([rcv.Frame([])]*65535+[tail]), [[]]*65535+[[0]])
 
     def test_near_boundary(self):
         # A real pair where float32 is near its rounding limit.
-        f = Frame([(17842,9670,18849,12301,0,23847),
-                   (17850,9687,18846,12292,0,19410)],0,34161,34883)
-        self.assertEqual(run_batch([f]), [[0]])
+        f = rcv.Frame([(17842,9670,18849,12301,0,23847),
+                       (17850,9687,18846,12292,0,19410)],0,34161,34883)
+        self.assertEqual(rcv.run_batch([f]), [[0]])
         self.assertEqual(exact(f), [0])
         self.assertEqual(torch_nms(f,torch.float64), [0])
 
     def test_invalid(self):
-        for f in [Frame([],0,1,0),Frame([],0,2,1),Frame([(0,1,2,1,0,0)]),
-                  Frame([(0,0,65536,1,0,0)]),Frame([], -1)]:
+        for f in [rcv.Frame([],0,1,0),rcv.Frame([],0,2,1),rcv.Frame([(0,1,2,1,0,0)]),
+                  rcv.Frame([(0,0,65536,1,0,0)]),rcv.Frame([], -1)]:
             with self.assertRaises(ValueError):
-                run_batch([f])
+                rcv.run_batch([f])
 
 
 if __name__ == "__main__":
