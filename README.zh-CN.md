@@ -7,8 +7,8 @@
   </p>
   <p>
     <a href="https://github.com/Sakiel2025/RattleCV/actions/workflows/verify.yml"><img src="https://github.com/Sakiel2025/RattleCV/actions/workflows/verify.yml/badge.svg?branch=main" alt="验证 RattleCV" /></a>
-    <a href="https://pypi.org/project/rattlecv/"><img src="https://img.shields.io/badge/PyPI-v0.6.0a2-blue" alt="PyPI" /></a>
-    <a href="https://github.com/Sakiel2025/RattleCV/releases/tag/v0.6.0a2"><img src="https://img.shields.io/badge/Release-v0.6.0a2-orange" alt="GitHub Release" /></a>
+    <a href="https://pypi.org/project/rattlecv/"><img src="https://img.shields.io/badge/PyPI-v0.6.0-blue" alt="PyPI" /></a>
+    <a href="https://github.com/Sakiel2025/RattleCV/releases/tag/v0.6.0"><img src="https://img.shields.io/badge/Release-v0.6.0-orange" alt="GitHub Release" /></a>
     <a href="LICENSE"><img src="https://img.shields.io/badge/License-Apache--2.0-green" alt="License: Apache-2.0" /></a>
   </p>
 </div>
@@ -21,8 +21,8 @@
 [功能清单](#功能清单) · [快速开始](#构建与验证) · [调用示例](#调用示例) · [证明范围](#证明范围) · [实验结果](#跟踪实验) · [中文教程](docs/tutorial/README.md) · [验证指南](docs/verification.md)
 
 ```bash
-pip install --pre rattlecv          # 仅限 Linux x86-64 (AVX2)，glibc >= 2.28
-pip install --pre "rattlecv[numpy]" # 含 NumPy NMS 与图像处理接口
+pip install rattlecv          # 仅限 Linux x86-64 (AVX2)，glibc >= 2.28
+pip install "rattlecv[numpy]" # 含 NumPy NMS 与图像处理接口
 ```
 
 <p align="center">
@@ -31,7 +31,7 @@ pip install --pre "rattlecv[numpy]" # 含 NumPy NMS 与图像处理接口
 
 ## 功能清单
 
-下表列出 0.6.0a2 的 Python 顶层函数和类。使用 `adaptive_detect` 时，请运行 `pip install --pre "rattlecv[adaptive]"` 安装 NumPy（无需 Numba）。
+下表列出 **0.6.0** 的 Python 顶层函数和类。使用 `adaptive_detect` 时，请运行 `pip install "rattlecv[adaptive]"` 安装 NumPy（无需 Numba）。
 
 | 任务 | Python 接口 |
 | --- | --- |
@@ -46,32 +46,32 @@ pip install --pre "rattlecv[numpy]" # 含 NumPy NMS 与图像处理接口
 | 直方图、对比度增强与积分图 | `calc_hist`, `equalize_hist`, `clahe`, `integral` |
 | 形态学运算 | `erode_3x3`, `dilate_3x3`, `erode_5x5`, `dilate_5x5`, `morphology_ex` |
 | 边缘与角点检测 | `sobel_mag_3x3`, `canny`, `fast_corners` |
-| 特征描述子、匹配与定点光流 | `brief_descriptors`, `orb_descriptors`, `orb_detect_and_compute`（`main` 多尺度金字塔 + Harris 排序）, `match_hamming`, `optical_flow_bm`, `optical_flow_lk`, `optical_flow_pyr_lk`（`main` 多层金字塔）, `pyr_down`, `harris_response` |
-| 图像编解码与统一文件读写 | `encode_pnm`, `decode_pnm`, `encode_bmp`, `decode_bmp`, `encode_qoi`, `decode_qoi`, `encode_png`, `decode_png`（`main` RFC 2083/1951 DEFLATE）, `encode_jpeg`, `decode_jpeg`（`main` ITU-T T.81 Baseline DCT，支持 4:4:4/4:2:2/4:2:0）, `imread`, `imwrite`, `imdecode`, `imencode`（`main` 魔数/扩展名统一文件与内存读写） |
-| 像素级核心算术、色彩、统计与绘图（`main` 未发版） | `absdiff`, `add`, `subtract`, `pixel_min`, `pixel_max`, `bitwise_and`, `bitwise_or`, `bitwise_xor`, `bitwise_not`, `in_range`, `lut`, `add_weighted`, `count_non_zero`, `min_max_loc`, `mean_std_dev`, `convert_scale_abs`, `normalize`（`MINMAX/L1/L2/INF`）, `find_non_zero`（其中 `add`、`subtract`、`pixel_min`、`pixel_max`、`absdiff`、`bitwise_*`、`mean_std_dev`、`min_max_loc`、`calc_hist`、`normalize` 支持 `mask`）, `cvt_color`, `rgb_to_lab`, `lab_to_rgb`, `rgb_to_ycrcb`, `ycrcb_to_rgb`, `apply_color_map`（`BONE/JET/HOT/PLASMA/INFERNO/VIRIDIS/TURBO`）, `draw_rect`, `draw_line`（线宽 `1..64` + `LINE_AA`）, `draw_circle`, `draw_ellipse`（实心与 `LINE_AA`）, `draw_text`（5×7 点阵 + `FONT_HERSHEY_SIMPLEX` 矢量字体 + `LINE_AA`）, `get_text_size`, `polylines`, `fill_poly` |
-| 任意奇数核滤波、形态学与浮点增强（`main` 未发版） | `get_structuring_element`, `erode`, `dilate`, `morphology_ex`（`OPEN/CLOSE/GRADIENT/TOPHAT/BLACKHAT/HITMISS`）, `get_gaussian_kernel`, `gaussian_blur`, `box_blur`, `median_blur`, `filter_2d`（最大 31×31）, `pyr_up`, `sobel`, `scharr`, `laplacian`（`ksize=1/3/5/7`）, `bilateral_filter`（3D RGB 欧氏颜色距离）, `threshold`（5 模式 + `OTSU`/`TRIANGLE`）, `adaptive_threshold`（`MEAN_C`/`GAUSSIAN_C`）, `canny`（`aperture=3/5/7`、`L2`）, `connected_components`（4/8 连通）, `match_template`（全 6 模式，支持灰度/RGB + `mask`）, `good_features_to_track`（纯 Rattle + `mask`/Harris）, `corner_sub_pix`, `remap`（`f64` 亚像素）, `warp_affine`/`warp_perspective`/`undistort`（`INTER_NEAREST/LINEAR/CUBIC`、5 边界、`new_camera_matrix`；核心滤波/缩放/变换/阈值均支持 `float32`/`float64`） |
-| 轮廓几何、霍夫变换、图像分割与 3D 视觉（`main` 未发版） | `find_contours`（Suzuki-Abe 含内孔洞、`RETR_EXTERNAL/LIST/CCOMP/TREE`、`CHAIN_APPROX_NONE/SIMPLE`）, `draw_contours`, `convex_hull`, `contour_area`, `arc_length`, `bounding_rect`, `min_area_rect`, `box_points`, `min_enclosing_circle`, `fit_line`（`L2/L1/HUBER`）, `moments`（24 个 0–3 阶空间/中心/归一化矩分量）, `hu_moments`（7 个 Hu 不变矩）, `point_polygon_test`（`measure_dist=True/False`）, `approx_poly_dp`, `distance_transform`（`DIST_L1`、Felzenszwalb 精确 `DIST_L2`、`DIST_C`）, `distance_transform_with_labels`（Voronoi 标签）, `hough_lines_p`, `hough_circles`, `watershed`, `flood_fill`, `grabcut`, `get_rotation_matrix_2d`, `get_affine_transform`, `get_perspective_transform`, `estimate_affine_2d`, `find_homography`（`RANSAC`/`LMEDS` + Hartley-LM）, `rodrigues`, `project_points`, `solve_pnp`, `solve_pnp_ransac`, `find_fundamental_mat`, `find_essential_mat`, `triangulate_points` |
-| 现代进阶视觉与超越 OpenCV 算子（`main` 未发版） | `obb_iou`, `obb_nms`（精确旋转框 NMS）, `hungarian`（精确 $O(N^3)$ 二分图最优匹配）, `ciou`, `wbf`（加权框融合）, `bytetrack_associate`（ByteTrack 两阶段关联）, `guided_filter`（何恺明 $O(N)$ 导向滤波）, `ssim`（Wang et al. 11×11 高斯窗 + 热图）, `slic_superpixels`（5D LAB+XY 超像素）, `msrcr_retinex`（多尺度 Retinex 低光照增强）, `dehaze_dcp`（何恺明暗通道去雾）, `marching_squares`（亚像素等值线）, `laplacian_blend`（拉普拉斯金字塔多频段融合）, `kmeans_pp`, `quantize_colors`, `fft_2d`, `ifft_2d`, `phase_correlate`, `umap_embed`（2D UMAP 非线性降维） |
-| 纯 Rattle 原生可视化与终端预览（`main` 未发版） | `named_window`, `imshow`（含 `inspect=True` 像素检查器、`history=N` QOI 历史帧回看与浮点归一化）, `resize_window`, `move_window`, `set_window_title`, `set_window_property`, `get_window_property`, `get_window_image_rect`, `save_window_parameters`, `load_window_parameters`, `create_trackbar`, `get_trackbar_pos`, `set_trackbar_pos`, `set_trackbar_min`, `set_trackbar_max`, `create_button`, `display_overlay`, `display_status_bar`, `set_mouse_callback`, `select_roi`, `select_rois`, `wait_key`, `wait_key_ex`, `poll_key`, `current_ui_framework`, `start_window_thread`, `destroy_window`, `destroy_all_windows`, `serve`, `enable_history`, `set_inspect`, `term_show` |
-| 交互式视觉调试与验证套件（`main` 未发版） | `diff_heatmap`（已验证 `op 102`）, `compare`（MAE/RMSE/PSNR/热力图）, `inspect_detections`（NMS 抑制原因与 FP32/精确 IoU 偏差分析）, `tensor_view`（浮点/多维张量与 NaN/Inf 定位）, `capture_on`（QOI 异常帧前后录制）, `pipeline` / `PipelineInspector`（分步耗时与可视化流水线）, `export_case`, `verify_case`（可复现错误包导出与校验） |
+| 特征描述子、匹配与定点光流 | `brief_descriptors`, `orb_descriptors`, `orb_detect_and_compute`（多尺度金字塔 + Harris 排序 + QuadTree）, `match_hamming`, `optical_flow_bm`, `optical_flow_lk`, `optical_flow_pyr_lk`（多层 `f64` 金字塔 + `err` + `backward_check`）, `pyr_down`, `harris_response` |
+| 图像编解码与统一文件读写 | `encode_pnm`, `decode_pnm`, `encode_bmp`, `decode_bmp`, `encode_qoi`, `decode_qoi`, `encode_png`, `decode_png`（RFC 2083/1951 DEFLATE）, `encode_jpeg`, `decode_jpeg`（ITU-T T.81 Baseline DCT，支持 4:4:4/4:2:2/4:2:0）, `imread`, `imwrite`, `imdecode`, `imencode`（魔数/扩展名统一文件与内存读写） |
+| 像素级核心算术、色彩、统计与绘图 | `absdiff`, `add`, `subtract`, `pixel_min`, `pixel_max`, `bitwise_and`, `bitwise_or`, `bitwise_xor`, `bitwise_not`, `in_range`, `lut`, `add_weighted`, `count_non_zero`, `min_max_loc`, `mean_std_dev`, `convert_scale_abs`, `normalize`（`MINMAX/L1/L2/INF`）, `find_non_zero`（其中 `add`、`subtract`、`pixel_min`、`pixel_max`、`absdiff`、`bitwise_*`、`mean_std_dev`、`min_max_loc`、`calc_hist`、`normalize` 支持 `mask`）, `cvt_color`, `rgb_to_lab`, `lab_to_rgb`, `rgb_to_ycrcb`, `ycrcb_to_rgb`, `apply_color_map`（`BONE/JET/HOT/PLASMA/INFERNO/VIRIDIS/TURBO`）, `draw_rect`, `draw_line`（线宽 `1..64` + `LINE_AA`）, `draw_circle`, `draw_ellipse`（实心与 `LINE_AA`）, `draw_text`（5×7 点阵 + `FONT_HERSHEY_SIMPLEX` 矢量字体 + `LINE_AA`）, `get_text_size`, `polylines`, `fill_poly` |
+| 任意奇数核滤波、形态学与浮点增强 | `get_structuring_element`, `erode`, `dilate`, `morphology_ex`（`OPEN/CLOSE/GRADIENT/TOPHAT/BLACKHAT/HITMISS`）, `get_gaussian_kernel`, `gaussian_blur`, `box_blur`, `median_blur`, `filter_2d`（最大 31×31）, `pyr_up`, `sobel`, `scharr`, `laplacian`（`ksize=1/3/5/7`）, `bilateral_filter`（3D RGB 欧氏颜色距离）, `threshold`（5 模式 + `OTSU`/`TRIANGLE`）, `adaptive_threshold`（`MEAN_C`/`GAUSSIAN_C`）, `canny`（`aperture=3/5/7`、`L2`）, `connected_components`（4/8 连通）, `match_template`（全 6 模式，支持灰度/RGB + `mask`）, `good_features_to_track`（纯 Rattle + `mask`/Harris）, `corner_sub_pix`, `remap`（`f64` 亚像素）, `warp_affine`/`warp_perspective`/`undistort`（`INTER_NEAREST/LINEAR/CUBIC`、5 边界、`new_camera_matrix`；核心滤波/缩放/变换/阈值均支持 `float32`/`float64`） |
+| 轮廓几何、霍夫变换、图像分割与 3D 视觉 | `find_contours`（Suzuki-Abe 含内孔洞、`RETR_EXTERNAL/LIST/CCOMP/TREE`、`CHAIN_APPROX_NONE/SIMPLE`）, `draw_contours`, `convex_hull`, `contour_area`, `arc_length`, `bounding_rect`, `min_area_rect`, `box_points`, `min_enclosing_circle`, `fit_line`（`L2/L1/HUBER`）, `moments`（24 个 0–3 阶空间/中心/归一化矩分量）, `hu_moments`（7 个 Hu 不变矩）, `point_polygon_test`（`measure_dist=True/False`）, `approx_poly_dp`, `distance_transform`（`DIST_L1`、Felzenszwalb 精确 `DIST_L2`、`DIST_C`）, `distance_transform_with_labels`（Voronoi 标签）, `hough_lines_p`, `hough_circles`, `watershed`, `flood_fill`, `grabcut`, `get_rotation_matrix_2d`, `get_affine_transform`, `get_perspective_transform`, `estimate_affine_2d`, `find_homography`（`RANSAC`/`LMEDS` + Hartley-LM）, `rodrigues`, `project_points`, `solve_pnp`, `solve_pnp_ransac`, `find_fundamental_mat`, `find_essential_mat`, `triangulate_points` |
+| 现代进阶视觉与超越 OpenCV 算子 | `obb_iou`, `obb_nms`（精确旋转框 NMS）, `hungarian`（精确 $O(N^3)$ 二分图最优匹配）, `ciou`, `wbf`（加权框融合）, `bytetrack_associate`（ByteTrack 两阶段关联）, `guided_filter`（何恺明 $O(N)$ 导向滤波）, `ssim`（Wang et al. 11×11 高斯窗 + 热图）, `slic_superpixels`（5D LAB+XY 超像素）, `msrcr_retinex`（多尺度 Retinex 低光照增强）, `dehaze_dcp`（何恺明暗通道去雾）, `marching_squares`（亚像素等值线）, `laplacian_blend`（拉普拉斯金字塔多频段融合）, `kmeans_pp`, `quantize_colors`, `fft_2d`, `ifft_2d`, `phase_correlate`, `umap_embed`（2D UMAP 非线性降维） |
+| 纯 Rattle 原生可视化与终端预览 | `named_window`, `imshow`（含 `inspect=True` 像素检查器、`history=N` QOI 历史帧回看与浮点归一化）, `resize_window`, `move_window`, `set_window_title`, `set_window_property`, `get_window_property`, `get_window_image_rect`, `save_window_parameters`, `load_window_parameters`, `create_trackbar`, `get_trackbar_pos`, `set_trackbar_pos`, `set_trackbar_min`, `set_trackbar_max`, `create_button`, `display_overlay`, `display_status_bar`, `set_mouse_callback`, `select_roi`, `select_rois`, `wait_key`, `wait_key_ex`, `poll_key`, `current_ui_framework`, `start_window_thread`, `destroy_window`, `destroy_all_windows`, `serve`, `enable_history`, `set_inspect`, `term_show` |
+| 交互式视觉调试与验证套件 | `diff_heatmap`（已验证 `op 102`）, `compare`（MAE/RMSE/PSNR/热力图）, `inspect_detections`（NMS 抑制原因与 FP32/精确 IoU 偏差分析）, `tensor_view`（浮点/多维张量与 NaN/Inf 定位）, `capture_on`（QOI 异常帧前后录制）, `pipeline` / `PipelineInspector`（分步耗时与可视化流水线）, `export_case`, `verify_case`（可复现错误包导出与校验） |
 | 批处理、常驻进程、共享内存与多核并行 | `Frame`, `run_batch`, `Worker`, `ExtraWorker`, `ExtraWorkerPool`, `command`, `encode` |
 
 - `detect` 接收已有候选框。`soft_nms_score` 根据一个已保留框更新一个候选框的分数。GIoU 和 DIoU 判断使用的阈值为 `p/q - 1`，IoU 判断使用 `p/q`。
-- `0.6.0a2` 中连通域采用四邻域，`morphology_ex` 支持 3×3/5×5 核的开运算、闭运算与形态学梯度（`main` 已扩展为 4/8 连通、任意奇数自定义结构元及 `TOPHAT`/`BLACKHAT`/`HITMISS`）。`fast_corners` 返回 FAST-9 角点掩码。
-- `brief_descriptors` / `orb_descriptors` 输出 256-bit（32 字节）二进制描述子（`main` 新增 1.2× 8 层金字塔 + QuadTree + 连续角 `orb_detect_and_compute`）；`match_hamming` 支持 `max_dist` 与纯整数 Lowe 比率检验；`optical_flow_bm` 与 `optical_flow_lk` 提供整像素 SAD 块匹配和 Q4 定点 Lucas-Kanade 稀疏光流（`main` 新增 `f64` 亚像素 `optical_flow_pyr_lk`，含 `err` 与 `backward_check`）。
-- 图像编解码在 `0.6.0a2` 中支持 P5/P6 PNM（PGM/PPM）、24-bit 无压缩 BMP 与 RGB/RGBA QOI，`main` 新增 RFC 2083/1951 PNG、ITU-T T.81 Baseline JPEG 及统一 `imread`/`imwrite`；所有解析器均为 `#[total]` 零越界实现，畸形或截断输入安全抛出 `ValueError`。
+- 连通域支持 4/8 连通，`morphology_ex` 支持任意奇数自定义结构元及 `OPEN`/`CLOSE`/`GRADIENT`/`TOPHAT`/`BLACKHAT`/`HITMISS`；`fast_corners` 返回 FAST-9 角点掩码。
+- `brief_descriptors` / `orb_descriptors` 输出 256-bit（32 字节）二进制描述子，`orb_detect_and_compute` 提供 1.2× 8 层金字塔 + QuadTree + 连续角；`match_hamming` 支持 `max_dist` 与纯整数 Lowe 比率检验；`optical_flow_bm`、`optical_flow_lk` 与 `optical_flow_pyr_lk` 提供整像素 SAD 块匹配、Q4 定点 Lucas-Kanade 与 `f64` 亚像素多层金字塔光流（含 `err` 与 `backward_check`）。
+- 图像编解码支持 P5/P6 PNM（PGM/PPM）、24-bit 无压缩 BMP、RGB/RGBA QOI、RFC 2083/1951 PNG 与 ITU-T T.81 Baseline JPEG，提供统一 `imread`/`imwrite`/`imdecode`/`imencode`；所有解析器均为 `#[total]` 零越界实现，畸形或截断输入安全抛出 `ValueError`。
 - `ExtraWorker(shm_bytes=...)` 支持基于 Linux `memfd` 的共享内存传输，`ExtraWorkerPool` 通过多常驻进程实现多帧批处理与单图条带并行（调度与内存映射位于形式化证明边界之外）。
 - `threshold_binary`、`erode_3x3`、`dilate_3x3`、形态学梯度（`saturating_sub`）、`absdiff` 与 `bitwise_*` 均已接入 Rattle 原生 `std::simd`（`u8x32`）向量化内核（保留 `proved = True` 并生成 AVX2 `%ymm` 指令）。
 
 **验证层级与边界划分如下：**
-1. **算法语义正确性证明（AnTT）**：整数目标检测后处理 `pipeline` 的端到端规格（稳定排序、置信度过滤、精确同类 NMS）、核心 `resize`/滤波/色彩算子的逐像素规格、直方图计数守恒定理（`sum(hist) == n`），以及 `main` 分支中核心招牌算子的语义定理：`adaptive_bounds_u16`/`adaptive_classify_u16`/`adaptive_nms_f64`（区间上下界健全性 `i_lo ≤ i_hi`、`u_lo ≤ u_hi`，`AdaptiveKept` 合法下标/阈值达标/严格排序去重，`refines ≤ comps`）、`hungarian_f64`（合法列范围、一一对应单射匹配与 IEEE-754 代价门控 `cost[r, c] ≤ max_cost`）、`obb_iou_pair_f64`（IEEE-754 `0.0 ≤ result ≤ 1.0` 且非 NaN）、`obb_nms_f64`（合法且两两互异的输出下标）与 `wbf_fuse_f64`（非空融合簇不变量）。
+1. **算法语义正确性证明（AnTT）**：整数目标检测后处理 `pipeline` 的端到端规格（稳定排序、置信度过滤、精确同类 NMS）、核心 `resize`/滤波/色彩算子的逐像素规格、直方图计数守恒定理（`sum(hist) == n`），以及核心招牌算子的语义定理：`adaptive_bounds_u16`/`adaptive_classify_u16`/`adaptive_nms_f64`（区间上下界健全性 `i_lo ≤ i_hi`、`u_lo ≤ u_hi`，`AdaptiveKept` 合法下标/阈值达标/严格排序去重，`refines ≤ comps`）、`hungarian_f64`（合法列范围、一一对应单射匹配与 IEEE-754 代价门控 `cost[r, c] ≤ max_cost`）、`obb_iou_pair_f64`（IEEE-754 `0.0 ≤ result ≤ 1.0` 且非 NaN）、`obb_nms_f64`（合法且两两互异的输出下标）与 `wbf_fuse_f64`（非空融合簇不变量）。
 2. **内存安全、边界安全、防溢出与必终止证明（`#[total]`）**：全部 Rattle 计算内核（含 72-limb 精确 IoU、图像编解码及 `op 33–190` 扩展算子）均通过形式化证明无越界、无整数溢出、无除零且必终止，并满足明确的输出长度/上界后置条件。
 3. **编译与 x86-64 机器码验证**：三个独立可执行程序（`cvpipe`、`cvextra`、`cvgui`）均以 `proved = True` 编译、通过 `.verdict` 校验，并检验原生执行与 `x86-run` 模型执行的逐字节一致性。
 4. **Python 接口、C 通信与差分测试（位于形式化证明边界之外）**：参数检查、IPC/SHM 通信、GUI 交互与进程管理、轻量适配计算（如连通域最终浮点质心除法、`moments` 的 `cx`/`cy` 质心与 `letterbox` 返回的浮点比例），以及面向 OpenCV、NumPy 与 `fractions.Fraction` 的数值差分测试。
 
 **Rattle 层还提供**[矩阵乘法与转置、三维向量点积与叉积、针孔相机投影](vision/src/lib.rt)以及[一维卡尔曼滤波](tracker/src/lib.rt)。这些功能没有独立的 Python 顶层接口。
 
-**功能边界**　RattleCV 的视觉计算内核（含常规 NMS、自适应精度 FP64 NMS 与精确 binary64 有理数 IoU、几何/滤波/形态学、Suzuki-Abe 轮廓拓扑、24 个 0–3 阶矩分量与 Hu 不变矩、Felzenszwalb 精确 L2 距离变换、Hartley+LM RANSAC 单应性估计、ORB/光流与纯 Rattle 编解码）使用 Rattle 实现，Python 和 C 负责接口绑定、参数量化、任务调度、数据传输及极少量接口适配计算（如连通域最终浮点质心除法与 Letterbox 返回的浮点比例）。RattleCV 内置纯 Rattle 图像编解码（P5/P6 PNM、24-bit 无压缩 BMP、RGB/RGBA QOI，以及 `main` 分支的 RFC 2083/1951 PNG 与 ITU-T T.81 Baseline JPEG）以及纯 Rattle 原生 WebGUI / 实时推流与终端预览（`cvgui` + `imshow`、`create_trackbar`、`set_mouse_callback`、`select_roi`、`wait_key`、`term_show`，位于 `main` 未发版），目前不提供视频采集与文件读写（`videoio`）、神经网络推理（`dnn`）或 GPU 加速。Rattle 上游已支持 C ABI 共享库（`extern "C"`），但外部调用路径需 `proved = False`，因此 RattleCV 采用独立的已验证可执行文件 + IPC 以保留完整可执行程序证明。
+**功能边界**　RattleCV 的视觉计算内核（含常规 NMS、自适应精度 FP64 NMS 与精确 binary64 有理数 IoU、几何/滤波/形态学、Suzuki-Abe 轮廓拓扑、24 个 0–3 阶矩分量与 Hu 不变矩、Felzenszwalb 精确 L2 距离变换、Hartley+LM RANSAC 单应性估计、ORB/光流与纯 Rattle 编解码）使用 Rattle 实现，Python 和 C 负责接口绑定、参数量化、任务调度、数据传输及极少量接口适配计算（如连通域最终浮点质心除法与 Letterbox 返回的浮点比例）。RattleCV 内置纯 Rattle 图像编解码（P5/P6 PNM、24-bit 无压缩 BMP、RGB/RGBA QOI、RFC 2083/1951 PNG 与 ITU-T T.81 Baseline JPEG）以及纯 Rattle 原生 WebGUI / 实时推流与终端预览（`cvgui` + `imshow`、`compare`、`inspect_detections`、`tensor_view`、`create_trackbar`、`set_mouse_callback`、`select_roi`、`wait_key`、`term_show`），目前不提供视频采集与文件读写（`videoio`）、神经网络推理（`dnn`）或 GPU 加速。Rattle 上游已支持 C ABI 共享库（`extern "C"`），但外部调用路径需 `proved = False`，因此 RattleCV 采用独立的已验证可执行文件 + IPC 以保留完整可执行程序证明。
 
 ## 证明范围
 
@@ -167,9 +167,9 @@ RattleCV 是独立的 Bazel 模块。脚本检查六个库及三个命令行程�
 
 ## 调用示例
 
-### NumPy 接口、常驻 `ExtraWorker` 与 `imgproc` 算子（0.6.0a2）
+### NumPy 接口、常驻 `ExtraWorker` 与 `imgproc` 算子（0.6.0）
 
-使用 `python3 -m pip install --upgrade --pre --only-binary=rattlecv "rattlecv[numpy]"` 安装或升级，需 NumPy >=1.24。[CPU 对照实验](benchmarks/opencv-cpu.md) · [OpenCV 对标优化路线图](docs/opencv-cpu-roadmap.md) · [逐像素规格](vision/specs/Lib.antt)
+使用 `python3 -m pip install --upgrade --only-binary=rattlecv "rattlecv[numpy]"` 安装或升级，需 NumPy >=1.24。[CPU 对照实验](benchmarks/opencv-cpu.md) · [OpenCV 对标优化路线图](docs/opencv-cpu-roadmap.md) · [逐像素规格](vision/specs/Lib.antt)
 
 `nms` 接收半开区间 xyxy 框、分数和可选类别，均为 0–65535 的整数（另提供 `rect32_iou_above` 支持 32 位坐标 `u128` 精确交并比比较）。视频逐帧调用时复用 `Worker`，避免每帧启动进程。浮点输入会被拒绝，以免隐式取整改变结果。
 
@@ -179,10 +179,10 @@ RattleCV 是独立的 Bazel 模块。脚本检查六个库及三个命令行程�
 
 对于 uint8 三通道 HWC 图像，`letterbox(..., swap_rb=True)` 在一次请求中完成通道交换、缩放和填充。灰度和四通道路径会忽略 `swap_rb`。
 
-> **`main` 分支新增（未发版，位于 `0.6.0a2` 之后）**：下列算子的核心数值内核均使用 Rattle 实现（`#[total]`、`proved = True`，保障内存/边界/溢出安全与必终止），辅以 Python 接口编排与 OpenCV/NumPy 差分测试：
-> - **核心 SIMD、像素统计、掩码与浮点套件（`op 79–85, 103–108, 155–158`）**：`add`、`subtract`、`pixel_min`、`pixel_max`、`absdiff`、`bitwise_and/or/xor/not`、`in_range`、`lut`、`add_weighted`、`count_non_zero`、`min_max_loc`、`mean_std_dev`、`convert_scale_abs`、`normalize`、`find_non_zero`（其中 `add`、`subtract`、`pixel_min`、`pixel_max`、`absdiff`、`bitwise_*`、`mean_std_dev`、`min_max_loc`、`calc_hist`、`normalize` 支持 `mask` 参数），以及 `float32`/`float64` 滤波、缩放、变换、重映射与阈值。
-> - **任意奇数核滤波、色彩与特征光流（`op 91–99, 109–114, 130–147, 159–161, 168`）**：`erode`/`dilate`/`morphology_ex`（含 `TOPHAT`/`BLACKHAT`/`HITMISS`）、`gaussian_blur`、`box_blur`、`median_blur`、`filter_2d`、`sobel`、`laplacian`（`ksize=1/3/5/7`）、`scharr`、`remap`（`f64`）、`bilateral_filter`（3D RGB）、`match_template`（全 6 模式 + RGB/mask）、`good_features_to_track`（支持 `mask`）、`corner_sub_pix`、`pyr_down`/`pyr_up`、`cvt_color`（`LAB`/`YCrCb`）、`orb_detect_and_compute`（1.2× 8 层 + QuadTree + 连续角）、`optical_flow_pyr_lk`（`f64` + `err` + `backward_check`）、`encode_png`/`decode_png`、`encode_jpeg`/`decode_jpeg`、`imread`/`imwrite`。
-> - **轮廓几何、霍夫变换、分割与 3D 标定（`op 86–88, 100, 115–129, 148–152, 162–172, 184`）**：Suzuki-Abe `find_contours`、`moments`（24 个 0–3 阶空间/中心/归一化矩分量）+ 7 个 `hu_moments`、Felzenszwalb `DIST_L2` + Voronoi `distance_transform_with_labels`、`min_area_rect`、`min_enclosing_circle`、`fit_line`、`hough_lines_p`、`hough_circles`、`watershed`、`flood_fill`、`grabcut`、`LINE_AA` + `FONT_HERSHEY_SIMPLEX`、`estimate_affine_2d`、`find_homography`（`RANSAC`/`LMEDS` + Hartley-LM）、`rodrigues`、`project_points`、`solve_pnp`/`solve_pnp_ransac`、`find_fundamental_mat`、`find_essential_mat`、`triangulate_points`。
+> **`0.6.0` 核心新增**：下列算子的核心数值内核均使用 Rattle 实现（`#[total]`、`proved = True`，保障内存/边界/溢出安全与必终止），辅以 Python 接口编排与 OpenCV/NumPy 差分测试：
+> - **核心 SIMD、像素统计、掩码、伪彩色与浮点套件（`op 79–85, 103–108, 155–158, 187`）**：`add`、`subtract`、`pixel_min`、`pixel_max`、`absdiff`、`bitwise_and/or/xor/not`、`in_range`、`lut`、`add_weighted`、`count_non_zero`、`min_max_loc`、`mean_std_dev`、`convert_scale_abs`、`normalize`、`find_non_zero`、`apply_color_map`（其中 `add`、`subtract`、`pixel_min`、`pixel_max`、`absdiff`、`bitwise_*`、`mean_std_dev`、`min_max_loc`、`calc_hist`、`normalize` 支持 `mask` 参数），以及 `float32`/`float64` 滤波、缩放、变换、重映射与阈值。
+> - **任意奇数核滤波、色彩、编解码与特征光流（`op 91–99, 109–114, 130–147, 159–161, 168`）**：`erode`/`dilate`/`morphology_ex`（含 `TOPHAT`/`BLACKHAT`/`HITMISS`）、`gaussian_blur`、`box_blur`、`median_blur`、`filter_2d`、`sobel`、`laplacian`（`ksize=1/3/5/7`）、`scharr`、`remap`（`f64`）、`bilateral_filter`（3D RGB）、`match_template`（全 6 模式 + RGB/mask）、`good_features_to_track`（支持 `mask`）、`corner_sub_pix`、`pyr_down`/`pyr_up`、`cvt_color`（`LAB`/`YCrCb`）、`orb_detect_and_compute`（1.2× 8 层 + QuadTree + 连续角）、`optical_flow_pyr_lk`（`f64` + `err` + `backward_check`）、`encode_png`/`decode_png`、`encode_jpeg`/`decode_jpeg`、`imread`/`imwrite`/`imdecode`/`imencode`。
+> - **轮廓几何、绘图、霍夫变换、分割与 3D 标定（`op 86–88, 100, 115–129, 148–152, 162–172, 184, 188–190`）**：Suzuki-Abe `find_contours`、`moments`（24 个 0–3 阶空间/中心/归一化矩分量）+ 7 个 `hu_moments`、Felzenszwalb `DIST_L2` + Voronoi `distance_transform_with_labels`、`min_area_rect`、`box_points`、`min_enclosing_circle`、`fit_line`、`hough_lines_p`、`hough_circles`、`watershed`、`flood_fill`、`grabcut`、`draw_ellipse`、`get_text_size`、`LINE_AA` + `FONT_HERSHEY_SIMPLEX`、`estimate_affine_2d`、`find_homography`（`RANSAC`/`LMEDS` + Hartley-LM）、`rodrigues`、`project_points`、`solve_pnp`/`solve_pnp_ransac`、`find_fundamental_mat`、`find_essential_mat`、`triangulate_points`。
 > - **现代进阶与超越 OpenCV 算子（`op 173–183, 185–186`）**：`obb_iou`/`obb_nms`、`hungarian`、`ciou`、`wbf`、`bytetrack_associate`、`guided_filter`、`ssim`、`slic_superpixels`、`msrcr_retinex`、`dehaze_dcp`、`marching_squares`、`laplacian_blend`、`kmeans_pp`/`quantize_colors`、`fft_2d`/`ifft_2d`/`phase_correlate`、`umap_embed`。
 > - **原生交互式 GUI 与视觉调试套件（`cvgui`，`op 101–102`）**：`imshow`、`compare`（图像差异分析）、`inspect_detections`（检测决策追踪）、`tensor_view`、QOI 压缩历史帧与异常捕获 `capture_on`、`pipeline`、`serve`、`export_case` / `verify_case`、`term_show`。
 
@@ -236,12 +236,12 @@ with rcv.ExtraWorker() as ew:
 
 ### PyPI 安装
 
-可从 [PyPI](https://pypi.org/project/rattlecv/) 安装预发布版 Python 包。[Wheel 构建脚本](scripts/build-wheel.sh)打包两个 Linux 可执行文件和一个 C 通信库（`cvpipe`、`cvextra`、`librcv.so`），x86-64 Linux（AVX2）用户无需安装 Bazel 即可直接调用 `rattlecv.detect`、`rattlecv.giou_above`、`rattlecv.associate_greedy` 与 `rattlecv.Worker`：
+可从 [PyPI](https://pypi.org/project/rattlecv/) 安装 Python 预编译包。[Wheel 构建脚本](scripts/build-wheel.sh)打包三个 Linux 可执行文件和一个 C 通信库（`cvpipe`、`cvextra`、`cvgui`、`librcv.so`），x86-64 Linux（AVX2）用户无需安装 Bazel 即可直接调用 `rattlecv.detect`、`rattlecv.giou_above`、`rattlecv.associate_greedy`、`rattlecv.imshow` 与 `rattlecv.Worker`：
 
 ```bash
-python3 -m pip install --pre --only-binary=rattlecv rattlecv
+python3 -m pip install --only-binary=rattlecv rattlecv
 # 可选：安装 NumPy 以启用 NumPy 与自适应精度 NMS 接口（无需 Numba）
-python3 -m pip install --pre --only-binary=rattlecv "rattlecv[adaptive]"
+python3 -m pip install --only-binary=rattlecv "rattlecv[adaptive]"
 ```
 
 在 Linux x86-64 环境中（包括符合要求的 WSL2 环境，通过 PyPI 安装或本地构建后）可直接运行：
