@@ -200,9 +200,31 @@ extra_payload = (
     + struct.pack("<3H", 121, 3, 3) + bytes([0, 0, 0, 0, 1, 0, 0, 0, 0])
     + struct.pack("<H2IdQ", 122, 3, 0, 1.0, 42) + struct.pack("<12d", 0.0, 10.0, 0.0, 0.0, 0.0, 10.0, 5.0, 15.0, 5.0, 2.0, 2.0, 12.0)
     + struct.pack("<H2IdQ", 123, 4, 0, 1.0, 42) + struct.pack("<16d", 0.0, 10.0, 10.0, 0.0, 0.0, 0.0, 10.0, 10.0, 1.0, 11.0, 11.0, 1.0, 2.0, 2.0, 12.0, 12.0)
+    # op 124-142: Suzuki-Abe contours, 24 moments+Hu, Felzenszwalb L2 DT, f64 point-in-polygon, 6-mode template match,
+    # thick lines, 3D RGB bilateral, pure-Rattle GFTT, 8-connected CC, 5-mode+Otsu/Triangle threshold, Gaussian adaptive threshold,
+    # Canny ap=5/L2, Hit-or-Miss, f64 normalize, multi-ksize Laplacian, INTER_CUBIC warp, newCameraMatrix undistort, PNG encode/decode
+    + struct.pack("<5H2I", 124, 5, 5, 3, 1, 8, 64) + bytes([0]*6 + [1,1,1,0,0,1,0,1,0,0,1,1,1,0] + [0]*5)
+    + struct.pack("<4H", 125, 0, 2, 2) + bytes([10, 20, 30, 40])
+    + struct.pack("<4H", 126, 3, 3, 1) + bytes([0, 0, 0, 0, 1, 0, 0, 0, 0])
+    + struct.pack("<HIH2d4d4d", 127, 4, 1, 5.0, 5.0, 0.0, 10.0, 10.0, 0.0, 0.0, 0.0, 10.0, 10.0)
+    + struct.pack("<6H", 128, 3, 3, 2, 2, 5) + bytes([10, 20, 30, 40, 50, 60, 70, 80, 90]) + bytes([10, 20, 40, 50])
+    + struct.pack("<3H4i4H", 129, 4, 4, 0, 0, 3, 3, 10, 20, 30, 2) + bytes(3 * 4 * 4)
+    + struct.pack("<6H", 130, 3, 3, 1, 2, 0) + bytes([100] * 27) + struct.pack("<9i", *([1000]*9)) + struct.pack("<442i", *([1000]*442))
+    + struct.pack("<7H2dQ", 131, 4, 4, 3, 0, 0, 8, 0.04, 0.01, 4) + bytes([0]*16) + bytes([0]*16)
+    + struct.pack("<4H", 132, 3, 3, 0) + bytes([1, 0, 0, 0, 1, 0, 0, 0, 1])
+    + struct.pack("<HI4H", 133, 4, 100, 255, 1, 0) + bytes([50, 100, 150, 200])
+    + struct.pack("<7Hi", 134, 4, 4, 3, 255, 1, 0, 2) + bytes([100] * 16)
+    + struct.pack("<5H2I", 135, 5, 5, 5, 1, 20, 60) + bytes([50] * 25)
+    + struct.pack("<5H", 136, 3, 3, 3, 3) + struct.pack("<9b", 0, -1, 0, -1, 1, -1, 0, -1, 0) + bytes([0,0,0,0,255,0,0,0,0])
+    + struct.pack("<HI2H2d", 137, 4, 2, 0, 1.0, 0.0) + struct.pack("<4d", 3.0, 4.0, 0.0, 0.0) + bytes([0]*4)
+    + struct.pack("<6H", 138, 3, 3, 3, 2, 0) + bytes([50] * 9)
+    + struct.pack("<8H9d", 139, 2, 2, 2, 2, 2, 1, 0, 1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0) + bytes([10, 20, 30, 40])
+    + struct.pack("<8H13d", 140, 2, 2, 2, 2, 1, 0, 0, 10.0, 10.0, 1.0, 1.0, 0.0, 0.0, 0.0, 0.0, 0.0, 10.0, 10.0, 1.0, 1.0) + bytes([10, 20, 30, 40])
+    + struct.pack("<4H", 141, 2, 2, 3) + bytes([10, 20, 30, 40, 50, 60, 70, 80, 90, 100, 110, 120])
+    + struct.pack("<HI", 142, 4) + b"BAD!"
     + struct.pack("<H", 0)
 )
 extra_out = run_and_compare("cvextra", cvextra, extra_payload)
-assert len(extra_out) >= 81 and extra_out[-81] == 1, f"unexpected tail output: {extra_out[-81:-70]!r}"
-print("x86-model passed: cvextra matched native output on GIoU/DIoU/Soft-NMS/Adaptive and op 33-88, 91-123.")
+assert len(extra_out) >= 6 and extra_out[-6:] == bytes(6), f"unexpected tail output: {extra_out[-6:]!r}"
+print("x86-model passed: cvextra matched native output on GIoU/DIoU/Soft-NMS/Adaptive and op 33-88, 91-142.")
 PY

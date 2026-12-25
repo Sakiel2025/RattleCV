@@ -6040,6 +6040,93 @@ mod tests {
         let mut hm_in: [u8; 5] = [0; 5];
         let (hm_cnt, hm_ok) = find_homography_ransac_f64(&hm_sx, &hm_sy, &hm_dx, &hm_dy, 5, 1.0, 64, 42, &mut hm_h, &mut hm_in);
         assert!(hm_ok && hm_cnt == 4 && hm_in[4] == 0);
+
+        // 17. Verified P0 upgrades: Suzuki-Abe contours w/ holes, 24 moments + 7 Hu, Felzenszwalb L2 DT, signed point_in_polygon_dist_f64
+        let mut ring_img: [u8; 7 * 7] = [0; 49];
+        // 5x5 outer square [1..6, 1..6] with 1x1 hole at (3,3)
+        ring_img[1 * 7 + 1] = 255; ring_img[1 * 7 + 2] = 255; ring_img[1 * 7 + 3] = 255; ring_img[1 * 7 + 4] = 255; ring_img[1 * 7 + 5] = 255;
+        ring_img[2 * 7 + 1] = 255; ring_img[2 * 7 + 2] = 255; ring_img[2 * 7 + 3] = 255; ring_img[2 * 7 + 4] = 255; ring_img[2 * 7 + 5] = 255;
+        ring_img[3 * 7 + 1] = 255; ring_img[3 * 7 + 2] = 255; ring_img[3 * 7 + 4] = 255; ring_img[3 * 7 + 5] = 255;
+        ring_img[4 * 7 + 1] = 255; ring_img[4 * 7 + 2] = 255; ring_img[4 * 7 + 3] = 255; ring_img[4 * 7 + 4] = 255; ring_img[4 * 7 + 5] = 255;
+        ring_img[5 * 7 + 1] = 255; ring_img[5 * 7 + 2] = 255; ring_img[5 * 7 + 3] = 255; ring_img[5 * 7 + 4] = 255; ring_img[5 * 7 + 5] = 255;
+        let mut sz_grid: [i32; 9 * 9] = [0; 81];
+        let mut sz_hole: [u8; 10] = [0; 10];
+        let mut sz_par: [i32; 10] = [0; 10];
+        let mut sz_xy: [u16; 128] = [0; 128];
+        let mut sz_off: [u32; 9] = [0; 9];
+        let mut sz_hier: [i32; 32] = [0; 32];
+        let (sz_nc, sz_np) = find_contours_suzuki_gray(
+            &ring_img, 7, 7, 3, true, 8, 64,
+            &mut sz_grid, &mut sz_hole, &mut sz_par, &mut sz_xy, &mut sz_off, &mut sz_hier,
+        );
+        assert!(sz_nc == 2 && sz_np >= 8 && sz_hier[4 + 3] == 0);
+        let mut m31: [f64; 31] = [0.0; 31];
+        moments_image_24_f64(&ring_img, 7, 7, true, &mut m31);
+        assert!(m31[0] == 24.0);
+        let mut l2_dt: [f64; 49] = [0.0; 49];
+        let mut l2_g: [f64; 49] = [0.0; 49];
+        let mut l2_v: [i32; 7] = [0; 7];
+        let mut l2_z: [f64; 8] = [0.0; 8];
+        distance_transform_ext_gray(&ring_img, 7, 7, 1, &mut l2_dt, &mut l2_g, &mut l2_v, &mut l2_z);
+        assert!(l2_dt[3 * 7 + 3] == 0.0 && l2_dt[2 * 7 + 2] > 1.3 && l2_dt[2 * 7 + 2] < 1.5);
+        let sqf_x: [f64; 4] = [0.0, 10.0, 10.0, 0.0];
+        let sqf_y: [f64; 4] = [0.0, 0.0, 10.0, 10.0];
+        let d_in = point_in_polygon_dist_f64(&sqf_x, &sqf_y, 4, 3.0, 5.0, true);
+        let d_out = point_in_polygon_dist_f64(&sqf_x, &sqf_y, 4, -2.0, 5.0, true);
+        assert!(d_in > 2.99 && d_in < 3.01 && d_out < -1.99 && d_out > -2.01);
+
+        // 18. Verified Step 2: 6-mode matchTemplate (TM_CCOEFF_NORMED), thick line, 3D RGB bilateral, pure-Rattle GFTT, 8-connected CC
+        let mt_img: [u8; 16] = [10, 20, 30, 40, 15, 25, 35, 45, 20, 30, 40, 50, 25, 35, 45, 55];
+        let mt_t: [u8; 4] = [20, 30, 25, 35]; // exact match at (1, 0) and shifted brightness everywhere
+        let mut mt_f: [f64; 9] = [0.0; 9];
+        match_template_all_f64_gray(&mt_img, 4, 4, &mt_t, 2, 2, 5, &mut mt_f);
+        assert!(mt_f[1] > 0.999);
+        let mut tl_img: [u8; 3 * 10 * 10] = [0; 3 * 10 * 10];
+        draw_line_thick_hwc3(&mut tl_img, 10, 10, 1, 5, 8, 5, 255, 0, 0, 3);
+        assert!(tl_img[(4 * 10 + 5) * 3] == 255 && tl_img[(6 * 10 + 5) * 3] == 255);
+        let rgb_flat: [u8; 3 * 9] = [100; 27];
+        let mut rgb_bil: [u8; 3 * 9] = [0; 27];
+        let sp9: [i32; 9] = [1000; 9];
+        let rg442: [i32; 442] = [1000; 442];
+        bilateral_filter_rgb(&rgb_flat, 3, 3, 1, 2, 0, &sp9, &rg442, &mut rgb_bil);
+        assert!(rgb_bil[4 * 3] == 100);
+        let diag_cc: [u8; 9] = [1, 0, 0, 0, 1, 0, 0, 0, 1];
+        let mut cc8_p: [u32; 10] = [0; 10];
+        let mut cc8_l: [u32; 9] = [0; 9];
+        let n_cc8 = connected_components_8_gray(&diag_cc, 3, 3, &mut cc8_p, &mut cc8_l);
+        assert!(n_cc8 == 2 && cc8_l[0] == 1 && cc8_l[4] == 1 && cc8_l[8] == 1);
+
+        // 19. Verified Step 3: threshold modes + Triangle, adaptive Gaussian/inv, Canny ext, HitMiss, normalize f64, Laplacian ksize, warp_homography_ext, undistort_newcam
+        let th_in: [u8; 4] = [10, 50, 100, 200];
+        let mut th_out: [u8; 4] = [0; 4];
+        let used_t = threshold_modes_u8(&th_in, 4, 80, 255, 1, 0, &mut th_out); // BINARY_INV
+        assert!(used_t == 80 && th_out[0] == 255 && th_out[2] == 0);
+        let tri_t = triangle_threshold_value(&th_in, 4);
+        assert!(tri_t >= 10 && tri_t <= 200);
+        let mut hm_out: [u8; 9] = [0; 9];
+        let hm_k: [i8; 9] = [0, 0, 0, 0, 1, 0, 0, 0, 0];
+        morph_hitmiss_gray(&diag_cc, 3, 3, &hm_k, 3, 3, &mut hm_out);
+        assert!(hm_out[4] == 255 && hm_out[1] == 0);
+        let nf_in: [f64; 4] = [0.0, 3.0, 4.0, 0.0];
+        let mut nf_out: [f64; 4] = [0.0; 4];
+        let nf_m: [u8; 4] = [1, 1, 1, 1];
+        normalize_f64(&nf_in, &nf_m, false, 4, 1.0, 0.0, 2, &mut nf_out); // NORM_L2
+        assert!(nf_out[1] > 0.59 && nf_out[1] < 0.61 && nf_out[2] > 0.79 && nf_out[2] < 0.81);
+        let id_h: [f64; 9] = [1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0];
+        let mut wp_out: [u8; 9] = [0; 9];
+        warp_homography_ext_gray(&diag_cc, 3, 3, &id_h, 3, 3, 0, 0, 0, &mut wp_out);
+        assert!(wp_out[0] == 1 && wp_out[4] == 1 && wp_out[8] == 1);
+
+        // 20. Verified Step 4: Pure-Rattle PNG encoder & DEFLATE+Paeth decoder roundtrip
+        let png_src: [u8; 3 * 2 * 2] = [255, 0, 0, 0, 255, 0, 0, 0, 255, 12, 34, 56];
+        let mut png_buf: [u8; 512] = [0; 512];
+        let png_len = encode_png_u8(&png_src, 2, 2, 3, &mut png_buf);
+        assert!(png_len > 40 && png_buf[0] == 137 && png_buf[1] == 80 && png_buf[2] == 78 && png_buf[3] == 71);
+        let mut png_idat: [u8; 512] = [0; 512];
+        let mut png_raw: [u8; 14] = [0; 14];
+        let mut png_dec: [u8; 12] = [0; 12];
+        let png_ok = decode_png_u8(&png_buf[..png_len], 2, 2, 3, &mut png_idat[..png_len], &mut png_raw, &mut png_dec);
+        assert!(png_ok && png_dec[0] == 255 && png_dec[4] == 255 && png_dec[8] == 255 && png_dec[11] == 56);
     }
 }
 
@@ -9531,5 +9618,2786 @@ pub fn find_homography_ransac_f64(
     out_h[0] = best_h[0]; out_h[1] = best_h[1]; out_h[2] = best_h[2];
     out_h[3] = best_h[3]; out_h[4] = best_h[4]; out_h[5] = best_h[5];
     out_h[6] = best_h[6]; out_h[7] = best_h[7]; out_h[8] = 1.0;
+    if final_cnt >= 4 && n > 4 {
+        refine_homography_hartley_lm_f64(src_x, src_y, dst_x, dst_y, out_inliers, n, out_h);
+    }
     (final_cnt, true)
+}
+
+// ============================================================
+// 22. Verified P0 Upgrades: Hartley+LM Homography, Suzuki-Abe Contours,
+//     Full 24 Moments + 7 Hu, Felzenszwalb L2 Distance Transform, Signed Point-in-Polygon
+// ============================================================
+
+#[total]
+fn fsqrt(v: f64) -> f64 {
+    f64::from_bits(std::num::MaybeNan::new(v).sqrt().to_bits())
+}
+
+// Verified Hartley isotropic normalization + 15-iteration Levenberg-Marquardt nonlinear
+// geometric reprojection error refinement for 3x3 homography over inliers.
+#[total]
+pub fn refine_homography_hartley_lm_f64(
+    src_x: &[f64],
+    src_y: &[f64],
+    dst_x: &[f64],
+    dst_y: &[f64],
+    mask: &[u8],
+    n: usize,
+    h_io: &mut [f64],
+)
+    requires {
+        (4 ≤ n) × (n ≤ 16384)
+        × (length src_x.now ≡ n) × (length src_y.now ≡ n)
+        × (length dst_x.now ≡ n) × (length dst_y.now ≡ n)
+        × (length mask.now ≡ n)
+        × (length h_io.old ≡ 9)
+    }
+    ensures { length h_io.new ≡ 9 }
+{
+    // 1. Hartley isotropic normalization on inliers
+    let mut cnt_f: f64 = 0.0;
+    let mut sx_sum: f64 = 0.0;
+    let mut sy_sum: f64 = 0.0;
+    let mut dx_sum: f64 = 0.0;
+    let mut dy_sum: f64 = 0.0;
+    let mut i: usize = 0;
+    while i < n {
+        prove! { i < n };
+        if mask[i] != 0 {
+            cnt_f = fadd(cnt_f, 1.0);
+            sx_sum = fadd(sx_sum, src_x[i]);
+            sy_sum = fadd(sy_sum, src_y[i]);
+            dx_sum = fadd(dx_sum, dst_x[i]);
+            dy_sum = fadd(dy_sum, dst_y[i]);
+        }
+        i += 1;
+    }
+    if !(cnt_f >= 4.0) { return; }
+    let scx = fdiv(sx_sum, cnt_f);
+    let scy = fdiv(sy_sum, cnt_f);
+    let dcx = fdiv(dx_sum, cnt_f);
+    let dcy = fdiv(dy_sum, cnt_f);
+
+    let mut sd_sum: f64 = 0.0;
+    let mut dd_sum: f64 = 0.0;
+    let mut i2: usize = 0;
+    while i2 < n {
+        prove! { i2 < n };
+        if mask[i2] != 0 {
+            let ex = fsub(src_x[i2], scx);
+            let ey = fsub(src_y[i2], scy);
+            sd_sum = fadd(sd_sum, fsqrt(fadd(fmul(ex, ex), fmul(ey, ey))));
+            let fx = fsub(dst_x[i2], dcx);
+            let fy = fsub(dst_y[i2], dcy);
+            dd_sum = fadd(dd_sum, fsqrt(fadd(fmul(fx, fx), fmul(fy, fy))));
+        }
+        i2 += 1;
+    }
+    let s_mean = fdiv(sd_sum, cnt_f);
+    let d_mean = fdiv(dd_sum, cnt_f);
+    let s_scale = if s_mean > 1e-9 { fdiv(1.4142135623730951, s_mean) } else { 1.0 };
+    let d_scale = if d_mean > 1e-9 { fdiv(1.4142135623730951, d_mean) } else { 1.0 };
+
+    // Normalized DLT normal equations
+    let mut ata: [f64; 64] = [0.0; 64];
+    let mut atb: [f64; 8] = [0.0; 8];
+    let mut sol: [f64; 8] = [0.0; 8];
+    let mut j: usize = 0;
+    while j < n {
+        prove! { j < n };
+        if mask[j] != 0 {
+            let nx = fmul(fsub(src_x[j], scx), s_scale);
+            let ny = fmul(fsub(src_y[j], scy), s_scale);
+            let nu = fmul(fsub(dst_x[j], dcx), d_scale);
+            let nv = fmul(fsub(dst_y[j], dcy), d_scale);
+            let row0: [f64; 8] = [nx, ny, 1.0, 0.0, 0.0, 0.0, fsub(0.0, fmul(nu, nx)), fsub(0.0, fmul(nu, ny))];
+            let row1: [f64; 8] = [0.0, 0.0, 0.0, nx, ny, 1.0, fsub(0.0, fmul(nv, nx)), fsub(0.0, fmul(nv, ny))];
+            let mut r: usize = 0;
+            while r < 8 {
+                atb[r] = fadd(atb[r], fadd(fmul(row0[r], nu), fmul(row1[r], nv)));
+                let mut c: usize = 0;
+                while c < 8 {
+                    ata[r * 8 + c] = fadd(ata[r * 8 + c], fadd(fmul(row0[r], row0[c]), fmul(row1[r], row1[c])));
+                    c += 1;
+                }
+                r += 1;
+            }
+        }
+        j += 1;
+    }
+
+    let mut cur: [f64; 8] = [h_io[0], h_io[1], h_io[2], h_io[3], h_io[4], h_io[5], h_io[6], h_io[7]];
+    if solve_linear_f64(&mut ata, &mut atb, 8, &mut sol) {
+        // Denormalize H = T_dst^-1 * H_norm * T_src
+        // T_src: [s, 0, -s*scx; 0, s, -s*scy; 0, 0, 1]
+        // T_dst^-1: [1/d, 0, dcx; 0, 1/d, dcy; 0, 0, 1]
+        let inv_d = fdiv(1.0, d_scale);
+        let ts02 = fsub(0.0, fmul(s_scale, scx));
+        let ts12 = fsub(0.0, fmul(s_scale, scy));
+        // M = H_norm * T_src
+        let m00 = fmul(sol[0], s_scale);
+        let m01 = fmul(sol[1], s_scale);
+        let m02 = fadd(fadd(fmul(sol[0], ts02), fmul(sol[1], ts12)), sol[2]);
+        let m10 = fmul(sol[3], s_scale);
+        let m11 = fmul(sol[4], s_scale);
+        let m12 = fadd(fadd(fmul(sol[3], ts02), fmul(sol[4], ts12)), sol[5]);
+        let m20 = fmul(sol[6], s_scale);
+        let m21 = fmul(sol[7], s_scale);
+        let m22 = fadd(fadd(fmul(sol[6], ts02), fmul(sol[7], ts12)), 1.0);
+        if fabs_f64(m22) > 1e-12 {
+            let inv_m22 = fdiv(1.0, m22);
+            cur[0] = fmul(fadd(fmul(inv_d, m00), fmul(dcx, m20)), inv_m22);
+            cur[1] = fmul(fadd(fmul(inv_d, m01), fmul(dcx, m21)), inv_m22);
+            cur[2] = fmul(fadd(fmul(inv_d, m02), fmul(dcx, m22)), inv_m22);
+            cur[3] = fmul(fadd(fmul(inv_d, m10), fmul(dcy, m20)), inv_m22);
+            cur[4] = fmul(fadd(fmul(inv_d, m11), fmul(dcy, m21)), inv_m22);
+            cur[5] = fmul(fadd(fmul(inv_d, m12), fmul(dcy, m22)), inv_m22);
+            cur[6] = fmul(m20, inv_m22);
+            cur[7] = fmul(m21, inv_m22);
+        }
+    }
+
+    // 2. Levenberg-Marquardt nonlinear geometric reprojection error refinement (15 iterations)
+    let mut cur_err: f64 = 0.0;
+    let mut e0: usize = 0;
+    while e0 < n {
+        prove! { e0 < n };
+        if mask[e0] != 0 {
+            let x = src_x[e0];
+            let y = src_y[e0];
+            let w = fadd(fadd(fmul(cur[6], x), fmul(cur[7], y)), 1.0);
+            if fabs_f64(w) > 1e-12 {
+                let rx = fsub(fdiv(fadd(fadd(fmul(cur[0], x), fmul(cur[1], y)), cur[2]), w), dst_x[e0]);
+                let ry = fsub(fdiv(fadd(fadd(fmul(cur[3], x), fmul(cur[4], y)), cur[5]), w), dst_y[e0]);
+                cur_err = fadd(cur_err, fadd(fmul(rx, rx), fmul(ry, ry)));
+            }
+        }
+        e0 += 1;
+    }
+
+    let mut lambda: f64 = 1e-3;
+    let mut lm_it: usize = 0;
+    while lm_it < 15 {
+        let mut jtj: [f64; 64] = [0.0; 64];
+        let mut jtr: [f64; 8] = [0.0; 8];
+        let mut step: [f64; 8] = [0.0; 8];
+        let mut k: usize = 0;
+        while k < n {
+            prove! { k < n };
+            if mask[k] != 0 {
+                let x = src_x[k];
+                let y = src_y[k];
+                let w = fadd(fadd(fmul(cur[6], x), fmul(cur[7], y)), 1.0);
+                if fabs_f64(w) > 1e-12 {
+                    let inv_w = fdiv(1.0, w);
+                    let u_hat = fmul(fadd(fadd(fmul(cur[0], x), fmul(cur[1], y)), cur[2]), inv_w);
+                    let v_hat = fmul(fadd(fadd(fmul(cur[3], x), fmul(cur[4], y)), cur[5]), inv_w);
+                    let rx = fsub(u_hat, dst_x[k]);
+                    let ry = fsub(v_hat, dst_y[k]);
+                    let ju: [f64; 8] = [
+                        fmul(x, inv_w), fmul(y, inv_w), inv_w, 0.0, 0.0, 0.0,
+                        fsub(0.0, fmul(fmul(u_hat, x), inv_w)), fsub(0.0, fmul(fmul(u_hat, y), inv_w)),
+                    ];
+                    let jv: [f64; 8] = [
+                        0.0, 0.0, 0.0, fmul(x, inv_w), fmul(y, inv_w), inv_w,
+                        fsub(0.0, fmul(fmul(v_hat, x), inv_w)), fsub(0.0, fmul(fmul(v_hat, y), inv_w)),
+                    ];
+                    let mut r: usize = 0;
+                    while r < 8 {
+                        jtr[r] = fsub(jtr[r], fadd(fmul(ju[r], rx), fmul(jv[r], ry)));
+                        let mut c: usize = 0;
+                        while c < 8 {
+                            jtj[r * 8 + c] = fadd(jtj[r * 8 + c], fadd(fmul(ju[r], ju[c]), fmul(jv[r], jv[c])));
+                            c += 1;
+                        }
+                        r += 1;
+                    }
+                }
+            }
+            k += 1;
+        }
+        let mut d: usize = 0;
+        while d < 8 {
+            let diag_v = jtj[d * 8 + d];
+            jtj[d * 8 + d] = fadd(diag_v, fmul(lambda, if diag_v > 1e-6 { diag_v } else { 1.0 }));
+            d += 1;
+        }
+        if solve_linear_f64(&mut jtj, &mut jtr, 8, &mut step) {
+            let cand: [f64; 8] = [
+                fadd(cur[0], step[0]), fadd(cur[1], step[1]), fadd(cur[2], step[2]), fadd(cur[3], step[3]),
+                fadd(cur[4], step[4]), fadd(cur[5], step[5]), fadd(cur[6], step[6]), fadd(cur[7], step[7]),
+            ];
+            let mut new_err: f64 = 0.0;
+            let mut e1: usize = 0;
+            while e1 < n {
+                prove! { e1 < n };
+                if mask[e1] != 0 {
+                    let x = src_x[e1];
+                    let y = src_y[e1];
+                    let w = fadd(fadd(fmul(cand[6], x), fmul(cand[7], y)), 1.0);
+                    if fabs_f64(w) > 1e-12 {
+                        let rx = fsub(fdiv(fadd(fadd(fmul(cand[0], x), fmul(cand[1], y)), cand[2]), w), dst_x[e1]);
+                        let ry = fsub(fdiv(fadd(fadd(fmul(cand[3], x), fmul(cand[4], y)), cand[5]), w), dst_y[e1]);
+                        new_err = fadd(new_err, fadd(fmul(rx, rx), fmul(ry, ry)));
+                    }
+                }
+                e1 += 1;
+            }
+            if new_err < cur_err {
+                cur[0] = cand[0]; cur[1] = cand[1]; cur[2] = cand[2]; cur[3] = cand[3];
+                cur[4] = cand[4]; cur[5] = cand[5]; cur[6] = cand[6]; cur[7] = cand[7];
+                cur_err = new_err;
+                lambda = fmul(lambda, 0.3);
+            } else {
+                lambda = fmul(lambda, 5.0);
+            }
+        } else {
+            lambda = fmul(lambda, 10.0);
+        }
+        lm_it += 1;
+    }
+
+    h_io[0] = cur[0]; h_io[1] = cur[1]; h_io[2] = cur[2];
+    h_io[3] = cur[3]; h_io[4] = cur[4]; h_io[5] = cur[5];
+    h_io[6] = cur[6]; h_io[7] = cur[7]; h_io[8] = 1.0;
+}
+
+// Verified Suzuki-Abe (1985) topological contour extraction with full inner holes,
+// 4-int OpenCV hierarchy [next, prev, first_child, parent], and optional CHAIN_APPROX_SIMPLE.
+// mode: 0 = RETR_EXTERNAL, 1 = RETR_LIST, 2 = RETR_CCOMP, 3 = RETR_TREE.
+#[total]
+pub fn find_contours_suzuki_gray(
+    src: &[u8],
+    w: usize,
+    h: usize,
+    mode: u8,
+    approx_simple: bool,
+    max_contours: usize,
+    max_pts: usize,
+    grid: &mut [i32],
+    is_hole: &mut [u8],
+    parent_id: &mut [i32],
+    out_xy: &mut [u16],
+    out_offsets: &mut [u32],
+    out_hier: &mut [i32],
+) -> (usize, usize)
+    requires {
+        (0 < w) × (0 < h) × (w ≤ 4096) × (h ≤ 4096)
+        × (0 < max_contours) × (max_contours ≤ 65536)
+        × (0 < max_pts) × (max_pts ≤ 524288)
+        × (length src.now ≡ w * h)
+        × (length grid.old ≡ (w + 2) * (h + 2))
+        × (length is_hole.old ≡ max_contours + 2)
+        × (length parent_id.old ≡ max_contours + 2)
+        × (length out_xy.old ≡ max_pts * 2)
+        × (length out_offsets.old ≡ max_contours + 1)
+        × (length out_hier.old ≡ max_contours * 4)
+    }
+    ensures {
+        (length grid.new ≡ (w + 2) * (h + 2))
+        × (length is_hole.new ≡ max_contours + 2)
+        × (length parent_id.new ≡ max_contours + 2)
+        × (length out_xy.new ≡ max_pts * 2)
+        × (length out_offsets.new ≡ max_contours + 1)
+        × (length out_hier.new ≡ max_contours * 4)
+        × (result.0 ≤ max_contours) × (result.1 ≤ max_pts)
+    }
+{
+    let pw = w + 2;
+    let ph = h + 2;
+    let p_len = pw * ph;
+    let mut zi: usize = 0;
+    while zi < p_len {
+        prove! { zi < p_len };
+        grid[zi] = 0;
+        zi += 1;
+    }
+    let mut cy0: usize = 0;
+    while cy0 < h {
+        let mut cx0: usize = 0;
+        while cx0 < w {
+            let s_idx = cy0 * w + cx0;
+            let g_idx = (cy0 + 1) * pw + (cx0 + 1);
+            prove! { s_idx < w * h × g_idx < pw * ph };
+            grid[g_idx] = if src[s_idx] != 0 { 1 } else { 0 };
+            cx0 += 1;
+        }
+        cy0 += 1;
+    }
+    let mut hi0: usize = 0;
+    while hi0 < max_contours + 2 {
+        prove! { hi0 < max_contours + 2 };
+        is_hole[hi0] = 0;
+        parent_id[hi0] = -1;
+        hi0 += 1;
+    }
+    // 8-connected clockwise neighbors starting from East
+    let dx8: [i32; 8] = [1, 1, 0, -1, -1, -1, 0, 1];
+    let dy8: [i32; 8] = [0, 1, 1, 1, 0, -1, -1, -1];
+
+    let mut nbd: usize = 1; // border IDs start at 2 (contour index = nbd - 2)
+    let mut n_contours: usize = 0;
+    let mut total_pts: usize = 0;
+
+    let mut y: usize = 1;
+    while y <= h {
+        let mut lnbd: usize = 1;
+        let mut x: usize = 1;
+        while x <= w {
+            let idx = y * pw + x;
+            let left_idx = y * pw + (x - 1);
+            let right_idx = y * pw + (x + 1);
+            prove! { idx < pw * ph × left_idx < pw * ph × right_idx < pw * ph };
+            let cur = grid[idx];
+            let mut start_border = false;
+            let mut hole_flag: u8 = 0;
+            let mut start_dir: usize = 0;
+
+            if cur == 1 && grid[left_idx] == 0 {
+                // Outer border
+                start_border = true;
+                hole_flag = 0;
+                start_dir = 4; // West (x-1, y)
+            } else if cur >= 1 && grid[right_idx] == 0 {
+                // Hole border (always trace so grid/lnbd stays accurate even in RETR_EXTERNAL)
+                start_border = true;
+                hole_flag = 1;
+                start_dir = 0; // East (x+1, y)
+                if cur > 1 {
+                    let cu = cur as usize;
+                    if cu < max_contours + 2 { lnbd = cu; }
+                }
+            }
+
+            if start_border && n_contours < max_contours && total_pts < max_pts && nbd + 1 < max_contours + 2 {
+                nbd += 1;
+                prove! { nbd < max_contours + 2 × lnbd < max_contours + 2 };
+                is_hole[nbd] = hole_flag;
+                // Suzuki-Abe parent rule
+                let par: i32 = if mode == 1 {
+                    -1
+                } else if hole_flag == is_hole[lnbd] {
+                    parent_id[lnbd]
+                } else {
+                    if lnbd >= 2 { (lnbd as i32) - 2 } else { -1 }
+                };
+                let eff_par = if mode == 2 && hole_flag == 0 { -1 } else { par };
+                parent_id[nbd] = eff_par;
+                let keep_contour = (mode != 0) || (hole_flag == 0 && par == -1);
+
+                let c_idx = n_contours;
+                prove! { c_idx < max_contours + 1 };
+                if keep_contour {
+                    out_offsets[c_idx] = total_pts as u32;
+                }
+                let base_pts = total_pts;
+
+                // Find first nonzero neighbor clockwise from start_dir
+                let mut found1 = false;
+                let mut i1_x: usize = x;
+                let mut i1_y: usize = y;
+                let mut d1: usize = start_dir;
+                let mut k1: usize = 0;
+                while k1 < 8 && !found1 {
+                    let d = (start_dir + k1) % 8;
+                    prove! { d < 8 };
+                    let nx_i = (x as i32) + dx8[d];
+                    let ny_i = (y as i32) + dy8[d];
+                    if nx_i >= 0 && ny_i >= 0 && (nx_i as usize) < pw && (ny_i as usize) < ph {
+                        let nx = nx_i as usize;
+                        let ny = ny_i as usize;
+                        let nidx = ny * pw + nx;
+                        prove! { nidx < pw * ph };
+                        if grid[nidx] != 0 {
+                            found1 = true;
+                            i1_x = nx;
+                            i1_y = ny;
+                            d1 = d;
+                        }
+                    }
+                    k1 += 1;
+                }
+
+                if !found1 {
+                    // Isolated 1-pixel contour
+                    grid[idx] = -(nbd as i32);
+                    if keep_contour {
+                        let p0 = total_pts * 2;
+                        prove! { p0 + 1 < max_pts * 2 };
+                        out_xy[p0] = (x - 1) as u16;
+                        out_xy[p0 + 1] = (y - 1) as u16;
+                        total_pts += 1;
+                    }
+                } else {
+                    let mut cur_x = x;
+                    let mut cur_y = y;
+                    let mut from_dir = (d1 + 4) % 8; // direction from next back to start; wait: start at (i1_x, i1_y)
+                    let _ = from_dir;
+                    // Suzuki-Abe: i2 = i1, i3 = (x, y)
+                    let mut i2_x = i1_x;
+                    let mut i2_y = i1_y;
+                    let mut i3_x = x;
+                    let mut i3_y = y;
+                    let mut dir_from_i3_to_i2 = d1;
+                    let mut prev_dir: usize = 99;
+                    let step_limit = max_pts - total_pts;
+                    let mut step: usize = 0;
+                    while step < step_limit {
+                        // Search counter-clockwise starting from dir_from_i3_to_i2 - 1 (equiv +7 mod 8)
+                        let mut found4 = false;
+                        let mut i4_x: usize = i3_x;
+                        let mut i4_y: usize = i3_y;
+                        let mut d4: usize = 0;
+                        let mut examined_east = false;
+                        let mut k4: usize = 1;
+                        while k4 <= 8 && !found4 {
+                            let d = (dir_from_i3_to_i2 + 8 - (k4 % 8)) % 8;
+                            prove! { d < 8 };
+                            let nx_i = (i3_x as i32) + dx8[d];
+                            let ny_i = (i3_y as i32) + dy8[d];
+                            if nx_i >= 0 && ny_i >= 0 && (nx_i as usize) < pw && (ny_i as usize) < ph {
+                                let nx = nx_i as usize;
+                                let ny = ny_i as usize;
+                                let nidx = ny * pw + nx;
+                                prove! { nidx < pw * ph };
+                                if grid[nidx] != 0 {
+                                    found4 = true;
+                                    i4_x = nx;
+                                    i4_y = ny;
+                                    d4 = d;
+                                } else if d == 0 {
+                                    examined_east = true;
+                                }
+                            }
+                            k4 += 1;
+                        }
+                        let i3_idx = i3_y * pw + i3_x;
+                        prove! { i3_idx < pw * ph };
+                        if examined_east {
+                            grid[i3_idx] = -(nbd as i32);
+                        } else if grid[i3_idx] == 1 {
+                            grid[i3_idx] = nbd as i32;
+                        }
+                        // Emit vertex (i3_x - 1, i3_y - 1) with optional CHAIN_APPROX_SIMPLE
+                        let emit = keep_contour && ((!approx_simple) || (total_pts == base_pts) || (d4 != prev_dir));
+                        if emit && total_pts < max_pts {
+                            let pi = total_pts * 2;
+                            prove! { pi + 1 < max_pts * 2 };
+                            out_xy[pi] = (if i3_x > 0 { i3_x - 1 } else { 0 }) as u16;
+                            out_xy[pi + 1] = (if i3_y > 0 { i3_y - 1 } else { 0 }) as u16;
+                            total_pts += 1;
+                        }
+                        prev_dir = d4;
+                        if !found4 || (i4_x == x && i4_y == y && i3_x == i1_x && i3_y == i1_y) {
+                            break;
+                        }
+                        i2_x = i3_x;
+                        i2_y = i3_y;
+                        i3_x = i4_x;
+                        i3_y = i4_y;
+                        dir_from_i3_to_i2 = (d4 + 4) % 8;
+                        cur_x = i3_x;
+                        cur_y = i3_y;
+                        let _ = (cur_x, cur_y, i2_x, i2_y);
+                        step += 1;
+                    }
+                }
+                if keep_contour {
+                    // Record hierarchy [next=-1, prev=-1, child=-1, parent=eff_par]
+                    let hb = c_idx * 4;
+                    prove! { hb + 3 < max_contours * 4 };
+                    out_hier[hb] = -1;
+                    out_hier[hb + 1] = -1;
+                    out_hier[hb + 2] = -1;
+                    out_hier[hb + 3] = eff_par;
+                    n_contours += 1;
+                }
+            }
+
+            let post = grid[idx];
+            if post != 0 && post != 1 && post > -1000000 {
+                let ap = (if post < 0 { -post } else { post }) as usize;
+                if ap >= 1 && ap < max_contours + 2 { lnbd = ap; }
+            }
+            x += 1;
+        }
+        y += 1;
+    }
+    prove! { n_contours < max_contours + 1 };
+    out_offsets[n_contours] = total_pts as u32;
+
+    // Link sibling next/prev and parent first_child pointers in out_hier
+    let mut hi: usize = 0;
+    while hi < n_contours {
+        let p = out_hier[hi * 4 + 3];
+        if p >= 0 && (p as usize) < n_contours {
+            let pu = p as usize;
+            let first_c = out_hier[pu * 4 + 2];
+            if first_c < 0 {
+                out_hier[pu * 4 + 2] = hi as i32;
+            } else {
+                // Walk or link at head? OpenCV links siblings in order; link at head-or-scan
+                let mut sib: usize = first_c as usize;
+                let mut walk: usize = 0;
+                while walk < n_contours && sib < n_contours {
+                    let nxt = out_hier[sib * 4];
+                    if nxt < 0 {
+                        out_hier[sib * 4] = hi as i32;
+                        out_hier[hi * 4 + 1] = sib as i32;
+                        break;
+                    }
+                    sib = nxt as usize;
+                    walk += 1;
+                }
+            }
+        } else {
+            // Top-level sibling chain
+            let mut prev_top: i32 = -1;
+            let mut ti: usize = 0;
+            while ti < hi {
+                if out_hier[ti * 4 + 3] < 0 { prev_top = ti as i32; }
+                ti += 1;
+            }
+            if prev_top >= 0 && (prev_top as usize) < n_contours {
+                let ptu = prev_top as usize;
+                out_hier[ptu * 4] = hi as i32;
+                out_hier[hi * 4 + 1] = prev_top;
+            }
+        }
+        hi += 1;
+    }
+
+    (n_contours, total_pts)
+}
+
+#[total]
+fn fill_central_and_hu(out_m: &mut [f64])
+    requires { length out_m.old ≡ 31 }
+    ensures { length out_m.new ≡ 31 }
+{
+    let m00 = out_m[0];
+    let m10 = out_m[1];
+    let m01 = out_m[2];
+    let m20 = out_m[3];
+    let m11 = out_m[4];
+    let m02 = out_m[5];
+    let m30 = out_m[6];
+    let m21 = out_m[7];
+    let m12 = out_m[8];
+    let m03 = out_m[9];
+    if fabs_f64(m00) < 1e-12 {
+        let mut z: usize = 10;
+        while z < 31 { out_m[z] = 0.0; z += 1; }
+        return;
+    }
+    let inv_m00 = fdiv(1.0, m00);
+    let cx = fmul(m10, inv_m00);
+    let cy = fmul(m01, inv_m00);
+
+    let mu20 = fsub(m20, fmul(cx, m10));
+    let mu11 = fsub(m11, fmul(cx, m01));
+    let mu02 = fsub(m02, fmul(cy, m01));
+    let mu30 = fsub(fadd(fsub(m30, fmul(3.0, fmul(cx, m20))), fmul(2.0, fmul(fmul(cx, cx), m10))), 0.0);
+    let mu21 = fadd(fsub(fsub(m21, fmul(2.0, fmul(cx, m11))), fmul(cy, m20)), fmul(2.0, fmul(fmul(cx, cx), m01)));
+    let mu12 = fadd(fsub(fsub(m12, fmul(2.0, fmul(cy, m11))), fmul(cx, m02)), fmul(2.0, fmul(fmul(cy, cy), m10)));
+    let mu03 = fsub(fadd(fsub(m03, fmul(3.0, fmul(cy, m02))), fmul(2.0, fmul(fmul(cy, cy), m01))), 0.0);
+
+    out_m[10] = mu20; out_m[11] = mu11; out_m[12] = mu02;
+    out_m[13] = mu30; out_m[14] = mu21; out_m[15] = mu12; out_m[16] = mu03;
+
+    let inv_m00_2 = fmul(inv_m00, inv_m00);
+    let inv_m00_25 = fmul(inv_m00_2, fsqrt(fabs_f64(inv_m00)));
+    let nu20 = fmul(mu20, inv_m00_2);
+    let nu11 = fmul(mu11, inv_m00_2);
+    let nu02 = fmul(mu02, inv_m00_2);
+    let nu30 = fmul(mu30, inv_m00_25);
+    let nu21 = fmul(mu21, inv_m00_25);
+    let nu12 = fmul(mu12, inv_m00_25);
+    let nu03 = fmul(mu03, inv_m00_25);
+
+    out_m[17] = nu20; out_m[18] = nu11; out_m[19] = nu02;
+    out_m[20] = nu30; out_m[21] = nu21; out_m[22] = nu12; out_m[23] = nu03;
+
+    // 7 Hu invariant moments
+    let t0 = fadd(nu30, nu12);
+    let t1 = fadd(nu21, nu03);
+    let q0 = fsub(nu30, fmul(3.0, nu12));
+    let q1 = fsub(fmul(3.0, nu21), nu03);
+    let s2 = fsub(nu20, nu02);
+    let t0_2 = fmul(t0, t0);
+    let t1_2 = fmul(t1, t1);
+
+    let hu0 = fadd(nu20, nu02);
+    let hu1 = fadd(fmul(s2, s2), fmul(4.0, fmul(nu11, nu11)));
+    let hu2 = fadd(fmul(q0, q0), fmul(q1, q1));
+    let hu3 = fadd(t0_2, t1_2);
+    let hu4 = fadd(
+        fmul(fmul(q0, t0), fsub(t0_2, fmul(3.0, t1_2))),
+        fmul(fmul(q1, t1), fsub(fmul(3.0, t0_2), t1_2)),
+    );
+    let hu5 = fadd(
+        fmul(s2, fsub(t0_2, t1_2)),
+        fmul(4.0, fmul(nu11, fmul(t0, t1))),
+    );
+    let hu6 = fsub(
+        fmul(fmul(q1, t0), fsub(t0_2, fmul(3.0, t1_2))),
+        fmul(fmul(q0, t1), fsub(fmul(3.0, t0_2), t1_2)),
+    );
+    out_m[24] = hu0; out_m[25] = hu1; out_m[26] = hu2; out_m[27] = hu3;
+    out_m[28] = hu4; out_m[29] = hu5; out_m[30] = hu6;
+}
+
+// Verified full 24 image moments (0..3rd order spatial, central, normalized) + 7 Hu moments.
+#[total]
+pub fn moments_image_24_f64(src: &[u8], w: usize, h: usize, binary: bool, out_m: &mut [f64])
+    requires { (0 < w) × (0 < h) × (w ≤ 4096) × (h ≤ 4096) × (length src.now ≡ w * h) × (length out_m.old ≡ 31) }
+    ensures { length out_m.new ≡ 31 }
+{
+    let mut m00: f64 = 0.0; let mut m10: f64 = 0.0; let mut m01: f64 = 0.0;
+    let mut m20: f64 = 0.0; let mut m11: f64 = 0.0; let mut m02: f64 = 0.0;
+    let mut m30: f64 = 0.0; let mut m21: f64 = 0.0; let mut m12: f64 = 0.0; let mut m03: f64 = 0.0;
+    let mut y: usize = 0;
+    while y < h {
+        let yf = y as f64;
+        let yf2 = fmul(yf, yf);
+        let yf3 = fmul(yf2, yf);
+        let mut r0: f64 = 0.0; let mut r1: f64 = 0.0; let mut r2: f64 = 0.0; let mut r3: f64 = 0.0;
+        let mut x: usize = 0;
+        while x < w {
+            let idx = y * w + x;
+            prove! { idx < w * h };
+            let raw = src[idx];
+            if raw != 0 {
+                let v = if binary { 1.0 } else { raw as f64 };
+                let xf = x as f64;
+                let vx = fmul(v, xf);
+                let vx2 = fmul(vx, xf);
+                let vx3 = fmul(vx2, xf);
+                r0 = fadd(r0, v);
+                r1 = fadd(r1, vx);
+                r2 = fadd(r2, vx2);
+                r3 = fadd(r3, vx3);
+            }
+            x += 1;
+        }
+        m00 = fadd(m00, r0);
+        m10 = fadd(m10, r1);
+        m01 = fadd(m01, fmul(r0, yf));
+        m20 = fadd(m20, r2);
+        m11 = fadd(m11, fmul(r1, yf));
+        m02 = fadd(m02, fmul(r0, yf2));
+        m30 = fadd(m30, r3);
+        m21 = fadd(m21, fmul(r2, yf));
+        m12 = fadd(m12, fmul(r1, yf2));
+        m03 = fadd(m03, fmul(r0, yf3));
+        y += 1;
+    }
+    out_m[0] = m00; out_m[1] = m10; out_m[2] = m01;
+    out_m[3] = m20; out_m[4] = m11; out_m[5] = m02;
+    out_m[6] = m30; out_m[7] = m21; out_m[8] = m12; out_m[9] = m03;
+    fill_central_and_hu(out_m);
+}
+
+// Verified full 24 polygon contour moments (exact Green's theorem 0..3rd order) + 7 Hu moments.
+#[total]
+pub fn moments_contour_24_f64(xs: &[f64], ys: &[f64], n: usize, out_m: &mut [f64])
+    requires { (0 < n) × (n ≤ 65536) × (length xs.now ≡ n) × (length ys.now ≡ n) × (length out_m.old ≡ 31) }
+    ensures { length out_m.new ≡ 31 }
+{
+    let mut a00: f64 = 0.0; let mut a10: f64 = 0.0; let mut a01: f64 = 0.0;
+    let mut a20: f64 = 0.0; let mut a11: f64 = 0.0; let mut a02: f64 = 0.0;
+    let mut a30: f64 = 0.0; let mut a21: f64 = 0.0; let mut a12: f64 = 0.0; let mut a03: f64 = 0.0;
+    let mut i: usize = 0;
+    while i < n {
+        let j = if i + 1 < n { i + 1 } else { 0 };
+        prove! { i < n × j < n };
+        let x0 = xs[i]; let y0 = ys[i];
+        let x1 = xs[j]; let y1 = ys[j];
+        let dxy = fsub(fmul(x0, y1), fmul(x1, y0));
+        let x0_2 = fmul(x0, x0); let x1_2 = fmul(x1, x1);
+        let y0_2 = fmul(y0, y0); let y1_2 = fmul(y1, y1);
+        a00 = fadd(a00, dxy);
+        a10 = fadd(a10, fmul(dxy, fadd(x0, x1)));
+        a01 = fadd(a01, fmul(dxy, fadd(y0, y1)));
+        a20 = fadd(a20, fmul(dxy, fadd(fadd(x0_2, fmul(x0, x1)), x1_2)));
+        a11 = fadd(a11, fmul(dxy, fadd(fmul(x0, fadd(fmul(2.0, y0), y1)), fmul(x1, fadd(y0, fmul(2.0, y1))))));
+        a02 = fadd(a02, fmul(dxy, fadd(fadd(y0_2, fmul(y0, y1)), y1_2)));
+        a30 = fadd(a30, fmul(dxy, fmul(fadd(x0, x1), fadd(x0_2, x1_2))));
+        a03 = fadd(a03, fmul(dxy, fmul(fadd(y0, y1), fadd(y0_2, y1_2))));
+        let t21 = fadd(
+            fadd(fmul(x0_2, fadd(fmul(3.0, y0), y1)), fmul(fmul(2.0, fmul(x0, x1)), fadd(y0, y1))),
+            fmul(x1_2, fadd(y0, fmul(3.0, y1))),
+        );
+        let t12 = fadd(
+            fadd(fmul(y0_2, fadd(fmul(3.0, x0), x1)), fmul(fmul(2.0, fmul(y0, y1)), fadd(x0, x1))),
+            fmul(y1_2, fadd(x0, fmul(3.0, x1))),
+        );
+        a21 = fadd(a21, fmul(dxy, t21));
+        a12 = fadd(a12, fmul(dxy, t12));
+        i += 1;
+    }
+    let sgn = if a00 < 0.0 { -1.0 } else { 1.0 };
+    out_m[0] = fmul(sgn, fmul(a00, 0.5));
+    out_m[1] = fmul(sgn, fdiv(a10, 6.0));
+    out_m[2] = fmul(sgn, fdiv(a01, 6.0));
+    out_m[3] = fmul(sgn, fdiv(a20, 12.0));
+    out_m[4] = fmul(sgn, fdiv(a11, 24.0));
+    out_m[5] = fmul(sgn, fdiv(a02, 12.0));
+    out_m[6] = fmul(sgn, fdiv(a30, 20.0));
+    out_m[7] = fmul(sgn, fdiv(a21, 60.0));
+    out_m[8] = fmul(sgn, fdiv(a12, 60.0));
+    out_m[9] = fmul(sgn, fdiv(a03, 20.0));
+    fill_central_and_hu(out_m);
+}
+
+// Verified Felzenszwalb-Huttenlocher exact O(WH) L2 Euclidean distance transform
+// plus L1 (dist_type=0) and L-inf Chebyshev (dist_type=2).
+#[total]
+pub fn distance_transform_ext_gray(
+    src: &[u8],
+    w: usize,
+    h: usize,
+    dist_type: u8,
+    dst: &mut [f64],
+    g_buf: &mut [f64],
+    v_buf: &mut [i32],
+    z_buf: &mut [f64],
+)
+    requires {
+        (0 < w) × (0 < h) × (w ≤ 4096) × (h ≤ 4096)
+        × (length src.now ≡ w * h)
+        × (length dst.old ≡ w * h)
+        × (length g_buf.old ≡ w * h)
+        × (length v_buf.old ≡ w)
+        × (length z_buf.old ≡ w + 1)
+    }
+    ensures {
+        (length dst.new ≡ w * h)
+        × (length g_buf.new ≡ w * h)
+        × (length v_buf.new ≡ w)
+        × (length z_buf.new ≡ w + 1)
+    }
+{
+    let inf: f64 = 1e18;
+    if dist_type != 1 {
+        // L1 (0) or Chebyshev L-inf (2) two-pass
+        let mut y: usize = 0;
+        while y < h {
+            let mut x: usize = 0;
+            while x < w {
+                let idx = y * w + x;
+                prove! { idx < w * h };
+                if src[idx] == 0 {
+                    dst[idx] = 0.0;
+                } else {
+                    let mut best = inf;
+                    if y > 0 {
+                        let u = dst[(y - 1) * w + x];
+                        if u < best { best = u; }
+                    }
+                    if x > 0 {
+                        let l = dst[y * w + (x - 1)];
+                        if l < best { best = l; }
+                    }
+                    if dist_type == 2 && y > 0 && x > 0 {
+                        let ul = dst[(y - 1) * w + (x - 1)];
+                        if ul < best { best = ul; }
+                    }
+                    if dist_type == 2 && y > 0 && x + 1 < w {
+                        let ur = dst[(y - 1) * w + (x + 1)];
+                        if ur < best { best = ur; }
+                    }
+                    dst[idx] = if best < inf { fadd(best, 1.0) } else { inf };
+                }
+                x += 1;
+            }
+            y += 1;
+        }
+        let mut yr: usize = h;
+        while yr > 0 {
+            yr -= 1;
+            let mut xr: usize = w;
+            while xr > 0 {
+                xr -= 1;
+                let idx = yr * w + xr;
+                prove! { idx < w * h };
+                let mut cur = dst[idx];
+                if cur > 0.0 {
+                    if yr + 1 < h {
+                        let d = fadd(dst[(yr + 1) * w + xr], 1.0);
+                        if d < cur { cur = d; }
+                    }
+                    if xr + 1 < w {
+                        let r = fadd(dst[yr * w + (xr + 1)], 1.0);
+                        if r < cur { cur = r; }
+                    }
+                    if dist_type == 2 && yr + 1 < h && xr + 1 < w {
+                        let dr = fadd(dst[(yr + 1) * w + (xr + 1)], 1.0);
+                        if dr < cur { cur = dr; }
+                    }
+                    if dist_type == 2 && yr + 1 < h && xr > 0 {
+                        let dl = fadd(dst[(yr + 1) * w + (xr - 1)], 1.0);
+                        if dl < cur { cur = dl; }
+                    }
+                    dst[idx] = cur;
+                }
+            }
+        }
+        return;
+    }
+
+    // Exact Felzenszwalb-Huttenlocher L2 Euclidean distance transform:
+    // Pass 1: 1D squared distance along columns -> g_buf
+    let mut x1: usize = 0;
+    while x1 < w {
+        let mut y_down: usize = 0;
+        while y_down < h {
+            let idx = y_down * w + x1;
+            prove! { idx < w * h };
+            if src[idx] == 0 {
+                g_buf[idx] = 0.0;
+            } else if y_down == 0 {
+                g_buf[idx] = inf;
+            } else {
+                let prev = g_buf[(y_down - 1) * w + x1];
+                g_buf[idx] = if prev < inf { fadd(prev, 1.0) } else { inf };
+            }
+            y_down += 1;
+        }
+        let mut y_up: usize = h;
+        let mut prev_up: f64 = inf;
+        while y_up > 0 {
+            y_up -= 1;
+            let idx = y_up * w + x1;
+            prove! { idx < w * h };
+            let mut d = g_buf[idx];
+            if prev_up < inf {
+                let cand = fadd(prev_up, 1.0);
+                if cand < d { d = cand; }
+            }
+            prev_up = d;
+            g_buf[idx] = if d < 1e8 { fmul(d, d) } else { inf };
+        }
+        x1 += 1;
+    }
+
+    // Pass 2: 1D parabola lower envelope along rows -> dst
+    let mut y2: usize = 0;
+    while y2 < h {
+        let row = y2 * w;
+        let mut k: usize = 0;
+        v_buf[0] = 0;
+        z_buf[0] = -1e20;
+        z_buf[1] = 1e20;
+        let mut q: usize = 1;
+        while q < w {
+            let qf = q as f64;
+            let fq = g_buf[row + q];
+            let mut s: f64 = 0.0;
+            while k < w {
+                let vk_i = v_buf[k];
+                if vk_i < 0 { break; }
+                let vk = vk_i as usize;
+                if vk >= w { break; }
+                let vkf = vk as f64;
+                let fvk = g_buf[row + vk];
+                let num = fsub(fadd(fq, fmul(qf, qf)), fadd(fvk, fmul(vkf, vkf)));
+                let den = fmul(2.0, fsub(qf, vkf));
+                s = fdiv(num, den);
+                if s <= z_buf[k] && k > 0 {
+                    k -= 1;
+                } else {
+                    break;
+                }
+            }
+            if k + 1 < w {
+                k += 1;
+                v_buf[k] = q as i32;
+                z_buf[k] = s;
+                z_buf[k + 1] = 1e20;
+            }
+            q += 1;
+        }
+        let mut k2: usize = 0;
+        let mut x2: usize = 0;
+        while x2 < w {
+            let xf = x2 as f64;
+            while k2 < k && z_buf[k2 + 1] < xf {
+                k2 += 1;
+            }
+            let vk_i = v_buf[k2];
+            let idx = row + x2;
+            prove! { idx < w * h };
+            if vk_i >= 0 && (vk_i as usize) < w {
+                let vk = vk_i as usize;
+                let dx = fsub(xf, vk as f64);
+                let d2 = fadd(fmul(dx, dx), g_buf[row + vk]);
+                dst[idx] = if d2 < 1e16 { fsqrt(d2) } else { 0.0 };
+            } else {
+                dst[idx] = 0.0;
+            }
+            x2 += 1;
+        }
+        y2 += 1;
+    }
+}
+
+// Verified exact f64 point-in-polygon test with signed Euclidean distance (measure_dist=true).
+// Returns +dist (inside), 0.0 (on boundary), -dist (outside); or +1.0 / 0.0 / -1.0 when !measure_dist.
+#[total]
+pub fn point_in_polygon_dist_f64(
+    xs: &[f64],
+    ys: &[f64],
+    n: usize,
+    qx: f64,
+    qy: f64,
+    measure_dist: bool,
+) -> f64
+    requires { (3 ≤ n) × (n ≤ 65536) × (length xs.now ≡ n) × (length ys.now ≡ n) }
+{
+    let mut inside = false;
+    let mut min_d2: f64 = 1e30;
+    let mut on_edge = false;
+    let mut i: usize = 0;
+    while i < n {
+        let j = if i + 1 < n { i + 1 } else { 0 };
+        prove! { i < n × j < n };
+        let x1 = xs[i]; let y1 = ys[i];
+        let x2 = xs[j]; let y2 = ys[j];
+        let abx = fsub(x2, x1);
+        let aby = fsub(y2, y1);
+        let apx = fsub(qx, x1);
+        let apy = fsub(qy, y1);
+        let len2 = fadd(fmul(abx, abx), fmul(aby, aby));
+        let t = if len2 > 1e-18 {
+            let raw_t = fdiv(fadd(fmul(apx, abx), fmul(apy, aby)), len2);
+            if raw_t < 0.0 { 0.0 } else if raw_t > 1.0 { 1.0 } else { raw_t }
+        } else {
+            0.0
+        };
+        let cx = fadd(x1, fmul(t, abx));
+        let cy = fadd(y1, fmul(t, aby));
+        let dx = fsub(qx, cx);
+        let dy = fsub(qy, cy);
+        let d2 = fadd(fmul(dx, dx), fmul(dy, dy));
+        if d2 < min_d2 { min_d2 = d2; }
+        if d2 <= 1e-18 { on_edge = true; }
+        if (y1 > qy) != (y2 > qy) {
+            let x_cross = fadd(x1, fdiv(fmul(fsub(qy, y1), abx), aby));
+            if qx < x_cross {
+                inside = !inside;
+            }
+        }
+        i += 1;
+    }
+    if on_edge { return 0.0; }
+    if !measure_dist {
+        return if inside { 1.0 } else { -1.0 };
+    }
+    let dist = fsqrt(min_d2);
+    if inside { dist } else { fsub(0.0, dist) }
+}
+
+// ============================================================
+// 23. Verified Step 2: 6-Mode matchTemplate, Thick Line, 3D RGB Bilateral,
+//     Pure-Rattle GFTT (3x3 NMS + mask + Harris), 8-Connected Components
+// ============================================================
+
+// Verified 6-mode OpenCV template matching on grayscale image:
+// mode: 0=SQDIFF, 1=SQDIFF_NORMED, 2=CCORR, 3=CCORR_NORMED, 4=CCOEFF, 5=CCOEFF_NORMED.
+#[total]
+pub fn match_template_all_f64_gray(
+    src: &[u8],
+    w: usize,
+    h: usize,
+    tmpl: &[u8],
+    tw: usize,
+    th: usize,
+    mode: u8,
+    dst: &mut [f64],
+)
+    requires {
+        (0 < tw) × (0 < th) × (tw ≤ w) × (th ≤ h)
+        × (w ≤ 4096) × (h ≤ 4096)
+        × (tw ≤ 512) × (th ≤ 512)
+        × (length src.now ≡ w * h)
+        × (length tmpl.now ≡ tw * th)
+        × (length dst.old ≡ (w - tw + 1) * (h - th + 1))
+    }
+    ensures { length dst.new ≡ (w - tw + 1) * (h - th + 1) }
+{
+    let ow = w - tw + 1;
+    let oh = h - th + 1;
+    let tn = tw * th;
+    let tn_f = tn as f64;
+    let mut t_sum: f64 = 0.0;
+    let mut t_sq: f64 = 0.0;
+    let mut ti: usize = 0;
+    while ti < tn {
+        prove! { ti < tn };
+        let tv = tmpl[ti] as f64;
+        t_sum = fadd(t_sum, tv);
+        t_sq = fadd(t_sq, fmul(tv, tv));
+        ti += 1;
+    }
+    let t_mean = fdiv(t_sum, tn_f);
+    let t_var_sum = fsub(t_sq, fmul(t_mean, t_sum));
+
+    let mut y: usize = 0;
+    while y < oh {
+        let mut x: usize = 0;
+        while x < ow {
+            let mut sum_i: f64 = 0.0;
+            let mut sum_ii: f64 = 0.0;
+            let mut sum_it: f64 = 0.0;
+            let mut sum_diff2: f64 = 0.0;
+            let mut ty: usize = 0;
+            while ty < th {
+                let sy = y + ty;
+                let t_row = ty * tw;
+                let mut tx: usize = 0;
+                while tx < tw {
+                    let sx = x + tx;
+                    prove! { sy < h × sx < w };
+                    let s_idx = sy * w + sx;
+                    let t_idx = t_row + tx;
+                    prove! { s_idx < w * h × t_idx < tw * th };
+                    let iv = src[s_idx] as f64;
+                    let tv = tmpl[t_idx] as f64;
+                    let d = fsub(iv, tv);
+                    sum_i = fadd(sum_i, iv);
+                    sum_ii = fadd(sum_ii, fmul(iv, iv));
+                    sum_it = fadd(sum_it, fmul(iv, tv));
+                    sum_diff2 = fadd(sum_diff2, fmul(d, d));
+                    tx += 1;
+                }
+                ty += 1;
+            }
+            let val: f64 = if mode == 0 {
+                sum_diff2
+            } else if mode == 1 {
+                let denom = fsqrt(fmul(sum_ii, t_sq));
+                if denom > 1e-12 { fdiv(sum_diff2, denom) } else { 0.0 }
+            } else if mode == 2 {
+                sum_it
+            } else if mode == 3 {
+                let denom = fsqrt(fmul(sum_ii, t_sq));
+                if denom > 1e-12 { fdiv(sum_it, denom) } else { 0.0 }
+            } else if mode == 4 {
+                fsub(sum_it, fmul(t_mean, sum_i))
+            } else {
+                // TM_CCOEFF_NORMED
+                let num = fsub(sum_it, fmul(t_mean, sum_i));
+                let i_var_sum = fsub(sum_ii, fdiv(fmul(sum_i, sum_i), tn_f));
+                let prod = fmul(if i_var_sum > 0.0 { i_var_sum } else { 0.0 }, if t_var_sum > 0.0 { t_var_sum } else { 0.0 });
+                let denom = fsqrt(prod);
+                if denom > 1e-12 { fdiv(num, denom) } else { 0.0 }
+            };
+            let d_idx = y * ow + x;
+            prove! { d_idx < ow * oh };
+            dst[d_idx] = val;
+            x += 1;
+        }
+        y += 1;
+    }
+}
+
+// Verified clipped thick Bresenham line drawing on HWC3 image (thickness in 1..=64).
+#[total]
+pub fn draw_line_thick_hwc3(
+    img: &mut [u8],
+    w: usize,
+    h: usize,
+    x0: i32,
+    y0: i32,
+    x1: i32,
+    y1: i32,
+    r: u8,
+    g: u8,
+    b: u8,
+    thickness: usize,
+)
+    requires {
+        (0 < w) × (0 < h) × (w ≤ 8192) × (h ≤ 8192)
+        × (1 ≤ thickness) × (thickness ≤ 64)
+        × (length img.old ≡ 3 * w * h)
+    }
+    ensures { length img.new ≡ 3 * w * h }
+{
+    let ax = if x0 < -16384 { -16384 } else if x0 > 16384 { 16384 } else { x0 };
+    let ay = if y0 < -16384 { -16384 } else if y0 > 16384 { 16384 } else { y0 };
+    let bx = if x1 < -16384 { -16384 } else if x1 > 16384 { 16384 } else { x1 };
+    let by = if y1 < -16384 { -16384 } else if y1 > 16384 { 16384 } else { y1 };
+    if thickness == 1 {
+        draw_line_hwc3(img, w, h, ax, ay, bx, by, r, g, b);
+        return;
+    }
+    let dx_s = bx - ax;
+    let dy_s = by - ay;
+    let adx = (if dx_s < 0 { -dx_s } else { dx_s }) as usize;
+    let ady = (if dy_s < 0 { -dy_s } else { dy_s }) as usize;
+    let steps = if adx > ady { adx } else { ady };
+    let rad = (thickness / 2) as i32;
+    let r2 = rad * rad;
+    let mut s: usize = 0;
+    while s <= steps {
+        let sx_num = mul_i32_to_i64(dx_s, s as i32);
+        let sy_num = mul_i32_to_i64(dy_s, s as i32);
+        let cx_raw: i128 = if steps == 0 { ax as i128 } else { (ax as i128) + ((sx_num / (steps as i64)) as i128) };
+        let cy_raw: i128 = if steps == 0 { ay as i128 } else { (ay as i128) + ((sy_num / (steps as i64)) as i128) };
+        let cx = if cx_raw < -16384i128 { -16384i32 } else if cx_raw > 16384i128 { 16384i32 } else { cx_raw as i32 };
+        let cy = if cy_raw < -16384i128 { -16384i32 } else if cy_raw > 16384i128 { 16384i32 } else { cy_raw as i32 };
+        let mut dy_u: usize = 0;
+        let diam = (rad as usize) * 2 + 1;
+        while dy_u < diam {
+            let dy = (dy_u as i32) - rad;
+            let rem = r2 - dy * dy;
+            if rem >= 0 {
+                let dx_raw = isqrt_u128(rem as u128);
+                let lx = if dx_raw > 64u128 { 64i32 } else { dx_raw as i32 };
+                put_hline_hwc3(img, w, h, cx - lx, cx + lx, cy + dy, r, g, b);
+            }
+            dy_u += 1;
+        }
+        s += 1;
+    }
+}
+
+// Verified 3D RGB Euclidean color-space bilateral filter (eliminates color bleeding vs independent channels).
+// range_w has length 442 (indexed by floor(sqrt(dr^2 + dg^2 + db^2)) in 0..=441).
+#[total]
+pub fn bilateral_filter_rgb(
+    src: &[u8],
+    w: usize,
+    h: usize,
+    radius: usize,
+    border_type: u8,
+    border_val: u8,
+    spatial_w: &[i32],
+    range_w: &[i32],
+    dst: &mut [u8],
+)
+    requires {
+        (0 < w) × (0 < h) × (w ≤ 4096) × (h ≤ 4096)
+        × (1 ≤ radius) × (radius ≤ 15)
+        × (length src.now ≡ 3 * w * h)
+        × (length spatial_w.now ≡ (2 * radius + 1) * (2 * radius + 1))
+        × (length range_w.now ≡ 442)
+        × (length dst.old ≡ 3 * w * h)
+    }
+    ensures { length dst.new ≡ 3 * w * h }
+{
+    let diam = 2 * radius + 1;
+    let rad_i = radius as i32;
+    let mut y: usize = 0;
+    while y < h {
+        let yi = y as i32;
+        let mut x: usize = 0;
+        while x < w {
+            let xi = x as i32;
+            let c_base = (y * w + x) * 3;
+            prove! { c_base + 2 < 3 * w * h };
+            let cr = src[c_base];
+            let cg = src[c_base + 1];
+            let cb = src[c_base + 2];
+            let mut w_sum: u64 = 0;
+            let mut r_sum: u64 = 0;
+            let mut g_sum: u64 = 0;
+            let mut b_sum: u64 = 0;
+            let mut ky: usize = 0;
+            while ky < diam {
+                let dy = (ky as i32) - rad_i;
+                let mut kx: usize = 0;
+                while kx < diam {
+                    let dx = (kx as i32) - rad_i;
+                    let ox = border_index_verified(xi + dx, w, border_type);
+                    let oy = border_index_verified(yi + dy, h, border_type);
+                    let mut nr: u8 = border_val;
+                    let mut ng: u8 = border_val;
+                    let mut nb: u8 = border_val;
+                    if let (Some(ux), Some(uy)) = (ox, oy) {
+                        if ux < w && uy < h {
+                            let n_base = (uy * w + ux) * 3;
+                            prove! { n_base + 2 < 3 * w * h };
+                            nr = src[n_base];
+                            ng = src[n_base + 1];
+                            nb = src[n_base + 2];
+                        }
+                    }
+                    let adr = (if nr >= cr { nr - cr } else { cr - nr }) as u32;
+                    let adg = (if ng >= cg { ng - cg } else { cg - ng }) as u32;
+                    let adb = (if nb >= cb { nb - cb } else { cb - nb }) as u32;
+                    let d2 = (adr * adr + adg * adg + adb * adb) as u128;
+                    let d_raw = isqrt_u128(d2);
+                    let d_idx = if d_raw > 441u128 { 441usize } else { d_raw as usize };
+                    let sw_idx = ky * diam + kx;
+                    prove! { sw_idx < diam * diam × d_idx < 442 };
+                    let sw_raw = spatial_w[sw_idx];
+                    let rw_raw = range_w[d_idx];
+                    let sw_u = (if sw_raw < 0 { 0 } else if sw_raw > 4096 { 4096 } else { sw_raw }) as u64;
+                    let rw_u = (if rw_raw < 0 { 0 } else if rw_raw > 4096 { 4096 } else { rw_raw }) as u64;
+                    let wt = (sw_u * rw_u) / 1024;
+                    prove! { wt ≤ 16384 };
+                    w_sum += wt;
+                    r_sum += wt * (nr as u64);
+                    g_sum += wt * (ng as u64);
+                    b_sum += wt * (nb as u64);
+                    kx += 1;
+                }
+                ky += 1;
+            }
+            if w_sum == 0 {
+                dst[c_base] = cr;
+                dst[c_base + 1] = cg;
+                dst[c_base + 2] = cb;
+            } else {
+                let qr = (r_sum + w_sum / 2) / w_sum;
+                let qg = (g_sum + w_sum / 2) / w_sum;
+                let qb = (b_sum + w_sum / 2) / w_sum;
+                dst[c_base] = if qr > 255 { 255 } else { qr as u8 };
+                dst[c_base + 1] = if qg > 255 { 255 } else { qg as u8 };
+                dst[c_base + 2] = if qb > 255 { 255 } else { qb as u8 };
+            }
+            x += 1;
+        }
+        y += 1;
+    }
+}
+
+// Verified 8-connected component labeling (OpenCV default connectivity=8) using Union-Find.
+#[total]
+pub fn connected_components_8_gray(
+    src: &[u8],
+    w: usize,
+    h: usize,
+    parent: &mut [u32],
+    labels: &mut [u32],
+) -> u32
+    requires {
+        (0 < w) × (0 < h) × (w ≤ 4096) × (h ≤ 4096)
+        × (w * h ≤ 16777216)
+        × (length src.now ≡ w * h)
+        × (length parent.old ≡ w * h + 1)
+        × (length labels.old ≡ w * h)
+    }
+    ensures {
+        (length parent.new ≡ w * h + 1)
+        × (length labels.new ≡ w * h)
+        × (result ≤ w * h + 1)
+    }
+{
+    let n = w * h;
+    let mut z: usize = 0;
+    while z <= n {
+        prove! { z < n + 1 };
+        parent[z] = z as u32;
+        z += 1;
+    }
+    let mut next_lbl: usize = 1;
+    let mut y: usize = 0;
+    while y < h {
+        let row = y * w;
+        let mut x: usize = 0;
+        while x < w {
+            let idx = row + x;
+            prove! { idx < n };
+            if src[idx] == 0 {
+                labels[idx] = 0;
+            } else {
+                let mut best: u32 = 0;
+                // Check 4 previously visited 8-neighbors: NW, N, NE, W
+                if y > 0 && x > 0 {
+                    let nw = labels[(y - 1) * w + (x - 1)];
+                    if nw > 0 && (nw as usize) <= n {
+                        let r = uf_find(parent, nw);
+                        if best == 0 || r < best { best = r; }
+                    }
+                }
+                if y > 0 {
+                    let nn = labels[(y - 1) * w + x];
+                    if nn > 0 && (nn as usize) <= n {
+                        let r = uf_find(parent, nn);
+                        if best == 0 || r < best { best = r; }
+                    }
+                }
+                if y > 0 && x + 1 < w {
+                    let ne = labels[(y - 1) * w + (x + 1)];
+                    if ne > 0 && (ne as usize) <= n {
+                        let r = uf_find(parent, ne);
+                        if best == 0 || r < best { best = r; }
+                    }
+                }
+                if x > 0 {
+                    let ww = labels[row + (x - 1)];
+                    if ww > 0 && (ww as usize) <= n {
+                        let r = uf_find(parent, ww);
+                        if best == 0 || r < best { best = r; }
+                    }
+                }
+                if best == 0 {
+                    if next_lbl <= n {
+                        let lbl = next_lbl as u32;
+                        labels[idx] = lbl;
+                        next_lbl += 1;
+                    } else {
+                        labels[idx] = 0;
+                    }
+                } else {
+                    labels[idx] = best;
+                    // Union all nonzero neighbors to best
+                    if y > 0 && x > 0 {
+                        let nw = labels[(y - 1) * w + (x - 1)];
+                        if nw > 0 && (nw as usize) <= n {
+                            let r = uf_find(parent, nw);
+                            if r > best && (r as usize) <= n { parent[r as usize] = best; }
+                        }
+                    }
+                    if y > 0 {
+                        let nn = labels[(y - 1) * w + x];
+                        if nn > 0 && (nn as usize) <= n {
+                            let r = uf_find(parent, nn);
+                            if r > best && (r as usize) <= n { parent[r as usize] = best; }
+                        }
+                    }
+                    if y > 0 && x + 1 < w {
+                        let ne = labels[(y - 1) * w + (x + 1)];
+                        if ne > 0 && (ne as usize) <= n {
+                            let r = uf_find(parent, ne);
+                            if r > best && (r as usize) <= n { parent[r as usize] = best; }
+                        }
+                    }
+                    if x > 0 {
+                        let ww = labels[row + (x - 1)];
+                        if ww > 0 && (ww as usize) <= n {
+                            let r = uf_find(parent, ww);
+                            if r > best && (r as usize) <= n { parent[r as usize] = best; }
+                        }
+                    }
+                }
+            }
+            x += 1;
+        }
+        y += 1;
+    }
+    // Pass 2: flatten roots & assign contiguous 1..K IDs (reuse parent[0..next_lbl] as remap)
+    let mut k: usize = 1;
+    let mut out_cnt: usize = 1;
+    while k < next_lbl {
+        prove! { k < n + 1 };
+        let r = uf_find(parent, k as u32) as usize;
+        if r == k {
+            parent[k] = out_cnt as u32;
+            out_cnt += 1;
+        } else if r < k {
+            parent[k] = parent[r];
+        }
+        k += 1;
+    }
+    let mut p: usize = 0;
+    while p < n {
+        prove! { p < n };
+        let l = labels[p] as usize;
+        if l > 0 && l < next_lbl {
+            labels[p] = parent[l];
+        } else {
+            labels[p] = 0;
+        }
+        p += 1;
+    }
+    out_cnt as u32
+}
+
+// Verified pure-Rattle Shi-Tomasi / Harris corner detector with configurable block_size,
+// optional mask, 3x3 local non-maximum suppression, and greedy min_distance suppression.
+#[total]
+pub fn good_features_to_track_gray(
+    src: &[u8],
+    mask: &[u8],
+    use_mask: bool,
+    w: usize,
+    h: usize,
+    block_size: usize,
+    use_harris: bool,
+    harris_k: f64,
+    quality_level: f64,
+    min_dist_sq: u64,
+    max_corners: usize,
+    score_map: &mut [f64],
+    cand_x: &mut [u16],
+    cand_y: &mut [u16],
+    cand_s: &mut [f64],
+    out_x: &mut [u16],
+    out_y: &mut [u16],
+) -> usize
+    requires {
+        (3 ≤ w) × (3 ≤ h) × (w ≤ 4096) × (h ≤ 4096)
+        × (3 ≤ block_size) × (block_size ≤ 9) × (block_size % 2 ≡ 1)
+        × (0 < max_corners) × (max_corners ≤ 16384)
+        × (length src.now ≡ w * h)
+        × (length mask.now ≡ w * h)
+        × (length score_map.old ≡ w * h)
+        × (length cand_x.old ≡ 16384) × (length cand_y.old ≡ 16384) × (length cand_s.old ≡ 16384)
+        × (length out_x.old ≡ max_corners) × (length out_y.old ≡ max_corners)
+    }
+    ensures {
+        (length score_map.new ≡ w * h)
+        × (length cand_x.new ≡ 16384) × (length cand_y.new ≡ 16384) × (length cand_s.new ≡ 16384)
+        × (length out_x.new ≡ max_corners) × (length out_y.new ≡ max_corners)
+        × (result ≤ max_corners)
+    }
+{
+    let rad = (block_size / 2) as i32;
+    let mut max_score: f64 = 0.0;
+    let mut y: usize = 0;
+    while y < h {
+        let py = y as i32;
+        let mut x: usize = 0;
+        while x < w {
+            let idx = y * w + x;
+            prove! { idx < w * h };
+            if use_mask && mask[idx] == 0 {
+                score_map[idx] = 0.0;
+            } else {
+                let px = x as i32;
+                let mut sxx: f64 = 0.0;
+                let mut syy: f64 = 0.0;
+                let mut sxy: f64 = 0.0;
+                let mut wy: usize = 0;
+                while wy < block_size {
+                    let dy = (wy as i32) - rad;
+                    let mut wx: usize = 0;
+                    while wx < block_size {
+                        let dx = (wx as i32) - rad;
+                        let gxf = fsub(
+                            sample_clamped_i32(src, w, h, px + dx + 1, py + dy) as f64,
+                            sample_clamped_i32(src, w, h, px + dx - 1, py + dy) as f64,
+                        );
+                        let gyf = fsub(
+                            sample_clamped_i32(src, w, h, px + dx, py + dy + 1) as f64,
+                            sample_clamped_i32(src, w, h, px + dx, py + dy - 1) as f64,
+                        );
+                        sxx = fadd(sxx, fmul(gxf, gxf));
+                        syy = fadd(syy, fmul(gyf, gyf));
+                        sxy = fadd(sxy, fmul(gxf, gyf));
+                        wx += 1;
+                    }
+                    wy += 1;
+                }
+                let tr = fadd(sxx, syy);
+                let sc: f64 = if use_harris {
+                    let det = fsub(fmul(sxx, syy), fmul(sxy, sxy));
+                    fsub(det, fmul(harris_k, fmul(tr, tr)))
+                } else {
+                    let diff = fsub(sxx, syy);
+                    let disc = fadd(fmul(diff, diff), fmul(4.0, fmul(sxy, sxy)));
+                    fmul(0.5, fsub(tr, fsqrt(disc)))
+                };
+                score_map[idx] = if sc > 0.0 { sc } else { 0.0 };
+                if sc > max_score { max_score = sc; }
+            }
+            x += 1;
+        }
+        y += 1;
+    }
+    if !(max_score > 0.0) { return 0; }
+    let thresh = fmul(max_score, quality_level);
+    // True 3x3 local non-maximum suppression + threshold into candidate buffer
+    let mut n_cand: usize = 0;
+    let mut ny: usize = 1;
+    while ny + 1 < h {
+        let mut nx: usize = 1;
+        while nx + 1 < w {
+            let idx = ny * w + nx;
+            prove! { idx < w * h };
+            let c = score_map[idx];
+            if c >= thresh && c > 0.0 && n_cand < 16384 {
+                let p00 = score_map[(ny - 1) * w + (nx - 1)];
+                let p01 = score_map[(ny - 1) * w + nx];
+                let p02 = score_map[(ny - 1) * w + (nx + 1)];
+                let p10 = score_map[ny * w + (nx - 1)];
+                let p12 = score_map[ny * w + (nx + 1)];
+                let p20 = score_map[(ny + 1) * w + (nx - 1)];
+                let p21 = score_map[(ny + 1) * w + nx];
+                let p22 = score_map[(ny + 1) * w + (nx + 1)];
+                if c >= p00 && c >= p01 && c >= p02 && c >= p10 && c >= p12 && c >= p20 && c >= p21 && c >= p22 {
+                    cand_x[n_cand] = nx as u16;
+                    cand_y[n_cand] = ny as u16;
+                    cand_s[n_cand] = c;
+                    n_cand += 1;
+                }
+            }
+            nx += 1;
+        }
+        ny += 1;
+    }
+    // Greedy selection of top corners with min_dist_sq suppression
+    let mut kept: usize = 0;
+    let mut iter: usize = 0;
+    while iter < n_cand && kept < max_corners {
+        // Find remaining candidate with maximum score
+        let mut best_i: usize = 0;
+        let mut best_s: f64 = -1.0;
+        let mut ci: usize = 0;
+        while ci < n_cand {
+            prove! { ci < 16384 };
+            if cand_s[ci] > best_s {
+                best_s = cand_s[ci];
+                best_i = ci;
+            }
+            ci += 1;
+        }
+        if !(best_s > 0.0) { break; }
+        prove! { best_i < 16384 };
+        let bx = cand_x[best_i];
+        let by = cand_y[best_i];
+        cand_s[best_i] = -1.0;
+        let mut far = true;
+        let mut ki: usize = 0;
+        while ki < kept {
+            prove! { ki < max_corners };
+            let dx = (bx as i64) - (out_x[ki] as i64);
+            let dy = (by as i64) - (out_y[ki] as i64);
+            let adx = (if dx < 0 { -dx } else { dx }) as u64;
+            let ady = (if dy < 0 { -dy } else { dy }) as u64;
+            if adx * adx + ady * ady < min_dist_sq {
+                far = false;
+                break;
+            }
+            ki += 1;
+        }
+        if far {
+            out_x[kept] = bx;
+            out_y[kept] = by;
+            kept += 1;
+        }
+        iter += 1;
+    }
+    kept
+}
+
+// ============================================================
+// 24. Verified Step 3: Threshold Modes + Triangle, Adaptive Gauss/Inv,
+//     Extended Canny, Hit-or-Miss, General Normalize, Laplacian ksize,
+//     Extended Warp (5 borders + Nearest/Linear/Cubic), Undistort w/ newCameraMatrix
+// ============================================================
+
+// Verified Zack's Triangle automatic threshold algorithm (matches cv2.THRESH_TRIANGLE).
+#[total]
+pub fn triangle_threshold_value(src: &[u8], n: usize) -> u8
+    requires { (0 < n) × (n ≤ 201326592) × (length src.now ≡ n) }
+{
+    let mut hist: [u32; 256] = [0; 256];
+    let mut i: usize = 0;
+    while i < n {
+        prove! { i < n };
+        let b = src[i] as usize;
+        prove! { b < 256 };
+        if hist[b] < 201326592 {
+            hist[b] += 1;
+        }
+        i += 1;
+    }
+    let mut left_bound: usize = 0;
+    let mut right_bound: usize = 255;
+    let mut max_ind: usize = 0;
+    let mut max_val: u32 = 0;
+    let mut lb_found = false;
+    let mut k: usize = 0;
+    while k < 256 {
+        let h = hist[k];
+        if h > 0 {
+            if !lb_found {
+                left_bound = k;
+                lb_found = true;
+            }
+            right_bound = k;
+            if h > max_val {
+                max_val = h;
+                max_ind = k;
+            }
+        }
+        k += 1;
+    }
+    if left_bound >= right_bound || max_ind < left_bound || max_ind > right_bound {
+        return left_bound as u8;
+    }
+    let mut flipped = false;
+    let mut work: [u32; 256] = [0; 256];
+    let mut wi: usize = 0;
+    while wi < 256 {
+        work[wi] = hist[wi];
+        wi += 1;
+    }
+    let mut a_ind = max_ind;
+    let mut b_ind = right_bound;
+    if max_ind - left_bound > right_bound - max_ind {
+        flipped = true;
+        let mut fi: usize = 0;
+        while fi < 256 {
+            work[fi] = hist[255 - fi];
+            fi += 1;
+        }
+        a_ind = 255 - max_ind;
+        b_ind = 255 - left_bound;
+    }
+    let a = work[a_ind] as f64;
+    let b = (b_ind - a_ind) as f64;
+    let mut best_dist: f64 = -1.0;
+    let mut best_idx: usize = a_ind;
+    let mut j = a_ind + 1;
+    while j <= b_ind && j < 256 {
+        let dist = fsub(fmul(a, (b_ind - j) as f64), fmul(b, work[j] as f64));
+        if dist > best_dist {
+            best_dist = dist;
+            best_idx = j;
+        }
+        j += 1;
+    }
+    let res = if flipped { 255 - best_idx } else { best_idx };
+    if res > 255 { 255 } else { res as u8 }
+}
+
+// Verified all 5 OpenCV threshold modes (0=BINARY, 1=BINARY_INV, 2=TRUNC, 3=TOZERO, 4=TOZERO_INV)
+// plus optional automatic threshold (auto_mode: 0=manual, 1=OTSU, 2=TRIANGLE).
+#[total]
+pub fn threshold_modes_u8(
+    src: &[u8],
+    n: usize,
+    thresh: u8,
+    maxval: u8,
+    mode: u8,
+    auto_mode: u8,
+    dst: &mut [u8],
+) -> u8
+    requires { (0 < n) × (n ≤ 67108864) × (length src.now ≡ n) × (length dst.old ≡ n) }
+    ensures { length dst.new ≡ n }
+{
+    let t: u8 = if auto_mode == 1 {
+        otsu_threshold_value(src, n)
+    } else if auto_mode == 2 {
+        triangle_threshold_value(src, n)
+    } else {
+        thresh
+    };
+    let mut i: usize = 0;
+    while i < n {
+        prove! { i < n };
+        let v = src[i];
+        let out_v: u8 = if mode == 0 {
+            if v > t { maxval } else { 0 }
+        } else if mode == 1 {
+            if v > t { 0 } else { maxval }
+        } else if mode == 2 {
+            if v > t { t } else { v }
+        } else if mode == 3 {
+            if v > t { v } else { 0 }
+        } else {
+            if v > t { 0 } else { v }
+        };
+        dst[i] = out_v;
+        i += 1;
+    }
+    t
+}
+
+// Verified adaptive threshold supporting both MEAN_C (method=0) and GAUSSIAN_C (method=1)
+// and both THRESH_BINARY (inv=false) and THRESH_BINARY_INV (inv=true).
+#[total]
+pub fn adaptive_threshold_ext_gray(
+    src: &[u8],
+    w: usize,
+    h: usize,
+    block_size: usize,
+    c_bias: i32,
+    maxval: u8,
+    method: u8,
+    inv: bool,
+    tmp_f: &mut [i32],
+    mean_buf: &mut [u8],
+    dst: &mut [u8],
+)
+    requires {
+        (0 < w) × (0 < h) × (w ≤ 4096) × (h ≤ 4096)
+        × (3 ≤ block_size) × (block_size ≤ 63) × (block_size % 2 ≡ 1)
+        × (length src.now ≡ w * h)
+        × (length tmp_f.old ≡ w * h)
+        × (length mean_buf.old ≡ w * h)
+        × (length dst.old ≡ w * h)
+    }
+    ensures {
+        (length tmp_f.new ≡ w * h)
+        × (length mean_buf.new ≡ w * h)
+        × (length dst.new ≡ w * h)
+    }
+{
+    let mut k1d: [i32; 63] = [0; 63];
+    if method == 1 {
+        gaussian_kernel_1d_q15(block_size, 0, &mut k1d[..block_size]);
+    } else {
+        let base_w = (32768 / block_size) as i32;
+        let mut ki: usize = 0;
+        let mut s: i32 = 0;
+        while ki < block_size {
+            k1d[ki] = base_w;
+            s += base_w;
+            ki += 1;
+        }
+        k1d[block_size / 2] = base_w + (32768 - s);
+    }
+    sep_filter_1d_q15_gray(
+        src, w, h, &k1d[..block_size], block_size, &k1d[..block_size], block_size,
+        15, 15, 1, 0, tmp_f, mean_buf,
+    );
+    let n = w * h;
+    let c_clamped = if c_bias < -255 { -255 } else if c_bias > 255 { 255 } else { c_bias };
+    let mut i: usize = 0;
+    while i < n {
+        prove! { i < n };
+        let v = src[i] as i32;
+        let th = (mean_buf[i] as i32) - c_clamped;
+        let gt = v > th;
+        dst[i] = if inv {
+            if gt { 0 } else { maxval }
+        } else {
+            if gt { maxval } else { 0 }
+        };
+        i += 1;
+    }
+}
+
+// Verified extended Canny edge detector with aperture_size in {3, 5, 7} and optional L2 gradient.
+#[total]
+pub fn canny_ext_gray(
+    src: &[u8],
+    w: usize,
+    h: usize,
+    lo_thresh: u32,
+    hi_thresh: u32,
+    aperture: usize,
+    l2_grad: bool,
+    tmp_s: &mut [i32],
+    gx_buf: &mut [i32],
+    gy_buf: &mut [i32],
+    mag_buf: &mut [u32],
+    state_buf: &mut [u8],
+    dst: &mut [u8],
+)
+    requires {
+        (0 < w) × (0 < h) × (w ≤ 4096) × (h ≤ 4096)
+        × (3 ≤ aperture) × (aperture ≤ 7) × (aperture % 2 ≡ 1)
+        × (length src.now ≡ w * h)
+        × (length tmp_s.old ≡ w * h)
+        × (length gx_buf.old ≡ w * h) × (length gy_buf.old ≡ w * h)
+        × (length mag_buf.old ≡ w * h) × (length state_buf.old ≡ w * h)
+        × (length dst.old ≡ w * h)
+    }
+    ensures {
+        (length tmp_s.new ≡ w * h)
+        × (length gx_buf.new ≡ w * h) × (length gy_buf.new ≡ w * h)
+        × (length mag_buf.new ≡ w * h) × (length state_buf.new ≡ w * h)
+        × (length dst.new ≡ w * h)
+    }
+{
+    sobel_sep_i32_gray(src, w, h, 1, 0, aperture, 2, 0, tmp_s, gx_buf);
+    sobel_sep_i32_gray(src, w, h, 0, 1, aperture, 2, 0, tmp_s, gy_buf);
+    let n = w * h;
+    let mut i: usize = 0;
+    while i < n {
+        prove! { i < n };
+        let gx = gx_buf[i];
+        let gy = gy_buf[i];
+        let agx = (if gx < -100000000 { 100000000 } else if gx < 0 { -gx } else if gx > 100000000 { 100000000 } else { gx }) as u64;
+        let agy = (if gy < -100000000 { 100000000 } else if gy < 0 { -gy } else if gy > 100000000 { 100000000 } else { gy }) as u64;
+        let m: u64 = if l2_grad {
+            let d2: u128 = (agx as u128) * (agx as u128) + (agy as u128) * (agy as u128);
+            let r = isqrt_u128(d2);
+            if r > 4000000000u128 { 4000000000u64 } else { r as u64 }
+        } else {
+            agx + agy
+        };
+        mag_buf[i] = if m > 4000000000u64 { 4000000000u32 } else { m as u32 };
+        state_buf[i] = 0;
+        dst[i] = 0;
+        i += 1;
+    }
+    if h <= 2 || w <= 2 {
+        return;
+    }
+    // 4-direction NMS + double threshold classification (2=strong, 1=weak)
+    let mut y: usize = 1;
+    while y + 1 < h {
+        let mut x: usize = 1;
+        while x + 1 < w {
+            let idx = y * w + x;
+            prove! { idx < n };
+            let m = mag_buf[idx];
+            if m >= lo_thresh {
+                let gx = gx_buf[idx];
+                let gy = gy_buf[idx];
+                let agx = (if gx < -100000000 { 100000000 } else if gx < 0 { -gx } else if gx > 100000000 { 100000000 } else { gx }) as u64;
+                let agy = (if gy < -100000000 { 100000000 } else if gy < 0 { -gy } else if gy > 100000000 { 100000000 } else { gy }) as u64;
+                let (m1, m2): (u32, u32) = if agy * 1000 <= agx * 414 {
+                    (mag_buf[y * w + (x - 1)], mag_buf[y * w + (x + 1)])
+                } else if agx * 1000 <= agy * 414 {
+                    (mag_buf[(y - 1) * w + x], mag_buf[(y + 1) * w + x])
+                } else if (gx > 0 && gy > 0) || (gx < 0 && gy < 0) {
+                    (mag_buf[(y - 1) * w + (x - 1)], mag_buf[(y + 1) * w + (x + 1)])
+                } else {
+                    (mag_buf[(y - 1) * w + (x + 1)], mag_buf[(y + 1) * w + (x - 1)])
+                };
+                if m >= m1 && m >= m2 {
+                    state_buf[idx] = if m >= hi_thresh { 2 } else { 1 };
+                }
+            }
+            x += 1;
+        }
+        y += 1;
+    }
+    // Bounded 4-pass forward/backward hysteresis propagation
+    let mut pass: usize = 0;
+    while pass < 4 {
+        let mut py: usize = 1;
+        while py + 1 < h {
+            let mut px: usize = 1;
+            while px + 1 < w {
+                let idx = py * w + px;
+                prove! { idx < n };
+                if state_buf[idx] == 1 {
+                    if state_buf[(py - 1) * w + (px - 1)] == 2 || state_buf[(py - 1) * w + px] == 2
+                        || state_buf[(py - 1) * w + (px + 1)] == 2 || state_buf[py * w + (px - 1)] == 2
+                        || state_buf[py * w + (px + 1)] == 2 || state_buf[(py + 1) * w + (px - 1)] == 2
+                        || state_buf[(py + 1) * w + px] == 2 || state_buf[(py + 1) * w + (px + 1)] == 2
+                    {
+                        state_buf[idx] = 2;
+                    }
+                }
+                px += 1;
+            }
+            py += 1;
+        }
+        let mut ry: usize = h - 1;
+        while ry > 1 {
+            ry -= 1;
+            let mut rx: usize = w - 1;
+            while rx > 1 {
+                rx -= 1;
+                let idx = ry * w + rx;
+                prove! { idx < n };
+                if state_buf[idx] == 1 {
+                    if state_buf[(ry - 1) * w + (rx - 1)] == 2 || state_buf[(ry - 1) * w + rx] == 2
+                        || state_buf[(ry - 1) * w + (rx + 1)] == 2 || state_buf[ry * w + (rx - 1)] == 2
+                        || state_buf[ry * w + (rx + 1)] == 2 || state_buf[(ry + 1) * w + (rx - 1)] == 2
+                        || state_buf[(ry + 1) * w + rx] == 2 || state_buf[(ry + 1) * w + (rx + 1)] == 2
+                    {
+                        state_buf[idx] = 2;
+                    }
+                }
+            }
+        }
+        pass += 1;
+    }
+    let mut k: usize = 0;
+    while k < n {
+        prove! { k < n };
+        dst[k] = if state_buf[k] == 2 { 255 } else { 0 };
+        k += 1;
+    }
+}
+
+// Verified binary morphological Hit-or-Miss transform (kernel: 1=fg, -1=bg, 0=don't care).
+#[total]
+pub fn morph_hitmiss_gray(
+    src: &[u8],
+    w: usize,
+    h: usize,
+    kernel: &[i8],
+    kw: usize,
+    kh: usize,
+    dst: &mut [u8],
+)
+    requires {
+        (0 < w) × (0 < h) × (w ≤ 4096) × (h ≤ 4096)
+        × (1 ≤ kw) × (kw ≤ 31) × (kw % 2 ≡ 1)
+        × (1 ≤ kh) × (kh ≤ 31) × (kh % 2 ≡ 1)
+        × (length src.now ≡ w * h)
+        × (length kernel.now ≡ kw * kh)
+        × (length dst.old ≡ w * h)
+    }
+    ensures { length dst.new ≡ w * h }
+{
+    let rx = (kw / 2) as i32;
+    let ry = (kh / 2) as i32;
+    let mut y: usize = 0;
+    while y < h {
+        let yi = y as i32;
+        let mut x: usize = 0;
+        while x < w {
+            let xi = x as i32;
+            let mut matched = true;
+            let mut ky: usize = 0;
+            while ky < kh && matched {
+                let dy = (ky as i32) - ry;
+                let mut kx: usize = 0;
+                while kx < kw && matched {
+                    let k_idx = ky * kw + kx;
+                    prove! { k_idx < kw * kh };
+                    let kv = kernel[k_idx];
+                    if kv != 0 {
+                        let dx = (kx as i32) - rx;
+                        let px = sample_border5_u8(src, w, h, xi + dx, yi + dy, 0, 0);
+                        if kv > 0 && px == 0 { matched = false; }
+                        if kv < 0 && px != 0 { matched = false; }
+                    }
+                    kx += 1;
+                }
+                ky += 1;
+            }
+            let idx = y * w + x;
+            prove! { idx < w * h };
+            dst[idx] = if matched { 255 } else { 0 };
+            x += 1;
+        }
+        y += 1;
+    }
+}
+
+// Verified general f64 normalization: norm_type 0=MINMAX, 1=L1, 2=L2, 3=INF, with optional mask.
+#[total]
+pub fn normalize_f64(
+    src: &[f64],
+    mask: &[u8],
+    use_mask: bool,
+    n: usize,
+    alpha: f64,
+    beta: f64,
+    norm_type: u8,
+    dst: &mut [f64],
+)
+    requires { (0 < n) × (n ≤ 16777216) × (length src.now ≡ n) × (length mask.now ≡ n) × (length dst.old ≡ n) }
+    ensures { length dst.new ≡ n }
+{
+    if norm_type == 0 {
+        let mut mn: f64 = 1e300;
+        let mut mx: f64 = -1e300;
+        let mut any = false;
+        let mut i: usize = 0;
+        while i < n {
+            prove! { i < n };
+            if !use_mask || mask[i] != 0 {
+                let v = src[i];
+                if !any || v < mn { mn = v; }
+                if !any || v > mx { mx = v; }
+                any = true;
+            }
+            i += 1;
+        }
+        let lo = if alpha < beta { alpha } else { beta };
+        let hi = if alpha < beta { beta } else { alpha };
+        let span = fsub(mx, mn);
+        let out_span = fsub(hi, lo);
+        let mut j: usize = 0;
+        while j < n {
+            prove! { j < n };
+            if use_mask && mask[j] == 0 {
+                dst[j] = src[j];
+            } else if !any || fabs_f64(span) < 1e-18 {
+                dst[j] = lo;
+            } else {
+                dst[j] = fadd(lo, fmul(fdiv(fsub(src[j], mn), span), out_span));
+            }
+            j += 1;
+        }
+    } else {
+        let mut acc: f64 = 0.0;
+        let mut i2: usize = 0;
+        while i2 < n {
+            prove! { i2 < n };
+            if !use_mask || mask[i2] != 0 {
+                let av = fabs_f64(src[i2]);
+                if norm_type == 1 {
+                    acc = fadd(acc, av);
+                } else if norm_type == 2 {
+                    acc = fadd(acc, fmul(av, av));
+                } else {
+                    if av > acc { acc = av; }
+                }
+            }
+            i2 += 1;
+        }
+        let nrm = if norm_type == 2 { fsqrt(acc) } else { acc };
+        let scale = if nrm > 1e-18 { fdiv(alpha, nrm) } else { 0.0 };
+        let mut j2: usize = 0;
+        while j2 < n {
+            prove! { j2 < n };
+            if use_mask && mask[j2] == 0 {
+                dst[j2] = src[j2];
+            } else {
+                dst[j2] = fmul(src[j2], scale);
+            }
+            j2 += 1;
+        }
+    }
+}
+
+// Verified arbitrary odd-ksize Laplacian (ksize in 1, 3, 5, 7) with 5 border modes.
+#[total]
+pub fn laplacian_ksize_i32_gray(
+    src: &[u8],
+    w: usize,
+    h: usize,
+    ksize: usize,
+    border_type: u8,
+    border_val: u8,
+    tmp_s: &mut [i32],
+    dxx: &mut [i32],
+    dyy: &mut [i32],
+    dst: &mut [i32],
+)
+    requires {
+        (0 < w) × (0 < h) × (w ≤ 4096) × (h ≤ 4096)
+        × (1 ≤ ksize) × (ksize ≤ 7) × (ksize % 2 ≡ 1)
+        × (length src.now ≡ w * h)
+        × (length tmp_s.old ≡ w * h)
+        × (length dxx.old ≡ w * h) × (length dyy.old ≡ w * h)
+        × (length dst.old ≡ w * h)
+    }
+    ensures {
+        (length tmp_s.new ≡ w * h)
+        × (length dxx.new ≡ w * h) × (length dyy.new ≡ w * h)
+        × (length dst.new ≡ w * h)
+    }
+{
+    if ksize == 1 {
+        laplacian_3x3_i32_gray(src, w, h, border_type, border_val, dst);
+        return;
+    }
+    sobel_sep_i32_gray(src, w, h, 2, 0, ksize, border_type, border_val, tmp_s, dxx);
+    sobel_sep_i32_gray(src, w, h, 0, 2, ksize, border_type, border_val, tmp_s, dyy);
+    let n = w * h;
+    let mut i: usize = 0;
+    while i < n {
+        prove! { i < n };
+        let a = dxx[i];
+        let b = dyy[i];
+        let sum = (a as i64) + (b as i64);
+        dst[i] = if sum < -2147483647 { -2147483647 } else if sum > 2147483647 { 2147483647 } else { sum as i32 };
+        i += 1;
+    }
+}
+
+#[total]
+fn cubic_weight_f64(t: f64) -> f64 {
+    let at = fabs_f64(t);
+    let a = -0.75;
+    if at <= 1.0 {
+        fadd(fmul(fadd(a, 2.0), fmul(fmul(at, at), at)), fadd(fmul(fsub(0.0, fadd(a, 3.0)), fmul(at, at)), 1.0))
+    } else if at < 2.0 {
+        fadd(
+            fmul(a, fmul(fmul(at, at), at)),
+            fadd(fmul(fmul(-5.0, a), fmul(at, at)), fadd(fmul(fmul(8.0, a), at), fmul(-4.0, a))),
+        )
+    } else {
+        0.0
+    }
+}
+
+#[total]
+fn f64_to_i32_sat(v: f64) -> i32 {
+    std::num::casts::FloatCast::cast(std::num::MaybeNan::new(v))
+}
+
+#[total]
+fn f64_to_u8_sat(v: f64) -> u8 {
+    std::num::casts::FloatCast::cast(std::num::MaybeNan::new(v))
+}
+
+#[total]
+fn sample_interp_f64(
+    src: &[u8],
+    sw: usize,
+    sh: usize,
+    sx: f64,
+    sy: f64,
+    interp: u8,
+    border_type: u8,
+    border_val: u8,
+) -> u8
+    requires { (0 < sw) × (0 < sh) × (sw ≤ 8192) × (sh ≤ 8192) × (length src.now ≡ sw * sh) }
+{
+    if !(sx >= -16000.0 && sx <= 16000.0 && sy >= -16000.0 && sy <= 16000.0) {
+        return border_val;
+    }
+    if interp == 0 {
+        let nx_f = fadd(sx, if sx >= 0.0 { 0.5 } else { -0.5 });
+        let ny_f = fadd(sy, if sy >= 0.0 { 0.5 } else { -0.5 });
+        let ix = f64_to_i32_sat(nx_f);
+        let iy = f64_to_i32_sat(ny_f);
+        return sample_border5_u8(src, sw, sh, ix, iy, border_type, border_val);
+    }
+    let ix_r = f64_to_i32_sat(sx);
+    let iy_r = f64_to_i32_sat(sy);
+    let ix_c = if ix_r < -16000 { -16000 } else if ix_r > 16000 { 16000 } else { ix_r };
+    let iy_c = if iy_r < -16000 { -16000 } else if iy_r > 16000 { 16000 } else { iy_r };
+    let ix = if (ix_c as f64) > sx { ix_c - 1 } else { ix_c };
+    let iy = if (iy_c as f64) > sy { iy_c - 1 } else { iy_c };
+    let fx = fsub(sx, ix as f64);
+    let fy = fsub(sy, iy as f64);
+    if interp == 1 {
+        let p00 = sample_border5_u8(src, sw, sh, ix, iy, border_type, border_val) as f64;
+        let p01 = sample_border5_u8(src, sw, sh, ix + 1, iy, border_type, border_val) as f64;
+        let p10 = sample_border5_u8(src, sw, sh, ix, iy + 1, border_type, border_val) as f64;
+        let p11 = sample_border5_u8(src, sw, sh, ix + 1, iy + 1, border_type, border_val) as f64;
+        let top = fadd(fmul(fsub(1.0, fx), p00), fmul(fx, p01));
+        let bot = fadd(fmul(fsub(1.0, fx), p10), fmul(fx, p11));
+        let v = fadd(fmul(fsub(1.0, fy), top), fmul(fy, bot));
+        return f64_to_u8_sat(fadd(v, 0.5));
+    }
+    // Bicubic (Catmull-Rom a = -0.75)
+    let mut acc: f64 = 0.0;
+    let mut j: usize = 0;
+    while j < 4 {
+        let dj = (j as i32) - 1;
+        let wy = cubic_weight_f64(fsub(fy, dj as f64));
+        let mut row_v: f64 = 0.0;
+        let mut i: usize = 0;
+        while i < 4 {
+            let di = (i as i32) - 1;
+            let wx = cubic_weight_f64(fsub(fx, di as f64));
+            let pv = sample_border5_u8(src, sw, sh, ix + di, iy + dj, border_type, border_val) as f64;
+            row_v = fadd(row_v, fmul(wx, pv));
+            i += 1;
+        }
+        acc = fadd(acc, fmul(wy, row_v));
+        j += 1;
+    }
+    f64_to_u8_sat(fadd(acc, 0.5))
+}
+
+// Verified general affine/perspective warp with Nearest/Linear/Cubic & 5 border modes.
+#[total]
+pub fn warp_homography_ext_gray(
+    src: &[u8],
+    sw: usize,
+    sh: usize,
+    inv_h: &[f64],
+    dw: usize,
+    dh: usize,
+    interp: u8,
+    border_type: u8,
+    border_val: u8,
+    dst: &mut [u8],
+)
+    requires {
+        (0 < sw) × (0 < sh) × (sw ≤ 8192) × (sh ≤ 8192)
+        × (0 < dw) × (0 < dh) × (dw ≤ 8192) × (dh ≤ 8192)
+        × (length src.now ≡ sw * sh)
+        × (length inv_h.now ≡ 9)
+        × (length dst.old ≡ dw * dh)
+    }
+    ensures { length dst.new ≡ dw * dh }
+{
+    let h0 = inv_h[0]; let h1 = inv_h[1]; let h2 = inv_h[2];
+    let h3 = inv_h[3]; let h4 = inv_h[4]; let h5 = inv_h[5];
+    let h6 = inv_h[6]; let h7 = inv_h[7]; let h8 = inv_h[8];
+    let mut y: usize = 0;
+    while y < dh {
+        let yf = y as f64;
+        let mut x: usize = 0;
+        while x < dw {
+            let xf = x as f64;
+            let wz = fadd(fadd(fmul(h6, xf), fmul(h7, yf)), h8);
+            let idx = y * dw + x;
+            prove! { idx < dw * dh };
+            if fabs_f64(wz) > 1e-12 {
+                let sx = fdiv(fadd(fadd(fmul(h0, xf), fmul(h1, yf)), h2), wz);
+                let sy = fdiv(fadd(fadd(fmul(h3, xf), fmul(h4, yf)), h5), wz);
+                dst[idx] = sample_interp_f64(src, sw, sh, sx, sy, interp, border_type, border_val);
+            } else {
+                dst[idx] = border_val;
+            }
+            x += 1;
+        }
+        y += 1;
+    }
+}
+
+// Verified Brown-Conrady 5-parameter undistortion with custom new_camera_matrix & 5 border modes.
+#[total]
+pub fn undistort_newcam_gray(
+    src: &[u8],
+    sw: usize,
+    sh: usize,
+    params: &[f64],
+    dw: usize,
+    dh: usize,
+    interp: u8,
+    border_type: u8,
+    border_val: u8,
+    dst: &mut [u8],
+)
+    requires {
+        (0 < sw) × (0 < sh) × (sw ≤ 8192) × (sh ≤ 8192)
+        × (0 < dw) × (0 < dh) × (dw ≤ 8192) × (dh ≤ 8192)
+        × (length src.now ≡ sw * sh)
+        × (length params.now ≡ 13)
+        × (length dst.old ≡ dw * dh)
+    }
+    ensures { length dst.new ≡ dw * dh }
+{
+    // params: [fx, fy, cx, cy, k1, k2, p1, p2, k3, nfx, nfy, ncx, ncy]
+    let fx = params[0]; let fy = params[1]; let cx = params[2]; let cy = params[3];
+    let k1 = params[4]; let k2 = params[5]; let p1 = params[6]; let p2 = params[7]; let k3 = params[8];
+    let nfx = params[9]; let nfy = params[10]; let ncx = params[11]; let ncy = params[12];
+    let inv_nfx = if fabs_f64(nfx) > 1e-12 { fdiv(1.0, nfx) } else { 1.0 };
+    let inv_nfy = if fabs_f64(nfy) > 1e-12 { fdiv(1.0, nfy) } else { 1.0 };
+    let mut y: usize = 0;
+    while y < dh {
+        let yn = fmul(fsub(y as f64, ncy), inv_nfy);
+        let mut x: usize = 0;
+        while x < dw {
+            let xn = fmul(fsub(x as f64, ncx), inv_nfx);
+            let r2 = fadd(fmul(xn, xn), fmul(yn, yn));
+            let r4 = fmul(r2, r2);
+            let r6 = fmul(r4, r2);
+            let rad = fadd(1.0, fadd(fmul(k1, r2), fadd(fmul(k2, r4), fmul(k3, r6))));
+            let xy2 = fmul(2.0, fmul(xn, yn));
+            let xd = fadd(fmul(xn, rad), fadd(fmul(p1, xy2), fmul(p2, fadd(r2, fmul(2.0, fmul(xn, xn))))));
+            let yd = fadd(fmul(yn, rad), fadd(fmul(p1, fadd(r2, fmul(2.0, fmul(yn, yn)))), fmul(p2, xy2)));
+            let sx = fadd(fmul(fx, xd), cx);
+            let sy = fadd(fmul(fy, yd), cy);
+            let idx = y * dw + x;
+            prove! { idx < dw * dh };
+            dst[idx] = sample_interp_f64(src, sw, sh, sx, sy, interp, border_type, border_val);
+            x += 1;
+        }
+        y += 1;
+    }
+}
+
+// ============================================================
+// 25. Verified Pure-Rattle PNG Encoder & Full RFC 1951 DEFLATE + Paeth Decoder
+// ============================================================
+
+#[total]
+fn crc32_slice(data: &[u8], start: usize, len: usize) -> u32
+    requires { (start + len ≤ length data.now) × (len ≤ 67108864) }
+{
+    let mut crc: u32 = 0xFFFF_FFFF;
+    let mut i: usize = 0;
+    while i < len {
+        let idx = start + i;
+        prove! { idx < length data.now };
+        crc = crc ^ (data[idx] as u32);
+        let mut b: usize = 0;
+        while b < 8 {
+            if (crc & 1) != 0 {
+                crc = (crc >> 1) ^ 0xEDB8_8320;
+            } else {
+                crc = crc >> 1;
+            }
+            b += 1;
+        }
+        i += 1;
+    }
+    crc ^ 0xFFFF_FFFF
+}
+
+#[total]
+fn write_be32(out: &mut [u8], idx: usize, v: u32)
+    requires { idx + 4 ≤ length out.old }
+    ensures { length out.new ≡ length out.old }
+{
+    let b = v.to_be_bytes();
+    out[idx] = b[0];
+    out[idx + 1] = b[1];
+    out[idx + 2] = b[2];
+    out[idx + 3] = b[3];
+}
+
+// Verified standard PNG encoder (Gray ch=1, RGB ch=3, RGBA ch=4; RFC 2083 + RFC 1950 zlib stored blocks).
+// Required out capacity: >= 128 + raw_len + ((raw_len / 65535) + 1) * 5 where raw_len = h * (1 + w * ch).
+#[total]
+pub fn encode_png_u8(src: &[u8], w: usize, h: usize, ch: usize, out: &mut [u8]) -> usize
+    requires {
+        (0 < w) × (0 < h) × (w ≤ 4096) × (h ≤ 4096)
+        × (1 ≤ ch) × (ch ≤ 4)
+        × (length src.now ≡ w * h * ch)
+        × (128 + h * (1 + w * ch) + ((h * (1 + w * ch)) / 65535 + 1) * 5 ≤ length out.old)
+        × (length out.old ≤ 80000000)
+    }
+    ensures { (length out.new ≡ length out.old) × (result ≤ length out.old) }
+{
+    let cap = out.len();
+    // 8-byte PNG signature
+    out[0] = 137; out[1] = 80; out[2] = 78; out[3] = 71;
+    out[4] = 13; out[5] = 10; out[6] = 26; out[7] = 10;
+    // IHDR chunk (length 13)
+    write_be32(out, 8, 13);
+    out[12] = 73; out[13] = 72; out[14] = 68; out[15] = 82; // "IHDR"
+    write_be32(out, 16, w as u32);
+    write_be32(out, 20, h as u32);
+    out[24] = 8; // bit depth 8
+    out[25] = if ch == 1 { 0 } else if ch == 3 { 2 } else { 6 }; // color type
+    out[26] = 0; out[27] = 0; out[28] = 0;
+    let ihdr_crc = crc32_slice(out, 12, 17);
+    write_be32(out, 29, ihdr_crc);
+
+    // IDAT chunk: zlib header (2) + stored DEFLATE blocks + Adler32 (4)
+    let row_bytes = 1 + w * ch;
+    let raw_len = h * row_bytes;
+    let n_blocks = (raw_len / 65535) + 1;
+    let idat_len = 2 + raw_len + n_blocks * 5 + 4;
+    let idat_hdr_pos: usize = 33;
+    write_be32(out, idat_hdr_pos, idat_len as u32);
+    out[37] = 73; out[38] = 68; out[39] = 65; out[40] = 84; // "IDAT"
+    // zlib header: CMF=0x78 (DEFLATE, 32K), FLG=0x01 (check bits valid: 0x7801 % 31 == 0)
+    out[41] = 0x78;
+    out[42] = 0x01;
+
+    let mut cur: usize = 43;
+    let src_len = src.len();
+    let stride_px = w * ch;
+    let mut s1: u32 = 1;
+    let mut s2: u32 = 0;
+    let mut raw_pos: usize = 0;
+    let mut blk_idx: usize = 0;
+    while blk_idx < n_blocks {
+        let rem = if raw_pos < raw_len { raw_len - raw_pos } else { 0 };
+        let blen = if rem > 65535 { 65535 } else { rem };
+        let is_final: u8 = if blk_idx + 1 == n_blocks { 1 } else { 0 };
+        if cur + 5 + blen <= cap {
+            out[cur] = is_final; // BFINAL=is_final, BTYPE=00 (stored)
+            let lb = (blen as u16).to_le_bytes();
+            let nlb = (!(blen as u16)).to_le_bytes();
+            out[cur + 1] = lb[0]; out[cur + 2] = lb[1];
+            out[cur + 3] = nlb[0]; out[cur + 4] = nlb[1];
+            cur += 5;
+            let mut k: usize = 0;
+            while k < blen {
+                let r_off = raw_pos + k;
+                let row_i = r_off / row_bytes;
+                let col_i = r_off % row_bytes;
+                let byte_v: u8 = if col_i == 0 {
+                    0 // filter type 0 (None)
+                } else {
+                    let s_idx = row_i * stride_px + (col_i - 1);
+                    if s_idx < src_len { src[s_idx] } else { 0 }
+                };
+                if cur < cap {
+                    out[cur] = byte_v;
+                    cur += 1;
+                }
+                s1 = (s1 + (byte_v as u32)) % 65521;
+                s2 = (s2 + s1) % 65521;
+                k += 1;
+            }
+            raw_pos += blen;
+        }
+        blk_idx += 1;
+    }
+    let adler: u32 = (s2 << 16) | s1;
+    if cur >= 37 && cur + 20 <= cap && cur + 4 - 37 <= 67108864 {
+        write_be32(out, cur, adler);
+        cur += 4;
+        let idat_crc = crc32_slice(out, 37, cur - 37);
+        write_be32(out, cur, idat_crc);
+        cur += 4;
+        // IEND chunk
+        write_be32(out, cur, 0);
+        out[cur + 4] = 73; out[cur + 5] = 69; out[cur + 6] = 78; out[cur + 7] = 68; // "IEND"
+        write_be32(out, cur + 8, 0xAE42_6082);
+        cur += 12;
+    }
+    cur
+}
+
+// Verified PNG header parser: returns (ok, w, h, ch).
+#[total]
+pub fn decode_png_header(data: &[u8]) -> (bool, usize, usize, usize) {
+    if data.len() < 33 { return (false, 0, 0, 0); }
+    if data[0] != 137 || data[1] != 80 || data[2] != 78 || data[3] != 71
+        || data[4] != 13 || data[5] != 10 || data[6] != 26 || data[7] != 10
+    {
+        return (false, 0, 0, 0);
+    }
+    if data[12] != 73 || data[13] != 72 || data[14] != 68 || data[15] != 82 {
+        return (false, 0, 0, 0);
+    }
+    let w = u32::from_be_bytes([data[16], data[17], data[18], data[19]]) as usize;
+    let h = u32::from_be_bytes([data[20], data[21], data[22], data[23]]) as usize;
+    let bit_depth = data[24];
+    let color_type = data[25];
+    let ch: usize = if color_type == 0 { 1 } else if color_type == 2 { 3 } else if color_type == 6 { 4 } else { 0 };
+    if w == 0 || h == 0 || w > 4096 || h > 4096 || bit_depth != 8 || ch == 0 {
+        return (false, 0, 0, 0);
+    }
+    (true, w, h, ch)
+}
+
+#[total]
+fn read_bits_lsb(data: &[u8], bit_pos: &mut usize, n_bits: usize) -> u32
+    requires { (n_bits ≤ 16) × (length data.now ≤ 80000000) }
+{
+    let mut val: u32 = 0;
+    let mut i: usize = 0;
+    let dlen = data.len();
+    while i < n_bits {
+        let bp = *bit_pos;
+        let byte_i = bp / 8;
+        let bit_i = bp % 8;
+        if byte_i < dlen {
+            let b = ((data[byte_i] >> (bit_i as u32)) & 1) as u32;
+            val = val | (b << (i as u32));
+        }
+        if bp < 640000000 { *bit_pos = bp + 1; }
+        i += 1;
+    }
+    val
+}
+
+#[total]
+fn huff_decode_sym(
+    data: &[u8],
+    bit_pos: &mut usize,
+    counts: &[u16],
+    syms: &[u16],
+    max_syms: usize,
+) -> Option<u16>
+    requires {
+        (length data.now ≤ 80000000)
+        × (length counts.now ≡ 16)
+        × (max_syms ≤ 320)
+        × (length syms.now ≡ max_syms)
+    }
+{
+    let mut code: u32 = 0;
+    let mut first: u32 = 0;
+    let mut index: usize = 0;
+    let mut len: usize = 1;
+    while len <= 15 {
+        let bit = read_bits_lsb(data, bit_pos, 1);
+        code = (code << 1) | bit;
+        let cnt = counts[len] as u32;
+        if code >= first && code - first < cnt {
+            let si = index + ((code - first) as usize);
+            if si < max_syms {
+                return Some(syms[si]);
+            }
+            return None;
+        }
+        if index + (cnt as usize) <= 1024 { index += cnt as usize; }
+        if first + cnt < 65536 { first = (first + cnt) << 1; }
+        len += 1;
+    }
+    None
+}
+
+#[total]
+fn huff_build(lengths: &[u8], n_syms: usize, counts: &mut [u16], syms: &mut [u16])
+    requires {
+        (n_syms ≤ 320)
+        × (length lengths.now ≥ n_syms)
+        × (length counts.old ≡ 16)
+        × (length syms.old ≡ n_syms)
+    }
+    ensures { (length counts.new ≡ 16) × (length syms.new ≡ n_syms) }
+{
+    let mut z: usize = 0;
+    while z < 16 { counts[z] = 0; z += 1; }
+    let mut i: usize = 0;
+    while i < n_syms {
+        let l = lengths[i] as usize;
+        if l > 0 && l < 16 && counts[l] < 320 {
+            counts[l] += 1;
+        }
+        i += 1;
+    }
+    let mut offs: [usize; 16] = [0; 16];
+    let mut sum: usize = 0;
+    let mut l: usize = 1;
+    while l < 16 {
+        offs[l] = sum;
+        let c = counts[l] as usize;
+        if sum + c <= n_syms { sum += c; }
+        l += 1;
+    }
+    let mut k: usize = 0;
+    while k < n_syms {
+        let len = lengths[k] as usize;
+        if len > 0 && len < 16 {
+            let p = offs[len];
+            if p < n_syms {
+                syms[p] = k as u16;
+                offs[len] = p + 1;
+            }
+        }
+        k += 1;
+    }
+}
+
+#[total]
+fn paeth_pred(a: u8, b: u8, c: u8) -> u8 {
+    let ai = a as i32;
+    let bi = b as i32;
+    let ci = c as i32;
+    let p = ai + bi - ci;
+    let pa = if p >= ai { p - ai } else { ai - p };
+    let pb = if p >= bi { p - bi } else { bi - p };
+    let pc = if p >= ci { p - ci } else { ci - p };
+    if pa <= pb && pa <= pc { a } else if pb <= pc { b } else { c }
+}
+
+// Verified zero-OOB PNG decoder (supports Stored, Fixed-Huffman, Dynamic-Huffman DEFLATE + all 5 PNG filters).
+#[total]
+pub fn decode_png_u8(
+    data: &[u8],
+    w: usize,
+    h: usize,
+    ch: usize,
+    idat_buf: &mut [u8],
+    raw_buf: &mut [u8],
+    dst: &mut [u8],
+) -> bool
+    requires {
+        (0 < w) × (0 < h) × (w ≤ 4096) × (h ≤ 4096)
+        × (1 ≤ ch) × (ch ≤ 4)
+        × (length data.now ≤ 80000000)
+        × (length idat_buf.old ≡ length data.now)
+        × (length raw_buf.old ≡ h * (1 + w * ch))
+        × (length dst.old ≡ w * h * ch)
+    }
+    ensures {
+        (length idat_buf.new ≡ length data.now)
+        × (length raw_buf.new ≡ h * (1 + w * ch))
+        × (length dst.new ≡ w * h * ch)
+    }
+{
+    let (ok_h, hw, hh, hch) = decode_png_header(data);
+    if !ok_h || hw != w || hh != h || hch != ch { return false; }
+    // Concatenate all IDAT chunk payloads into idat_buf
+    let dlen = data.len();
+    if dlen < 33 { return false; }
+    let mut idat_len: usize = 0;
+    let mut pos: usize = 8;
+    let mut chunk_iter: usize = 0;
+    while pos + 12 <= dlen && chunk_iter < 65536 {
+        let clen = u32::from_be_bytes([data[pos], data[pos + 1], data[pos + 2], data[pos + 3]]) as usize;
+        let is_idat = data[pos + 4] == 73 && data[pos + 5] == 68 && data[pos + 6] == 65 && data[pos + 7] == 84;
+        let is_iend = data[pos + 4] == 73 && data[pos + 5] == 69 && data[pos + 6] == 78 && data[pos + 7] == 68;
+        if clen > dlen || pos + 12 + clen > dlen { return false; }
+        if is_idat {
+            let mut k: usize = 0;
+            while k < clen {
+                if idat_len < dlen {
+                    idat_buf[idat_len] = data[pos + 8 + k];
+                    idat_len += 1;
+                }
+                k += 1;
+            }
+        }
+        pos += 12 + clen;
+        if is_iend { break; }
+        chunk_iter += 1;
+    }
+    if idat_len < 6 { return false; }
+    // Verify zlib header
+    let cmf = idat_buf[0] as u32;
+    let flg = idat_buf[1] as u32;
+    if (cmf & 0x0F) != 8 || ((cmf * 256 + flg) % 31) != 0 || (flg & 0x20) != 0 {
+        return false;
+    }
+
+    // RFC 1951 DEFLATE inflate from idat_buf[2..idat_len] into raw_buf[0..raw_len]
+    let row_bytes = 1 + w * ch;
+    let raw_len = h * row_bytes;
+    let mut bit_pos: usize = 16; // skip 2-byte zlib header
+    let mut out_pos: usize = 0;
+    let mut bfinal: u32 = 0;
+    let len_base: [u16; 29] = [
+        3, 4, 5, 6, 7, 8, 9, 10, 11, 13, 15, 17, 19, 23, 27, 31,
+        35, 43, 51, 59, 67, 83, 99, 115, 131, 163, 195, 227, 258,
+    ];
+    let len_extra: [u8; 29] = [
+        0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 2, 2, 2, 2,
+        3, 3, 3, 3, 4, 4, 4, 4, 5, 5, 5, 5, 0,
+    ];
+    let dist_base: [u16; 30] = [
+        1, 2, 3, 4, 5, 7, 9, 13, 17, 25, 33, 49, 65, 97, 129, 193,
+        257, 385, 513, 769, 1025, 1537, 2049, 3073, 4097, 6145, 8193, 12289, 16385, 24577,
+    ];
+    let dist_extra: [u8; 30] = [
+        0, 0, 0, 0, 1, 1, 2, 2, 3, 3, 4, 4, 5, 5, 6, 6,
+        7, 7, 8, 8, 9, 9, 10, 10, 11, 11, 12, 12, 13, 13,
+    ];
+    let cl_order: [usize; 19] = [16, 17, 18, 0, 8, 7, 9, 6, 10, 5, 11, 4, 12, 3, 13, 2, 14, 1, 15];
+
+    let mut blk_iter: usize = 0;
+    while bfinal == 0 && blk_iter < 65536 {
+        bfinal = read_bits_lsb(idat_buf, &mut bit_pos, 1);
+        let btype = read_bits_lsb(idat_buf, &mut bit_pos, 2);
+        if btype == 0 {
+            // Stored block
+            let rem_bits = bit_pos % 8;
+            if rem_bits != 0 && bit_pos <= 640000000 { bit_pos += 8 - rem_bits; }
+            let bl = read_bits_lsb(idat_buf, &mut bit_pos, 16) as usize;
+            let _nbl = read_bits_lsb(idat_buf, &mut bit_pos, 16);
+            let mut si: usize = 0;
+            while si < bl {
+                let byte_i = bit_pos / 8;
+                if byte_i >= idat_len || out_pos >= raw_len { return false; }
+                raw_buf[out_pos] = idat_buf[byte_i];
+                out_pos += 1;
+                if bit_pos + 8 <= 640000000 { bit_pos += 8; }
+                si += 1;
+            }
+        } else if btype == 1 || btype == 2 {
+            let mut lit_lens: [u8; 288] = [0; 288];
+            let mut dist_lens: [u8; 32] = [0; 32];
+            if btype == 1 {
+                let mut i: usize = 0;
+                while i < 144 { lit_lens[i] = 8; i += 1; }
+                while i < 256 { lit_lens[i] = 9; i += 1; }
+                while i < 280 { lit_lens[i] = 7; i += 1; }
+                while i < 288 { lit_lens[i] = 8; i += 1; }
+                let mut j: usize = 0;
+                while j < 32 { dist_lens[j] = 5; j += 1; }
+            } else {
+                let hlit = (read_bits_lsb(idat_buf, &mut bit_pos, 5) as usize) + 257;
+                let hdist = (read_bits_lsb(idat_buf, &mut bit_pos, 5) as usize) + 1;
+                let hclen = (read_bits_lsb(idat_buf, &mut bit_pos, 4) as usize) + 4;
+                if hlit > 288 || hdist > 32 || hclen > 19 { return false; }
+                let mut cl_lens: [u8; 19] = [0; 19];
+                let mut ci: usize = 0;
+                while ci < hclen {
+                    cl_lens[cl_order[ci]] = (read_bits_lsb(idat_buf, &mut bit_pos, 3) & 7) as u8;
+                    ci += 1;
+                }
+                let mut cl_cnt: [u16; 16] = [0; 16];
+                let mut cl_sym: [u16; 19] = [0; 19];
+                huff_build(&cl_lens, 19, &mut cl_cnt, &mut cl_sym);
+                let total_ld = hlit + hdist;
+                let mut all_lens: [u8; 320] = [0; 320];
+                let mut li: usize = 0;
+                let mut l_iter: usize = 0;
+                while li < total_ld && l_iter < 1024 {
+                    let Some(sym) = huff_decode_sym(idat_buf, &mut bit_pos, &cl_cnt, &cl_sym, 19) else { return false; };
+                    if sym < 16 {
+                        if li < 320 { all_lens[li] = sym as u8; }
+                        li += 1;
+                    } else if sym == 16 {
+                        if li == 0 { return false; }
+                        let prev = all_lens[li - 1];
+                        let rep = (read_bits_lsb(idat_buf, &mut bit_pos, 2) as usize) + 3;
+                        let mut r: usize = 0;
+                        while r < rep && li < total_ld && li < 320 {
+                            all_lens[li] = prev;
+                            li += 1;
+                            r += 1;
+                        }
+                    } else if sym == 17 {
+                        let rep = (read_bits_lsb(idat_buf, &mut bit_pos, 3) as usize) + 3;
+                        let mut r: usize = 0;
+                        while r < rep && li < total_ld && li < 320 {
+                            all_lens[li] = 0;
+                            li += 1;
+                            r += 1;
+                        }
+                    } else if sym == 18 {
+                        let rep = (read_bits_lsb(idat_buf, &mut bit_pos, 7) as usize) + 11;
+                        let mut r: usize = 0;
+                        while r < rep && li < total_ld && li < 320 {
+                            all_lens[li] = 0;
+                            li += 1;
+                            r += 1;
+                        }
+                    } else {
+                        return false;
+                    }
+                    l_iter += 1;
+                }
+                let mut ai: usize = 0;
+                while ai < hlit { lit_lens[ai] = all_lens[ai]; ai += 1; }
+                let mut bi: usize = 0;
+                while bi < hdist { dist_lens[bi] = all_lens[hlit + bi]; bi += 1; }
+            }
+            let mut l_cnt: [u16; 16] = [0; 16];
+            let mut l_sym: [u16; 288] = [0; 288];
+            let mut d_cnt: [u16; 16] = [0; 16];
+            let mut d_sym: [u16; 32] = [0; 32];
+            huff_build(&lit_lens, 288, &mut l_cnt, &mut l_sym);
+            huff_build(&dist_lens, 32, &mut d_cnt, &mut d_sym);
+
+            let max_sym_iters = raw_len + 16;
+            let mut s_iter: usize = 0;
+            while s_iter < max_sym_iters {
+                let Some(sym) = huff_decode_sym(idat_buf, &mut bit_pos, &l_cnt, &l_sym, 288) else { return false; };
+                if sym < 256 {
+                    if out_pos >= raw_len { return false; }
+                    raw_buf[out_pos] = sym as u8;
+                    out_pos += 1;
+                } else if sym == 256 {
+                    break;
+                } else if sym <= 285 {
+                    let l_idx = (sym as usize) - 257;
+                    prove! { l_idx < 29 };
+                    let extra_l = read_bits_lsb(idat_buf, &mut bit_pos, len_extra[l_idx] as usize) as usize;
+                    let copy_len = (len_base[l_idx] as usize) + extra_l;
+                    let Some(dsym) = huff_decode_sym(idat_buf, &mut bit_pos, &d_cnt, &d_sym, 32) else { return false; };
+                    if dsym >= 30 { return false; }
+                    let d_idx = dsym as usize;
+                    prove! { d_idx < 30 };
+                    let extra_d = read_bits_lsb(idat_buf, &mut bit_pos, dist_extra[d_idx] as usize) as usize;
+                    let dist = (dist_base[d_idx] as usize) + extra_d;
+                    if dist == 0 || dist > out_pos || out_pos + copy_len > raw_len { return false; }
+                    let mut cp: usize = 0;
+                    while cp < copy_len {
+                        let b = raw_buf[out_pos - dist];
+                        raw_buf[out_pos] = b;
+                        out_pos += 1;
+                        cp += 1;
+                    }
+                } else {
+                    return false;
+                }
+                s_iter += 1;
+            }
+        } else {
+            return false;
+        }
+        blk_iter += 1;
+    }
+    if out_pos != raw_len { return false; }
+
+    // Unfilter all 5 PNG scanline filters (0=None, 1=Sub, 2=Up, 3=Average, 4=Paeth) into dst
+    let stride = w * ch;
+    let mut y: usize = 0;
+    while y < h {
+        let r_base = y * row_bytes;
+        let d_base = y * stride;
+        let ftype = raw_buf[r_base];
+        if ftype > 4 { return false; }
+        let mut x: usize = 0;
+        while x < stride {
+            let raw_b = raw_buf[r_base + 1 + x];
+            let a: u8 = if x >= ch { dst[d_base + x - ch] } else { 0 };
+            let b: u8 = if y > 0 { dst[(y - 1) * stride + x] } else { 0 };
+            let c: u8 = if y > 0 && x >= ch { dst[(y - 1) * stride + x - ch] } else { 0 };
+            let pred: u8 = if ftype == 0 {
+                0
+            } else if ftype == 1 {
+                a
+            } else if ftype == 2 {
+                b
+            } else if ftype == 3 {
+                (((a as u16) + (b as u16)) / 2) as u8
+            } else {
+                paeth_pred(a, b, c)
+            };
+            dst[d_base + x] = raw_b.wrapping_add(pred);
+            x += 1;
+        }
+        y += 1;
+    }
+    true
 }

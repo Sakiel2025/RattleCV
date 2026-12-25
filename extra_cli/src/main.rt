@@ -142,6 +142,27 @@ use vision::{
     distance_transform_l1_gray,
     estimate_affine_ransac_f64,
     find_homography_ransac_f64,
+    find_contours_suzuki_gray,
+    moments_image_24_f64,
+    moments_contour_24_f64,
+    distance_transform_ext_gray,
+    point_in_polygon_dist_f64,
+    match_template_all_f64_gray,
+    draw_line_thick_hwc3,
+    bilateral_filter_rgb,
+    connected_components_8_gray,
+    good_features_to_track_gray,
+    threshold_modes_u8,
+    adaptive_threshold_ext_gray,
+    canny_ext_gray,
+    morph_hitmiss_gray,
+    normalize_f64,
+    laplacian_ksize_i32_gray,
+    warp_homography_ext_gray,
+    undistort_newcam_gray,
+    encode_png_u8,
+    decode_png_header,
+    decode_png_u8,
 };
 
 #[derive(Drop)]
@@ -2482,6 +2503,533 @@ fn handle_v06(op: u16, input: &mut Input, scratch: &mut Scratch) -> Option<()> {
         let mut m: usize = 0;
         while m < n { out_b.push(mask[m]); m += 1; }
         let Ok(()) = io::write_all(1, out_b.as_slice()) else { return None; };
+        return Some(());
+    }
+    // op 124: find_contours_suzuki_gray ([u16 w,h,mode,approx][u32 max_c,max_p][w*h u8] -> [u32 nc,np][(nc+1) u32 off][nc*4 i32 hier][np*2 u16 xy])
+    if op == 124 {
+        let w = input.word()? as usize;
+        let h = input.word()? as usize;
+        let mode = input.word()?;
+        let approx = input.word()?;
+        let max_c = input.u32_word()? as usize;
+        let max_p = input.u32_word()? as usize;
+        if w == 0 || h == 0 || w > 4096 || h > 4096 || mode > 3 || max_c == 0 || max_c > 65536 || max_p == 0 || max_p > 524288 {
+            return None;
+        }
+        read_into_u8(input, &mut scratch.src, w * h)?;
+        let g_len = (w + 2) * (h + 2);
+        let mut grid: Vec<i32> = Vec::with_capacity(g_len);
+        let mut gi: usize = 0;
+        while gi < g_len { grid.push(0i32); gi += 1; }
+        let mut is_hole: Vec<u8> = Vec::with_capacity(max_c + 2);
+        let mut par_id: Vec<i32> = Vec::with_capacity(max_c + 2);
+        let mut ci: usize = 0;
+        while ci < max_c + 2 { is_hole.push(0u8); par_id.push(-1i32); ci += 1; }
+        let mut out_xy: Vec<u16> = Vec::with_capacity(max_p * 2);
+        let mut pi: usize = 0;
+        while pi < max_p * 2 { out_xy.push(0u16); pi += 1; }
+        let mut out_off: Vec<u32> = Vec::with_capacity(max_c + 1);
+        let mut oi: usize = 0;
+        while oi < max_c + 1 { out_off.push(0u32); oi += 1; }
+        let mut out_hier: Vec<i32> = Vec::with_capacity(max_c * 4);
+        let mut hi: usize = 0;
+        while hi < max_c * 4 { out_hier.push(-1i32); hi += 1; }
+        if scratch.src.len() != w * h || grid.len() != g_len || is_hole.len() != max_c + 2 || par_id.len() != max_c + 2
+            || out_xy.len() != max_p * 2 || out_off.len() != max_c + 1 || out_hier.len() != max_c * 4
+        { return None; }
+        let (nc, np) = find_contours_suzuki_gray(
+            scratch.src.as_slice(), w, h, mode as u8, approx != 0, max_c, max_p,
+            grid.as_mut_slice(), is_hole.as_mut_slice(), par_id.as_mut_slice(),
+            out_xy.as_mut_slice(), out_off.as_mut_slice(), out_hier.as_mut_slice(),
+        );
+        let mut out_b: Vec<u8> = Vec::with_capacity(8 + (nc + 1) * 4 + nc * 16 + np * 4);
+        for b in (nc as u32).to_le_bytes() { out_b.push(b); }
+        for b in (np as u32).to_le_bytes() { out_b.push(b); }
+        let mut k: usize = 0;
+        while k <= nc { for b in out_off[k].to_le_bytes() { out_b.push(b); } k += 1; }
+        let mut k2: usize = 0;
+        while k2 < nc * 4 { for b in out_hier[k2].to_le_bytes() { out_b.push(b); } k2 += 1; }
+        let mut k3: usize = 0;
+        while k3 < np * 2 { for b in out_xy[k3].to_le_bytes() { out_b.push(b); } k3 += 1; }
+        let Ok(()) = io::write_all(1, out_b.as_slice()) else { return None; };
+        return Some(());
+    }
+    // op 125: moments_24_and_hu ([u16 kind] + payload -> [31 f64])
+    if op == 125 {
+        let kind = input.word()?;
+        let mut out_m: [f64; 31] = [0.0; 31];
+        if kind == 0 || kind == 1 {
+            let w = input.word()? as usize;
+            let h = input.word()? as usize;
+            if w == 0 || h == 0 || w > 4096 || h > 4096 { return None; }
+            read_into_u8(input, &mut scratch.src, w * h)?;
+            if scratch.src.len() != w * h { return None; }
+            moments_image_24_f64(scratch.src.as_slice(), w, h, kind == 1, &mut out_m);
+        } else if kind == 2 {
+            let n = input.u32_word()? as usize;
+            if n == 0 || n > 65536 { return None; }
+            let mut xs: Vec<f64> = Vec::with_capacity(n);
+            let mut ys: Vec<f64> = Vec::with_capacity(n);
+            let mut i: usize = 0;
+            while i < n { xs.push(f64::from_bits(input.u64_word()?)); i += 1; }
+            let mut j: usize = 0;
+            while j < n { ys.push(f64::from_bits(input.u64_word()?)); j += 1; }
+            if xs.len() != n || ys.len() != n { return None; }
+            moments_contour_24_f64(xs.as_slice(), ys.as_slice(), n, &mut out_m);
+        } else {
+            return None;
+        }
+        let mut out_b: Vec<u8> = Vec::with_capacity(31 * 8);
+        let mut k: usize = 0;
+        while k < 31 { for b in out_m[k].to_bits().to_le_bytes() { out_b.push(b); } k += 1; }
+        let Ok(()) = io::write_all(1, out_b.as_slice()) else { return None; };
+        return Some(());
+    }
+    // op 126: distance_transform_ext_gray ([u16 w,h,dist_type][w*h u8] -> [w*h f64])
+    if op == 126 {
+        let w = input.word()? as usize;
+        let h = input.word()? as usize;
+        let dt = input.word()?;
+        if w == 0 || h == 0 || w > 4096 || h > 4096 || dt > 2 { return None; }
+        read_into_u8(input, &mut scratch.src, w * h)?;
+        let n = w * h;
+        let mut dst_f: Vec<f64> = Vec::with_capacity(n);
+        let mut g_buf: Vec<f64> = Vec::with_capacity(n);
+        let mut zi: usize = 0;
+        while zi < n { dst_f.push(0.0); g_buf.push(0.0); zi += 1; }
+        let mut v_buf: Vec<i32> = Vec::with_capacity(w);
+        let mut z_buf: Vec<f64> = Vec::with_capacity(w + 1);
+        let mut wi: usize = 0;
+        while wi < w { v_buf.push(0i32); z_buf.push(0.0); wi += 1; }
+        z_buf.push(0.0);
+        if scratch.src.len() != n || dst_f.len() != n || g_buf.len() != n || v_buf.len() != w || z_buf.len() != w + 1 { return None; }
+        distance_transform_ext_gray(
+            scratch.src.as_slice(), w, h, dt as u8,
+            dst_f.as_mut_slice(), g_buf.as_mut_slice(), v_buf.as_mut_slice(), z_buf.as_mut_slice(),
+        );
+        let mut out_b: Vec<u8> = Vec::with_capacity(n * 8);
+        let mut k: usize = 0;
+        while k < n { for b in dst_f[k].to_bits().to_le_bytes() { out_b.push(b); } k += 1; }
+        let Ok(()) = io::write_all(1, out_b.as_slice()) else { return None; };
+        return Some(());
+    }
+    // op 127: point_in_polygon_dist_f64 ([u32 n][u16 meas][f64 qx,qy][n f64 xs][n f64 ys] -> [f64])
+    if op == 127 {
+        let n = input.u32_word()? as usize;
+        let meas = input.word()?;
+        let qx = f64::from_bits(input.u64_word()?);
+        let qy = f64::from_bits(input.u64_word()?);
+        if n < 3 || n > 65536 { return None; }
+        let mut xs: Vec<f64> = Vec::with_capacity(n);
+        let mut ys: Vec<f64> = Vec::with_capacity(n);
+        let mut i: usize = 0;
+        while i < n { xs.push(f64::from_bits(input.u64_word()?)); i += 1; }
+        let mut j: usize = 0;
+        while j < n { ys.push(f64::from_bits(input.u64_word()?)); j += 1; }
+        if xs.len() != n || ys.len() != n { return None; }
+        let res = point_in_polygon_dist_f64(xs.as_slice(), ys.as_slice(), n, qx, qy, meas != 0);
+        let b = res.to_bits().to_le_bytes();
+        let Ok(()) = io::write_all(1, &b) else { return None; };
+        return Some(());
+    }
+    // op 128: match_template_all_f64_gray ([u16 w,h,tw,th,mode][w*h u8][tw*th u8] -> [ow*oh f64])
+    if op == 128 {
+        let w = input.word()? as usize;
+        let h = input.word()? as usize;
+        let tw = input.word()? as usize;
+        let th = input.word()? as usize;
+        let mode = input.word()?;
+        if tw == 0 || th == 0 || tw > w || th > h || w > 4096 || h > 4096 || tw > 512 || th > 512 || mode > 5 { return None; }
+        read_into_u8(input, &mut scratch.src, w * h)?;
+        let tmpl = input.read_bytes(tw * th)?;
+        let ow = w - tw + 1;
+        let oh = h - th + 1;
+        let mut dst_f: Vec<f64> = Vec::with_capacity(ow * oh);
+        let mut zi: usize = 0;
+        while zi < ow * oh { dst_f.push(0.0); zi += 1; }
+        if scratch.src.len() != w * h || tmpl.len() != tw * th || dst_f.len() != ow * oh { return None; }
+        match_template_all_f64_gray(scratch.src.as_slice(), w, h, tmpl.as_slice(), tw, th, mode as u8, dst_f.as_mut_slice());
+        let mut out_b: Vec<u8> = Vec::with_capacity(ow * oh * 8);
+        let mut k: usize = 0;
+        while k < ow * oh { for b in dst_f[k].to_bits().to_le_bytes() { out_b.push(b); } k += 1; }
+        let Ok(()) = io::write_all(1, out_b.as_slice()) else { return None; };
+        return Some(());
+    }
+    // op 129: draw_line_thick_hwc3 ([u16 w,h][4 i32][4 u16 r,g,b,thick][3*w*h u8] -> [3*w*h u8])
+    if op == 129 {
+        let w = input.word()? as usize;
+        let h = input.word()? as usize;
+        let x0 = input.i32_word()?;
+        let y0 = input.i32_word()?;
+        let x1 = input.i32_word()?;
+        let y1 = input.i32_word()?;
+        let r = input.word()?;
+        let g = input.word()?;
+        let b = input.word()?;
+        let thick = input.word()? as usize;
+        if w == 0 || h == 0 || w > 8192 || h > 8192 || r > 255 || g > 255 || b > 255 || thick == 0 || thick > 64 { return None; }
+        read_into_u8(input, &mut scratch.src, 3 * w * h)?;
+        if scratch.src.len() != 3 * w * h { return None; }
+        draw_line_thick_hwc3(scratch.src.as_mut_slice(), w, h, x0, y0, x1, y1, r as u8, g as u8, b as u8, thick);
+        let Ok(()) = io::write_all(1, scratch.src.as_slice()) else { return None; };
+        return Some(());
+    }
+    // op 130: bilateral_filter_rgb ([u16 w,h,rad,bt,bv][3*w*h u8][(2r+1)^2 i32][442 i32] -> [3*w*h u8])
+    if op == 130 {
+        let w = input.word()? as usize;
+        let h = input.word()? as usize;
+        let rad = input.word()? as usize;
+        let bt = input.word()?;
+        let bv = input.word()?;
+        if w == 0 || h == 0 || w > 4096 || h > 4096 || rad < 1 || rad > 15 || bt > 4 || bv > 255 { return None; }
+        let diam = 2 * rad + 1;
+        let sw_len = diam * diam;
+        read_into_u8(input, &mut scratch.src, 3 * w * h)?;
+        let mut sw_v: Vec<i32> = Vec::with_capacity(sw_len);
+        let mut i: usize = 0;
+        while i < sw_len { sw_v.push(input.i32_word()?); i += 1; }
+        let mut rw_v: Vec<i32> = Vec::with_capacity(442);
+        let mut j: usize = 0;
+        while j < 442 { rw_v.push(input.i32_word()?); j += 1; }
+        ensure_u8(&mut scratch.dst, 3 * w * h)?;
+        if scratch.src.len() != 3 * w * h || sw_v.len() != sw_len || rw_v.len() != 442 || scratch.dst.len() != 3 * w * h { return None; }
+        bilateral_filter_rgb(
+            scratch.src.as_slice(), w, h, rad, bt as u8, bv as u8,
+            sw_v.as_slice(), rw_v.as_slice(), scratch.dst.as_mut_slice(),
+        );
+        let Ok(()) = io::write_all(1, scratch.dst.as_slice()) else { return None; };
+        return Some(());
+    }
+    // op 131: good_features_to_track_gray
+    if op == 131 {
+        let w = input.word()? as usize;
+        let h = input.word()? as usize;
+        let bsz = input.word()? as usize;
+        let use_h = input.word()?;
+        let use_m = input.word()?;
+        let max_c = input.word()? as usize;
+        let hk = f64::from_bits(input.u64_word()?);
+        let ql = f64::from_bits(input.u64_word()?);
+        let min_d2 = input.u64_word()?;
+        if w < 3 || h < 3 || w > 4096 || h > 4096 || bsz < 3 || bsz > 9 || bsz % 2 == 0 || max_c == 0 || max_c > 16384 {
+            return None;
+        }
+        read_into_u8(input, &mut scratch.src, w * h)?;
+        let mask_b = input.read_bytes(w * h)?;
+        let mut smap: Vec<f64> = Vec::with_capacity(w * h);
+        let mut zi: usize = 0;
+        while zi < w * h { smap.push(0.0); zi += 1; }
+        let mut cx: Vec<u16> = Vec::with_capacity(16384);
+        let mut cy: Vec<u16> = Vec::with_capacity(16384);
+        let mut cs: Vec<f64> = Vec::with_capacity(16384);
+        let mut ci: usize = 0;
+        while ci < 16384 { cx.push(0); cy.push(0); cs.push(0.0); ci += 1; }
+        let mut ox: Vec<u16> = Vec::with_capacity(max_c);
+        let mut oy: Vec<u16> = Vec::with_capacity(max_c);
+        let mut oi: usize = 0;
+        while oi < max_c { ox.push(0); oy.push(0); oi += 1; }
+        if scratch.src.len() != w * h || mask_b.len() != w * h || smap.len() != w * h
+            || cx.len() != 16384 || cy.len() != 16384 || cs.len() != 16384 || ox.len() != max_c || oy.len() != max_c
+        { return None; }
+        let cnt = good_features_to_track_gray(
+            scratch.src.as_slice(), mask_b.as_slice(), use_m != 0, w, h, bsz,
+            use_h != 0, hk, ql, min_d2, max_c,
+            smap.as_mut_slice(), cx.as_mut_slice(), cy.as_mut_slice(), cs.as_mut_slice(),
+            ox.as_mut_slice(), oy.as_mut_slice(),
+        );
+        let mut out_b: Vec<u8> = Vec::with_capacity(4 + cnt * 4);
+        for b in (cnt as u32).to_le_bytes() { out_b.push(b); }
+        let mut k: usize = 0;
+        while k < cnt { for b in ox[k].to_le_bytes() { out_b.push(b); } k += 1; }
+        let mut k2: usize = 0;
+        while k2 < cnt { for b in oy[k2].to_le_bytes() { out_b.push(b); } k2 += 1; }
+        let Ok(()) = io::write_all(1, out_b.as_slice()) else { return None; };
+        return Some(());
+    }
+    // op 132: connected_components_8_gray ([u16 w,h,with_stats][w*h u8] -> [u32 nl][w*h u32 labels][opt nl*7 u64 stats])
+    if op == 132 {
+        let w = input.word()? as usize;
+        let h = input.word()? as usize;
+        let with_stats = input.word()?;
+        if w == 0 || h == 0 || w > 4096 || h > 4096 { return None; }
+        let n = w * h;
+        if n > 16777216 { return None; }
+        read_into_u8(input, &mut scratch.src, n)?;
+        let mut parent: Vec<u32> = Vec::with_capacity(n + 1);
+        let mut labels: Vec<u32> = Vec::with_capacity(n);
+        let mut zi: usize = 0;
+        while zi < n { parent.push(0); labels.push(0); zi += 1; }
+        parent.push(0);
+        if scratch.src.len() != n || parent.len() != n + 1 || labels.len() != n { return None; }
+        let nl = connected_components_8_gray(scratch.src.as_slice(), w, h, parent.as_mut_slice(), labels.as_mut_slice()) as usize;
+        if with_stats == 0 {
+            let mut out_b: Vec<u8> = Vec::with_capacity(4 + n * 4);
+            for b in (nl as u32).to_le_bytes() { out_b.push(b); }
+            let mut k: usize = 0;
+            while k < n { for b in labels[k].to_le_bytes() { out_b.push(b); } k += 1; }
+            let Ok(()) = io::write_all(1, out_b.as_slice()) else { return None; };
+        } else {
+            if nl == 0 || nl > 67108865 { return None; }
+            let mut stats: Vec<u64> = Vec::with_capacity(nl * 7);
+            let mut si: usize = 0;
+            while si < nl * 7 { stats.push(0u64); si += 1; }
+            if stats.len() != nl * 7 { return None; }
+            connected_components_stats_gray(labels.as_slice(), w, h, nl, stats.as_mut_slice());
+            let mut out_b: Vec<u8> = Vec::with_capacity(4 + n * 4 + nl * 56);
+            for b in (nl as u32).to_le_bytes() { out_b.push(b); }
+            let mut k: usize = 0;
+            while k < n { for b in labels[k].to_le_bytes() { out_b.push(b); } k += 1; }
+            let mut k2: usize = 0;
+            while k2 < nl * 7 { for b in stats[k2].to_le_bytes() { out_b.push(b); } k2 += 1; }
+            let Ok(()) = io::write_all(1, out_b.as_slice()) else { return None; };
+        }
+        return Some(());
+    }
+    // op 133: threshold_modes_u8 ([u32 n][u16 thresh,maxval,mode,auto][n u8] -> [u8 used_t][n u8 dst])
+    if op == 133 {
+        let n = input.u32_word()? as usize;
+        let thresh = input.word()?;
+        let maxval = input.word()?;
+        let mode = input.word()?;
+        let auto_m = input.word()?;
+        if n == 0 || n > 67108864 || thresh > 255 || maxval > 255 || mode > 4 || auto_m > 2 { return None; }
+        read_into_u8(input, &mut scratch.src, n)?;
+        ensure_u8(&mut scratch.dst, n)?;
+        if scratch.src.len() != n || scratch.dst.len() != n { return None; }
+        let used = threshold_modes_u8(scratch.src.as_slice(), n, thresh as u8, maxval as u8, mode as u8, auto_m as u8, scratch.dst.as_mut_slice());
+        let hdr: [u8; 1] = [used];
+        let Ok(()) = io::write_all(1, &hdr) else { return None; };
+        let Ok(()) = io::write_all(1, scratch.dst.as_slice()) else { return None; };
+        return Some(());
+    }
+    // op 134: adaptive_threshold_ext_gray ([u16 w,h,bsz,maxval,method,inv][i32 c_bias][w*h u8] -> [w*h u8])
+    if op == 134 {
+        let w = input.word()? as usize;
+        let h = input.word()? as usize;
+        let bsz = input.word()? as usize;
+        let maxval = input.word()?;
+        let method = input.word()?;
+        let inv = input.word()?;
+        let c_bias = input.i32_word()?;
+        if w == 0 || h == 0 || w > 4096 || h > 4096 || bsz < 3 || bsz > 63 || bsz % 2 == 0 || maxval > 255 || method > 1 {
+            return None;
+        }
+        read_into_u8(input, &mut scratch.src, w * h)?;
+        let mut tmp_f: Vec<i32> = Vec::with_capacity(w * h);
+        let mut mbuf: Vec<u8> = Vec::with_capacity(w * h);
+        let mut zi: usize = 0;
+        while zi < w * h { tmp_f.push(0i32); mbuf.push(0u8); zi += 1; }
+        ensure_u8(&mut scratch.dst, w * h)?;
+        if scratch.src.len() != w * h || tmp_f.len() != w * h || mbuf.len() != w * h || scratch.dst.len() != w * h { return None; }
+        adaptive_threshold_ext_gray(
+            scratch.src.as_slice(), w, h, bsz, c_bias, maxval as u8, method as u8, inv != 0,
+            tmp_f.as_mut_slice(), mbuf.as_mut_slice(), scratch.dst.as_mut_slice(),
+        );
+        let Ok(()) = io::write_all(1, scratch.dst.as_slice()) else { return None; };
+        return Some(());
+    }
+    // op 135: canny_ext_gray ([u16 w,h,aperture,l2][u32 lo,hi][w*h u8] -> [w*h u8])
+    if op == 135 {
+        let w = input.word()? as usize;
+        let h = input.word()? as usize;
+        let ap = input.word()? as usize;
+        let l2 = input.word()?;
+        let lo = input.u32_word()?;
+        let hi = input.u32_word()?;
+        if w == 0 || h == 0 || w > 4096 || h > 4096 || (ap != 3 && ap != 5 && ap != 7) { return None; }
+        let n = w * h;
+        read_into_u8(input, &mut scratch.src, n)?;
+        let mut tmp_s: Vec<i32> = Vec::with_capacity(n);
+        let mut gx: Vec<i32> = Vec::with_capacity(n);
+        let mut gy: Vec<i32> = Vec::with_capacity(n);
+        let mut mag: Vec<u32> = Vec::with_capacity(n);
+        let mut st: Vec<u8> = Vec::with_capacity(n);
+        let mut zi: usize = 0;
+        while zi < n { tmp_s.push(0); gx.push(0); gy.push(0); mag.push(0); st.push(0); zi += 1; }
+        ensure_u8(&mut scratch.dst, n)?;
+        if scratch.src.len() != n || tmp_s.len() != n || gx.len() != n || gy.len() != n || mag.len() != n || st.len() != n || scratch.dst.len() != n {
+            return None;
+        }
+        canny_ext_gray(
+            scratch.src.as_slice(), w, h, lo, hi, ap, l2 != 0,
+            tmp_s.as_mut_slice(), gx.as_mut_slice(), gy.as_mut_slice(), mag.as_mut_slice(), st.as_mut_slice(), scratch.dst.as_mut_slice(),
+        );
+        let Ok(()) = io::write_all(1, scratch.dst.as_slice()) else { return None; };
+        return Some(());
+    }
+    // op 136: morph_hitmiss_gray ([u16 w,h,kw,kh][kw*kh i8][w*h u8] -> [w*h u8])
+    if op == 136 {
+        let w = input.word()? as usize;
+        let h = input.word()? as usize;
+        let kw = input.word()? as usize;
+        let kh = input.word()? as usize;
+        if w == 0 || h == 0 || w > 4096 || h > 4096 || kw == 0 || kw > 31 || kw % 2 == 0 || kh == 0 || kh > 31 || kh % 2 == 0 {
+            return None;
+        }
+        let kb = input.read_bytes(kw * kh)?;
+        if kb.len() != kw * kh { return None; }
+        let mut kern: Vec<i8> = Vec::with_capacity(kw * kh);
+        let mut ki: usize = 0;
+        while ki < kw * kh { kern.push(i8::from_le_bytes([kb[ki]])); ki += 1; }
+        read_into_u8(input, &mut scratch.src, w * h)?;
+        ensure_u8(&mut scratch.dst, w * h)?;
+        if kern.len() != kw * kh || scratch.src.len() != w * h || scratch.dst.len() != w * h { return None; }
+        morph_hitmiss_gray(scratch.src.as_slice(), w, h, kern.as_slice(), kw, kh, scratch.dst.as_mut_slice());
+        let Ok(()) = io::write_all(1, scratch.dst.as_slice()) else { return None; };
+        return Some(());
+    }
+    // op 137: normalize_f64 ([u32 n][u16 norm_type,use_mask][f64 alpha,beta][n f64 src][n u8 mask] -> [n f64 dst])
+    if op == 137 {
+        let n = input.u32_word()? as usize;
+        let nt = input.word()?;
+        let um = input.word()?;
+        let alpha = f64::from_bits(input.u64_word()?);
+        let beta = f64::from_bits(input.u64_word()?);
+        if n == 0 || n > 16777216 || nt > 3 { return None; }
+        let mut src_f: Vec<f64> = Vec::with_capacity(n);
+        let mut dst_f: Vec<f64> = Vec::with_capacity(n);
+        let mut i: usize = 0;
+        while i < n { src_f.push(f64::from_bits(input.u64_word()?)); dst_f.push(0.0); i += 1; }
+        let mask_b = input.read_bytes(n)?;
+        if src_f.len() != n || dst_f.len() != n || mask_b.len() != n { return None; }
+        normalize_f64(src_f.as_slice(), mask_b.as_slice(), um != 0, n, alpha, beta, nt as u8, dst_f.as_mut_slice());
+        let mut out_b: Vec<u8> = Vec::with_capacity(n * 8);
+        let mut k: usize = 0;
+        while k < n { for b in dst_f[k].to_bits().to_le_bytes() { out_b.push(b); } k += 1; }
+        let Ok(()) = io::write_all(1, out_b.as_slice()) else { return None; };
+        return Some(());
+    }
+    // op 138: laplacian_ksize_i32_gray ([u16 w,h,ksize,bt,bv][w*h u8] -> [w*h i32])
+    if op == 138 {
+        let w = input.word()? as usize;
+        let h = input.word()? as usize;
+        let ks = input.word()? as usize;
+        let bt = input.word()?;
+        let bv = input.word()?;
+        if w == 0 || h == 0 || w > 4096 || h > 4096 || (ks != 1 && ks != 3 && ks != 5 && ks != 7) || bt > 4 || bv > 255 {
+            return None;
+        }
+        let n = w * h;
+        read_into_u8(input, &mut scratch.src, n)?;
+        let mut tmp_s: Vec<i32> = Vec::with_capacity(n);
+        let mut dxx: Vec<i32> = Vec::with_capacity(n);
+        let mut dyy: Vec<i32> = Vec::with_capacity(n);
+        let mut dst_i: Vec<i32> = Vec::with_capacity(n);
+        let mut zi: usize = 0;
+        while zi < n { tmp_s.push(0); dxx.push(0); dyy.push(0); dst_i.push(0); zi += 1; }
+        if scratch.src.len() != n || tmp_s.len() != n || dxx.len() != n || dyy.len() != n || dst_i.len() != n { return None; }
+        laplacian_ksize_i32_gray(
+            scratch.src.as_slice(), w, h, ks, bt as u8, bv as u8,
+            tmp_s.as_mut_slice(), dxx.as_mut_slice(), dyy.as_mut_slice(), dst_i.as_mut_slice(),
+        );
+        let mut out_b: Vec<u8> = Vec::with_capacity(n * 4);
+        let mut k: usize = 0;
+        while k < n { for b in dst_i[k].to_le_bytes() { out_b.push(b); } k += 1; }
+        let Ok(()) = io::write_all(1, out_b.as_slice()) else { return None; };
+        return Some(());
+    }
+    // op 139: warp_homography_ext_gray ([u16 sw,sh,dw,dh,interp,bt,bv][9 f64 inv_h][sw*sh u8] -> [dw*dh u8])
+    if op == 139 {
+        let sw = input.word()? as usize;
+        let sh = input.word()? as usize;
+        let dw = input.word()? as usize;
+        let dh = input.word()? as usize;
+        let interp = input.word()?;
+        let bt = input.word()?;
+        let bv = input.word()?;
+        if sw == 0 || sh == 0 || dw == 0 || dh == 0 || sw > 8192 || sh > 8192 || dw > 8192 || dh > 8192 || interp > 2 || bt > 4 || bv > 255 {
+            return None;
+        }
+        let mut inv_h: [f64; 9] = [0.0; 9];
+        let mut hi: usize = 0;
+        while hi < 9 { inv_h[hi] = f64::from_bits(input.u64_word()?); hi += 1; }
+        read_into_u8(input, &mut scratch.src, sw * sh)?;
+        ensure_u8(&mut scratch.dst, dw * dh)?;
+        if scratch.src.len() != sw * sh || scratch.dst.len() != dw * dh { return None; }
+        warp_homography_ext_gray(
+            scratch.src.as_slice(), sw, sh, &inv_h, dw, dh, interp as u8, bt as u8, bv as u8, scratch.dst.as_mut_slice(),
+        );
+        let Ok(()) = io::write_all(1, scratch.dst.as_slice()) else { return None; };
+        return Some(());
+    }
+    // op 140: undistort_newcam_gray ([u16 sw,sh,dw,dh,interp,bt,bv][13 f64 params][sw*sh u8] -> [dw*dh u8])
+    if op == 140 {
+        let sw = input.word()? as usize;
+        let sh = input.word()? as usize;
+        let dw = input.word()? as usize;
+        let dh = input.word()? as usize;
+        let interp = input.word()?;
+        let bt = input.word()?;
+        let bv = input.word()?;
+        if sw == 0 || sh == 0 || dw == 0 || dh == 0 || sw > 8192 || sh > 8192 || dw > 8192 || dh > 8192 || interp > 2 || bt > 4 || bv > 255 {
+            return None;
+        }
+        let mut params: [f64; 13] = [0.0; 13];
+        let mut pi: usize = 0;
+        while pi < 13 { params[pi] = f64::from_bits(input.u64_word()?); pi += 1; }
+        read_into_u8(input, &mut scratch.src, sw * sh)?;
+        ensure_u8(&mut scratch.dst, dw * dh)?;
+        if scratch.src.len() != sw * sh || scratch.dst.len() != dw * dh { return None; }
+        undistort_newcam_gray(
+            scratch.src.as_slice(), sw, sh, &params, dw, dh, interp as u8, bt as u8, bv as u8, scratch.dst.as_mut_slice(),
+        );
+        let Ok(()) = io::write_all(1, scratch.dst.as_slice()) else { return None; };
+        return Some(());
+    }
+    // op 141: encode_png_u8 ([u16 w,h,ch][w*h*ch u8] -> [u32 png_len][png_len u8])
+    if op == 141 {
+        let w = input.word()? as usize;
+        let h = input.word()? as usize;
+        let ch = input.word()? as usize;
+        if w == 0 || h == 0 || w > 4096 || h > 4096 || (ch != 1 && ch != 3 && ch != 4) { return None; }
+        read_into_u8(input, &mut scratch.src, w * h * ch)?;
+        let raw_len = h * (1 + w * ch);
+        let cap = 128 + raw_len + ((raw_len / 65535) + 1) * 5;
+        if cap > 80000000 { return None; }
+        ensure_u8(&mut scratch.dst, cap)?;
+        if scratch.src.len() != w * h * ch || scratch.dst.len() != cap { return None; }
+        let out_len = encode_png_u8(scratch.src.as_slice(), w, h, ch, scratch.dst.as_mut_slice());
+        let lb = (out_len as u32).to_le_bytes();
+        let Ok(()) = io::write_all(1, &lb) else { return None; };
+        let Ok(()) = io::write_all(1, &scratch.dst.as_slice()[..out_len]) else { return None; };
+        return Some(());
+    }
+    // op 142: decode_png_u8 ([u32 data_len][data_len u8] -> [u8 ok][u16 w,h][u8 ch][w*h*ch u8])
+    if op == 142 {
+        let dlen = input.u32_word()? as usize;
+        if dlen > 80000000 { return None; }
+        let data = input.read_bytes(dlen)?;
+        let (ok_h, w, h, ch) = decode_png_header(data.as_slice());
+        if !ok_h || w == 0 || h == 0 || w > 4096 || h > 4096 || (ch != 1 && ch != 3 && ch != 4) {
+            let hdr: [u8; 6] = [0; 6];
+            let Ok(()) = io::write_all(1, &hdr) else { return None; };
+            return Some(());
+        }
+        let mut idat_buf: Vec<u8> = Vec::with_capacity(dlen);
+        let mut ii: usize = 0;
+        while ii < dlen { idat_buf.push(0u8); ii += 1; }
+        let raw_len = h * (1 + w * ch);
+        let mut raw_buf: Vec<u8> = Vec::with_capacity(raw_len);
+        let mut ri: usize = 0;
+        while ri < raw_len { raw_buf.push(0u8); ri += 1; }
+        ensure_u8(&mut scratch.dst, w * h * ch)?;
+        if data.len() != dlen || idat_buf.len() != dlen || raw_buf.len() != raw_len || scratch.dst.len() != w * h * ch {
+            return None;
+        }
+        let ok = decode_png_u8(
+            data.as_slice(), w, h, ch,
+            idat_buf.as_mut_slice(), raw_buf.as_mut_slice(), scratch.dst.as_mut_slice(),
+        );
+        if !ok {
+            let hdr: [u8; 6] = [0; 6];
+            let Ok(()) = io::write_all(1, &hdr) else { return None; };
+            return Some(());
+        }
+        let wb = (w as u16).to_le_bytes();
+        let hb = (h as u16).to_le_bytes();
+        let hdr: [u8; 6] = [1, wb[0], wb[1], hb[0], hb[1], ch as u8];
+        let Ok(()) = io::write_all(1, &hdr) else { return None; };
+        let Ok(()) = io::write_all(1, scratch.dst.as_slice()) else { return None; };
         return Some(());
     }
     // op 90: SHM-backed zero-socket-payload dispatch over inherited memfd (pread64/pwrite64)

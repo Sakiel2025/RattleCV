@@ -878,6 +878,193 @@ def test_new_core_imgproc_contours_ransac():
     print("  [PASS] Blocks 1-4 (Core SIMD/stats, imgproc staples, contours/hull/polygon/DT, RANSAC affine & homography)")
 
 
+def test_opencv_standard_upgrades():
+    try:
+        import cv2
+    except ImportError:
+        cv2 = None
+
+    rng = np.random.default_rng(2026)
+    img = rng.integers(0, 256, size=(40, 48), dtype=np.uint8)
+    rgb = rng.integers(0, 256, size=(32, 40, 3), dtype=np.uint8)
+
+    with cv.ExtraWorker() as ew:
+        # 1. Suzuki-Abe find_contours with inner hole + RETR_TREE hierarchy + CHAIN_APPROX_SIMPLE
+        ring = np.zeros((32, 32), dtype=np.uint8)
+        ring[4:28, 4:28] = 255
+        ring[10:22, 10:22] = 0
+        c_tree, hier = cv.find_contours(ring, mode=cv.RETR_TREE, method=cv.CHAIN_APPROX_SIMPLE, return_hierarchy=True, worker=ew)
+        assert len(c_tree) == 2 and hier.shape == (2, 4)
+        # Outer contour has child=1, parent=-1; inner hole has parent=0
+        assert hier[0, 2] == 1 and hier[0, 3] == -1 and hier[1, 3] == 0
+        assert len(c_tree[0]) == 4 and len(c_tree[1]) == 8
+        if cv2 is not None:
+            cv_c, cv_h = cv2.findContours(ring, cv2.RETR_TREE, cv2.CHAIN_APPROX_SIMPLE)
+            assert [len(x) for x in c_tree] == [len(x) for x in cv_c]
+            assert np.array_equal(hier, cv_h[0])
+        c_ext = cv.find_contours(ring, mode=cv.RETR_EXTERNAL, method=cv.CHAIN_APPROX_SIMPLE, worker=ew)
+        assert len(c_ext) == 1
+
+        # 2. Full 24 moments + 7 Hu moments (image & contour) vs OpenCV
+        m_img = cv.moments(img, binary_image=False, worker=ew)
+        hu_img = cv.hu_moments(m_img)
+        assert hu_img.shape == (7,)
+        if cv2 is not None:
+            cv_m = cv2.moments(img, binaryImage=False)
+            for k in ("m00", "m10", "m01", "m20", "m11", "m02", "m30", "m21", "m12", "m03",
+                      "mu20", "mu11", "mu02", "mu30", "mu21", "mu12", "mu03",
+                      "nu20", "nu11", "nu02", "nu30", "nu21", "nu12", "nu03"):
+                assert abs(m_img[k] - cv_m[k]) <= max(1e-6, 1e-6 * abs(cv_m[k])), f"moment {k}: {m_img[k]} vs {cv_m[k]}"
+            cv_hu = cv2.HuMoments(cv_m).ravel()
+            assert np.allclose(hu_img, cv_hu, rtol=1e-5, atol=1e-9)
+
+        poly = np.array([[2, 3], [14, 3], [14, 11], [2, 11]], dtype=np.int32)
+        m_cnt = cv.moments(poly, worker=ew)
+        assert abs(m_cnt["m00"] - 96.0) < 1e-9 and abs(m_cnt["cx"] - 8.0) < 1e-9 and abs(m_cnt["cy"] - 7.0) < 1e-9
+        if cv2 is not None:
+            cv_mc = cv2.moments(poly.reshape(-1, 1, 2))
+            assert abs(m_cnt["mu20"] - cv_mc["mu20"]) < 1e-5 and abs(m_cnt["mu02"] - cv_mc["mu02"]) < 1e-5
+
+        # 3. Exact Felzenszwalb-Huttenlocher L2 & Chebyshev DIST_C distance transform vs OpenCV
+        dt_mask = np.ones((24, 28), dtype=np.uint8) * 255
+        dt_mask[0, :] = 0
+        dt_mask[12, 15] = 0
+        dt_l2 = cv.distance_transform(dt_mask, cv.DIST_L2, worker=ew)
+        dt_c = cv.distance_transform(dt_mask, cv.DIST_C, worker=ew)
+        if cv2 is not None:
+            cv_l2 = cv2.distanceTransform(dt_mask, cv2.DIST_L2, cv2.DIST_MASK_PRECISE)
+            cv_c = cv2.distanceTransform(dt_mask, cv2.DIST_C, 3)
+            assert np.allclose(dt_l2, cv_l2, atol=1e-3), f"L2 DT max diff: {np.abs(dt_l2 - cv_l2).max()}"
+            assert np.allclose(dt_c, cv_c, atol=1e-3)
+
+        # 4. f64 point_polygon_test with measure_dist=True vs OpenCV
+        d_in = cv.point_polygon_test(poly, (5.5, 5.0), measure_dist=True, worker=ew)
+        d_out = cv.point_polygon_test(poly, (17.0, 7.0), measure_dist=True, worker=ew)
+        assert abs(d_in - 2.0) < 1e-9 and abs(d_out - (-3.0)) < 1e-9
+        if cv2 is not None:
+            assert abs(d_in - cv2.pointPolygonTest(poly.reshape(-1, 1, 2), (5.5, 5.0), True)) < 1e-5
+            assert abs(d_out - cv2.pointPolygonTest(poly.reshape(-1, 1, 2), (17.0, 7.0), True)) < 1e-5
+
+        # 5. Hartley-normalized + LM-refined find_homography on 1080p-scale coordinates with noise + outliers
+        n_in, n_out = 24, 6
+        sp_hd = rng.uniform(0.0, 1920.0, size=(n_in + n_out, 2))
+        true_H = np.array([[1.05, 0.08, -42.0], [-0.04, 0.96, 35.0], [1.5e-4, -1.2e-4, 1.0]], dtype=np.float64)
+        proj = np.hstack([sp_hd, np.ones((len(sp_hd), 1))]) @ true_H.T
+        dp_hd = proj[:, :2] / proj[:, 2:3]
+        dp_hd[:n_in] += rng.normal(0.0, 0.15, size=(n_in, 2))
+        dp_hd[n_in:] += rng.uniform(150.0, 300.0, size=(n_out, 2))
+        H_hd, mask_hd = cv.find_homography(sp_hd, dp_hd, ransac_reproj_threshold=2.0, max_iters=1000, seed=7, worker=ew)
+        assert H_hd is not None and int(mask_hd[:n_in].sum()) == n_in and int(mask_hd[n_in:].sum()) == 0
+        # Verify geometric reprojection error on inliers is sub-pixel
+        pred = np.hstack([sp_hd[:n_in], np.ones((n_in, 1))]) @ H_hd.T
+        pred_xy = pred[:, :2] / pred[:, 2:3]
+        reproj_err = np.linalg.norm(pred_xy - dp_hd[:n_in], axis=1).mean()
+        assert reproj_err < 0.35, f"Hartley+LM mean reproj err too high: {reproj_err}"
+
+        # 6. All 6 OpenCV match_template modes in pure Rattle vs OpenCV
+        tmpl = img[10:18, 12:20].copy()
+        for r_mode, cv_mode in (
+            (cv.TM_SQDIFF, 0), (cv.TM_SQDIFF_NORMED, 1),
+            (cv.TM_CCORR, 2), (cv.TM_CCORR_NORMED, 3),
+            (cv.TM_CCOEFF, 4), (cv.TM_CCOEFF_NORMED, 5),
+        ):
+            res_mt = cv.match_template(img, tmpl, method=r_mode, worker=ew)
+            if cv2 is not None:
+                cv_mt = cv2.matchTemplate(img, tmpl, cv_mode)
+                scale_tol = max(1e-4, 1e-5 * float(np.abs(cv_mt).max()))
+                assert np.allclose(res_mt, cv_mt, rtol=1e-4, atol=scale_tol), f"TM mode {r_mode} mismatch"
+
+        # 7. Thick draw_line & polylines (op 129), 3D RGB bilateral_filter (op 130), pure-Rattle GFTT (op 131), CC-8 (op 132)
+        c3 = np.zeros((32, 32, 3), dtype=np.uint8)
+        thick_ln = cv.draw_line(c3, (4, 16), (28, 16), (255, 0, 0), thickness=5, worker=ew)
+        assert thick_ln[14, 16, 0] == 255 and thick_ln[18, 16, 0] == 255
+
+        step_rgb = np.zeros((20, 20, 3), dtype=np.uint8)
+        step_rgb[:, :10, 0] = 220
+        step_rgb[:, 10:, 2] = 220
+        bil_rgb = cv.bilateral_filter(step_rgb, d=5, sigma_color=40.0, sigma_space=5.0, border_type=cv.BORDER_REFLECT_101, worker=ew)
+        assert bil_rgb[10, 9, 0] > 200 and bil_rgb[10, 9, 2] < 20 and bil_rgb[10, 10, 2] > 200
+
+        sq_img = np.zeros((40, 40), dtype=np.uint8)
+        sq_img[10:30, 10:30] = 230
+        gftt_mask = np.zeros((40, 40), dtype=np.uint8)
+        gftt_mask[:20, :] = 255
+        pts_m = cv.good_features_to_track(sq_img, max_corners=10, quality_level=0.05, min_distance=5.0, mask=gftt_mask, block_size=5, use_harris_detector=True, worker=ew)
+        assert len(pts_m) >= 2 and np.all(pts_m[:, 1] < 20)
+
+        diag_bin = np.zeros((6, 6), dtype=np.uint8)
+        diag_bin[1, 1] = 255
+        diag_bin[2, 2] = 255
+        diag_bin[3, 3] = 255
+        n4, _ = cv.connected_components(diag_bin, connectivity=4, worker=ew)
+        n8, lbl8, st8, cen8 = cv.connected_components_with_stats(diag_bin, connectivity=8, worker=ew)
+        assert n4 == 4 and n8 == 2 and st8[1, 4] == 3 and abs(cen8[1, 0] - 2.0) < 1e-9
+
+        # 8. P1 upgrades: threshold modes + Otsu/Triangle, Gaussian adaptive_threshold, Canny ap=5/L2, Hit-or-Miss, normalize_f64, Laplacian ksize=3, INTER_CUBIC warp, undistort new_camera_matrix
+        t_used, t_inv = cv.threshold(img, 128, 255, cv.THRESH_BINARY_INV, worker=ew)
+        assert t_used == 128.0 and np.array_equal(t_inv, np.where(img > 128, 0, 255).astype(np.uint8))
+        _, t_trunc = cv.threshold(img, 128, 255, cv.THRESH_TRUNC, worker=ew)
+        assert np.array_equal(t_trunc, np.minimum(img, 128))
+        t_tri, _ = cv.threshold(img, 0, 255, cv.THRESH_BINARY | cv.THRESH_TRIANGLE, worker=ew)
+        assert 0.0 <= t_tri <= 255.0
+
+        at_g = cv.adaptive_threshold(img, 255, 7, 3, adaptive_method=cv.ADAPTIVE_THRESH_GAUSSIAN_C, threshold_type=cv.THRESH_BINARY_INV, worker=ew)
+        assert at_g.shape == img.shape and set(np.unique(at_g).tolist()).issubset({0, 255})
+
+        c_l2 = cv.canny(sq_img, 40, 120, aperture_size=5, l2_gradient=True, worker=ew)
+        assert c_l2.shape == sq_img.shape and int(np.count_nonzero(c_l2)) > 40
+
+        hm_in = np.zeros((5, 5), dtype=np.uint8)
+        hm_in[2, 2] = 255
+        hm_k = np.array([[0, -1, 0], [-1, 1, -1], [0, -1, 0]], dtype=np.int8)
+        hm_out = cv.morphology_ex(hm_in, cv.MORPH_HITMISS, kernel=hm_k, worker=ew)
+        assert hm_out[2, 2] == 255 and int(np.count_nonzero(hm_out)) == 1
+        th_out = cv.morphology_ex(sq_img, cv.MORPH_TOPHAT, kernel=cv.get_structuring_element(cv.MORPH_ELLIPSE, (5, 5)), worker=ew)
+        bh_out = cv.morphology_ex(sq_img, cv.MORPH_BLACKHAT, ksize=5, worker=ew)
+        assert th_out.shape == sq_img.shape and bh_out.shape == sq_img.shape
+
+        vec = np.array([3.0, 4.0, 0.0, 100.0], dtype=np.float64)
+        n_mask = np.array([1, 1, 1, 0], dtype=np.uint8)
+        n_l2 = cv.normalize(vec, 1.0, 0.0, cv.NORM_L2, mask=n_mask, worker=ew)
+        assert np.allclose(n_l2[:3], [0.6, 0.8, 0.0], atol=1e-9) and n_l2[3] == 100.0
+
+        lap3 = cv.laplacian(img, cv.BORDER_REFLECT_101, ksize=3, worker=ew)
+        if cv2 is not None:
+            cv_lap3 = cv2.Laplacian(img, cv2.CV_16S, ksize=3, borderType=cv2.BORDER_REFLECT_101).astype(np.int32)
+            assert np.array_equal(lap3, cv_lap3)
+
+        M_id = np.array([[1.0, 0.0, 0.0], [0.0, 1.0, 0.0]], dtype=np.float64)
+        w_cub = cv.warp_affine(rgb, M_id, (40, 32), flags=cv.INTER_CUBIC, border_mode=cv.BORDER_REFLECT_101, worker=ew)
+        assert np.array_equal(w_cub, rgb)
+
+        K = np.array([[200.0, 0.0, 20.0], [0.0, 200.0, 16.0], [0.0, 0.0, 1.0]], dtype=np.float64)
+        NK = np.array([[160.0, 0.0, 12.0], [0.0, 160.0, 10.0], [0.0, 0.0, 1.0]], dtype=np.float64)
+        und = cv.undistort(rgb, K, np.zeros(5), new_camera_matrix=NK, dsize=(24, 20), flags=cv.INTER_CUBIC, border_mode=cv.BORDER_REPLICATE, worker=ew)
+        assert und.shape == (20, 24, 3)
+
+        # 9. Pure-Rattle PNG codec (op 141-142) + full OpenCV dynamic-Huffman Paeth PNG interop!
+        for sample in (img, rgb, np.dstack([rgb, np.full((32, 40), 200, dtype=np.uint8)])):
+            png_bytes = cv.encode_png(sample, worker=ew)
+            assert png_bytes[:8] == b"\x89PNG\r\n\x1a\n"
+            dec = cv.decode_png(png_bytes, worker=ew)
+            assert np.array_equal(dec, sample)
+            if cv2 is not None:
+                cv_dec = cv2.imdecode(np.frombuffer(png_bytes, dtype=np.uint8), cv2.IMREAD_UNCHANGED)
+                if sample.ndim == 3 and sample.shape[2] == 3:
+                    cv_dec = cv_dec[:, :, ::-1]
+                elif sample.ndim == 3 and sample.shape[2] == 4:
+                    cv_dec = cv_dec[:, :, [2, 1, 0, 3]]
+                assert np.array_equal(cv_dec, sample)
+        if cv2 is not None:
+            # OpenCV-encoded real dynamic-Huffman + Paeth-filtered PNG decoded by our pure-Rattle decoder!
+            ok_enc, cv_png = cv2.imencode(".png", rgb[:, :, ::-1])
+            assert ok_enc
+            rattle_dec = cv.decode_png(cv_png.tobytes(), worker=ew)
+            assert np.array_equal(rattle_dec, rgb), "Rattle PNG decoder mismatch on OpenCV dynamic-Huffman PNG"
+
+    print("  [PASS] OpenCV-standard pure-Rattle upgrades (op 124-142: Suzuki-Abe, 24-moments+Hu, L2 DT, Hartley+LM, 6-mode TM, 3D bilateral, GFTT, CC8, PNG)")
+
+
 if __name__ == "__main__":
     test_brief_orb_and_hamming()
     test_optical_flow_bm_and_lk()
@@ -890,4 +1077,5 @@ if __name__ == "__main__":
     test_draw_text_and_branded_gui()
     test_gui_debugging_suite()
     test_new_core_imgproc_contours_ransac()
+    test_opencv_standard_upgrades()
     print("ALL v0.6 TESTS PASSED")
