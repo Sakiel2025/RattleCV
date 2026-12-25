@@ -1,4 +1,4 @@
-"""Backward-compatible shim; prefer `import rattlecv`."""
+"""Backward-compatible shim; prefer `import rattlecv as rcv`."""
 
 from rattlecv._extra import (
     ROOT,

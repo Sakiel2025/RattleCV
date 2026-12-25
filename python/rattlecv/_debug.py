@@ -618,7 +618,7 @@ def export_case(out_dir, *, name: str, inputs: dict, output=None, reference=None
 import json
 from pathlib import Path
 import numpy as np
-import rattlecv as cv
+import rattlecv as rcv
 
 HERE = Path(__file__).resolve().parent
 params = json.loads((HERE / "parameters.json").read_text(encoding="utf-8"))
@@ -630,7 +630,7 @@ if meta["has_output"] and meta["has_reference"]:
     ref = np.load(HERE / "reference.npy")
     if (out.dtype == np.uint8 and ref.dtype == np.uint8 and out.shape == ref.shape
             and out.size and (out.ndim == 2 or (out.ndim == 3 and out.shape[2] == 3))):
-        _, stats = cv.diff_heatmap(ref, out)
+        _, stats = rcv.diff_heatmap(ref, out)
         print("Verified diff stats:", stats)
 '''
     (case_dir / "reproduce.py").write_text(repro, encoding="utf-8")
