@@ -516,6 +516,12 @@ from ._debug import (
     tensor_view,
     verify_case,
 )
+from ._nonfree import (
+    NonFreeAlgorithmError,
+    algorithm_info,
+    list_algorithms,
+    nonfree_enabled,
+)
 
 __version__ = "0.6.0"
 
@@ -1037,6 +1043,10 @@ __all__ = [
     "Stitcher",
     "have_image_reader",
     "have_image_writer",
+    "NonFreeAlgorithmError",
+    "nonfree_enabled",
+    "algorithm_info",
+    "list_algorithms",
 ]
 
 

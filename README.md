@@ -307,6 +307,25 @@ No previous experience with Rust or formal verification is required. Start with 
 | 7 | [Loop invariants, manual proofs and trust](docs/tutorial/en/07-loops.md) | A counting loop, termination, separation logic and the trust model |
 | 8 | [From maximum to exact rectangle IoU](docs/tutorial/en/08-geometry.md) | A four-file example, area bounds, intersection and threshold tests |
 
+## Optional Nonfree Mechanism & Patent Policy
+
+RattleCV separates algorithm **maturity** (`main` / `contrib` / `experimental`) from **distribution status** (`unreviewed` / `review_pending` / `restricted`) via a machine-readable registry ([`python/rattlecv/_assets/algorithm_registry.json`](python/rattlecv/_assets/algorithm_registry.json)). See [`PATENTS.md`](PATENTS.md) for full details.
+
+- **Default build (`//nonfree:enable_nonfree=false`)**: Never builds or bundles `//nonfree:cvnonfree`. Currently `restricted` is empty (`[]`), and no existing public operator is disabled.
+- **Runtime inspection**:
+  ```python
+  import rattlecv as rcv
+
+  rcv.nonfree_enabled()                  # False in default builds (probes actual backend handshake)
+  rcv.algorithm_info("dehaze_dcp")       # availability, review status, maturity & verification scope
+  rcv.list_algorithms(status="review_pending")
+  ```
+- **Explicit local opt-in build** (requires user to hold any applicable third-party patent licenses; do not upload to default public PyPI):
+  ```bash
+  bazel build --//nonfree:enable_nonfree=true //nonfree:cvnonfree
+  ```
+- **No third-party patent warranty**: Apache-2.0 and optional build flags do not grant third-party patent licenses. Verification scope (`functional_and_safety`, `safety_and_termination`, `python_composition`, `unknown`) is reported explicitly per symbol.
+
 ## License and notice
 
 Licensed under the [Apache License 2.0](LICENSE). RattleCV is an independent community project and is not affiliated with or endorsed by Anthropic.

@@ -1,0 +1,12 @@
+from RattleGenerated.Prelude use ThisTarget
+mod invariants ⦃this_target : ThisTarget⦄ where
+from Rattle.cvnonfree.crate.given use nonfree_fixture_probe_u8-given
+from Prim.Native.Nat use ℕ, ◌-◌, ◌≤◌
+from native.List use length
+from std.Path use ◌≡◌
+
+abbrev pub nonfree_fixture_probe_u8 {𝓁} : nonfree_fixture_probe_u8-given {𝓁, _}
+nonfree_fixture_probe_u8 = record {
+    loop-i = λ now. (now.i ≤ now.n) × (length now.dst.old ≡ now.n);
+    loop-i-measure = λ now. now.n - now.i;
+}

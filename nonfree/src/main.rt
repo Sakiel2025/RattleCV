@@ -1,0 +1,94 @@
+#![targets("x86_64-linux")]
+// Optional nonfree backend executable (default OFF in Bazel via //nonfree:enable_nonfree).
+// Currently contains only the capability handshake (op 1) and a patent-free test-only
+// isolation fixture (op 60001). No real restricted algorithms are shipped.
+use std::io;
+
+#[derive(Drop)]
+struct Input {
+    data: [u8; 4096],
+    pos: usize,
+    size: usize,
+}
+
+impl Input {
+    #[unconfined]
+    fn byte(&mut self) -> Option<u8> {
+        if self.pos == self.size {
+            self.pos = 0;
+            self.size = 0;
+            let Ok(n) = io::read(0, &mut self.data) else { return None; };
+            if n == 0 { return None; }
+            self.size = n;
+        }
+        if self.pos >= 4096 { return None; }
+        let out = self.data[self.pos];
+        self.pos += 1;
+        Some(out)
+    }
+
+    #[unconfined]
+    fn word(&mut self) -> Option<u16> {
+        let lo = self.byte()?;
+        let hi = self.byte()?;
+        Some(u16::from_le_bytes([lo, hi]))
+    }
+
+    #[unconfined]
+    fn read_bytes(&mut self, n: usize) -> Option<Vec<u8>> {
+        let mut out = Vec::with_capacity(n);
+        let mut i: usize = 0;
+        while i < n {
+            out.push(self.byte()?);
+            i += 1;
+        }
+        Some(out)
+    }
+}
+
+// Patent-free test-only isolation fixture: XOR every byte with 0x5A.
+#[total]
+pub fn nonfree_fixture_probe_u8(src: &[u8], n: usize, dst: &mut [u8])
+    requires { (0 < n) × (n ≤ 4096) × (length src.now ≡ n) × (length dst.old ≡ n) }
+    ensures { length dst.new ≡ n }
+{
+    let mut i: usize = 0;
+    while i < n {
+        dst[i] = src[i] ^ 0x5Au8;
+        i += 1;
+    }
+}
+
+#[unconfined]
+fn handle(op: u16, input: &mut Input) -> Option<()> {
+    // op 1: capability handshake -> 8-byte magic + protocol version ("RCVNF001")
+    if op == 1 {
+        let banner: [u8; 8] = [82, 67, 86, 78, 70, 48, 48, 49];
+        let Ok(()) = io::write_all(1, &banner) else { return None; };
+        return Some(());
+    }
+    // op 60001: patent-free test-only fixture
+    if op == 60001 {
+        let n = input.word()? as usize;
+        if n == 0 || n > 4096 { return None; }
+        let src = input.read_bytes(n)?;
+        let mut dst: Vec<u8> = Vec::with_capacity(n);
+        let mut z: usize = 0;
+        while z < n { dst.push(0); z += 1; }
+        if src.len() != n || dst.len() != n { return None; }
+        nonfree_fixture_probe_u8(src.as_slice(), n, dst.as_mut_slice());
+        let Ok(()) = io::write_all(1, dst.as_slice()) else { return None; };
+        return Some(());
+    }
+    None
+}
+
+#[unconfined]
+fn main() -> u8 {
+    let mut input = Input { data: [0; 4096], pos: 0, size: 0 };
+    loop {
+        let Some(op) = input.word() else { return 0; };
+        if op == 0 { return 0; }
+        if handle(op, &mut input).is_none() { return 2; }
+    }
+}

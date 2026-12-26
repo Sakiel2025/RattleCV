@@ -15,9 +15,20 @@ if [[ -n ${RATTLECV_CACHE:-} ]]; then
     opts+=("--repository_cache=$cache/repos" "--disk_cache=$cache/actions")
 fi
 case ${1:-} in
-    ""|--negative|--negative-only) ;;
+    ""|--negative|--negative-only|--nonfree) ;;
     *) echo "Unexpected option: $1" >&2; exit 2 ;;
 esac
+if [[ ${1:-} == --nonfree ]]; then
+    bazel build "${opts[@]}" --//nonfree:enable_nonfree=true //nonfree:cvnonfree
+    bin="bazel-bin/nonfree/cvnonfree"
+    [[ -x "$bin" ]] || { echo "Missing verified executable: $bin" >&2; exit 1; }
+    file "$bin" | grep -Eq 'ELF 64-bit.*x86-64.*static-pie' || {
+        echo "Expected static-pie x86-64 ELF for $bin: $(file "$bin")" >&2
+        exit 1
+    }
+    echo "Verified optional nonfree executable (//nonfree:cvnonfree)."
+    exit 0
+fi
 if [[ ${1:-} != --negative-only ]]; then
     tests=( //rattlecv:suite //sort:suite //metrics:suite //vision:suite //tracker:suite //cli:cvpipe //extra_cli:cvextra //gui_cli:cvgui )
     if [[ -n ${RATTLECV_DIFF_BASE:-} ]]; then

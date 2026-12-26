@@ -1,0 +1,33 @@
+load("@rattle//bazel:rules.bzl", "rattle_binary")
+load(":flags.bzl", "bool_flag")
+
+bool_flag(
+    name = "enable_nonfree",
+    build_setting_default = False,
+)
+
+config_setting(
+    name = "nonfree_enabled",
+    flag_values = {":enable_nonfree": "true"},
+)
+
+constraint_setting(name = "nonfree_gate")
+
+constraint_value(
+    name = "nonfree_required",
+    constraint_setting = ":nonfree_gate",
+)
+
+rattle_binary(
+    name = "cvnonfree",
+    o3 = True,
+    whole_program = True,
+    tags = ["manual"],
+    target_compatible_with = select({
+        ":nonfree_enabled": [],
+        "//conditions:default": [":nonfree_required"],
+    }),
+    deps = [
+        "@rattle//library/std",
+    ],
+)

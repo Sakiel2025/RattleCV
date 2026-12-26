@@ -307,6 +307,25 @@ Bazel 会复用兼容的依赖和构建产物。[安装脚本](scripts/setup-ci.
 | 第 7 章 | [循环不变量、手写证明与信任边界](docs/tutorial/07_循环不变量_手写证明与安全边界.md) | 官方 `count_above` 循环证明、分离逻辑手写证明入口、`THREAT_MODEL` 边界 |
 | 第 8 章 | [综合实战：从 `max` 到精确矩形面积与 IoU](docs/tutorial/08_综合实战_从max到精确矩形面积与IoU.md) | 官方 `max` 4 文件工程 + 无溢出面积与精确分数 IoU 示例设计 |
 
+## 可选 Nonfree 隔离机制与专利说明
+
+RattleCV 通过机器可读登记表（[`python/rattlecv/_assets/algorithm_registry.json`](python/rattlecv/_assets/algorithm_registry.json)）将算法**成熟度**（`main` / `contrib` / `experimental`）与**分发审查状态**（`unreviewed` / `review_pending` / `restricted`）分离管理。完整政策与 `review_pending` 清单见 [`PATENTS.md`](PATENTS.md)。
+
+- **默认构建（`//nonfree:enable_nonfree=false`）**：不编译、不打包 `//nonfree:cvnonfree`。当前 `restricted` 集合为空（`[]`），不禁用任何未经确认存在授权限制的现有算子。
+- **运行时查询接口**：
+  ```python
+  import rattlecv as rcv
+
+  rcv.nonfree_enabled()                  # 默认构建返回 False（探测实际后端握手，不信任环境变量）
+  rcv.algorithm_info("dehaze_dcp")       # 区分可用性、审查状态、成熟度与形式化证明范围
+  rcv.list_algorithms(status="review_pending")
+  ```
+- **本地显式开启构建**（使用前需自行确认持有适用的第三方专利许可，请勿上传至默认公开 PyPI）：
+  ```bash
+  bazel build --//nonfree:enable_nonfree=true //nonfree:cvnonfree
+  ```
+- **免责声明**：Apache-2.0 许可与可选编译开关均不授予任何第三方专利许可，亦不作全球无专利或可任意商用承诺；内存安全/终止性证明不代表功能等价或专利清白。
+
 ## 许可证与声明
 
 本项目采用 [Apache License 2.0](LICENSE) 开源许可。RattleCV 为独立社区项目，与 Anthropic 无关联，亦未获其背书。

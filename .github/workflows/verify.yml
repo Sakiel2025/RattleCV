@@ -152,8 +152,17 @@ jobs:
           python python/test_imgproc.py -v
           python python/test_v05.py -v
           PYTHONPATH=python python python/test_v06.py
+          PYTHONPATH=python python python/test_nonfree.py -v
           python python/test_pipeline.py -v
           python python/test_adaptive.py -v
+      - name: Verify optional nonfree isolation fixture (not uploaded)
+        if: needs.plan.outputs.mode == 'full'
+        env:
+          RATTLECV_CACHE: ${{ runner.temp }}/rattlecv-bazel
+        run: |
+          RATTLE_ROOT="$RATTLE_ROOT" bash scripts/verify.sh --nonfree
+          RATTLECV_NONFREE_BIN="$PWD/bazel-bin/nonfree/cvnonfree" PYTHONPATH=python .venv/bin/python python/test_nonfree.py -v
+          rm -f bazel-bin/nonfree/cvnonfree
 
   negative:
     needs: plan
