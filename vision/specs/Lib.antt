@@ -1,6 +1,6 @@
 from Prim.Native.Nat use ℕ, min, max, ◌*◌, ◌+◌, ◌-◌, ◌/◌, ◌%◌, ◌<◌, ◌≤◌, zero, suc
 from RattleIntegers.Integer use ℤ, pos, neg_ℤ, ◌*ℤ◌, ◌+ℤ◌, ◌≤ℤ◌
-from std.Bool use cond, ◌&&◌, true
+from std.Bool use Bool, cond, ◌&&◌, true
 from std.Logic use ◌⊎◌
 from RattleIeee.Float use Float, binary64
 from RattleIeee.Compare use le
@@ -301,3 +301,16 @@ DistinctValidIndices out n count =
 abbrev pub NonEmptyClusters : List ℕ → ℕ → Type 0
 NonEmptyClusters cnts n_clusters =
     (c : ℕ) → c < n_clusters → 1 ≤ get_or cnts c 0
+
+-- Independent exact mathematical specification for axis-aligned 32-bit rectangle IoU.
+abbrev pub rect32_inter : ℕ → ℕ → ℕ → ℕ → ℕ → ℕ → ℕ → ℕ → ℕ
+rect32_inter ax1 ay1 ax2 ay2 bx1 by1 bx2 by2 =
+    (min ax2 bx2 - max ax1 bx1) * (min ay2 by2 - max ay1 by1)
+
+abbrev pub rect32_union : ℕ → ℕ → ℕ → ℕ → ℕ → ℕ → ℕ → ℕ → ℕ
+rect32_union ax1 ay1 ax2 ay2 bx1 by1 bx2 by2 =
+    (ax2 - ax1) * (ay2 - ay1) + (bx2 - bx1) * (by2 - by1) - rect32_inter ax1 ay1 ax2 ay2 bx1 by1 bx2 by2
+
+abbrev pub rect32_iou_above_spec : ℕ → ℕ → ℕ → ℕ → ℕ → ℕ → ℕ → ℕ → ℕ → ℕ → Bool
+rect32_iou_above_spec ax1 ay1 ax2 ay2 bx1 by1 bx2 by2 p q =
+    ltb (rect32_union ax1 ay1 ax2 ay2 bx1 by1 bx2 by2 * p) (rect32_inter ax1 ay1 ax2 ay2 bx1 by1 bx2 by2 * q)

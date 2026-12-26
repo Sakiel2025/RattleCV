@@ -154,6 +154,8 @@ jobs:
           PYTHONPATH=python python python/test_v06.py
           PYTHONPATH=python python python/test_v07_hardening.py -v
           PYTHONPATH=python python python/test_nonfree.py -v
+          python verification/check_coverage.py --check
+          python scripts/sync_stubs.py --check
           python python/test_pipeline.py -v
           python python/test_adaptive.py -v
       - name: Verify optional nonfree isolation fixture (not uploaded)

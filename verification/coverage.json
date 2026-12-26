@@ -1,0 +1,79 @@
+{
+  "dynamic_current": {
+    "kernel_L4": {
+      "passed": 13,
+      "ratio": 0.023593,
+      "total": 551
+    },
+    "public_complete": {
+      "passed": 0,
+      "ratio": 0.0,
+      "total": 551
+    },
+    "total_live_exports": 551
+  },
+  "frozen_baseline": {
+    "ABC_all_symbols": {
+      "kernel_L4": {
+        "passed": 13,
+        "ratio": 0.023593,
+        "total": 551
+      },
+      "public_complete": {
+        "passed": 0,
+        "ratio": 0.0,
+        "total": 551
+      }
+    },
+    "AB_all_ops": {
+      "kernel_L4": {
+        "passed": 13,
+        "ratio": 0.041667,
+        "total": 312
+      },
+      "public_complete": {
+        "passed": 0,
+        "ratio": 0.0,
+        "total": 312
+      }
+    },
+    "A_non_python_ops": {
+      "kernel_L4": {
+        "passed": 13,
+        "ratio": 0.048872,
+        "total": 266
+      },
+      "public_complete": {
+        "passed": 0,
+        "ratio": 0.0,
+        "total": 266
+      }
+    }
+  },
+  "kernel_L4_symbols": [
+    "adaptive_classify",
+    "bilinear_q8",
+    "box_blur_3x3",
+    "clip_rect",
+    "detect",
+    "diou_above",
+    "giou_above",
+    "nms",
+    "rect32_iou_above",
+    "rgb_to_gray",
+    "sobel_mag_3x3",
+    "soft_nms_score",
+    "swap_rb"
+  ],
+  "kernel_level_distribution": {
+    "L0": 224,
+    "L1": 0,
+    "L2": 297,
+    "L3": 17,
+    "L4": 13,
+    "L5": 0
+  },
+  "negative_controls_registered": 29,
+  "public_complete_symbols": [],
+  "schema_version": 1
+}

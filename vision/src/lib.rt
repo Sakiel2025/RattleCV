@@ -1164,7 +1164,7 @@ pub fn warp_perspective_bilinear_gray(
 pub fn clip_rect(r: &Rect, img_w: u16, img_h: u16) -> Option<Rect>
     ensures {
         elim result [
-            Some c ↦ (c.x1 ≡ r.now.x1) × (c.y1 ≡ r.now.y1) × (c.x2 ≤ img_w) × (c.y2 ≤ img_h)
+            Some c ↦ (c.x1 ≡ r.now.x1) × (c.y1 ≡ r.now.y1) × (c.x2 ≡ min r.now.x2 img_w) × (c.y2 ≡ min r.now.y2 img_h)
           | None ↦ (img_w ≤ r.now.x1) ⊎ (img_h ≤ r.now.y1)
         ]
     }
@@ -1532,7 +1532,7 @@ impl Rect32 {
 #[total]
 fn overlap_u32(a1: u32, a2: u32, b1: u32, b2: u32) -> u64
     requires { (a1 < a2) × (b1 < b2) }
-    ensures { (result ≤ a2 - a1) × (result ≤ b2 - b1) }
+    ensures { (result ≡ min a2 b2 - max a1 b1) × (result ≤ a2 - a1) × (result ≤ b2 - b1) }
 {
     let lo = if a1 > b1 { a1 } else { b1 };
     let hi = if a2 < b2 { a2 } else { b2 };
@@ -1542,7 +1542,8 @@ fn overlap_u32(a1: u32, a2: u32, b1: u32, b2: u32) -> u64
 #[total]
 pub fn rect32_intersection_area(a: &Rect32, b: &Rect32) -> u64
     ensures {
-        (result ≤ (a.now.x2 - a.now.x1) * (a.now.y2 - a.now.y1))
+        (result ≡ specs.rect32_inter a.now.x1 a.now.y1 a.now.x2 a.now.y2 b.now.x1 b.now.y1 b.now.x2 b.now.y2)
+        × (result ≤ (a.now.x2 - a.now.x1) * (a.now.y2 - a.now.y1))
         × (result ≤ (b.now.x2 - b.now.x1) * (b.now.y2 - b.now.y1))
     }
 {
@@ -1555,12 +1556,42 @@ pub fn rect32_intersection_area(a: &Rect32, b: &Rect32) -> u64
 #[total]
 pub fn rect32_iou_above(a: &Rect32, b: &Rect32, p: u16, q: u16) -> bool
     requires { (0 < q) × (p ≤ q) }
+    ensures {
+        result ≡ specs.rect32_iou_above_spec a.now.x1 a.now.y1 a.now.x2 a.now.y2 b.now.x1 b.now.y1 b.now.x2 b.now.y2 p q
+    }
 {
     let aa = a.area() as u128;
     let ab = b.area() as u128;
     let inter = rect32_intersection_area(a, b) as u128;
     let union = aa + ab - inter;
     inter * (q as u128) > union * (p as u128)
+}
+
+#[total]
+pub fn rect32_iou_above_symmetric(a: &Rect32, b: &Rect32, p: u16, q: u16) -> bool
+    requires { (0 < q) × (p ≤ q) }
+    ensures { result ≡ true }
+{
+    rect32_iou_above(a, b, p, q) == rect32_iou_above(b, a, p, q)
+}
+
+#[total]
+pub fn rect32_iou_above_eq_threshold_false(a: &Rect32, q: u16) -> bool
+    requires { 0 < q }
+    ensures { result ≡ true }
+{
+    !rect32_iou_above(a, a, q, q)
+}
+
+#[total]
+pub fn rect32_iou_above_disjoint_false(a: &Rect32, b: &Rect32, p: u16, q: u16) -> bool
+    requires {
+        (0 < q) × (p ≤ q)
+        × ((a.now.x2 ≤ b.now.x1) ⊎ (b.now.x2 ≤ a.now.x1) ⊎ (a.now.y2 ≤ b.now.y1) ⊎ (b.now.y2 ≤ a.now.y1))
+    }
+    ensures { result ≡ true }
+{
+    !rect32_iou_above(a, b, p, q)
 }
 
 // ============================================================
