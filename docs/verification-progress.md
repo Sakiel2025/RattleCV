@@ -7,6 +7,8 @@
 - **Revalidation**: 44 prior controls plus independent OR, XOR and NOT mutations. Every control must change exactly one line. Restore the source after each rejection.
 - **Coverage**: see [generated inventory](../verification/reports/latest.md). Ten historical L4 labels lack a complete path inventory or negative control. Keep those out of the totals pending review. The 163 constant consistency checks are separate from public contract proofs.
 
+- **[#116](https://github.com/Sakiel2025/RattleCV/actions/runs/51972943605)**: the three new SIMD controls triggered theorem failures. The compiler printed locations in vision/proofs/Lib.antt without the theorem names. Match the enclosing declaration and proof diagnostic together. Replaying each log identified only its own theorem. Split the same 47 mutations across 12 Linux jobs to reduce timeout risk.
+
 ### Historical kernel candidates (28)
 - **Original A1 candidates (11)**: `adaptive_classify`, `bilinear_q8`, `box_blur_3x3`, `detect`, `diou_above` *(strengthened with `diou_gt` + `inclusive_diou`)*, `giou_above`, `nms`, `rgb_to_gray`, `sobel_mag_3x3`, `soft_nms_score`, `swap_rb`.
 - **Phase 1 Pilots (2, full CI green on `51941369095`)**: `rect32_iou_above`, `clip_rect`.
@@ -24,7 +26,7 @@
 
 ## Next checks
 
-1. Require a successful full run including all six negative shards before promoting pending candidates.
+1. Require a successful full run including all twelve negative shards before promoting pending candidates.
 2. Audit incomplete paths and the actual public dispatch. In particular, the CLI call to adaptive_classify must have its own return-value contract.
 3. Verify masked and floating-point paths independently before expanding kernel claims.
 4. Keep Python orchestration, IPC and GUI protocol obligations open until verified.

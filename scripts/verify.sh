@@ -100,7 +100,13 @@ if [[ ${1:-} == --negative || ${1:-} == --negative-only ]]; then
             exit 1
         fi
         bazel build "${opts[@]}" --nokeep_going "//$stage/$module:$target" > "$stage/report" 2>&1 || rc=$?
-        if [[ $rc != 1 ]] || ! grep -Eq "$diagnostic" "$stage/report"; then
+        local matched=0
+        if [[ $diagnostic == theorem:* ]]; then
+            python3 scripts/check_theorem_rejection.py "$stage/report" "$stage/$module/proofs/Lib.antt" "${diagnostic#theorem:}" && matched=1
+        elif grep -Eq "$diagnostic" "$stage/report"; then
+            matched=1
+        fi
+        if [[ $rc != 1 || $matched != 1 ]]; then
             cat "$stage/report" >&2
             exit 1
         fi
@@ -146,10 +152,10 @@ if [[ ${1:-} == --negative || ${1:-} == --negative-only ]]; then
     reject wrong_min_max_loc '/fn min_max_loc_gray(/,/^}/s/if v > mx {/if v < mx {/' 'MinMaxBound|loop-x-preserved|goal|grind' vision vision
     reject wrong_gaussian_hwc3 's/dst\[b11\] = gaussian_3x3_hwc3_at(src, w, h, x, y, 0);/dst[b11] = gaussian_3x3_hwc3_at(src, w, h, x, y, 1);/' 'gaussian_3x3_hwc3|PixelsHwc3Val|loop-x-preserved|goal|grind' vision vision
     reject wrong_absdiff_simd 's/va\.saturating_sub(vb)\.simd_max(vb\.saturating_sub(va))/va.saturating_sub(vb)/' 'absdiff_u8_spec|absdiff_simd_u8|loop-i-preserved|goal|grind' vision vision
-    reject wrong_bitwise_simd 's/(va \& vb)\.copy_to_slice/(va | vb).copy_to_slice/' 'bit_and_u8_spec|bitwise_and_simd_u8|loop-i-preserved|goal|grind' vision vision
-    reject wrong_bitwise_or_simd 's/(va | vb)\.copy_to_slice/(va \& vb).copy_to_slice/' 'bitwise_or_simd_u8-loop-i-preserved|bit_or_u8_spec|goal loop-i-preserved' vision vision
-    reject wrong_bitwise_xor_simd 's/(va \^ vb)\.copy_to_slice/(va | vb).copy_to_slice/' 'bitwise_xor_simd_u8-loop-i-preserved|bit_xor_u8_spec|goal loop-i-preserved' vision vision
-    reject wrong_bitwise_not_simd 's/(!va)\.copy_to_slice/va.copy_to_slice/' 'bitwise_not_simd_u8-loop-i-preserved|bit_not_u8_spec|goal loop-i-preserved' vision vision
+    reject wrong_bitwise_simd 's/(va \& vb)\.copy_to_slice/(va | vb).copy_to_slice/' 'theorem:bitwise_and_simd_u8-loop-i-preserved' vision vision
+    reject wrong_bitwise_or_simd 's/(va | vb)\.copy_to_slice/(va \& vb).copy_to_slice/' 'theorem:bitwise_or_simd_u8-loop-i-preserved' vision vision
+    reject wrong_bitwise_xor_simd 's/(va \^ vb)\.copy_to_slice/(va | vb).copy_to_slice/' 'theorem:bitwise_xor_simd_u8-loop-i-preserved' vision vision
+    reject wrong_bitwise_not_simd 's/(!va)\.copy_to_slice/va.copy_to_slice/' 'theorem:bitwise_not_simd_u8-loop-i-preserved' vision vision
     reject wrong_thresh_simd 's/v\.simd_gt(v_thresh)\.select(v_max, v_zero)/v.simd_gt(v_thresh).select(v_zero, v_max)/' 'thresh_bin|threshold_binary_simd_u8|loop-i-preserved|goal|grind' vision vision
     reject wrong_convert_scale_abs '/fn convert_scale_abs_pix(/,/^}/s/if q >= 255 { 255 }/if q >= 255 { 254 }/' 'convert_scale_abs_val|goal returns|grind' vision vision
     reject duplicate_track 's/used\[j\] = true;/used[j] = false;/' 'expected type|grind|omega' tracker tracker
