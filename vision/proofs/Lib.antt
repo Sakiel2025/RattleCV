@@ -4,7 +4,7 @@ pub from Rattle.core.specs.Lemmas.Auto use auto as default_tactic
 use Rattle.vision.crate.needs as needs
 from Prim.Native.Nat use ℕ, min, max, bit_and, bit_or, bit_xor, ◌*◌, ◌/◌, ◌≤◌, ◌-◌, zero, suc
 from Prim.Native.Nat use ◌+◌, ◌<◌
-from native.List use get_elem?-eq-get_or, get_or, get_or-set-ne, get_or-set_same, length-set, length, set, take, drop, replicate, get_or-replicate
+from native.List use get_elem?-eq-get_or, get_or, get_or-set-ne, get_or-set_same, length-set, length, set, take, drop, replicate
 from native.Bool use ltb
 from std.Bool use Bool, cond, false
 from std.List use List, [], ◌∷◌, ◌++◌, zip_with, map
@@ -837,14 +837,15 @@ unfolding count_nz_prefix
 count_non_zero_u8-loop-i-preserved h =
     (omega, omega, grind (get_elem?-eq-get_or {A = ℕ} _ 0, count_nz_step h.args.src.now h.loop-i.i))
 
-extend_minmax : (src : List ℕ) (n mn mx mn' mx' v : ℕ)
+extend_minmax : (src : List ℕ) (n next mn mx mn' mx' v : ℕ)
+    → next ≡ n + 1
     → MinMaxBound src n mn mx
     → v ≡ get_or src n 0
     → mn' ≤ mn → mn' ≤ v
     → mx ≤ mx' → v ≤ mx'
-    → MinMaxBound src (n + 1) mn' mx'
-extend_minmax src n mn mx mn' mx' v prev hv hmn1 hmn2 hmx1 hmx2 k hk =
-    let cases : (k < n) ⊎ (k ≡ n) = omega in
+    → MinMaxBound src next mn' mx'
+extend_minmax src n next mn mx mn' mx' v hnext prev hv hmn1 hmn2 hmx1 hmx2 k hk =
+    let cases : (k < n) ⊎ (k ≡ n) = omega (hk, hnext) in
     elim cases [
         inl earlier ↦ let old = prev k earlier in (omega (old.0, hmn1), omega (old.1, hmx1))
       | inr same ↦ (grind (hv, hmn2, same), grind (hv, hmx2, same))
@@ -880,9 +881,9 @@ min_max_loc_gray-loop-x-preserved h =
           | inr _ ↦ (omega, omega, grind h.loop-x.invariant.6, omega, omega)
         ] in
     (omega, hmn_ok.3, hmn_ok.4, hmx_ok.3, hmx_ok.4, hmn_ok.2, hmx_ok.2,
-     extend_minmax h.args.src.now (h.loop-y.y * h.args.w + h.loop-x.x) h.loop-x.mn h.loop-x.mx
-         h.if-v-mn.mn h.if-v-mx.mx h.at_u8-v.result
-         h.loop-x.invariant.7 hv hmn_ok.0 hmn_ok.1 hmx_ok.0 hmx_ok.1)
+     extend_minmax h.args.src.now (h.loop-y.y * h.args.w + h.loop-x.x) (h.loop-y.y * h.args.w + h.x.result)
+         h.loop-x.mn h.loop-x.mx h.if-v-mn.mn h.if-v-mx.mx h.at_u8-v.result
+         (omega h.x.is) h.loop-x.invariant.7 hv hmn_ok.0 hmn_ok.1 hmx_ok.0 hmx_ok.1)
 
 extend_pixels_hwc3_val : (dst : List ℕ) (w x y next d v0 v1 v2 : ℕ) (f : ℕ → ℕ → ℕ → ℕ)
     → x < w → d ≡ (y * w + x) * 3 → d + 2 < length dst → next ≡ x + 1
@@ -1275,6 +1276,12 @@ unfolding replicate
 length_rep zero _ = refl
 length_rep (suc m) x = ap suc (length_rep m x)
 
+get_or_rep : (m x k : ℕ) → k < m → get_or (replicate m x) k 0 ≡ x
+unfolding replicate
+get_or_rep zero _ _ hk = absurd (omega only hk)
+get_or_rep (suc _) _ zero _ = refl
+get_or_rep (suc m) x (suc k) hk = get_or_rep m x k (omega only hk)
+
 length_zw_bool : (f : ℕ → ℕ → Bool) (xs ys : List ℕ) → length xs ≡ length ys → length (zip_with f xs ys) ≡ length xs
 unfolding zip_with
 length_zw_bool _ [] [] _ = refl
@@ -1305,9 +1312,9 @@ threshold_binary_simd_u8-loop-i-preserved h =
          (λ k hk.
              let hsel = get_or-select_lanes mask vm vz k 0 (omega (hk, hmask)) (omega (hk, hvm)) (omega (hk, hvz)) in
              let hm = get_or-zip_with ltb vt v_src k 0 0 false (omega (hk, hvt)) (omega (hk, hv)) in
-             let ht = get_or-replicate 32 h.args.thresh k 0 hk in
-             let hmx = get_or-replicate 32 h.args.maxval k 0 hk in
-             let hz = get_or-replicate 32 0 k 0 hk in
+             let ht = get_or_rep 32 h.args.thresh k hk in
+             let hmx = get_or_rep 32 h.args.maxval k hk in
+             let hz = get_or_rep 32 0 k hk in
              let hs = get_or_slice32 h.args.src.now h.loop-i.i k hk in
              hsel ∙ grind (hm, ht, hmx, hz, hs)))
 
