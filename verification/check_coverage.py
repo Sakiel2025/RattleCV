@@ -1,12 +1,4 @@
-"""Machine-checked verification coverage & evidence auditor for RattleCV.
-
-Validates:
-  1. Frozen baseline integrity (A=266, A+B=312, A+B+C=551) and live export completeness.
-  2. Every symbol claiming kernel_level == L4 has real on-disk spec_ref, rattle_impl_ref
-     (with #[total] and non-trivial ensures), and registered negative controls in scripts/verify.sh.
-  3. Produces verification/coverage.json and verification/reports/latest.md with exact integer
-     denominators/numerators (separate kernel-L4 vs full public-API contract coverage).
-"""
+"""Audit the coverage inventory. Formal proof checking runs separately in Linux CI."""
 from __future__ import annotations
 
 import json
@@ -28,7 +20,10 @@ PYI_STUB_PATH = ROOT / "python" / "rattlecv" / "__init__.pyi"
 
 def _load_negative_labels() -> set[str]:
     text = VERIFY_SH_PATH.read_text(encoding="utf-8")
-    return set(re.findall(r"^\s*reject\s+([A-Za-z0-9_]+)\s+", text, flags=re.M))
+    labels = re.findall(r"^\s*reject\s+([A-Za-z0-9_]+)\s+", text, flags=re.M)
+    if len(labels) != len(set(labels)):
+        raise ValueError("Duplicate negative control label")
+    return set(labels)
 
 
 def _check_ref_exists(ref: str | None) -> tuple[bool, str]:
@@ -43,7 +38,7 @@ def _check_ref_exists(ref: str | None) -> tuple[bool, str]:
         return False, f"missing file {rel_path}"
     if sym:
         txt = p.read_text(encoding="utf-8")
-        if sym not in txt:
+        if not re.search(r"(?<![\w-])" + re.escape(sym) + r"(?![\w-])", txt):
             return False, f"symbol {sym!r} not found in {rel_path}"
     return True, "ok"
 
@@ -66,9 +61,18 @@ def compute_coverage() -> tuple[dict, list[str]]:
     if len(set_A) != 266 or len(set_AB) != 312 or len(set_ABC) != 551:
         errors.append(f"Frozen baseline counts corrupted: A={len(set_A)}, A+B={len(set_AB)}, A+B+C={len(set_ABC)}")
 
+    for group, members in groups.items():
+        if len(members) != len(set(members)):
+            errors.append(f"Repeated symbol in {group}")
+        for name in members:
+            if obligations.get(name, {}).get("baseline_group") != group:
+                errors.append(f"{name}: baseline group mismatch for {group}")
+
     # 2. Verify every live export is registered in obligations.json
     lazy_names = ("Worker", "ExtraWorker", "ExtraWorkerPool", "adaptive_detect")
     live_exports = set(rcv.__all__) | set(lazy_names)
+    if set_ABC - live_exports:
+        errors.append(f"Missing frozen exports: {sorted(set_ABC - live_exports)}")
     missing_live = sorted(live_exports - set(obligations.keys()))
     if missing_live:
         errors.append(f"Live exports missing from verification/obligations.json: {missing_live}")
@@ -101,6 +105,7 @@ def compute_coverage() -> tuple[dict, list[str]]:
         errors.append("Missing verification/constants_spec.json or python/rattlecv/__init__.pyi")
 
     # 3. Audit evidence for every entry claiming kernel_level == L4 or public_api_level == L4
+    incomplete_inventory = []
     kernel_l4_verified: set[str] = set()
     kernel_l4_pending: set[str] = set()
     public_verified: set[str] = set()
@@ -125,7 +130,11 @@ def compute_coverage() -> tuple[dict, list[str]]:
             for nc in ob.get("negative_controls", []):
                 if nc not in neg_labels:
                     errors.append(f"{name}: negative control {nc!r} not found in scripts/verify.sh")
-            if ok_spec and ok_impl and ob.get("reviewed_spec"):
+            if not ob.get("complete_path_inventory") or not ob.get("negative_controls"):
+                incomplete_inventory.append(name)
+            elif ok_spec and ok_impl and ob.get("reviewed_spec"):
+                if ci_status == "verified" and not ob.get("ci_verified_run"):
+                    errors.append(f"{name}: missing CI run reference")
                 if ci_status == "verified":
                     kernel_l4_verified.add(name)
                 else:
@@ -137,13 +146,13 @@ def compute_coverage() -> tuple[dict, list[str]]:
             and ob.get("complete_path_inventory")
             and not ob.get("missing_obligations")
         ):
-            if ci_status == "verified":
+            if name in groups["C_constant"]:
+                errors.append(f"{name}: constant consistency checks alone cannot prove a public contract")
+            elif ci_status == "verified":
                 public_verified.add(name)
             else:
                 public_pending.add(name)
 
-    kernel_l4 = kernel_l4_verified
-    public_passed = public_verified
 
     def _stat(target: set[str], passed: set[str]) -> dict:
         n = len(target)
@@ -151,7 +160,7 @@ def compute_coverage() -> tuple[dict, list[str]]:
         return {"passed": k, "total": n, "ratio": round(k / n, 6) if n else 1.0}
 
     cov = {
-        "schema_version": 2,
+        "schema_version": 3,
         "frozen_baseline": {
             "A_non_python_ops": {
                 "kernel_L4_verified": _stat(set_A, kernel_l4_verified),
@@ -179,6 +188,8 @@ def compute_coverage() -> tuple[dict, list[str]]:
             "public_complete_verified": _stat(live_exports, public_verified),
             "public_complete_pending": _stat(live_exports, public_pending),
         },
+        "kernel_incomplete_evidence": sorted(incomplete_inventory),
+        "constant_consistency_checks": _stat(set(groups["C_constant"]), const_verified),
         "kernel_level_distribution": level_counts,
         "group_C_contracts": {
             "C_constant_verified": _stat(set(groups["C_constant"]), public_verified & const_verified),
@@ -200,10 +211,14 @@ def compute_coverage() -> tuple[dict, list[str]]:
 def render_report(cov: dict) -> str:
     fb = cov["frozen_baseline"]
     gc = cov["group_C_contracts"]
+    checks = cov["constant_consistency_checks"]
     lines = [
         "# RattleCV Formal Verification Coverage Report",
         "",
-        "> **Strict CI Accounting**: `CI-Verified` counts ONLY symbols backed by a 100% green full `Verify RattleCV` run (all jobs including `verify`, `negative (0/1/2)`, `wheel`, `verify-x86-model`). `Pending CI` counts proofs written on disk awaiting full CI acceptance.",
+        "> Reported kernel levels are review metadata. CI references identify historical builds. This script checks inventory consistency, not the mathematical strength of theorems or the current run status.",
+        "",
+        f"Excluded until all paths and negative controls are documented: {', '.join(cov['kernel_incomplete_evidence'])}.",
+        f"Constant value, type and export checks: {checks['passed']}/{checks['total']}. These checks do not establish public contract proofs.",
         "",
         "| Frozen Set | Kernel L4 (CI-Verified) | Kernel L4 (Pending CI) | Public Complete (CI-Verified) | Public Complete (Pending CI) | Target |",
         "| --- | ---: | ---: | ---: | ---: | ---: |",
@@ -240,6 +255,9 @@ def main() -> int:
     if "--check" in sys.argv:
         if not COVERAGE_PATH.is_file() or COVERAGE_PATH.read_text(encoding="utf-8") != rendered_json:
             print("verification/coverage.json is out of sync; run `python3 verification/check_coverage.py`.", file=sys.stderr)
+            return 1
+        if not REPORT_PATH.is_file() or REPORT_PATH.read_text(encoding="utf-8") != rendered_md:
+            print("Regenerate verification/reports/latest.md.", file=sys.stderr)
             return 1
         print(
             f"Verification coverage OK: Kernel L4 A={fb['A_non_python_ops']['kernel_L4_verified']['passed']}/266 verified "

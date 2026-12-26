@@ -93,8 +93,10 @@ if [[ ${1:-} == --negative || ${1:-} == --negative-only ]]; then
         if (( (index - 1) % shards != shard )); then return 0; fi
         count=$((count + 1))
         sed "$edit" "$repo/$module/src/lib.rt" > "$stage/$module/src/lib.rt"
-        if cmp -s "$repo/$module/src/lib.rt" "$stage/$module/src/lib.rt"; then
-            echo "Negative control did not change source: $label" >&2
+        local changes
+        changes=$(git diff --no-index --numstat -- "$repo/$module/src/lib.rt" "$stage/$module/src/lib.rt" || test "$?" = 1)
+        if [[ $changes != $'1\t1\t'* ]]; then
+            echo "Negative control must replace exactly one line: $label ($changes)" >&2
             exit 1
         fi
         bazel build "${opts[@]}" --nokeep_going "//$stage/$module:$target" > "$stage/report" 2>&1 || rc=$?
@@ -102,6 +104,7 @@ if [[ ${1:-} == --negative || ${1:-} == --negative-only ]]; then
             cat "$stage/report" >&2
             exit 1
         fi
+        cp "$repo/$module/src/lib.rt" "$stage/$module/src/lib.rt"
         echo "Expected rejection: $label"
     }
     reject invalid_rect 's/if x1 < x2/if x1 <= x2/' 'goal invariant_of-result'
@@ -119,13 +122,13 @@ if [[ ${1:-} == --negative || ${1:-} == --negative-only ]]; then
     reject inclusive_diou 's/lhs > rhs/lhs >= rhs/' 'goal returns|diou_gt|ltb|grind' metrics metrics
     reject wrong_soft_nms 's/(score as u64) \* (u - i)/(score as u64) * u/' 'goal returns' metrics metrics
     reject wrong_bilinear 's/wx0 \* (p00 as u64) + wx1 \* (p01 as u64)/wx0 * (p00 as u64)/' 'goal returns' vision vision
-    reject wrong_nearest_pixel 's/dst\[d_idx\] = src\[s_idx\];/dst[d_idx] = src[0];/' 'h\.element-src\.value ≡ get_or h\.args\.src\.now' vision vision
-    reject swapped_bilinear_pixels 's/src\[i00\], src\[i01\]/src[i01], src[i00]/' 'h\.bilinear_q8-dst\.result ≡' vision vision
+    reject wrong_nearest_pixel '/fn resize_nearest_gray(/,/^}/s/dst\[d_idx\] = src\[s_idx\];/dst[d_idx] = src[0];/' 'h\.element-src\.value ≡ get_or h\.args\.src\.now' vision vision
+    reject swapped_bilinear_pixels '/fn resize_bilinear_gray(/,/^}/s/src\[i00\], src\[i01\]/src[i01], src[i00]/' 'h\.bilinear_q8-dst\.result ≡' vision vision
     reject wrong_border_value 's/dst\[d_idx\] = value;/dst[d_idx] = 0;/' 'border_const|goal|grind|expected' vision vision
     reject wrong_rgb_gray 's/77 \* (r as u32) + 150/77 * (r as u32) + 100/' 'goal returns' vision vision
     reject wrong_swap_rb 's/dst\[base\] = src\[base + 2\];/dst[base] = src[base];/' 'SwapRB|swap_rb|goal|grind|expected' vision vision
     reject wrong_box_blur 's/(sum \/ 9) as u8/(sum \/ 8) as u8/' 'box3x3_inner|goal returns|grind' vision vision
-    reject wrong_erode 's/min_u8(min_u8(m0, m1), m2)/max_u8(max_u8(m0, m1), m2)/' 'erode_3x3|goal returns|grind' vision vision
+    reject wrong_erode '/fn erode_3x3_at(/,/^}/s/min_u8(min_u8(m0, m1), m2)/max_u8(max_u8(m0, m1), m2)/' 'erode_3x3|goal returns|grind' vision vision
     reject wrong_sobel 's/let mag = gx + gy;/let mag = gx;/' 'sobel_mag_3x3|goal returns|grind' vision vision
     reject wrong_hist 's/hist\[v\] = cur + 1;/hist[v] = cur + 2;/' 'sum_list|calc_hist_u8|grind' vision vision
     reject wrong_hamming_bound 's/if total + pc <= 256/if total + pc <= 300/' 'hamming_distance_256|loop-i-preserved|goal returns|grind' vision vision
@@ -134,18 +137,21 @@ if [[ ${1:-} == --negative || ${1:-} == --negative-only ]]; then
     reject wrong_clip_rect 's/let x2 = if r.x2 < img_w { r.x2 } else { img_w };/let x2 = img_w;/' 'goal returns|min|grind' vision vision
     reject wrong_lut 's/dst\[i\] = table\[idx\];/dst[i] = src[i];/' 'lut_spec|ElemSpec|goal|grind' vision vision
     reject wrong_conv3x3 's/dst\[idx\] = conv3x3_at_i32(src, w, h, x, y, k);/dst[idx] = 0;/' 'conv3x3_i32|PixelsI32|goal|grind' vision vision
-    reject wrong_crop_roi 's/let srow = (ry + y) \* stride + rx_off;/let srow = y * stride;/' 'roi_byte|Pixels|goal|grind' vision vision
+    reject wrong_crop_roi '/fn copy_roi_u8(/,/^}/s/let srow = (ry + y) \* stride + rx_off;/let srow = y * stride;/' 'roi_byte|Pixels|goal|grind' vision vision
     reject wrong_flip_h 's/let sb = (row + (w - 1 - x)) \* 3;/let sb = (row + x) * 3;/' 'flip_h_idx|PixelsHwc3|goal|grind' vision vision
     reject wrong_rot90_cw 's/let sb = ((h - 1 - dx) \* w + dy) \* 3;/let sb = (dx * w + dy) * 3;/' 'rot90_cw_idx|PixelsHwc3|goal|grind' vision vision
     reject wrong_in_range 's/v >= lo && v <= hi/v > lo \&\& v <= hi/' 'leb|goal returns|grind' vision vision
     reject wrong_count_nz 's/let inc: u64 = if src\[i\] != 0 { 1 } else { 0 };/let inc: u64 = if src[i] == 0 { 1 } else { 0 };/' 'count_nz_prefix|loop-i-preserved|goal|grind' vision vision
     reject wrong_letterbox_unmap 's/let clamped = if mapped < cap { mapped } else { cap };/let clamped = cap;/' 'unmap_coord_spec|goal returns|grind' vision vision
-    reject wrong_min_max_loc 's/if v > mx {/if v < mx {/' 'MinMaxBound|loop-x-preserved|goal|grind' vision vision
+    reject wrong_min_max_loc '/fn min_max_loc_gray(/,/^}/s/if v > mx {/if v < mx {/' 'MinMaxBound|loop-x-preserved|goal|grind' vision vision
     reject wrong_gaussian_hwc3 's/dst\[b11\] = gaussian_3x3_hwc3_at(src, w, h, x, y, 0);/dst[b11] = gaussian_3x3_hwc3_at(src, w, h, x, y, 1);/' 'gaussian_3x3_hwc3|PixelsHwc3Val|loop-x-preserved|goal|grind' vision vision
     reject wrong_absdiff_simd 's/va\.saturating_sub(vb)\.simd_max(vb\.saturating_sub(va))/va.saturating_sub(vb)/' 'absdiff_u8_spec|absdiff_simd_u8|loop-i-preserved|goal|grind' vision vision
     reject wrong_bitwise_simd 's/(va \& vb)\.copy_to_slice/(va | vb).copy_to_slice/' 'bit_and_u8_spec|bitwise_and_simd_u8|loop-i-preserved|goal|grind' vision vision
+    reject wrong_bitwise_or_simd 's/(va | vb)\.copy_to_slice/(va \& vb).copy_to_slice/' 'bitwise_or_simd_u8-loop-i-preserved|bit_or_u8_spec|goal loop-i-preserved' vision vision
+    reject wrong_bitwise_xor_simd 's/(va \^ vb)\.copy_to_slice/(va | vb).copy_to_slice/' 'bitwise_xor_simd_u8-loop-i-preserved|bit_xor_u8_spec|goal loop-i-preserved' vision vision
+    reject wrong_bitwise_not_simd 's/(!va)\.copy_to_slice/va.copy_to_slice/' 'bitwise_not_simd_u8-loop-i-preserved|bit_not_u8_spec|goal loop-i-preserved' vision vision
     reject wrong_thresh_simd 's/v\.simd_gt(v_thresh)\.select(v_max, v_zero)/v.simd_gt(v_thresh).select(v_zero, v_max)/' 'thresh_bin|threshold_binary_simd_u8|loop-i-preserved|goal|grind' vision vision
-    reject wrong_convert_scale_abs 's/if q >= 255 { 255 } else { q as u8 }/255/' 'convert_scale_abs_val|goal returns|grind' vision vision
+    reject wrong_convert_scale_abs '/fn convert_scale_abs_pix(/,/^}/s/if q >= 255 { 255 }/if q >= 255 { 254 }/' 'convert_scale_abs_val|goal returns|grind' vision vision
     reject duplicate_track 's/used\[j\] = true;/used[j] = false;/' 'expected type|grind|omega' tracker tracker
     reject kalman_var_grow 's/if raw > 0 { raw } else { 1 }/var_p + 1/' 'goal returns|overflow' tracker tracker
     (( count > 0 )) || exit 1
