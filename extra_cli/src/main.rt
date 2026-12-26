@@ -63,6 +63,11 @@ use vision::{
     nlm_denoise_gray_u8,
     poisson_blend_f64,
     warp_polar_f64,
+    hog_cells_gray_u8,
+    knn_l2_f64,
+    sift_descriptors_f64,
+    stereo_bm_gray_u8,
+    svm_linear_train_f64,
     measure_text_size,
     perspective_transform_pts_f64,
     solve_linear_f64,
@@ -4791,6 +4796,107 @@ fn handle_v06(op: u16, input: &mut Input, scratch: &mut Scratch) -> Option<()> {
             return Some(());
         }
         return None;
+    }
+    // op 202: stereo_bm_gray_u8
+    if op == 202 {
+        let w = input.word()? as usize;
+        let h = input.word()? as usize;
+        let max_d = input.word()? as usize;
+        let br = input.word()? as usize;
+        if w < 4 || h < 4 || w > 1024 || h > 1024 || max_d == 0 || max_d > 128 || br == 0 || br > 7 { return None; }
+        let left = input.read_bytes(w * h)?;
+        let right = input.read_bytes(w * h)?;
+        let mut out_d: Vec<i16> = Vec::with_capacity(w * h);
+        let mut z: usize = 0; while z < w * h { out_d.push(0); z += 1; }
+        if left.len() != w * h || right.len() != w * h || out_d.len() != w * h { return None; }
+        stereo_bm_gray_u8(left.as_slice(), right.as_slice(), w, h, max_d, br, out_d.as_mut_slice());
+        let mut out_b: Vec<u8> = Vec::with_capacity(w * h * 2);
+        let mut k: usize = 0; while k < w * h { for bt in out_d[k].to_le_bytes() { out_b.push(bt); } k += 1; }
+        let Ok(()) = io::write_all(1, out_b.as_slice()) else { return None; };
+        return Some(());
+    }
+    // op 203: sub 0 = sift_descriptors_f64, sub 1 = knn_l2_f64
+    if op == 203 {
+        let sub = input.word()? as usize;
+        if sub == 0 {
+            let w = input.word()? as usize;
+            let h = input.word()? as usize;
+            let n_kp = input.word()? as usize;
+            if w < 16 || h < 16 || w > 4096 || h > 4096 || n_kp > 4096 { return None; }
+            let mut kx: Vec<f64> = Vec::with_capacity(n_kp);
+            let mut ky: Vec<f64> = Vec::with_capacity(n_kp);
+            let mut i1: usize = 0; while i1 < n_kp { kx.push(f64::from_bits(input.u64_word()?)); i1 += 1; }
+            let mut i2: usize = 0; while i2 < n_kp { ky.push(f64::from_bits(input.u64_word()?)); i2 += 1; }
+            let gray = input.read_bytes(w * h)?;
+            let mut desc: Vec<f64> = Vec::with_capacity(n_kp * 128);
+            let mut z: usize = 0; while z < n_kp * 128 { desc.push(0.0); z += 1; }
+            if gray.len() != w * h || kx.len() != n_kp || ky.len() != n_kp || desc.len() != n_kp * 128 { return None; }
+            sift_descriptors_f64(gray.as_slice(), w, h, kx.as_slice(), ky.as_slice(), n_kp, desc.as_mut_slice());
+            let mut out_b: Vec<u8> = Vec::with_capacity(n_kp * 128 * 8);
+            let mut k: usize = 0; while k < n_kp * 128 { for bt in desc[k].to_bits().to_le_bytes() { out_b.push(bt); } k += 1; }
+            let Ok(()) = io::write_all(1, out_b.as_slice()) else { return None; };
+            return Some(());
+        }
+        if sub == 1 {
+            let nq = input.word()? as usize;
+            let nt = input.word()? as usize;
+            let dim = input.word()? as usize;
+            let kk = input.word()? as usize;
+            if nq == 0 || nq > 4096 || nt == 0 || nt > 4096 || dim == 0 || dim > 256 || kk == 0 || kk > 16 || kk > nt { return None; }
+            let mut q: Vec<f64> = Vec::with_capacity(nq * dim);
+            let mut t: Vec<f64> = Vec::with_capacity(nt * dim);
+            let mut i1: usize = 0; while i1 < nq * dim { q.push(f64::from_bits(input.u64_word()?)); i1 += 1; }
+            let mut i2: usize = 0; while i2 < nt * dim { t.push(f64::from_bits(input.u64_word()?)); i2 += 1; }
+            let mut oidx: Vec<u32> = Vec::with_capacity(nq * kk);
+            let mut odst: Vec<f64> = Vec::with_capacity(nq * kk);
+            let mut z: usize = 0; while z < nq * kk { oidx.push(0); odst.push(0.0); z += 1; }
+            if q.len() != nq * dim || t.len() != nt * dim || oidx.len() != nq * kk || odst.len() != nq * kk { return None; }
+            knn_l2_f64(q.as_slice(), t.as_slice(), nq, nt, dim, kk, oidx.as_mut_slice(), odst.as_mut_slice());
+            let mut out_b: Vec<u8> = Vec::with_capacity(nq * kk * 12);
+            let mut k1: usize = 0; while k1 < nq * kk { for bt in oidx[k1].to_le_bytes() { out_b.push(bt); } k1 += 1; }
+            let mut k2: usize = 0; while k2 < nq * kk { for bt in odst[k2].to_bits().to_le_bytes() { out_b.push(bt); } k2 += 1; }
+            let Ok(()) = io::write_all(1, out_b.as_slice()) else { return None; };
+            return Some(());
+        }
+        return None;
+    }
+    // op 204: hog_cells_gray_u8
+    if op == 204 {
+        let w = input.word()? as usize;
+        let h = input.word()? as usize;
+        if w < 8 || h < 8 || w > 2048 || h > 2048 { return None; }
+        let ncx = w / 8;
+        let ncy = h / 8;
+        let gray = input.read_bytes(w * h)?;
+        let mut cells: Vec<f64> = Vec::with_capacity(ncx * ncy * 9);
+        let mut z: usize = 0; while z < ncx * ncy * 9 { cells.push(0.0); z += 1; }
+        if gray.len() != w * h || cells.len() != ncx * ncy * 9 { return None; }
+        hog_cells_gray_u8(gray.as_slice(), w, h, ncx, ncy, cells.as_mut_slice());
+        let mut out_b: Vec<u8> = Vec::with_capacity(ncx * ncy * 9 * 8);
+        let mut k: usize = 0; while k < ncx * ncy * 9 { for bt in cells[k].to_bits().to_le_bytes() { out_b.push(bt); } k += 1; }
+        let Ok(()) = io::write_all(1, out_b.as_slice()) else { return None; };
+        return Some(());
+    }
+    // op 205: svm_linear_train_f64
+    if op == 205 {
+        let n = input.word()? as usize;
+        let dim = input.word()? as usize;
+        let epochs = input.word()? as usize;
+        let c_reg = f64::from_bits(input.u64_word()?);
+        let lr = f64::from_bits(input.u64_word()?);
+        if n == 0 || n > 4096 || dim == 0 || dim > 256 || epochs == 0 || epochs > 200 { return None; }
+        let mut x: Vec<f64> = Vec::with_capacity(n * dim);
+        let mut y: Vec<f64> = Vec::with_capacity(n);
+        let mut i1: usize = 0; while i1 < n * dim { x.push(f64::from_bits(input.u64_word()?)); i1 += 1; }
+        let mut i2: usize = 0; while i2 < n { y.push(f64::from_bits(input.u64_word()?)); i2 += 1; }
+        let mut wb: Vec<f64> = Vec::with_capacity(dim + 1);
+        let mut z: usize = 0; while z <= dim { wb.push(0.0); z += 1; }
+        if x.len() != n * dim || y.len() != n || wb.len() != dim + 1 { return None; }
+        svm_linear_train_f64(x.as_slice(), y.as_slice(), n, dim, c_reg, lr, epochs, wb.as_mut_slice());
+        let mut out_b: Vec<u8> = Vec::with_capacity((dim + 1) * 8);
+        let mut k: usize = 0; while k <= dim { for bt in wb[k].to_bits().to_le_bytes() { out_b.push(bt); } k += 1; }
+        let Ok(()) = io::write_all(1, out_b.as_slice()) else { return None; };
+        return Some(());
     }
     // op 90: SHM-backed zero-socket-payload dispatch over inherited memfd (pread64/pwrite64)
     if op == 90 {

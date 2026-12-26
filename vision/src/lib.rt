@@ -21663,3 +21663,340 @@ pub fn poisson_blend_f64(src: &[f64], dst_bg: &[f64], mask: &[u8], w: usize, h: 
         it += 1;
     }
 }
+
+// =========================================================================
+// Batch 3 Pure-Rattle Kernels (op 202-205): StereoBM, SIFT, kNN-L2, HOG, SVM
+// =========================================================================
+
+// op 202: Stereo Block Matching (SAD) returning Q4 disparity in i16 (matching cv2.StereoBM).
+#[total]
+pub fn stereo_bm_gray_u8(
+    left: &[u8],
+    right: &[u8],
+    w: usize,
+    h: usize,
+    max_disp: usize,
+    block_r: usize,
+    out_disp: &mut [i16],
+)
+    requires {
+        (4 ≤ w) × (w ≤ 1024) × (4 ≤ h) × (h ≤ 1024)
+        × (1 ≤ max_disp) × (max_disp ≤ 128) × (1 ≤ block_r) × (block_r ≤ 7)
+        × (length left.now ≡ w * h) × (length right.now ≡ w * h) × (length out_disp.old ≡ w * h)
+    }
+    ensures { length out_disp.new ≡ w * h }
+{
+    let bd = block_r * 2 + 1;
+    let mut y: usize = 0;
+    while y < h {
+        let mut x: usize = 0;
+        while x < w {
+            let mut best_d: usize = 0;
+            let mut best_cost: u32 = 4294967295;
+            let mut d: usize = 0;
+            while d < max_disp {
+                if x >= d {
+                    let mut cost: u32 = 0;
+                    let mut dy: usize = 0;
+                    while dy < bd {
+                        let py = if y + dy < block_r { 0 } else if y + dy - block_r >= h { h - 1 } else { y + dy - block_r };
+                        let mut dx: usize = 0;
+                        while dx < bd {
+                            let lx = if x + dx < block_r { 0 } else if x + dx - block_r >= w { w - 1 } else { x + dx - block_r };
+                            let rx = if lx >= d { lx - d } else { 0 };
+                            prove! { py * w + lx < w * h };
+                            prove! { py * w + rx < w * h };
+                            let lv = left[py * w + lx] as u32;
+                            let rv = right[py * w + rx] as u32;
+                            let diff = if lv >= rv { lv - rv } else { rv - lv };
+                            if cost < 4000000000 { cost += diff; }
+                            dx += 1;
+                        }
+                        dy += 1;
+                    }
+                    if cost < best_cost {
+                        best_cost = cost;
+                        best_d = d;
+                    }
+                }
+                d += 1;
+            }
+            let idx = y * w + x;
+            prove! { idx < w * h };
+            out_disp[idx] = (best_d * 16) as i16;
+            x += 1;
+        }
+        y += 1;
+    }
+}
+
+// op 203a: 128-D SIFT gradient-orientation histogram descriptors (4x4 spatial x 8 orient bins, L2-norm + 0.2 clip).
+#[total]
+pub fn sift_descriptors_f64(
+    gray: &[u8],
+    w: usize,
+    h: usize,
+    kx: &[f64],
+    ky: &[f64],
+    n_kp: usize,
+    out_desc: &mut [f64],
+)
+    requires {
+        (16 ≤ w) × (w ≤ 4096) × (16 ≤ h) × (h ≤ 4096)
+        × (n_kp ≤ 4096)
+        × (length gray.now ≡ w * h) × (length kx.now ≡ n_kp) × (length ky.now ≡ n_kp)
+        × (length out_desc.old ≡ n_kp * 128)
+    }
+    ensures { length out_desc.new ≡ n_kp * 128 }
+{
+    let two_pi = 6.28318530717958647692;
+    let inv_bin = fdiv(8.0, two_pi);
+    let mut ki: usize = 0;
+    while ki < n_kp {
+        let cx_i = f64_to_i32_sat(kx[ki]);
+        let cy_i = f64_to_i32_sat(ky[ki]);
+        let cx = if cx_i <= 0 { 0 } else if (cx_i as usize) >= w { w - 1 } else { cx_i as usize };
+        let cy = if cy_i <= 0 { 0 } else if (cy_i as usize) >= h { h - 1 } else { cy_i as usize };
+        let mut hist: [f64; 128] = [0.0; 128];
+        let mut py: usize = 0;
+        while py < 16 {
+            let sy = if cy + py < 8 { 0 } else if cy + py - 8 >= h { h - 1 } else { cy + py - 8 };
+            let ym = if sy > 0 { sy - 1 } else { 0 };
+            let yp = if sy + 1 < h { sy + 1 } else { h - 1 };
+            let cell_y = py / 4;
+            let mut px: usize = 0;
+            while px < 16 {
+                let sx = if cx + px < 8 { 0 } else if cx + px - 8 >= w { w - 1 } else { cx + px - 8 };
+                let xm = if sx > 0 { sx - 1 } else { 0 };
+                let xp = if sx + 1 < w { sx + 1 } else { w - 1 };
+                prove! { sy * w + xm < w * h };
+                prove! { sy * w + xp < w * h };
+                prove! { ym * w + sx < w * h };
+                prove! { yp * w + sx < w * h };
+                let gx = fsub(gray[sy * w + xp] as f64, gray[sy * w + xm] as f64);
+                let gy = fsub(gray[yp * w + sx] as f64, gray[ym * w + sx] as f64);
+                let mag = fsqrt(fadd(fmul(gx, gx), fmul(gy, gy)));
+                let mut ang = fatan2_f64(gy, gx);
+                if ang < 0.0 { ang = fadd(ang, two_pi); }
+                let b_i = f64_to_i32_sat(fmul(ang, inv_bin));
+                let obin = if b_i <= 0 { 0 } else { (b_i as usize) % 8 };
+                let cell_x = px / 4;
+                let hidx = (cell_y * 4 + cell_x) * 8 + obin;
+                if hidx < 128 {
+                    hist[hidx] = fadd(hist[hidx], mag);
+                }
+                px += 1;
+            }
+            py += 1;
+        }
+        // L2 normalize, clip at 0.2, re-normalize
+        let mut s2: f64 = 0.0;
+        let mut b0: usize = 0;
+        while b0 < 128 { s2 = fadd(s2, fmul(hist[b0], hist[b0])); b0 += 1; }
+        let n1 = fsqrt(s2);
+        if n1 > 1e-9 {
+            let inv1 = fdiv(1.0, n1);
+            let mut b1: usize = 0;
+            while b1 < 128 {
+                let v = fmul(hist[b1], inv1);
+                hist[b1] = if v > 0.2 { 0.2 } else { v };
+                b1 += 1;
+            }
+            let mut s2b: f64 = 0.0;
+            let mut b2: usize = 0;
+            while b2 < 128 { s2b = fadd(s2b, fmul(hist[b2], hist[b2])); b2 += 1; }
+            let n2 = fsqrt(s2b);
+            if n2 > 1e-9 {
+                let inv2 = fdiv(1.0, n2);
+                let mut b3: usize = 0;
+                while b3 < 128 { hist[b3] = fmul(hist[b3], inv2); b3 += 1; }
+            }
+        }
+        let base = ki * 128;
+        let mut bo: usize = 0;
+        while bo < 128 {
+            prove! { base + bo < n_kp * 128 };
+            out_desc[base + bo] = hist[bo];
+            bo += 1;
+        }
+        ki += 1;
+    }
+}
+
+// op 203b: Exact k-NN L2 matcher for float descriptors/features (supports BFMatcher L2, FLANN, KNearest).
+#[total]
+pub fn knn_l2_f64(
+    query: &[f64],
+    train: &[f64],
+    nq: usize,
+    nt: usize,
+    dim: usize,
+    k: usize,
+    out_idx: &mut [u32],
+    out_dist: &mut [f64],
+)
+    requires {
+        (0 < nq) × (nq ≤ 4096) × (0 < nt) × (nt ≤ 4096)
+        × (0 < dim) × (dim ≤ 256) × (0 < k) × (k ≤ 16) × (k ≤ nt)
+        × (length query.now ≡ nq * dim) × (length train.now ≡ nt * dim)
+        × (length out_idx.old ≡ nq * k) × (length out_dist.old ≡ nq * k)
+    }
+    ensures { (length out_idx.new ≡ nq * k) × (length out_dist.new ≡ nq * k) }
+{
+    let mut qi: usize = 0;
+    while qi < nq {
+        let mut best_d: [f64; 16] = [1e300; 16];
+        let mut best_i: [u32; 16] = [0; 16];
+        let mut ti: usize = 0;
+        while ti < nt {
+            let mut d2: f64 = 0.0;
+            let mut c: usize = 0;
+            while c < dim {
+                prove! { qi * dim + c < nq * dim };
+                prove! { ti * dim + c < nt * dim };
+                let diff = fsub(query[qi * dim + c], train[ti * dim + c]);
+                d2 = fadd(d2, fmul(diff, diff));
+                c += 1;
+            }
+            let dist = fsqrt(d2);
+            // Insert into sorted top-k buffer
+            let mut pos: usize = k;
+            let mut j: usize = 0;
+            while j < k {
+                if pos == k && dist < best_d[j] {
+                    pos = j;
+                }
+                j += 1;
+            }
+            if pos < k {
+                let mut s: usize = k - 1;
+                while s > pos {
+                    best_d[s] = best_d[s - 1];
+                    best_i[s] = best_i[s - 1];
+                    s -= 1;
+                }
+                best_d[pos] = dist;
+                best_i[pos] = ti as u32;
+            }
+            ti += 1;
+        }
+        let mut o: usize = 0;
+        while o < k {
+            prove! { qi * k + o < nq * k };
+            out_idx[qi * k + o] = best_i[o];
+            out_dist[qi * k + o] = best_d[o];
+            o += 1;
+        }
+        qi += 1;
+    }
+}
+
+// op 204: HOG cell orientation histograms (8x8 cells, 9 unsigned bins in [0, pi)).
+#[total]
+pub fn hog_cells_gray_u8(gray: &[u8], w: usize, h: usize, ncx: usize, ncy: usize, out_cells: &mut [f64])
+    requires {
+        (8 ≤ w) × (w ≤ 2048) × (8 ≤ h) × (h ≤ 2048)
+        × (ncx ≡ w / 8) × (ncy ≡ h / 8) × (0 < ncx) × (0 < ncy)
+        × (length gray.now ≡ w * h) × (length out_cells.old ≡ ncx * ncy * 9)
+    }
+    ensures { length out_cells.new ≡ ncx * ncy * 9 }
+{
+    let pi = 3.14159265358979323846;
+    let inv_bin = fdiv(9.0, pi);
+    let total = ncx * ncy * 9;
+    let mut z: usize = 0;
+    while z < total { out_cells[z] = 0.0; z += 1; }
+    let mut cy: usize = 0;
+    while cy < ncy {
+        let mut cx: usize = 0;
+        while cx < ncx {
+            let base = (cy * ncx + cx) * 9;
+            let mut dy: usize = 0;
+            while dy < 8 {
+                let y = cy * 8 + dy;
+                if y < h {
+                    let ym = if y > 0 { y - 1 } else { 0 };
+                    let yp = if y + 1 < h { y + 1 } else { h - 1 };
+                    let mut dx: usize = 0;
+                    while dx < 8 {
+                        let x = cx * 8 + dx;
+                        if x < w {
+                            let xm = if x > 0 { x - 1 } else { 0 };
+                            let xp = if x + 1 < w { x + 1 } else { w - 1 };
+                            prove! { y * w + xm < w * h };
+                            prove! { y * w + xp < w * h };
+                            prove! { ym * w + x < w * h };
+                            prove! { yp * w + x < w * h };
+                            let gx = fsub(gray[y * w + xp] as f64, gray[y * w + xm] as f64);
+                            let gy = fsub(gray[yp * w + x] as f64, gray[ym * w + x] as f64);
+                            let mag = fsqrt(fadd(fmul(gx, gx), fmul(gy, gy)));
+                            let mut ang = fatan2_f64(gy, gx);
+                            if ang < 0.0 { ang = fadd(ang, pi); }
+                            if ang >= pi { ang = fsub(ang, pi); }
+                            let bi = f64_to_i32_sat(fmul(ang, inv_bin));
+                            let ob = if bi <= 0 { 0 } else if (bi as usize) >= 9 { 8 } else { bi as usize };
+                            if ob < 9 {
+                                prove! { base + ob < ncx * ncy * 9 };
+                                out_cells[base + ob] = fadd(out_cells[base + ob], mag);
+                            }
+                        }
+                        dx += 1;
+                    }
+                }
+                dy += 1;
+            }
+            cx += 1;
+        }
+        cy += 1;
+    }
+}
+
+// op 205: Linear SVM (Pegasos/SGD L2-regularized hinge loss) trainer -> [w_0..w_{d-1}, bias].
+#[total]
+pub fn svm_linear_train_f64(
+    x: &[f64],
+    y: &[f64],
+    n: usize,
+    dim: usize,
+    c_reg: f64,
+    lr: f64,
+    epochs: usize,
+    wb_out: &mut [f64],
+)
+    requires {
+        (0 < n) × (n ≤ 4096) × (0 < dim) × (dim ≤ 256) × (0 < epochs) × (epochs ≤ 200)
+        × (length x.now ≡ n * dim) × (length y.now ≡ n) × (length wb_out.old ≡ dim + 1)
+    }
+    ensures { length wb_out.new ≡ dim + 1 }
+{
+    let mut z: usize = 0;
+    while z <= dim { wb_out[z] = 0.0; z += 1; }
+    let mut ep: usize = 0;
+    while ep < epochs {
+        let mut i: usize = 0;
+        while i < n {
+            let mut dot = wb_out[dim];
+            let mut d0: usize = 0;
+            while d0 < dim {
+                prove! { i * dim + d0 < n * dim };
+                dot = fadd(dot, fmul(wb_out[d0], x[i * dim + d0]));
+                d0 += 1;
+            }
+            let yi = y[i];
+            let margin = fmul(yi, dot);
+            let decay = fsub(1.0, fmul(lr, c_reg));
+            let mut d1: usize = 0;
+            while d1 < dim {
+                prove! { i * dim + d1 < n * dim };
+                let w_dec = fmul(wb_out[d1], decay);
+                wb_out[d1] = if margin < 1.0 { fadd(w_dec, fmul(lr, fmul(yi, x[i * dim + d1]))) } else { w_dec };
+                d1 += 1;
+            }
+            if margin < 1.0 {
+                wb_out[dim] = fadd(wb_out[dim], fmul(lr, yi));
+            }
+            i += 1;
+        }
+        ep += 1;
+    }
+}

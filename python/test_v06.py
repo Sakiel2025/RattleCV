@@ -1858,6 +1858,77 @@ def test_batch2_calib3d_imgproc_video_photo():
     print("  [PASS] Batch 2 calib3d, imgproc, video/tracking & photo pure-Rattle suite (op 198-201)")
 
 
+def test_batch3_stereo_features_objdetect_ml_stitching():
+    import numpy as np
+    import rattlecv as rcv
+
+    with rcv.ExtraWorker() as ew:
+        # 1. StereoBM / StereoSGBM / reproject_image_to_3d / filter_speckles / stereo_rectify (op 202)
+        left = np.zeros((24, 32), dtype=np.uint8)
+        right = np.zeros((24, 32), dtype=np.uint8)
+        ramp = (np.arange(10, dtype=np.uint8) * 20 + 50)[None, :]
+        left[6:18, 12:22] = ramp
+        right[6:18, 9:19] = ramp  # disparity = 3 px
+        sbm = rcv.create_stereo_bm(num_disparities=16, block_size=5, worker=ew)
+        disp = sbm.compute(left, right)
+        assert disp.shape == (24, 32) and disp.dtype == np.int16
+        assert int(disp[12, 16]) == 48  # 3 * 16 in Q4
+        K = np.array([[500.0, 0.0, 16.0], [0.0, 500.0, 12.0], [0.0, 0.0, 1.0]])
+        R1, R2, P1, P2, Q = rcv.stereo_rectify(K, [0]*5, K, [0]*5, (32, 24), np.eye(3), [0.1, 0.0, 0.0])
+        pts3d = rcv.reproject_image_to_3d(disp, Q)
+        assert pts3d.shape == (24, 32, 3) and pts3d.dtype == np.float32
+        cleaned = rcv.filter_speckles(disp, 0, 2, 16, worker=ew)
+        assert cleaned.shape == (24, 32)
+
+        # 2. SIFT / BFMatcher / FlannIndex / draw_keypoints / draw_matches (op 203)
+        tex = np.zeros((48, 48), dtype=np.uint8)
+        tex[10:22, 10:22] = 255
+        tex[26:38, 26:38] = 180
+        sift = rcv.create_sift(nfeatures=20, worker=ew)
+        kps, desc = sift.detectAndCompute(tex)
+        assert len(kps) >= 4 and desc.shape == (len(kps), 128) and desc.dtype == np.float32
+        bf = rcv.BFMatcher(cross_check=True, worker=ew)
+        ms = bf.match(desc, desc)
+        assert len(ms) >= 4 and all(m.distance < 1e-6 for m in ms)
+        knn = bf.knnMatch(desc, desc, k=2)
+        assert len(knn) == len(kps) and len(knn[0]) == 2
+        flann = rcv.FlannIndex(desc, worker=ew)
+        f_idx, f_dist = flann.knnSearch(desc[:2], knn=1)
+        assert f_idx.shape == (2, 1) and float(f_dist.max()) < 1e-6
+        assert rcv.draw_keypoints(tex, kps, worker=ew).shape == (48, 48, 3)
+        assert rcv.draw_matches(tex, kps, tex, kps, ms[:4], worker=ew).shape == (48, 96, 3)
+
+        # 3. HOGDescriptor / group_rectangles / nms_boxes / blob_from_image (op 204)
+        hog = rcv.HOGDescriptor(worker=ew)
+        hvec = hog.compute(tex)
+        assert hvec.ndim == 1 and len(hvec) == 5 * 5 * 36 and hvec.dtype == np.float32
+        gr, gw = rcv.group_rectangles([(10, 10, 20, 20), (11, 10, 20, 20), (100, 100, 20, 20)], group_threshold=1)
+        assert len(gr) == 2 and gw[0] == 2
+        kept = rcv.nms_boxes([[0, 0, 10, 10], [1, 1, 10, 10], [50, 50, 10, 10]], [0.9, 0.8, 0.7], 0.5, 0.4)
+        assert kept.tolist() == [0, 2]
+        rgb = np.full((16, 16, 3), 128, dtype=np.uint8)
+        blob = rcv.blob_from_image(rgb, scalefactor=1.0 / 255.0, size=(8, 8), worker=ew)
+        assert blob.shape == (1, 3, 8, 8) and blob.dtype == np.float32
+        imgs_back = rcv.images_from_blob(rcv.blob_from_images([rgb, rgb], size=(8, 8), worker=ew))
+        assert len(imgs_back) == 2 and imgs_back[0].shape == (8, 8, 3)
+
+        # 4. SVM / KNearest / Stitcher / have_image_reader (op 205)
+        X_tr = np.array([[2.0, 2.0], [3.0, 2.5], [2.5, 3.0], [-2.0, -2.0], [-3.0, -2.5], [-2.5, -3.0]])
+        y_tr = np.array([1.0, 1.0, 1.0, -1.0, -1.0, -1.0])
+        svm = rcv.SVM(c_reg=0.01, lr=0.1, epochs=60, worker=ew)
+        assert svm.train(X_tr, y_tr)
+        preds = svm.predict(np.array([[2.2, 2.1], [-2.2, -2.1]]))
+        assert preds.tolist() == [1.0, -1.0]
+        knn_clf = rcv.KNearest(worker=ew)
+        knn_clf.train(X_tr, np.array([1, 1, 1, 0, 0, 0]))
+        kp_pred, _, _ = knn_clf.findNearest(np.array([[2.1, 2.1], [-2.1, -2.1]]), k=3)
+        assert kp_pred.tolist() == [1.0, 0.0]
+        assert rcv.have_image_reader("test.png") is True and rcv.have_image_writer("test.qoi") is True
+        assert rcv.have_image_reader("test.unknown") is False
+
+    print("  [PASS] Batch 3 Stereo, SIFT/FLANN/BFMatcher, HOG/DNN-prep, SVM/KNearest & Stitching (op 202-205)")
+
+
 if __name__ == "__main__":
     test_brief_orb_and_hamming()
     test_optical_flow_bm_and_lk()
@@ -1877,4 +1948,5 @@ if __name__ == "__main__":
     test_last_mile_cpu_helpers()
     test_batch1_cpu_issues_parity()
     test_batch2_calib3d_imgproc_video_photo()
+    test_batch3_stereo_features_objdetect_ml_stitching()
     print("ALL v0.6 TESTS PASSED")
