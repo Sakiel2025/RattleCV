@@ -1,0 +1,658 @@
+{
+  "constants": {
+    "ADAPTIVE_THRESH_GAUSSIAN_C": {
+      "type": "int",
+      "value": 1
+    },
+    "ADAPTIVE_THRESH_MEAN_C": {
+      "type": "int",
+      "value": 0
+    },
+    "BORDER_CONSTANT": {
+      "type": "int",
+      "value": 0
+    },
+    "BORDER_REFLECT": {
+      "type": "int",
+      "value": 3
+    },
+    "BORDER_REFLECT_101": {
+      "type": "int",
+      "value": 2
+    },
+    "BORDER_REPLICATE": {
+      "type": "int",
+      "value": 1
+    },
+    "BORDER_WRAP": {
+      "type": "int",
+      "value": 4
+    },
+    "CHAIN_APPROX_NONE": {
+      "type": "int",
+      "value": 1
+    },
+    "CHAIN_APPROX_SIMPLE": {
+      "type": "int",
+      "value": 2
+    },
+    "CMP_EQ": {
+      "type": "int",
+      "value": 0
+    },
+    "CMP_GE": {
+      "type": "int",
+      "value": 2
+    },
+    "CMP_GT": {
+      "type": "int",
+      "value": 1
+    },
+    "CMP_LE": {
+      "type": "int",
+      "value": 4
+    },
+    "CMP_LT": {
+      "type": "int",
+      "value": 3
+    },
+    "CMP_NE": {
+      "type": "int",
+      "value": 5
+    },
+    "COLORMAP_AUTUMN": {
+      "type": "int",
+      "value": 0
+    },
+    "COLORMAP_BONE": {
+      "type": "int",
+      "value": 1
+    },
+    "COLORMAP_CIVIDIS": {
+      "type": "int",
+      "value": 17
+    },
+    "COLORMAP_COOL": {
+      "type": "int",
+      "value": 8
+    },
+    "COLORMAP_DEEPGREEN": {
+      "type": "int",
+      "value": 21
+    },
+    "COLORMAP_HOT": {
+      "type": "int",
+      "value": 11
+    },
+    "COLORMAP_HSV": {
+      "type": "int",
+      "value": 9
+    },
+    "COLORMAP_INFERNO": {
+      "type": "int",
+      "value": 14
+    },
+    "COLORMAP_JET": {
+      "type": "int",
+      "value": 2
+    },
+    "COLORMAP_MAGMA": {
+      "type": "int",
+      "value": 13
+    },
+    "COLORMAP_OCEAN": {
+      "type": "int",
+      "value": 5
+    },
+    "COLORMAP_PARULA": {
+      "type": "int",
+      "value": 12
+    },
+    "COLORMAP_PINK": {
+      "type": "int",
+      "value": 10
+    },
+    "COLORMAP_PLASMA": {
+      "type": "int",
+      "value": 15
+    },
+    "COLORMAP_RAINBOW": {
+      "type": "int",
+      "value": 4
+    },
+    "COLORMAP_SPRING": {
+      "type": "int",
+      "value": 7
+    },
+    "COLORMAP_SUMMER": {
+      "type": "int",
+      "value": 6
+    },
+    "COLORMAP_TURBO": {
+      "type": "int",
+      "value": 20
+    },
+    "COLORMAP_TWILIGHT": {
+      "type": "int",
+      "value": 18
+    },
+    "COLORMAP_TWILIGHT_SHIFTED": {
+      "type": "int",
+      "value": 19
+    },
+    "COLORMAP_VIRIDIS": {
+      "type": "int",
+      "value": 16
+    },
+    "COLORMAP_WINTER": {
+      "type": "int",
+      "value": 3
+    },
+    "COLOR_BGR2BGRA": {
+      "type": "int",
+      "value": 32
+    },
+    "COLOR_BGR2GRAY": {
+      "type": "int",
+      "value": 1
+    },
+    "COLOR_BGR2HSV": {
+      "type": "int",
+      "value": 24
+    },
+    "COLOR_BGR2LAB": {
+      "type": "int",
+      "value": 26
+    },
+    "COLOR_BGR2RGB": {
+      "type": "int",
+      "value": 3
+    },
+    "COLOR_BGR2YCrCb": {
+      "type": "int",
+      "value": 28
+    },
+    "COLOR_BGRA2BGR": {
+      "type": "int",
+      "value": 33
+    },
+    "COLOR_BGRA2GRAY": {
+      "type": "int",
+      "value": 35
+    },
+    "COLOR_GRAY2RGB": {
+      "type": "int",
+      "value": 10
+    },
+    "COLOR_HLS2RGB": {
+      "type": "int",
+      "value": 21
+    },
+    "COLOR_HSV2BGR": {
+      "type": "int",
+      "value": 25
+    },
+    "COLOR_HSV2RGB": {
+      "type": "int",
+      "value": 5
+    },
+    "COLOR_LAB2BGR": {
+      "type": "int",
+      "value": 27
+    },
+    "COLOR_LAB2RGB": {
+      "type": "int",
+      "value": 9
+    },
+    "COLOR_RGB2BGR": {
+      "type": "int",
+      "value": 2
+    },
+    "COLOR_RGB2GRAY": {
+      "type": "int",
+      "value": 0
+    },
+    "COLOR_RGB2HLS": {
+      "type": "int",
+      "value": 20
+    },
+    "COLOR_RGB2HSV": {
+      "type": "int",
+      "value": 4
+    },
+    "COLOR_RGB2LAB": {
+      "type": "int",
+      "value": 8
+    },
+    "COLOR_RGB2RGBA": {
+      "type": "int",
+      "value": 30
+    },
+    "COLOR_RGB2XYZ": {
+      "type": "int",
+      "value": 22
+    },
+    "COLOR_RGB2YCrCb": {
+      "type": "int",
+      "value": 6
+    },
+    "COLOR_RGBA2GRAY": {
+      "type": "int",
+      "value": 34
+    },
+    "COLOR_RGBA2RGB": {
+      "type": "int",
+      "value": 31
+    },
+    "COLOR_XYZ2RGB": {
+      "type": "int",
+      "value": 23
+    },
+    "COLOR_YCrCb2BGR": {
+      "type": "int",
+      "value": 29
+    },
+    "COLOR_YCrCb2RGB": {
+      "type": "int",
+      "value": 7
+    },
+    "CONTOURS_MATCH_I1": {
+      "type": "int",
+      "value": 1
+    },
+    "CONTOURS_MATCH_I2": {
+      "type": "int",
+      "value": 2
+    },
+    "CONTOURS_MATCH_I3": {
+      "type": "int",
+      "value": 3
+    },
+    "DICT_4X4_50": {
+      "type": "int",
+      "value": 0
+    },
+    "DICT_5X5_100": {
+      "type": "int",
+      "value": 1
+    },
+    "DICT_6X6_250": {
+      "type": "int",
+      "value": 2
+    },
+    "DIST_C": {
+      "type": "int",
+      "value": 2
+    },
+    "DIST_HUBER": {
+      "type": "int",
+      "value": 4
+    },
+    "DIST_L1": {
+      "type": "int",
+      "value": 0
+    },
+    "DIST_L2": {
+      "type": "int",
+      "value": 1
+    },
+    "EVENT_LBUTTONDBLCLK": {
+      "type": "int",
+      "value": 7
+    },
+    "EVENT_LBUTTONDOWN": {
+      "type": "int",
+      "value": 1
+    },
+    "EVENT_LBUTTONUP": {
+      "type": "int",
+      "value": 4
+    },
+    "EVENT_MOUSEMOVE": {
+      "type": "int",
+      "value": 0
+    },
+    "EVENT_MOUSEWHEEL": {
+      "type": "int",
+      "value": 10
+    },
+    "EVENT_RBUTTONDOWN": {
+      "type": "int",
+      "value": 2
+    },
+    "EVENT_RBUTTONUP": {
+      "type": "int",
+      "value": 5
+    },
+    "FONT_BITMAP": {
+      "type": "int",
+      "value": 0
+    },
+    "FONT_HERSHEY_SIMPLEX": {
+      "type": "int",
+      "value": 1
+    },
+    "GC_BGD": {
+      "type": "int",
+      "value": 0
+    },
+    "GC_FGD": {
+      "type": "int",
+      "value": 1
+    },
+    "GC_PR_BGD": {
+      "type": "int",
+      "value": 2
+    },
+    "GC_PR_FGD": {
+      "type": "int",
+      "value": 3
+    },
+    "HISTCMP_BHATTACHARYYA": {
+      "type": "int",
+      "value": 3
+    },
+    "HISTCMP_CHISQR": {
+      "type": "int",
+      "value": 1
+    },
+    "HISTCMP_CORREL": {
+      "type": "int",
+      "value": 0
+    },
+    "HISTCMP_INTERSECT": {
+      "type": "int",
+      "value": 2
+    },
+    "IMREAD_COLOR": {
+      "type": "int",
+      "value": 1
+    },
+    "IMREAD_GRAYSCALE": {
+      "type": "int",
+      "value": 0
+    },
+    "IMREAD_UNCHANGED": {
+      "type": "int",
+      "value": -1
+    },
+    "INPAINT_NS": {
+      "type": "int",
+      "value": 0
+    },
+    "INPAINT_TELEA": {
+      "type": "int",
+      "value": 1
+    },
+    "INTER_CUBIC": {
+      "type": "int",
+      "value": 2
+    },
+    "INTER_LINEAR": {
+      "type": "int",
+      "value": 1
+    },
+    "INTER_NEAREST": {
+      "type": "int",
+      "value": 0
+    },
+    "LINE_8": {
+      "type": "int",
+      "value": 8
+    },
+    "LINE_AA": {
+      "type": "int",
+      "value": 16
+    },
+    "LMEDS": {
+      "type": "int",
+      "value": 4
+    },
+    "MARKER_CROSS": {
+      "type": "int",
+      "value": 0
+    },
+    "MARKER_DIAMOND": {
+      "type": "int",
+      "value": 3
+    },
+    "MARKER_SQUARE": {
+      "type": "int",
+      "value": 4
+    },
+    "MARKER_STAR": {
+      "type": "int",
+      "value": 2
+    },
+    "MARKER_TILTED_CROSS": {
+      "type": "int",
+      "value": 1
+    },
+    "MARKER_TRIANGLE_DOWN": {
+      "type": "int",
+      "value": 6
+    },
+    "MARKER_TRIANGLE_UP": {
+      "type": "int",
+      "value": 5
+    },
+    "MIXED_CLONE": {
+      "type": "int",
+      "value": 2
+    },
+    "MORPH_BLACKHAT": {
+      "type": "int",
+      "value": 4
+    },
+    "MORPH_CLOSE": {
+      "type": "int",
+      "value": 1
+    },
+    "MORPH_CROSS": {
+      "type": "int",
+      "value": 1
+    },
+    "MORPH_ELLIPSE": {
+      "type": "int",
+      "value": 2
+    },
+    "MORPH_GRADIENT": {
+      "type": "int",
+      "value": 2
+    },
+    "MORPH_HITMISS": {
+      "type": "int",
+      "value": 5
+    },
+    "MORPH_OPEN": {
+      "type": "int",
+      "value": 0
+    },
+    "MORPH_RECT": {
+      "type": "int",
+      "value": 0
+    },
+    "MORPH_TOPHAT": {
+      "type": "int",
+      "value": 3
+    },
+    "NORMAL_CLONE": {
+      "type": "int",
+      "value": 1
+    },
+    "NORM_INF": {
+      "type": "int",
+      "value": 3
+    },
+    "NORM_L1": {
+      "type": "int",
+      "value": 1
+    },
+    "NORM_L2": {
+      "type": "int",
+      "value": 2
+    },
+    "NORM_MINMAX": {
+      "type": "int",
+      "value": 0
+    },
+    "QT_CHECKBOX": {
+      "type": "int",
+      "value": 1
+    },
+    "QT_PUSH_BUTTON": {
+      "type": "int",
+      "value": 0
+    },
+    "RANSAC": {
+      "type": "int",
+      "value": 8
+    },
+    "REDUCE_AVG": {
+      "type": "int",
+      "value": 1
+    },
+    "REDUCE_MAX": {
+      "type": "int",
+      "value": 2
+    },
+    "REDUCE_MIN": {
+      "type": "int",
+      "value": 3
+    },
+    "REDUCE_SUM": {
+      "type": "int",
+      "value": 0
+    },
+    "RETR_CCOMP": {
+      "type": "int",
+      "value": 2
+    },
+    "RETR_EXTERNAL": {
+      "type": "int",
+      "value": 0
+    },
+    "RETR_LIST": {
+      "type": "int",
+      "value": 1
+    },
+    "RETR_TREE": {
+      "type": "int",
+      "value": 3
+    },
+    "ROTATE_180": {
+      "type": "int",
+      "value": 1
+    },
+    "ROTATE_90_CLOCKWISE": {
+      "type": "int",
+      "value": 0
+    },
+    "ROTATE_90_COUNTERCLOCKWISE": {
+      "type": "int",
+      "value": 2
+    },
+    "THRESH_BINARY": {
+      "type": "int",
+      "value": 0
+    },
+    "THRESH_BINARY_INV": {
+      "type": "int",
+      "value": 1
+    },
+    "THRESH_OTSU": {
+      "type": "int",
+      "value": 8
+    },
+    "THRESH_TOZERO": {
+      "type": "int",
+      "value": 3
+    },
+    "THRESH_TOZERO_INV": {
+      "type": "int",
+      "value": 4
+    },
+    "THRESH_TRIANGLE": {
+      "type": "int",
+      "value": 16
+    },
+    "THRESH_TRUNC": {
+      "type": "int",
+      "value": 2
+    },
+    "TM_CCOEFF": {
+      "type": "int",
+      "value": 4
+    },
+    "TM_CCOEFF_NORMED": {
+      "type": "int",
+      "value": 5
+    },
+    "TM_CCORR": {
+      "type": "int",
+      "value": 2
+    },
+    "TM_CCORR_NORMED": {
+      "type": "int",
+      "value": 3
+    },
+    "TM_SQDIFF": {
+      "type": "int",
+      "value": 0
+    },
+    "TM_SQDIFF_NORMED": {
+      "type": "int",
+      "value": 1
+    },
+    "WARP_INVERSE_MAP": {
+      "type": "int",
+      "value": 16
+    },
+    "WARP_POLAR_LINEAR": {
+      "type": "int",
+      "value": 0
+    },
+    "WARP_POLAR_LOG": {
+      "type": "int",
+      "value": 256
+    },
+    "WINDOW_AUTOSIZE": {
+      "type": "int",
+      "value": 1
+    },
+    "WINDOW_FULLSCREEN": {
+      "type": "int",
+      "value": 1
+    },
+    "WINDOW_NORMAL": {
+      "type": "int",
+      "value": 0
+    },
+    "WND_PROP_ASPECT_RATIO": {
+      "type": "int",
+      "value": 2
+    },
+    "WND_PROP_AUTOSIZE": {
+      "type": "int",
+      "value": 1
+    },
+    "WND_PROP_FULLSCREEN": {
+      "type": "int",
+      "value": 0
+    },
+    "WND_PROP_TOPMOST": {
+      "type": "int",
+      "value": 5
+    },
+    "WND_PROP_VISIBLE": {
+      "type": "int",
+      "value": 4
+    },
+    "__version__": {
+      "type": "str",
+      "value": "0.6.0"
+    }
+  },
+  "count": 163,
+  "schema_version": 1
+}

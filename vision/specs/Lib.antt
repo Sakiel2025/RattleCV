@@ -314,3 +314,14 @@ rect32_union ax1 ay1 ax2 ay2 bx1 by1 bx2 by2 =
 abbrev pub rect32_iou_above_spec : ℕ → ℕ → ℕ → ℕ → ℕ → ℕ → ℕ → ℕ → ℕ → ℕ → Bool
 rect32_iou_above_spec ax1 ay1 ax2 ay2 bx1 by1 bx2 by2 p q =
     ltb (rect32_union ax1 ay1 ax2 ay2 bx1 by1 bx2 by2 * p) (rect32_inter ax1 ay1 ax2 ay2 bx1 by1 bx2 by2 * q)
+
+-- Single-channel and 3-channel uint8 LUT specifications.
+abbrev pub lut_spec : List ℕ → List ℕ → ℕ → ℕ
+lut_spec src table i = get_or table (get_or src i 0) 0
+
+abbrev pub Lut3Ch : List ℕ → List ℕ → List ℕ → ℕ → Type 0
+Lut3Ch dst src lut3 n =
+    (i : ℕ) → i < n →
+        (get_or dst (3 * i) 0 ≡ get_or lut3 (get_or src (3 * i) 0) 0)
+        × (get_or dst (3 * i + 1) 0 ≡ get_or lut3 (256 + get_or src (3 * i + 1) 0) 0)
+        × (get_or dst (3 * i + 2) 0 ≡ get_or lut3 (512 + get_or src (3 * i + 2) 0) 0)

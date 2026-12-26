@@ -116,6 +116,7 @@ if [[ ${1:-} == --negative || ${1:-} == --negative-only ]]; then
     reject cutoff_equality 's/] < minimum/] <= minimum/' 'grind|goal returns' sort ranking
     reject wrong_index 's/out.push(ids[[]i[]]);/out.push(0usize);/' 'compact-loop-i-preserved|grind' pipeline pipeline
     reject inclusive_giou 's/num \* (q as u128) > den \* (p as u128)/num * (q as u128) >= den * (p as u128)/' 'goal returns' metrics metrics
+    reject inclusive_diou 's/lhs > rhs/lhs >= rhs/' 'goal returns|diou_gt|ltb|grind' metrics metrics
     reject wrong_soft_nms 's/(score as u64) \* (u - i)/(score as u64) * u/' 'goal returns' metrics metrics
     reject wrong_bilinear 's/wx0 \* (p00 as u64) + wx1 \* (p01 as u64)/wx0 * (p00 as u64)/' 'goal returns' vision vision
     reject wrong_nearest_pixel 's/dst\[d_idx\] = src\[s_idx\];/dst[d_idx] = src[0];/' 'h\.element-src\.value ≡ get_or h\.args\.src\.now' vision vision
@@ -131,6 +132,8 @@ if [[ ${1:-} == --negative || ${1:-} == --negative-only ]]; then
     reject wrong_qoi_hash 's/) % 64/) % 65/' 'qoi_hash|goal returns|grind' vision vision
     reject inclusive_rect32_iou 's/inter \* (q as u128) > union \* (p as u128)/inter * (q as u128) >= union * (p as u128)/' 'goal returns|ltb|rect32_iou_above_spec|grind' vision vision
     reject wrong_clip_rect 's/let x2 = if r.x2 < img_w { r.x2 } else { img_w };/let x2 = img_w;/' 'goal returns|min|grind' vision vision
+    reject wrong_lut 's/dst\[i\] = table\[idx\];/dst[i] = src[i];/' 'lut_spec|ElemSpec|goal|grind' vision vision
+    reject wrong_conv3x3 's/dst\[idx\] = conv3x3_at_i32(src, w, h, x, y, k);/dst[idx] = 0;/' 'conv3x3_i32|PixelsI32|goal|grind' vision vision
     reject duplicate_track 's/used\[j\] = true;/used[j] = false;/' 'expected type|grind|omega' tracker tracker
     reject kalman_var_grow 's/if raw > 0 { raw } else { 1 }/var_p + 1/' 'goal returns|overflow' tracker tracker
     (( count > 0 )) || exit 1

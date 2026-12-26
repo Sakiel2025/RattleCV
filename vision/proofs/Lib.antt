@@ -9,7 +9,7 @@ from std.List use List
 from std.Path use ◌≡◌, refl
 from std.Logic use inl, inr, ◌⊎◌
 use Rattle.vision.specs as specs
-from Rattle.vision.specs use Pixels, PixelsI32, ElemSpec, SwapRB, HsvSpec, Hwc3Nearest, Hwc4Nearest, sum_prefix, sum_list, f64_zero
+from Rattle.vision.specs use Pixels, PixelsI32, ElemSpec, SwapRB, HsvSpec, Hwc3Nearest, Hwc4Nearest, sum_prefix, sum_list, f64_zero, Lut3Ch
 from RattleIntegers.Integer use ℤ, pos, neg_ℤ, ◌≤ℤ◌, ◌+ℤ◌
 from RattleIeee.Float use Float
 
@@ -670,3 +670,38 @@ wbf_fuse_f64-loop-i-preserved h =
             (omega, omega, grind, grind, grind, grind, grind,
              λ c hc. grind prev_ne)
     ]
+
+pub lut_u8-loop-i-preserved {𝓁} : needs.lut_u8-loop-i-preserved-goal {𝓁}
+lut_u8-loop-i-preserved h =
+    (omega, grind length-set, refl,
+     extend_elem _ _ _ _ _ omega h.i.is h.loop-i.invariant.3
+         (grind (get_elem?-eq-get_or {A = ℕ} _ 0)))
+
+extend_lut_3ch : (dst src lut3 : List ℕ) (i next base v0 v1 v2 : ℕ)
+    → base ≡ 3 * i → base + 2 < length dst → next ≡ i + 1
+    → Lut3Ch dst src lut3 i
+    → v0 ≡ get_or lut3 (get_or src (3 * i) 0) 0
+    → v1 ≡ get_or lut3 (256 + get_or src (3 * i + 1) 0) 0
+    → v2 ≡ get_or lut3 (512 + get_or src (3 * i + 2) 0) 0
+    → Lut3Ch (set (set (set dst base v0) (base + 1) v1) (base + 2) v2) src lut3 next
+extend_lut_3ch dst src lut3 i next base v0 v1 v2 hbase fits inc prev hv0 hv1 hv2 k before =
+    let cases : (k < i) ⊎ (k ≡ i) = omega in
+    elim cases [
+        inl earlier ↦
+            let old = prev k earlier in
+            (grind (get_or-set-ne, length-set, old.0),
+             grind (get_or-set-ne, length-set, old.1),
+             grind (get_or-set-ne, length-set, old.2))
+      | inr same ↦
+            (grind (get_or-set-ne, get_or-set_same, length-set),
+             grind (get_or-set-ne, get_or-set_same, length-set),
+             grind (get_or-set-ne, get_or-set_same, length-set))
+    ]
+
+pub lut_u8_3ch-loop-i-preserved {𝓁} : needs.lut_u8_3ch-loop-i-preserved-goal {𝓁}
+lut_u8_3ch-loop-i-preserved h =
+    (omega, grind length-set, refl,
+     extend_lut_3ch _ _ _ _ _ _ _ _ _ (grind h.base.is) omega h.i.is h.loop-i.invariant.3
+         (grind (get_elem?-eq-get_or {A = ℕ} _ 0))
+         (grind (get_elem?-eq-get_or {A = ℕ} _ 0))
+         (grind (get_elem?-eq-get_or {A = ℕ} _ 0)))

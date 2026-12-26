@@ -6272,7 +6272,7 @@ pub fn in_range_u8(
 #[total]
 pub fn lut_u8(src: &[u8], n: usize, table: &[u8], dst: &mut [u8])
     requires { (n ≤ 201326592) × (length src.now ≡ n) × (length table.now ≡ 256) × (length dst.old ≡ n) }
-    ensures { length dst.new ≡ n }
+    ensures { (length dst.new ≡ n) × specs.ElemSpec dst.new n (specs.lut_spec src.now table.now) }
 {
     let mut i: usize = 0;
     while i < n {
@@ -20580,7 +20580,7 @@ pub fn lut_u8_3ch(src: &[u8], lut3: &[u8], n: usize, dst: &mut [u8])
         × (length lut3.now ≡ 768)
         × (length dst.old ≡ n * 3)
     }
-    ensures { length dst.new ≡ n * 3 }
+    ensures { (length dst.new ≡ n * 3) × specs.Lut3Ch dst.new src.now lut3.now n }
 {
     let mut i: usize = 0;
     while i < n {

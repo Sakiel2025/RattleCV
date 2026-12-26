@@ -23,6 +23,29 @@ giou_gt a b p q =
     let c = enc_area a b in
     ltb ((u * c) * p) ((i * c + u * u) * q)
 
+abbrev pub abs_diff_nat : ℕ → ℕ → ℕ
+abs_diff_nat x y = max x y - min x y
+
+abbrev pub center_dist_sq_4_spec : Rect → Rect → ℕ
+center_dist_sq_4_spec a b =
+    let dx = abs_diff_nat (a.x1 + a.x2) (b.x1 + b.x2) in
+    let dy = abs_diff_nat (a.y1 + a.y2) (b.y1 + b.y2) in
+    dx * dx + dy * dy
+
+abbrev pub diag_sq_4_spec : Rect → Rect → ℕ
+diag_sq_4_spec a b =
+    let ew = max a.x2 b.x2 - min a.x1 b.x1 in
+    let eh = max a.y2 b.y2 - min a.y1 b.y1 in
+    4 * (ew * ew + eh * eh)
+
+abbrev pub diou_gt : Rect → Rect → ℕ → ℕ → Bool
+diou_gt a b p q =
+    let i = inter_area a b in
+    let u = union_area a b in
+    let rho2 = center_dist_sq_4_spec a b in
+    let c2 = diag_sq_4_spec a b in
+    ltb ((u * c2) * p + (u * rho2) * q) ((i * c2 + u * c2) * q)
+
 abbrev pub area_hi_u16 : ℕ → ℕ → ℕ → ℕ → ℕ
 area_hi_u16 x1 y1 x2 y2 =
     let w = cond (leb x1 x2) (x2 - x1 + 1) 1 in

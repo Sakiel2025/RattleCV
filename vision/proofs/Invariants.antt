@@ -6,7 +6,7 @@ from RattleIntegers.Integer use pos, neg_ℤ, ◌≤ℤ◌
 from native.List use length, get_or
 from std.Path use ◌≡◌
 from Prim.Native.Nat use ◌+◌
-from Rattle.vision.specs use Pixels, PixelsI32, ElemSpec, SwapRB, HsvSpec, Hwc3Nearest, Hwc4Nearest, sum_list, nearest, linear, linear_center, border_const, flip_h, flip_v, thresh_bin, bt601_gray, gaussian_3x3, erode_3x3, dilate_3x3, sobel_mag_3x3, rot90_cw, rot90_ccw, rot180, box_blur_3x3, conv3x3_i32, roi_byte, HungarianRange, HungarianInjective, HungarianCostGated, DistinctValidIndices, NonEmptyClusters
+from Rattle.vision.specs use Pixels, PixelsI32, ElemSpec, SwapRB, HsvSpec, Hwc3Nearest, Hwc4Nearest, sum_list, nearest, linear, linear_center, border_const, flip_h, flip_v, thresh_bin, bt601_gray, gaussian_3x3, erode_3x3, dilate_3x3, sobel_mag_3x3, rot90_cw, rot90_ccw, rot180, box_blur_3x3, conv3x3_i32, roi_byte, HungarianRange, HungarianInjective, HungarianCostGated, DistinctValidIndices, NonEmptyClusters, lut_spec, Lut3Ch
 
 abbrev pub resize_nearest_gray {𝓁} : resize_nearest_gray-given {𝓁, _}
 resize_nearest_gray = record {
@@ -882,7 +882,9 @@ in_range_u8 = record {
 
 abbrev pub lut_u8 {𝓁} : lut_u8-given {𝓁, _}
 lut_u8 = record {
-    loop-i = λ now. (now.i ≤ now.n) × (length now.dst.old ≡ now.n);
+    loop-i = λ now. (now.i ≤ now.n) × (length now.dst.old ≡ now.n)
+        × (now.dst.new ≡ now.args.dst.new)
+        × ElemSpec now.dst.old now.i (lut_spec now.src.now now.table.now);
     loop-i-measure = λ now. now.n - now.i;
 }
 
@@ -2985,7 +2987,9 @@ elemwise_f64 = record {
 
 abbrev pub lut_u8_3ch {𝓁} : lut_u8_3ch-given {𝓁, _}
 lut_u8_3ch = record {
-    loop-i = λ now. (now.i ≤ now.n) × (length now.dst.old ≡ now.n * 3);
+    loop-i = λ now. (now.i ≤ now.n) × (length now.dst.old ≡ now.n * 3)
+        × (now.dst.new ≡ now.args.dst.new)
+        × Lut3Ch now.dst.old now.src.now now.lut3.now now.i;
     loop-i-measure = λ now. now.n - now.i;
 }
 
