@@ -6213,31 +6213,30 @@
       "spec_ref": null
     },
     "crop_roi": {
-      "audit_notes": "Pending Phase 1-7 formal audit and proof.",
+      "audit_notes": "Phase 2 Batch 2: Complete L4 Pixels/roi_byte proofs for both copy_roi_u8 and copy_roi_u16 + wrong_crop_roi negative control. Python/IPC wrapper still unproved.",
       "backend": "cvextra",
       "baseline_group": "A2",
-      "complete_path_inventory": false,
+      "complete_path_inventory": true,
       "id": "SYM-276",
-      "kernel_level": "L2",
+      "kernel_level": "L4",
       "kind": "operator",
       "missing_obligations": [
-        "independent_math_spec",
-        "kernel_L4_functional_proof",
-        "dedicated_negative_control",
         "public_python_ipc_contract_refinement"
       ],
-      "negative_controls": [],
+      "negative_controls": [
+        "wrong_crop_roi"
+      ],
       "public_api_level": "L0",
       "python_module": "rattlecv._imgproc",
-      "rattle_impl_ref": null,
+      "rattle_impl_ref": "vision/src/lib.rt::copy_roi_u8",
       "required_obligations": [
         "independent_math_spec",
         "kernel_L4_functional_proof",
         "dedicated_negative_control",
         "public_python_ipc_contract_refinement"
       ],
-      "reviewed_spec": false,
-      "spec_ref": null
+      "reviewed_spec": true,
+      "spec_ref": "vision/specs/Lib.antt::roi_byte"
     },
     "current_ui_framework": {
       "audit_notes": "Pending Phase 1-7 formal audit and proof.",

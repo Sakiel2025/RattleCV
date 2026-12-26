@@ -3705,7 +3705,11 @@ pub fn copy_roi_u16(
         × (layout.now.height * layout.now.stride ≤ length src.now)
         × (length dst.old ≡ rh * (rw * layout.now.channels))
     }
-    ensures { length dst.new ≡ rh * (rw * layout.now.channels) }
+    ensures {
+        (length dst.new ≡ rh * (rw * layout.now.channels))
+        × specs.Pixels dst.new (rw * layout.now.channels) (rh * (rw * layout.now.channels))
+            (specs.roi_byte src.now layout.now.stride layout.now.channels rx ry)
+    }
 {
     let ch = layout.channels;
     let stride = layout.stride;
@@ -3730,7 +3734,7 @@ pub fn copy_roi_u16(
 #[total]
 pub fn flip_h_u16(src: &[u16], w: usize, h: usize, dst: &mut [u16])
     requires { (0 < w) × (0 < h) × (w ≤ 8192) × (h ≤ 8192) × (length src.now ≡ w * h) × (length dst.old ≡ w * h) }
-    ensures { length dst.new ≡ w * h }
+    ensures { (length dst.new ≡ w * h) × specs.Pixels dst.new w (w * h) (specs.flip_h src.now w) }
 {
     let mut y: usize = 0;
     while y < h {
@@ -3750,7 +3754,7 @@ pub fn flip_h_u16(src: &[u16], w: usize, h: usize, dst: &mut [u16])
 #[total]
 pub fn flip_v_u16(src: &[u16], w: usize, h: usize, dst: &mut [u16])
     requires { (0 < w) × (0 < h) × (w ≤ 8192) × (h ≤ 8192) × (length src.now ≡ w * h) × (length dst.old ≡ w * h) }
-    ensures { length dst.new ≡ w * h }
+    ensures { (length dst.new ≡ w * h) × specs.Pixels dst.new w (w * h) (specs.flip_v src.now w h) }
 {
     let mut y: usize = 0;
     while y < h {
@@ -3771,7 +3775,7 @@ pub fn flip_v_u16(src: &[u16], w: usize, h: usize, dst: &mut [u16])
 #[total]
 pub fn rotate_90_cw_u16(src: &[u16], w: usize, h: usize, dst: &mut [u16])
     requires { (0 < w) × (0 < h) × (w ≤ 8192) × (h ≤ 8192) × (length src.now ≡ w * h) × (length dst.old ≡ h * w) }
-    ensures { length dst.new ≡ h * w }
+    ensures { (length dst.new ≡ h * w) × specs.Pixels dst.new h (w * h) (specs.rot90_cw src.now w h) }
 {
     let mut dy: usize = 0;
     while dy < w {
@@ -3791,7 +3795,7 @@ pub fn rotate_90_cw_u16(src: &[u16], w: usize, h: usize, dst: &mut [u16])
 #[total]
 pub fn rotate_90_ccw_u16(src: &[u16], w: usize, h: usize, dst: &mut [u16])
     requires { (0 < w) × (0 < h) × (w ≤ 8192) × (h ≤ 8192) × (length src.now ≡ w * h) × (length dst.old ≡ h * w) }
-    ensures { length dst.new ≡ h * w }
+    ensures { (length dst.new ≡ h * w) × specs.Pixels dst.new h (w * h) (specs.rot90_ccw src.now w h) }
 {
     let mut dy: usize = 0;
     while dy < w {
@@ -3811,7 +3815,7 @@ pub fn rotate_90_ccw_u16(src: &[u16], w: usize, h: usize, dst: &mut [u16])
 #[total]
 pub fn rotate_180_u16(src: &[u16], w: usize, h: usize, dst: &mut [u16])
     requires { (0 < w) × (0 < h) × (w ≤ 8192) × (h ≤ 8192) × (length src.now ≡ w * h) × (length dst.old ≡ w * h) }
-    ensures { length dst.new ≡ w * h }
+    ensures { (length dst.new ≡ w * h) × specs.Pixels dst.new w (w * h) (specs.rot180 src.now w h) }
 {
     let mut y: usize = 0;
     while y < h {

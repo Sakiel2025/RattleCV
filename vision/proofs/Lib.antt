@@ -701,7 +701,43 @@ extend_lut_3ch dst src lut3 i next base v0 v1 v2 hbase fits inc prev hv0 hv1 hv2
 pub lut_u8_3ch-loop-i-preserved {𝓁} : needs.lut_u8_3ch-loop-i-preserved-goal {𝓁}
 lut_u8_3ch-loop-i-preserved h =
     (omega, grind length-set, refl,
-     extend_lut_3ch _ _ _ _ _ _ _ _ _ (grind h.base.is) omega h.i.is h.loop-i.invariant.3
+     extend_lut_3ch h.loop-i.dst h.args.src.now h.args.lut3.now h.loop-i.i h.i.result h.base.result _ _ _ (grind h.base.is) omega h.i.is h.loop-i.invariant.3
          (grind (get_elem?-eq-get_or {A = ℕ} _ 0))
          (grind (get_elem?-eq-get_or {A = ℕ} _ 0))
+         (grind (get_elem?-eq-get_or {A = ℕ} _ 0)))
+
+pub copy_roi_u16-loop-k-preserved {𝓁} : needs.copy_roi_u16-loop-k-preserved-goal {𝓁}
+copy_roi_u16-loop-k-preserved h =
+    (omega, grind length-set, refl,
+     extend_pixels _ _ _ _ _ _ _ _ h.loop-k-test.is omega (grind (h.d_idx.is, h.drow.is)) h.k.is h.loop-k.invariant.3
+         (grind (get_elem?-eq-get_or {A = ℕ} _ 0)))
+
+pub flip_h_u16-loop-x-preserved {𝓁} : needs.flip_h_u16-loop-x-preserved-goal {𝓁}
+flip_h_u16-loop-x-preserved h =
+    (omega, grind length-set, refl,
+     extend_pixels _ _ _ _ _ _ _ _ h.loop-x-test.is omega (grind (h.d_idx.is, h.row.is)) h.x.is h.loop-x.invariant.3
+         (grind (get_elem?-eq-get_or {A = ℕ} _ 0)))
+
+pub flip_v_u16-loop-x-preserved {𝓁} : needs.flip_v_u16-loop-x-preserved-goal {𝓁}
+flip_v_u16-loop-x-preserved h =
+    (omega, grind length-set, refl,
+     extend_pixels _ _ _ _ _ _ _ _ h.loop-x-test.is omega (grind (h.d_idx.is, h.drow.is)) h.x.is h.loop-x.invariant.3
+         (grind (get_elem?-eq-get_or {A = ℕ} _ 0)))
+
+pub rotate_90_cw_u16-loop-dx-preserved {𝓁} : needs.rotate_90_cw_u16-loop-dx-preserved-goal {𝓁}
+rotate_90_cw_u16-loop-dx-preserved h =
+    (omega, grind length-set, refl,
+     extend_pixels _ _ _ _ _ _ _ _ h.loop-dx-test.is omega (grind (h.d_idx.is, h.drow.is)) h.dx.is h.loop-dx.invariant.3
+         (grind (get_elem?-eq-get_or {A = ℕ} _ 0)))
+
+pub rotate_90_ccw_u16-loop-dx-preserved {𝓁} : needs.rotate_90_ccw_u16-loop-dx-preserved-goal {𝓁}
+rotate_90_ccw_u16-loop-dx-preserved h =
+    (omega, grind length-set, refl,
+     extend_pixels _ _ _ _ _ _ _ _ h.loop-dx-test.is omega (grind (h.d_idx.is, h.drow.is)) h.dx.is h.loop-dx.invariant.3
+         (grind (get_elem?-eq-get_or {A = ℕ} _ 0)))
+
+pub rotate_180_u16-loop-x-preserved {𝓁} : needs.rotate_180_u16-loop-x-preserved-goal {𝓁}
+rotate_180_u16-loop-x-preserved h =
+    (omega, grind length-set, refl,
+     extend_pixels _ _ _ _ _ _ _ _ h.loop-x-test.is omega (grind (h.d_idx.is, h.drow.is)) h.x.is h.loop-x.invariant.3
          (grind (get_elem?-eq-get_or {A = ℕ} _ 0)))
