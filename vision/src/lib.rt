@@ -1,5 +1,6 @@
 #![targets("x86_64-linux")]
 ghost { from RattleIntegers.Integer use ◌/ℤ◌, neg_ℤ };
+ghost { from native.List use get_or };
 use std::simd::prelude::*;
 use rattlecv::Rect;
 
