@@ -3,8 +3,9 @@
 - **Branch**: `verify/functional-coverage-100`
 - **Base commit (`main`)**: `23dea0c54d90cc5d6b48016689f342da3f88eda2`
 - **Last 100% Green Full CI Run**: [51945739497](https://github.com/Sakiel2025/RattleCV/actions/runs/51945739497) (`dd4fb93`, `mode=full`: `plan` ✅, `verify` ✅, `negative (0/1/2)` ✅, `wheel` ✅, `verify-x86-model` ✅, `ci-result` ✅)
-- **Phase 2 Batch 4 CI Run**: [51949363223](https://github.com/Sakiel2025/RattleCV/actions/runs/51949363223) (`22a369f`, `verify` ✅, `wheel` ✅, `x86-model`/`negative` finishing)
-- **Current Phase**: Phase 2 Batch 5 (`letterbox_unmap_rect` L4, `min_max_loc_gray` unmasked L4 → `min_max_loc` L3, `gaussian_blur_3x3` complete 3-path L4 via `gaussian_blur_3x3_hwc3` + `gaussian_blur_3x3_border_gray`, plus 3 new negative controls: `wrong_letterbox_unmap`, `wrong_min_max_loc`, `wrong_gaussian_hwc3`).
+- **Phase 2 Batch 4 CI Run**: [51949363223](https://github.com/Sakiel2025/RattleCV/actions/runs/51949363223) (`22a369f`, `verify` ✅, `wheel` ✅, `verify-x86-model` ✅, `negative` finishing)
+- **Phase 2 Batch 5 CI Run**: [51952877025](https://github.com/Sakiel2025/RattleCV/actions/runs/51952877025) (`329e988`, in progress)
+- **Current Phase**: Phase 1 Pilot 3 (AVX2 `u8x32` SIMD-to-scalar equivalence via reusable `extend_elem_simd32` for `absdiff_simd_u8`, `saturating_sub_simd_u8`, `sat_add_simd_u8` + `wrong_absdiff_simd`) + Phase 7 (automated machine-verification of all 163 `C_constant` symbols in `verification/check_coverage.py`).
 
 ## Coverage Snapshot (Exact Integers)
 
@@ -12,7 +13,9 @@
 | --- | ---: | ---: | ---: |
 | A (Original non-Python ops) | 22/266 | 0/266 | 266/266 |
 | A + B (All operators) | 22/312 | 0/312 | 312/312 |
-| A + B + C (All public symbols) | 22/551 | 0/551 | 551/551 |
+| A + B + C (All public symbols) | 22/551 | 163/551 | 551/551 |
+
+- **Group C Contract Verification (separate from algorithm proofs)**: `C_constant`: **163/163**, `C_class`: 0/33, `C_gui`: 0/32, `C_debug`: 0/8, `C_nonfree_api`: 0/3.
 
 ### Audited Kernel L4 Symbols (22)
 - **Original A1 audited & verified L4 (11)**: `adaptive_classify`, `bilinear_q8`, `box_blur_3x3`, `detect`, `diou_above` *(strengthened with `diou_gt` + `inclusive_diou`)*, `giou_above`, `nms`, `rgb_to_gray`, `sobel_mag_3x3`, `soft_nms_score`, `swap_rb`.

@@ -433,3 +433,13 @@ gaussian_3x3_border src w h bt bval x y =
     let p21 = sample_border_3x3 src w h x y 1 2 bt bval in
     let p22 = sample_border_3x3 src w h x y 2 2 bt bval in
     (p00 + 2 * p01 + p02 + 2 * p10 + 4 * p11 + 2 * p12 + p20 + 2 * p21 + p22 + 8) / 16
+
+-- Elementwise uint8 SIMD-equivalent mathematical specifications.
+abbrev pub absdiff_u8_spec : List ℕ → List ℕ → ℕ → ℕ
+absdiff_u8_spec a b i = max (get_or a i 0) (get_or b i 0) - min (get_or a i 0) (get_or b i 0)
+
+abbrev pub sat_sub_u8_spec : List ℕ → List ℕ → ℕ → ℕ
+sat_sub_u8_spec a b i = get_or a i 0 - get_or b i 0
+
+abbrev pub sat_add_u8_spec : List ℕ → List ℕ → ℕ → ℕ
+sat_add_u8_spec a b i = min (get_or a i 0 + get_or b i 0) 255

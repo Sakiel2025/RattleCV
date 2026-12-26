@@ -1,46 +1,42 @@
 {
   "obligations": {
     "ADAPTIVE_THRESH_GAUSSIAN_C": {
-      "audit_notes": "Pending Phase 1-7 formal audit and proof.",
+      "audit_notes": "Phase 7 constant contract verified: exact value, exact Python type, rattlecv.__all__ export, and __init__.pyi stub checked automatically by verification/check_coverage.py.",
       "backend": "none",
       "baseline_group": "C_constant",
-      "complete_path_inventory": false,
+      "complete_path_inventory": true,
       "id": "SYM-001",
       "kernel_level": "L0",
       "kind": "constant",
-      "missing_obligations": [
-        "constant_spec_and_export_consistency"
-      ],
+      "missing_obligations": [],
       "negative_controls": [],
-      "public_api_level": "L0",
+      "public_api_level": "L4",
       "python_module": "rattlecv",
       "rattle_impl_ref": null,
       "required_obligations": [
         "constant_spec_and_export_consistency"
       ],
-      "reviewed_spec": false,
-      "spec_ref": null
+      "reviewed_spec": true,
+      "spec_ref": "verification/constants_spec.json"
     },
     "ADAPTIVE_THRESH_MEAN_C": {
-      "audit_notes": "Pending Phase 1-7 formal audit and proof.",
+      "audit_notes": "Phase 7 constant contract verified: exact value, exact Python type, rattlecv.__all__ export, and __init__.pyi stub checked automatically by verification/check_coverage.py.",
       "backend": "none",
       "baseline_group": "C_constant",
-      "complete_path_inventory": false,
+      "complete_path_inventory": true,
       "id": "SYM-002",
       "kernel_level": "L0",
       "kind": "constant",
-      "missing_obligations": [
-        "constant_spec_and_export_consistency"
-      ],
+      "missing_obligations": [],
       "negative_controls": [],
-      "public_api_level": "L0",
+      "public_api_level": "L4",
       "python_module": "rattlecv",
       "rattle_impl_ref": null,
       "required_obligations": [
         "constant_spec_and_export_consistency"
       ],
-      "reviewed_spec": false,
-      "spec_ref": null
+      "reviewed_spec": true,
+      "spec_ref": "verification/constants_spec.json"
     },
     "AKAZE": {
       "audit_notes": "Pending Phase 1-7 formal audit and proof.",
@@ -127,109 +123,99 @@
       "spec_ref": null
     },
     "BORDER_CONSTANT": {
-      "audit_notes": "Pending Phase 1-7 formal audit and proof.",
+      "audit_notes": "Phase 7 constant contract verified: exact value, exact Python type, rattlecv.__all__ export, and __init__.pyi stub checked automatically by verification/check_coverage.py.",
       "backend": "none",
       "baseline_group": "C_constant",
-      "complete_path_inventory": false,
+      "complete_path_inventory": true,
       "id": "SYM-007",
       "kernel_level": "L0",
       "kind": "constant",
-      "missing_obligations": [
-        "constant_spec_and_export_consistency"
-      ],
+      "missing_obligations": [],
       "negative_controls": [],
-      "public_api_level": "L0",
+      "public_api_level": "L4",
       "python_module": "rattlecv",
       "rattle_impl_ref": null,
       "required_obligations": [
         "constant_spec_and_export_consistency"
       ],
-      "reviewed_spec": false,
-      "spec_ref": null
+      "reviewed_spec": true,
+      "spec_ref": "verification/constants_spec.json"
     },
     "BORDER_REFLECT": {
-      "audit_notes": "Pending Phase 1-7 formal audit and proof.",
+      "audit_notes": "Phase 7 constant contract verified: exact value, exact Python type, rattlecv.__all__ export, and __init__.pyi stub checked automatically by verification/check_coverage.py.",
       "backend": "none",
       "baseline_group": "C_constant",
-      "complete_path_inventory": false,
+      "complete_path_inventory": true,
       "id": "SYM-008",
       "kernel_level": "L0",
       "kind": "constant",
-      "missing_obligations": [
-        "constant_spec_and_export_consistency"
-      ],
+      "missing_obligations": [],
       "negative_controls": [],
-      "public_api_level": "L0",
+      "public_api_level": "L4",
       "python_module": "rattlecv",
       "rattle_impl_ref": null,
       "required_obligations": [
         "constant_spec_and_export_consistency"
       ],
-      "reviewed_spec": false,
-      "spec_ref": null
+      "reviewed_spec": true,
+      "spec_ref": "verification/constants_spec.json"
     },
     "BORDER_REFLECT_101": {
-      "audit_notes": "Pending Phase 1-7 formal audit and proof.",
+      "audit_notes": "Phase 7 constant contract verified: exact value, exact Python type, rattlecv.__all__ export, and __init__.pyi stub checked automatically by verification/check_coverage.py.",
       "backend": "none",
       "baseline_group": "C_constant",
-      "complete_path_inventory": false,
+      "complete_path_inventory": true,
       "id": "SYM-009",
       "kernel_level": "L0",
       "kind": "constant",
-      "missing_obligations": [
-        "constant_spec_and_export_consistency"
-      ],
+      "missing_obligations": [],
       "negative_controls": [],
-      "public_api_level": "L0",
+      "public_api_level": "L4",
       "python_module": "rattlecv",
       "rattle_impl_ref": null,
       "required_obligations": [
         "constant_spec_and_export_consistency"
       ],
-      "reviewed_spec": false,
-      "spec_ref": null
+      "reviewed_spec": true,
+      "spec_ref": "verification/constants_spec.json"
     },
     "BORDER_REPLICATE": {
-      "audit_notes": "Pending Phase 1-7 formal audit and proof.",
+      "audit_notes": "Phase 7 constant contract verified: exact value, exact Python type, rattlecv.__all__ export, and __init__.pyi stub checked automatically by verification/check_coverage.py.",
       "backend": "none",
       "baseline_group": "C_constant",
-      "complete_path_inventory": false,
+      "complete_path_inventory": true,
       "id": "SYM-010",
       "kernel_level": "L0",
       "kind": "constant",
-      "missing_obligations": [
-        "constant_spec_and_export_consistency"
-      ],
+      "missing_obligations": [],
       "negative_controls": [],
-      "public_api_level": "L0",
+      "public_api_level": "L4",
       "python_module": "rattlecv",
       "rattle_impl_ref": null,
       "required_obligations": [
         "constant_spec_and_export_consistency"
       ],
-      "reviewed_spec": false,
-      "spec_ref": null
+      "reviewed_spec": true,
+      "spec_ref": "verification/constants_spec.json"
     },
     "BORDER_WRAP": {
-      "audit_notes": "Pending Phase 1-7 formal audit and proof.",
+      "audit_notes": "Phase 7 constant contract verified: exact value, exact Python type, rattlecv.__all__ export, and __init__.pyi stub checked automatically by verification/check_coverage.py.",
       "backend": "none",
       "baseline_group": "C_constant",
-      "complete_path_inventory": false,
+      "complete_path_inventory": true,
       "id": "SYM-011",
       "kernel_level": "L0",
       "kind": "constant",
-      "missing_obligations": [
-        "constant_spec_and_export_consistency"
-      ],
+      "missing_obligations": [],
       "negative_controls": [],
-      "public_api_level": "L0",
+      "public_api_level": "L4",
       "python_module": "rattlecv",
       "rattle_impl_ref": null,
       "required_obligations": [
         "constant_spec_and_export_consistency"
       ],
-      "reviewed_spec": false,
-      "spec_ref": null
+      "reviewed_spec": true,
+      "spec_ref": "verification/constants_spec.json"
     },
     "BRISK": {
       "audit_notes": "Pending Phase 1-7 formal audit and proof.",
@@ -316,1264 +302,1144 @@
       "spec_ref": null
     },
     "CHAIN_APPROX_NONE": {
-      "audit_notes": "Pending Phase 1-7 formal audit and proof.",
+      "audit_notes": "Phase 7 constant contract verified: exact value, exact Python type, rattlecv.__all__ export, and __init__.pyi stub checked automatically by verification/check_coverage.py.",
       "backend": "none",
       "baseline_group": "C_constant",
-      "complete_path_inventory": false,
+      "complete_path_inventory": true,
       "id": "SYM-016",
       "kernel_level": "L0",
       "kind": "constant",
-      "missing_obligations": [
-        "constant_spec_and_export_consistency"
-      ],
+      "missing_obligations": [],
       "negative_controls": [],
-      "public_api_level": "L0",
+      "public_api_level": "L4",
       "python_module": "rattlecv",
       "rattle_impl_ref": null,
       "required_obligations": [
         "constant_spec_and_export_consistency"
       ],
-      "reviewed_spec": false,
-      "spec_ref": null
+      "reviewed_spec": true,
+      "spec_ref": "verification/constants_spec.json"
     },
     "CHAIN_APPROX_SIMPLE": {
-      "audit_notes": "Pending Phase 1-7 formal audit and proof.",
+      "audit_notes": "Phase 7 constant contract verified: exact value, exact Python type, rattlecv.__all__ export, and __init__.pyi stub checked automatically by verification/check_coverage.py.",
       "backend": "none",
       "baseline_group": "C_constant",
-      "complete_path_inventory": false,
+      "complete_path_inventory": true,
       "id": "SYM-017",
       "kernel_level": "L0",
       "kind": "constant",
-      "missing_obligations": [
-        "constant_spec_and_export_consistency"
-      ],
+      "missing_obligations": [],
       "negative_controls": [],
-      "public_api_level": "L0",
+      "public_api_level": "L4",
       "python_module": "rattlecv",
       "rattle_impl_ref": null,
       "required_obligations": [
         "constant_spec_and_export_consistency"
       ],
-      "reviewed_spec": false,
-      "spec_ref": null
+      "reviewed_spec": true,
+      "spec_ref": "verification/constants_spec.json"
     },
     "CMP_EQ": {
-      "audit_notes": "Pending Phase 1-7 formal audit and proof.",
+      "audit_notes": "Phase 7 constant contract verified: exact value, exact Python type, rattlecv.__all__ export, and __init__.pyi stub checked automatically by verification/check_coverage.py.",
       "backend": "none",
       "baseline_group": "C_constant",
-      "complete_path_inventory": false,
+      "complete_path_inventory": true,
       "id": "SYM-018",
       "kernel_level": "L0",
       "kind": "constant",
-      "missing_obligations": [
-        "constant_spec_and_export_consistency"
-      ],
+      "missing_obligations": [],
       "negative_controls": [],
-      "public_api_level": "L0",
+      "public_api_level": "L4",
       "python_module": "rattlecv",
       "rattle_impl_ref": null,
       "required_obligations": [
         "constant_spec_and_export_consistency"
       ],
-      "reviewed_spec": false,
-      "spec_ref": null
+      "reviewed_spec": true,
+      "spec_ref": "verification/constants_spec.json"
     },
     "CMP_GE": {
-      "audit_notes": "Pending Phase 1-7 formal audit and proof.",
+      "audit_notes": "Phase 7 constant contract verified: exact value, exact Python type, rattlecv.__all__ export, and __init__.pyi stub checked automatically by verification/check_coverage.py.",
       "backend": "none",
       "baseline_group": "C_constant",
-      "complete_path_inventory": false,
+      "complete_path_inventory": true,
       "id": "SYM-019",
       "kernel_level": "L0",
       "kind": "constant",
-      "missing_obligations": [
-        "constant_spec_and_export_consistency"
-      ],
+      "missing_obligations": [],
       "negative_controls": [],
-      "public_api_level": "L0",
+      "public_api_level": "L4",
       "python_module": "rattlecv",
       "rattle_impl_ref": null,
       "required_obligations": [
         "constant_spec_and_export_consistency"
       ],
-      "reviewed_spec": false,
-      "spec_ref": null
+      "reviewed_spec": true,
+      "spec_ref": "verification/constants_spec.json"
     },
     "CMP_GT": {
-      "audit_notes": "Pending Phase 1-7 formal audit and proof.",
+      "audit_notes": "Phase 7 constant contract verified: exact value, exact Python type, rattlecv.__all__ export, and __init__.pyi stub checked automatically by verification/check_coverage.py.",
       "backend": "none",
       "baseline_group": "C_constant",
-      "complete_path_inventory": false,
+      "complete_path_inventory": true,
       "id": "SYM-020",
       "kernel_level": "L0",
       "kind": "constant",
-      "missing_obligations": [
-        "constant_spec_and_export_consistency"
-      ],
+      "missing_obligations": [],
       "negative_controls": [],
-      "public_api_level": "L0",
+      "public_api_level": "L4",
       "python_module": "rattlecv",
       "rattle_impl_ref": null,
       "required_obligations": [
         "constant_spec_and_export_consistency"
       ],
-      "reviewed_spec": false,
-      "spec_ref": null
+      "reviewed_spec": true,
+      "spec_ref": "verification/constants_spec.json"
     },
     "CMP_LE": {
-      "audit_notes": "Pending Phase 1-7 formal audit and proof.",
+      "audit_notes": "Phase 7 constant contract verified: exact value, exact Python type, rattlecv.__all__ export, and __init__.pyi stub checked automatically by verification/check_coverage.py.",
       "backend": "none",
       "baseline_group": "C_constant",
-      "complete_path_inventory": false,
+      "complete_path_inventory": true,
       "id": "SYM-021",
       "kernel_level": "L0",
       "kind": "constant",
-      "missing_obligations": [
-        "constant_spec_and_export_consistency"
-      ],
+      "missing_obligations": [],
       "negative_controls": [],
-      "public_api_level": "L0",
+      "public_api_level": "L4",
       "python_module": "rattlecv",
       "rattle_impl_ref": null,
       "required_obligations": [
         "constant_spec_and_export_consistency"
       ],
-      "reviewed_spec": false,
-      "spec_ref": null
+      "reviewed_spec": true,
+      "spec_ref": "verification/constants_spec.json"
     },
     "CMP_LT": {
-      "audit_notes": "Pending Phase 1-7 formal audit and proof.",
+      "audit_notes": "Phase 7 constant contract verified: exact value, exact Python type, rattlecv.__all__ export, and __init__.pyi stub checked automatically by verification/check_coverage.py.",
       "backend": "none",
       "baseline_group": "C_constant",
-      "complete_path_inventory": false,
+      "complete_path_inventory": true,
       "id": "SYM-022",
       "kernel_level": "L0",
       "kind": "constant",
-      "missing_obligations": [
-        "constant_spec_and_export_consistency"
-      ],
+      "missing_obligations": [],
       "negative_controls": [],
-      "public_api_level": "L0",
+      "public_api_level": "L4",
       "python_module": "rattlecv",
       "rattle_impl_ref": null,
       "required_obligations": [
         "constant_spec_and_export_consistency"
       ],
-      "reviewed_spec": false,
-      "spec_ref": null
+      "reviewed_spec": true,
+      "spec_ref": "verification/constants_spec.json"
     },
     "CMP_NE": {
-      "audit_notes": "Pending Phase 1-7 formal audit and proof.",
+      "audit_notes": "Phase 7 constant contract verified: exact value, exact Python type, rattlecv.__all__ export, and __init__.pyi stub checked automatically by verification/check_coverage.py.",
       "backend": "none",
       "baseline_group": "C_constant",
-      "complete_path_inventory": false,
+      "complete_path_inventory": true,
       "id": "SYM-023",
       "kernel_level": "L0",
       "kind": "constant",
-      "missing_obligations": [
-        "constant_spec_and_export_consistency"
-      ],
+      "missing_obligations": [],
       "negative_controls": [],
-      "public_api_level": "L0",
+      "public_api_level": "L4",
       "python_module": "rattlecv",
       "rattle_impl_ref": null,
       "required_obligations": [
         "constant_spec_and_export_consistency"
       ],
-      "reviewed_spec": false,
-      "spec_ref": null
+      "reviewed_spec": true,
+      "spec_ref": "verification/constants_spec.json"
     },
     "COLORMAP_AUTUMN": {
-      "audit_notes": "Pending Phase 1-7 formal audit and proof.",
+      "audit_notes": "Phase 7 constant contract verified: exact value, exact Python type, rattlecv.__all__ export, and __init__.pyi stub checked automatically by verification/check_coverage.py.",
       "backend": "none",
       "baseline_group": "C_constant",
-      "complete_path_inventory": false,
+      "complete_path_inventory": true,
       "id": "SYM-024",
       "kernel_level": "L0",
       "kind": "constant",
-      "missing_obligations": [
-        "constant_spec_and_export_consistency"
-      ],
+      "missing_obligations": [],
       "negative_controls": [],
-      "public_api_level": "L0",
+      "public_api_level": "L4",
       "python_module": "rattlecv",
       "rattle_impl_ref": null,
       "required_obligations": [
         "constant_spec_and_export_consistency"
       ],
-      "reviewed_spec": false,
-      "spec_ref": null
+      "reviewed_spec": true,
+      "spec_ref": "verification/constants_spec.json"
     },
     "COLORMAP_BONE": {
-      "audit_notes": "Pending Phase 1-7 formal audit and proof.",
+      "audit_notes": "Phase 7 constant contract verified: exact value, exact Python type, rattlecv.__all__ export, and __init__.pyi stub checked automatically by verification/check_coverage.py.",
       "backend": "none",
       "baseline_group": "C_constant",
-      "complete_path_inventory": false,
+      "complete_path_inventory": true,
       "id": "SYM-025",
       "kernel_level": "L0",
       "kind": "constant",
-      "missing_obligations": [
-        "constant_spec_and_export_consistency"
-      ],
+      "missing_obligations": [],
       "negative_controls": [],
-      "public_api_level": "L0",
+      "public_api_level": "L4",
       "python_module": "rattlecv",
       "rattle_impl_ref": null,
       "required_obligations": [
         "constant_spec_and_export_consistency"
       ],
-      "reviewed_spec": false,
-      "spec_ref": null
+      "reviewed_spec": true,
+      "spec_ref": "verification/constants_spec.json"
     },
     "COLORMAP_CIVIDIS": {
-      "audit_notes": "Pending Phase 1-7 formal audit and proof.",
+      "audit_notes": "Phase 7 constant contract verified: exact value, exact Python type, rattlecv.__all__ export, and __init__.pyi stub checked automatically by verification/check_coverage.py.",
       "backend": "none",
       "baseline_group": "C_constant",
-      "complete_path_inventory": false,
+      "complete_path_inventory": true,
       "id": "SYM-026",
       "kernel_level": "L0",
       "kind": "constant",
-      "missing_obligations": [
-        "constant_spec_and_export_consistency"
-      ],
+      "missing_obligations": [],
       "negative_controls": [],
-      "public_api_level": "L0",
+      "public_api_level": "L4",
       "python_module": "rattlecv",
       "rattle_impl_ref": null,
       "required_obligations": [
         "constant_spec_and_export_consistency"
       ],
-      "reviewed_spec": false,
-      "spec_ref": null
+      "reviewed_spec": true,
+      "spec_ref": "verification/constants_spec.json"
     },
     "COLORMAP_COOL": {
-      "audit_notes": "Pending Phase 1-7 formal audit and proof.",
+      "audit_notes": "Phase 7 constant contract verified: exact value, exact Python type, rattlecv.__all__ export, and __init__.pyi stub checked automatically by verification/check_coverage.py.",
       "backend": "none",
       "baseline_group": "C_constant",
-      "complete_path_inventory": false,
+      "complete_path_inventory": true,
       "id": "SYM-027",
       "kernel_level": "L0",
       "kind": "constant",
-      "missing_obligations": [
-        "constant_spec_and_export_consistency"
-      ],
+      "missing_obligations": [],
       "negative_controls": [],
-      "public_api_level": "L0",
+      "public_api_level": "L4",
       "python_module": "rattlecv",
       "rattle_impl_ref": null,
       "required_obligations": [
         "constant_spec_and_export_consistency"
       ],
-      "reviewed_spec": false,
-      "spec_ref": null
+      "reviewed_spec": true,
+      "spec_ref": "verification/constants_spec.json"
     },
     "COLORMAP_DEEPGREEN": {
-      "audit_notes": "Pending Phase 1-7 formal audit and proof.",
+      "audit_notes": "Phase 7 constant contract verified: exact value, exact Python type, rattlecv.__all__ export, and __init__.pyi stub checked automatically by verification/check_coverage.py.",
       "backend": "none",
       "baseline_group": "C_constant",
-      "complete_path_inventory": false,
+      "complete_path_inventory": true,
       "id": "SYM-028",
       "kernel_level": "L0",
       "kind": "constant",
-      "missing_obligations": [
-        "constant_spec_and_export_consistency"
-      ],
+      "missing_obligations": [],
       "negative_controls": [],
-      "public_api_level": "L0",
+      "public_api_level": "L4",
       "python_module": "rattlecv",
       "rattle_impl_ref": null,
       "required_obligations": [
         "constant_spec_and_export_consistency"
       ],
-      "reviewed_spec": false,
-      "spec_ref": null
+      "reviewed_spec": true,
+      "spec_ref": "verification/constants_spec.json"
     },
     "COLORMAP_HOT": {
-      "audit_notes": "Pending Phase 1-7 formal audit and proof.",
+      "audit_notes": "Phase 7 constant contract verified: exact value, exact Python type, rattlecv.__all__ export, and __init__.pyi stub checked automatically by verification/check_coverage.py.",
       "backend": "none",
       "baseline_group": "C_constant",
-      "complete_path_inventory": false,
+      "complete_path_inventory": true,
       "id": "SYM-029",
       "kernel_level": "L0",
       "kind": "constant",
-      "missing_obligations": [
-        "constant_spec_and_export_consistency"
-      ],
+      "missing_obligations": [],
       "negative_controls": [],
-      "public_api_level": "L0",
+      "public_api_level": "L4",
       "python_module": "rattlecv",
       "rattle_impl_ref": null,
       "required_obligations": [
         "constant_spec_and_export_consistency"
       ],
-      "reviewed_spec": false,
-      "spec_ref": null
+      "reviewed_spec": true,
+      "spec_ref": "verification/constants_spec.json"
     },
     "COLORMAP_HSV": {
-      "audit_notes": "Pending Phase 1-7 formal audit and proof.",
+      "audit_notes": "Phase 7 constant contract verified: exact value, exact Python type, rattlecv.__all__ export, and __init__.pyi stub checked automatically by verification/check_coverage.py.",
       "backend": "none",
       "baseline_group": "C_constant",
-      "complete_path_inventory": false,
+      "complete_path_inventory": true,
       "id": "SYM-030",
       "kernel_level": "L0",
       "kind": "constant",
-      "missing_obligations": [
-        "constant_spec_and_export_consistency"
-      ],
+      "missing_obligations": [],
       "negative_controls": [],
-      "public_api_level": "L0",
+      "public_api_level": "L4",
       "python_module": "rattlecv",
       "rattle_impl_ref": null,
       "required_obligations": [
         "constant_spec_and_export_consistency"
       ],
-      "reviewed_spec": false,
-      "spec_ref": null
+      "reviewed_spec": true,
+      "spec_ref": "verification/constants_spec.json"
     },
     "COLORMAP_INFERNO": {
-      "audit_notes": "Pending Phase 1-7 formal audit and proof.",
+      "audit_notes": "Phase 7 constant contract verified: exact value, exact Python type, rattlecv.__all__ export, and __init__.pyi stub checked automatically by verification/check_coverage.py.",
       "backend": "none",
       "baseline_group": "C_constant",
-      "complete_path_inventory": false,
+      "complete_path_inventory": true,
       "id": "SYM-031",
       "kernel_level": "L0",
       "kind": "constant",
-      "missing_obligations": [
-        "constant_spec_and_export_consistency"
-      ],
+      "missing_obligations": [],
       "negative_controls": [],
-      "public_api_level": "L0",
+      "public_api_level": "L4",
       "python_module": "rattlecv",
       "rattle_impl_ref": null,
       "required_obligations": [
         "constant_spec_and_export_consistency"
       ],
-      "reviewed_spec": false,
-      "spec_ref": null
+      "reviewed_spec": true,
+      "spec_ref": "verification/constants_spec.json"
     },
     "COLORMAP_JET": {
-      "audit_notes": "Pending Phase 1-7 formal audit and proof.",
+      "audit_notes": "Phase 7 constant contract verified: exact value, exact Python type, rattlecv.__all__ export, and __init__.pyi stub checked automatically by verification/check_coverage.py.",
       "backend": "none",
       "baseline_group": "C_constant",
-      "complete_path_inventory": false,
+      "complete_path_inventory": true,
       "id": "SYM-032",
       "kernel_level": "L0",
       "kind": "constant",
-      "missing_obligations": [
-        "constant_spec_and_export_consistency"
-      ],
+      "missing_obligations": [],
       "negative_controls": [],
-      "public_api_level": "L0",
+      "public_api_level": "L4",
       "python_module": "rattlecv",
       "rattle_impl_ref": null,
       "required_obligations": [
         "constant_spec_and_export_consistency"
       ],
-      "reviewed_spec": false,
-      "spec_ref": null
+      "reviewed_spec": true,
+      "spec_ref": "verification/constants_spec.json"
     },
     "COLORMAP_MAGMA": {
-      "audit_notes": "Pending Phase 1-7 formal audit and proof.",
+      "audit_notes": "Phase 7 constant contract verified: exact value, exact Python type, rattlecv.__all__ export, and __init__.pyi stub checked automatically by verification/check_coverage.py.",
       "backend": "none",
       "baseline_group": "C_constant",
-      "complete_path_inventory": false,
+      "complete_path_inventory": true,
       "id": "SYM-033",
       "kernel_level": "L0",
       "kind": "constant",
-      "missing_obligations": [
-        "constant_spec_and_export_consistency"
-      ],
+      "missing_obligations": [],
       "negative_controls": [],
-      "public_api_level": "L0",
+      "public_api_level": "L4",
       "python_module": "rattlecv",
       "rattle_impl_ref": null,
       "required_obligations": [
         "constant_spec_and_export_consistency"
       ],
-      "reviewed_spec": false,
-      "spec_ref": null
+      "reviewed_spec": true,
+      "spec_ref": "verification/constants_spec.json"
     },
     "COLORMAP_OCEAN": {
-      "audit_notes": "Pending Phase 1-7 formal audit and proof.",
+      "audit_notes": "Phase 7 constant contract verified: exact value, exact Python type, rattlecv.__all__ export, and __init__.pyi stub checked automatically by verification/check_coverage.py.",
       "backend": "none",
       "baseline_group": "C_constant",
-      "complete_path_inventory": false,
+      "complete_path_inventory": true,
       "id": "SYM-034",
       "kernel_level": "L0",
       "kind": "constant",
-      "missing_obligations": [
-        "constant_spec_and_export_consistency"
-      ],
+      "missing_obligations": [],
       "negative_controls": [],
-      "public_api_level": "L0",
+      "public_api_level": "L4",
       "python_module": "rattlecv",
       "rattle_impl_ref": null,
       "required_obligations": [
         "constant_spec_and_export_consistency"
       ],
-      "reviewed_spec": false,
-      "spec_ref": null
+      "reviewed_spec": true,
+      "spec_ref": "verification/constants_spec.json"
     },
     "COLORMAP_PARULA": {
-      "audit_notes": "Pending Phase 1-7 formal audit and proof.",
+      "audit_notes": "Phase 7 constant contract verified: exact value, exact Python type, rattlecv.__all__ export, and __init__.pyi stub checked automatically by verification/check_coverage.py.",
       "backend": "none",
       "baseline_group": "C_constant",
-      "complete_path_inventory": false,
+      "complete_path_inventory": true,
       "id": "SYM-035",
       "kernel_level": "L0",
       "kind": "constant",
-      "missing_obligations": [
-        "constant_spec_and_export_consistency"
-      ],
+      "missing_obligations": [],
       "negative_controls": [],
-      "public_api_level": "L0",
+      "public_api_level": "L4",
       "python_module": "rattlecv",
       "rattle_impl_ref": null,
       "required_obligations": [
         "constant_spec_and_export_consistency"
       ],
-      "reviewed_spec": false,
-      "spec_ref": null
+      "reviewed_spec": true,
+      "spec_ref": "verification/constants_spec.json"
     },
     "COLORMAP_PINK": {
-      "audit_notes": "Pending Phase 1-7 formal audit and proof.",
+      "audit_notes": "Phase 7 constant contract verified: exact value, exact Python type, rattlecv.__all__ export, and __init__.pyi stub checked automatically by verification/check_coverage.py.",
       "backend": "none",
       "baseline_group": "C_constant",
-      "complete_path_inventory": false,
+      "complete_path_inventory": true,
       "id": "SYM-036",
       "kernel_level": "L0",
       "kind": "constant",
-      "missing_obligations": [
-        "constant_spec_and_export_consistency"
-      ],
+      "missing_obligations": [],
       "negative_controls": [],
-      "public_api_level": "L0",
+      "public_api_level": "L4",
       "python_module": "rattlecv",
       "rattle_impl_ref": null,
       "required_obligations": [
         "constant_spec_and_export_consistency"
       ],
-      "reviewed_spec": false,
-      "spec_ref": null
+      "reviewed_spec": true,
+      "spec_ref": "verification/constants_spec.json"
     },
     "COLORMAP_PLASMA": {
-      "audit_notes": "Pending Phase 1-7 formal audit and proof.",
+      "audit_notes": "Phase 7 constant contract verified: exact value, exact Python type, rattlecv.__all__ export, and __init__.pyi stub checked automatically by verification/check_coverage.py.",
       "backend": "none",
       "baseline_group": "C_constant",
-      "complete_path_inventory": false,
+      "complete_path_inventory": true,
       "id": "SYM-037",
       "kernel_level": "L0",
       "kind": "constant",
-      "missing_obligations": [
-        "constant_spec_and_export_consistency"
-      ],
+      "missing_obligations": [],
       "negative_controls": [],
-      "public_api_level": "L0",
+      "public_api_level": "L4",
       "python_module": "rattlecv",
       "rattle_impl_ref": null,
       "required_obligations": [
         "constant_spec_and_export_consistency"
       ],
-      "reviewed_spec": false,
-      "spec_ref": null
+      "reviewed_spec": true,
+      "spec_ref": "verification/constants_spec.json"
     },
     "COLORMAP_RAINBOW": {
-      "audit_notes": "Pending Phase 1-7 formal audit and proof.",
+      "audit_notes": "Phase 7 constant contract verified: exact value, exact Python type, rattlecv.__all__ export, and __init__.pyi stub checked automatically by verification/check_coverage.py.",
       "backend": "none",
       "baseline_group": "C_constant",
-      "complete_path_inventory": false,
+      "complete_path_inventory": true,
       "id": "SYM-038",
       "kernel_level": "L0",
       "kind": "constant",
-      "missing_obligations": [
-        "constant_spec_and_export_consistency"
-      ],
+      "missing_obligations": [],
       "negative_controls": [],
-      "public_api_level": "L0",
+      "public_api_level": "L4",
       "python_module": "rattlecv",
       "rattle_impl_ref": null,
       "required_obligations": [
         "constant_spec_and_export_consistency"
       ],
-      "reviewed_spec": false,
-      "spec_ref": null
+      "reviewed_spec": true,
+      "spec_ref": "verification/constants_spec.json"
     },
     "COLORMAP_SPRING": {
-      "audit_notes": "Pending Phase 1-7 formal audit and proof.",
+      "audit_notes": "Phase 7 constant contract verified: exact value, exact Python type, rattlecv.__all__ export, and __init__.pyi stub checked automatically by verification/check_coverage.py.",
       "backend": "none",
       "baseline_group": "C_constant",
-      "complete_path_inventory": false,
+      "complete_path_inventory": true,
       "id": "SYM-039",
       "kernel_level": "L0",
       "kind": "constant",
-      "missing_obligations": [
-        "constant_spec_and_export_consistency"
-      ],
+      "missing_obligations": [],
       "negative_controls": [],
-      "public_api_level": "L0",
+      "public_api_level": "L4",
       "python_module": "rattlecv",
       "rattle_impl_ref": null,
       "required_obligations": [
         "constant_spec_and_export_consistency"
       ],
-      "reviewed_spec": false,
-      "spec_ref": null
+      "reviewed_spec": true,
+      "spec_ref": "verification/constants_spec.json"
     },
     "COLORMAP_SUMMER": {
-      "audit_notes": "Pending Phase 1-7 formal audit and proof.",
+      "audit_notes": "Phase 7 constant contract verified: exact value, exact Python type, rattlecv.__all__ export, and __init__.pyi stub checked automatically by verification/check_coverage.py.",
       "backend": "none",
       "baseline_group": "C_constant",
-      "complete_path_inventory": false,
+      "complete_path_inventory": true,
       "id": "SYM-040",
       "kernel_level": "L0",
       "kind": "constant",
-      "missing_obligations": [
-        "constant_spec_and_export_consistency"
-      ],
+      "missing_obligations": [],
       "negative_controls": [],
-      "public_api_level": "L0",
+      "public_api_level": "L4",
       "python_module": "rattlecv",
       "rattle_impl_ref": null,
       "required_obligations": [
         "constant_spec_and_export_consistency"
       ],
-      "reviewed_spec": false,
-      "spec_ref": null
+      "reviewed_spec": true,
+      "spec_ref": "verification/constants_spec.json"
     },
     "COLORMAP_TURBO": {
-      "audit_notes": "Pending Phase 1-7 formal audit and proof.",
+      "audit_notes": "Phase 7 constant contract verified: exact value, exact Python type, rattlecv.__all__ export, and __init__.pyi stub checked automatically by verification/check_coverage.py.",
       "backend": "none",
       "baseline_group": "C_constant",
-      "complete_path_inventory": false,
+      "complete_path_inventory": true,
       "id": "SYM-041",
       "kernel_level": "L0",
       "kind": "constant",
-      "missing_obligations": [
-        "constant_spec_and_export_consistency"
-      ],
+      "missing_obligations": [],
       "negative_controls": [],
-      "public_api_level": "L0",
+      "public_api_level": "L4",
       "python_module": "rattlecv",
       "rattle_impl_ref": null,
       "required_obligations": [
         "constant_spec_and_export_consistency"
       ],
-      "reviewed_spec": false,
-      "spec_ref": null
+      "reviewed_spec": true,
+      "spec_ref": "verification/constants_spec.json"
     },
     "COLORMAP_TWILIGHT": {
-      "audit_notes": "Pending Phase 1-7 formal audit and proof.",
+      "audit_notes": "Phase 7 constant contract verified: exact value, exact Python type, rattlecv.__all__ export, and __init__.pyi stub checked automatically by verification/check_coverage.py.",
       "backend": "none",
       "baseline_group": "C_constant",
-      "complete_path_inventory": false,
+      "complete_path_inventory": true,
       "id": "SYM-042",
       "kernel_level": "L0",
       "kind": "constant",
-      "missing_obligations": [
-        "constant_spec_and_export_consistency"
-      ],
+      "missing_obligations": [],
       "negative_controls": [],
-      "public_api_level": "L0",
+      "public_api_level": "L4",
       "python_module": "rattlecv",
       "rattle_impl_ref": null,
       "required_obligations": [
         "constant_spec_and_export_consistency"
       ],
-      "reviewed_spec": false,
-      "spec_ref": null
+      "reviewed_spec": true,
+      "spec_ref": "verification/constants_spec.json"
     },
     "COLORMAP_TWILIGHT_SHIFTED": {
-      "audit_notes": "Pending Phase 1-7 formal audit and proof.",
+      "audit_notes": "Phase 7 constant contract verified: exact value, exact Python type, rattlecv.__all__ export, and __init__.pyi stub checked automatically by verification/check_coverage.py.",
       "backend": "none",
       "baseline_group": "C_constant",
-      "complete_path_inventory": false,
+      "complete_path_inventory": true,
       "id": "SYM-043",
       "kernel_level": "L0",
       "kind": "constant",
-      "missing_obligations": [
-        "constant_spec_and_export_consistency"
-      ],
+      "missing_obligations": [],
       "negative_controls": [],
-      "public_api_level": "L0",
+      "public_api_level": "L4",
       "python_module": "rattlecv",
       "rattle_impl_ref": null,
       "required_obligations": [
         "constant_spec_and_export_consistency"
       ],
-      "reviewed_spec": false,
-      "spec_ref": null
+      "reviewed_spec": true,
+      "spec_ref": "verification/constants_spec.json"
     },
     "COLORMAP_VIRIDIS": {
-      "audit_notes": "Pending Phase 1-7 formal audit and proof.",
+      "audit_notes": "Phase 7 constant contract verified: exact value, exact Python type, rattlecv.__all__ export, and __init__.pyi stub checked automatically by verification/check_coverage.py.",
       "backend": "none",
       "baseline_group": "C_constant",
-      "complete_path_inventory": false,
+      "complete_path_inventory": true,
       "id": "SYM-044",
       "kernel_level": "L0",
       "kind": "constant",
-      "missing_obligations": [
-        "constant_spec_and_export_consistency"
-      ],
+      "missing_obligations": [],
       "negative_controls": [],
-      "public_api_level": "L0",
+      "public_api_level": "L4",
       "python_module": "rattlecv",
       "rattle_impl_ref": null,
       "required_obligations": [
         "constant_spec_and_export_consistency"
       ],
-      "reviewed_spec": false,
-      "spec_ref": null
+      "reviewed_spec": true,
+      "spec_ref": "verification/constants_spec.json"
     },
     "COLORMAP_WINTER": {
-      "audit_notes": "Pending Phase 1-7 formal audit and proof.",
+      "audit_notes": "Phase 7 constant contract verified: exact value, exact Python type, rattlecv.__all__ export, and __init__.pyi stub checked automatically by verification/check_coverage.py.",
       "backend": "none",
       "baseline_group": "C_constant",
-      "complete_path_inventory": false,
+      "complete_path_inventory": true,
       "id": "SYM-045",
       "kernel_level": "L0",
       "kind": "constant",
-      "missing_obligations": [
-        "constant_spec_and_export_consistency"
-      ],
+      "missing_obligations": [],
       "negative_controls": [],
-      "public_api_level": "L0",
+      "public_api_level": "L4",
       "python_module": "rattlecv",
       "rattle_impl_ref": null,
       "required_obligations": [
         "constant_spec_and_export_consistency"
       ],
-      "reviewed_spec": false,
-      "spec_ref": null
+      "reviewed_spec": true,
+      "spec_ref": "verification/constants_spec.json"
     },
     "COLOR_BGR2BGRA": {
-      "audit_notes": "Pending Phase 1-7 formal audit and proof.",
+      "audit_notes": "Phase 7 constant contract verified: exact value, exact Python type, rattlecv.__all__ export, and __init__.pyi stub checked automatically by verification/check_coverage.py.",
       "backend": "none",
       "baseline_group": "C_constant",
-      "complete_path_inventory": false,
+      "complete_path_inventory": true,
       "id": "SYM-046",
       "kernel_level": "L0",
       "kind": "constant",
-      "missing_obligations": [
-        "constant_spec_and_export_consistency"
-      ],
+      "missing_obligations": [],
       "negative_controls": [],
-      "public_api_level": "L0",
+      "public_api_level": "L4",
       "python_module": "rattlecv",
       "rattle_impl_ref": null,
       "required_obligations": [
         "constant_spec_and_export_consistency"
       ],
-      "reviewed_spec": false,
-      "spec_ref": null
+      "reviewed_spec": true,
+      "spec_ref": "verification/constants_spec.json"
     },
     "COLOR_BGR2GRAY": {
-      "audit_notes": "Pending Phase 1-7 formal audit and proof.",
+      "audit_notes": "Phase 7 constant contract verified: exact value, exact Python type, rattlecv.__all__ export, and __init__.pyi stub checked automatically by verification/check_coverage.py.",
       "backend": "none",
       "baseline_group": "C_constant",
-      "complete_path_inventory": false,
+      "complete_path_inventory": true,
       "id": "SYM-047",
       "kernel_level": "L0",
       "kind": "constant",
-      "missing_obligations": [
-        "constant_spec_and_export_consistency"
-      ],
+      "missing_obligations": [],
       "negative_controls": [],
-      "public_api_level": "L0",
+      "public_api_level": "L4",
       "python_module": "rattlecv",
       "rattle_impl_ref": null,
       "required_obligations": [
         "constant_spec_and_export_consistency"
       ],
-      "reviewed_spec": false,
-      "spec_ref": null
+      "reviewed_spec": true,
+      "spec_ref": "verification/constants_spec.json"
     },
     "COLOR_BGR2HSV": {
-      "audit_notes": "Pending Phase 1-7 formal audit and proof.",
+      "audit_notes": "Phase 7 constant contract verified: exact value, exact Python type, rattlecv.__all__ export, and __init__.pyi stub checked automatically by verification/check_coverage.py.",
       "backend": "none",
       "baseline_group": "C_constant",
-      "complete_path_inventory": false,
+      "complete_path_inventory": true,
       "id": "SYM-048",
       "kernel_level": "L0",
       "kind": "constant",
-      "missing_obligations": [
-        "constant_spec_and_export_consistency"
-      ],
+      "missing_obligations": [],
       "negative_controls": [],
-      "public_api_level": "L0",
+      "public_api_level": "L4",
       "python_module": "rattlecv",
       "rattle_impl_ref": null,
       "required_obligations": [
         "constant_spec_and_export_consistency"
       ],
-      "reviewed_spec": false,
-      "spec_ref": null
+      "reviewed_spec": true,
+      "spec_ref": "verification/constants_spec.json"
     },
     "COLOR_BGR2LAB": {
-      "audit_notes": "Pending Phase 1-7 formal audit and proof.",
+      "audit_notes": "Phase 7 constant contract verified: exact value, exact Python type, rattlecv.__all__ export, and __init__.pyi stub checked automatically by verification/check_coverage.py.",
       "backend": "none",
       "baseline_group": "C_constant",
-      "complete_path_inventory": false,
+      "complete_path_inventory": true,
       "id": "SYM-049",
       "kernel_level": "L0",
       "kind": "constant",
-      "missing_obligations": [
-        "constant_spec_and_export_consistency"
-      ],
+      "missing_obligations": [],
       "negative_controls": [],
-      "public_api_level": "L0",
+      "public_api_level": "L4",
       "python_module": "rattlecv",
       "rattle_impl_ref": null,
       "required_obligations": [
         "constant_spec_and_export_consistency"
       ],
-      "reviewed_spec": false,
-      "spec_ref": null
+      "reviewed_spec": true,
+      "spec_ref": "verification/constants_spec.json"
     },
     "COLOR_BGR2RGB": {
-      "audit_notes": "Pending Phase 1-7 formal audit and proof.",
+      "audit_notes": "Phase 7 constant contract verified: exact value, exact Python type, rattlecv.__all__ export, and __init__.pyi stub checked automatically by verification/check_coverage.py.",
       "backend": "none",
       "baseline_group": "C_constant",
-      "complete_path_inventory": false,
+      "complete_path_inventory": true,
       "id": "SYM-050",
       "kernel_level": "L0",
       "kind": "constant",
-      "missing_obligations": [
-        "constant_spec_and_export_consistency"
-      ],
+      "missing_obligations": [],
       "negative_controls": [],
-      "public_api_level": "L0",
+      "public_api_level": "L4",
       "python_module": "rattlecv",
       "rattle_impl_ref": null,
       "required_obligations": [
         "constant_spec_and_export_consistency"
       ],
-      "reviewed_spec": false,
-      "spec_ref": null
+      "reviewed_spec": true,
+      "spec_ref": "verification/constants_spec.json"
     },
     "COLOR_BGR2YCrCb": {
-      "audit_notes": "Pending Phase 1-7 formal audit and proof.",
+      "audit_notes": "Phase 7 constant contract verified: exact value, exact Python type, rattlecv.__all__ export, and __init__.pyi stub checked automatically by verification/check_coverage.py.",
       "backend": "none",
       "baseline_group": "C_constant",
-      "complete_path_inventory": false,
+      "complete_path_inventory": true,
       "id": "SYM-051",
       "kernel_level": "L0",
       "kind": "constant",
-      "missing_obligations": [
-        "constant_spec_and_export_consistency"
-      ],
+      "missing_obligations": [],
       "negative_controls": [],
-      "public_api_level": "L0",
+      "public_api_level": "L4",
       "python_module": "rattlecv",
       "rattle_impl_ref": null,
       "required_obligations": [
         "constant_spec_and_export_consistency"
       ],
-      "reviewed_spec": false,
-      "spec_ref": null
+      "reviewed_spec": true,
+      "spec_ref": "verification/constants_spec.json"
     },
     "COLOR_BGRA2BGR": {
-      "audit_notes": "Pending Phase 1-7 formal audit and proof.",
+      "audit_notes": "Phase 7 constant contract verified: exact value, exact Python type, rattlecv.__all__ export, and __init__.pyi stub checked automatically by verification/check_coverage.py.",
       "backend": "none",
       "baseline_group": "C_constant",
-      "complete_path_inventory": false,
+      "complete_path_inventory": true,
       "id": "SYM-052",
       "kernel_level": "L0",
       "kind": "constant",
-      "missing_obligations": [
-        "constant_spec_and_export_consistency"
-      ],
+      "missing_obligations": [],
       "negative_controls": [],
-      "public_api_level": "L0",
+      "public_api_level": "L4",
       "python_module": "rattlecv",
       "rattle_impl_ref": null,
       "required_obligations": [
         "constant_spec_and_export_consistency"
       ],
-      "reviewed_spec": false,
-      "spec_ref": null
+      "reviewed_spec": true,
+      "spec_ref": "verification/constants_spec.json"
     },
     "COLOR_BGRA2GRAY": {
-      "audit_notes": "Pending Phase 1-7 formal audit and proof.",
+      "audit_notes": "Phase 7 constant contract verified: exact value, exact Python type, rattlecv.__all__ export, and __init__.pyi stub checked automatically by verification/check_coverage.py.",
       "backend": "none",
       "baseline_group": "C_constant",
-      "complete_path_inventory": false,
+      "complete_path_inventory": true,
       "id": "SYM-053",
       "kernel_level": "L0",
       "kind": "constant",
-      "missing_obligations": [
-        "constant_spec_and_export_consistency"
-      ],
+      "missing_obligations": [],
       "negative_controls": [],
-      "public_api_level": "L0",
+      "public_api_level": "L4",
       "python_module": "rattlecv",
       "rattle_impl_ref": null,
       "required_obligations": [
         "constant_spec_and_export_consistency"
       ],
-      "reviewed_spec": false,
-      "spec_ref": null
+      "reviewed_spec": true,
+      "spec_ref": "verification/constants_spec.json"
     },
     "COLOR_GRAY2RGB": {
-      "audit_notes": "Pending Phase 1-7 formal audit and proof.",
+      "audit_notes": "Phase 7 constant contract verified: exact value, exact Python type, rattlecv.__all__ export, and __init__.pyi stub checked automatically by verification/check_coverage.py.",
       "backend": "none",
       "baseline_group": "C_constant",
-      "complete_path_inventory": false,
+      "complete_path_inventory": true,
       "id": "SYM-054",
       "kernel_level": "L0",
       "kind": "constant",
-      "missing_obligations": [
-        "constant_spec_and_export_consistency"
-      ],
+      "missing_obligations": [],
       "negative_controls": [],
-      "public_api_level": "L0",
+      "public_api_level": "L4",
       "python_module": "rattlecv",
       "rattle_impl_ref": null,
       "required_obligations": [
         "constant_spec_and_export_consistency"
       ],
-      "reviewed_spec": false,
-      "spec_ref": null
+      "reviewed_spec": true,
+      "spec_ref": "verification/constants_spec.json"
     },
     "COLOR_HLS2RGB": {
-      "audit_notes": "Pending Phase 1-7 formal audit and proof.",
+      "audit_notes": "Phase 7 constant contract verified: exact value, exact Python type, rattlecv.__all__ export, and __init__.pyi stub checked automatically by verification/check_coverage.py.",
       "backend": "none",
       "baseline_group": "C_constant",
-      "complete_path_inventory": false,
+      "complete_path_inventory": true,
       "id": "SYM-055",
       "kernel_level": "L0",
       "kind": "constant",
-      "missing_obligations": [
-        "constant_spec_and_export_consistency"
-      ],
+      "missing_obligations": [],
       "negative_controls": [],
-      "public_api_level": "L0",
+      "public_api_level": "L4",
       "python_module": "rattlecv",
       "rattle_impl_ref": null,
       "required_obligations": [
         "constant_spec_and_export_consistency"
       ],
-      "reviewed_spec": false,
-      "spec_ref": null
+      "reviewed_spec": true,
+      "spec_ref": "verification/constants_spec.json"
     },
     "COLOR_HSV2BGR": {
-      "audit_notes": "Pending Phase 1-7 formal audit and proof.",
+      "audit_notes": "Phase 7 constant contract verified: exact value, exact Python type, rattlecv.__all__ export, and __init__.pyi stub checked automatically by verification/check_coverage.py.",
       "backend": "none",
       "baseline_group": "C_constant",
-      "complete_path_inventory": false,
+      "complete_path_inventory": true,
       "id": "SYM-056",
       "kernel_level": "L0",
       "kind": "constant",
-      "missing_obligations": [
-        "constant_spec_and_export_consistency"
-      ],
+      "missing_obligations": [],
       "negative_controls": [],
-      "public_api_level": "L0",
+      "public_api_level": "L4",
       "python_module": "rattlecv",
       "rattle_impl_ref": null,
       "required_obligations": [
         "constant_spec_and_export_consistency"
       ],
-      "reviewed_spec": false,
-      "spec_ref": null
+      "reviewed_spec": true,
+      "spec_ref": "verification/constants_spec.json"
     },
     "COLOR_HSV2RGB": {
-      "audit_notes": "Pending Phase 1-7 formal audit and proof.",
+      "audit_notes": "Phase 7 constant contract verified: exact value, exact Python type, rattlecv.__all__ export, and __init__.pyi stub checked automatically by verification/check_coverage.py.",
       "backend": "none",
       "baseline_group": "C_constant",
-      "complete_path_inventory": false,
+      "complete_path_inventory": true,
       "id": "SYM-057",
       "kernel_level": "L0",
       "kind": "constant",
-      "missing_obligations": [
-        "constant_spec_and_export_consistency"
-      ],
+      "missing_obligations": [],
       "negative_controls": [],
-      "public_api_level": "L0",
+      "public_api_level": "L4",
       "python_module": "rattlecv",
       "rattle_impl_ref": null,
       "required_obligations": [
         "constant_spec_and_export_consistency"
       ],
-      "reviewed_spec": false,
-      "spec_ref": null
+      "reviewed_spec": true,
+      "spec_ref": "verification/constants_spec.json"
     },
     "COLOR_LAB2BGR": {
-      "audit_notes": "Pending Phase 1-7 formal audit and proof.",
+      "audit_notes": "Phase 7 constant contract verified: exact value, exact Python type, rattlecv.__all__ export, and __init__.pyi stub checked automatically by verification/check_coverage.py.",
       "backend": "none",
       "baseline_group": "C_constant",
-      "complete_path_inventory": false,
+      "complete_path_inventory": true,
       "id": "SYM-058",
       "kernel_level": "L0",
       "kind": "constant",
-      "missing_obligations": [
-        "constant_spec_and_export_consistency"
-      ],
+      "missing_obligations": [],
       "negative_controls": [],
-      "public_api_level": "L0",
+      "public_api_level": "L4",
       "python_module": "rattlecv",
       "rattle_impl_ref": null,
       "required_obligations": [
         "constant_spec_and_export_consistency"
       ],
-      "reviewed_spec": false,
-      "spec_ref": null
+      "reviewed_spec": true,
+      "spec_ref": "verification/constants_spec.json"
     },
     "COLOR_LAB2RGB": {
-      "audit_notes": "Pending Phase 1-7 formal audit and proof.",
+      "audit_notes": "Phase 7 constant contract verified: exact value, exact Python type, rattlecv.__all__ export, and __init__.pyi stub checked automatically by verification/check_coverage.py.",
       "backend": "none",
       "baseline_group": "C_constant",
-      "complete_path_inventory": false,
+      "complete_path_inventory": true,
       "id": "SYM-059",
       "kernel_level": "L0",
       "kind": "constant",
-      "missing_obligations": [
-        "constant_spec_and_export_consistency"
-      ],
+      "missing_obligations": [],
       "negative_controls": [],
-      "public_api_level": "L0",
+      "public_api_level": "L4",
       "python_module": "rattlecv",
       "rattle_impl_ref": null,
       "required_obligations": [
         "constant_spec_and_export_consistency"
       ],
-      "reviewed_spec": false,
-      "spec_ref": null
+      "reviewed_spec": true,
+      "spec_ref": "verification/constants_spec.json"
     },
     "COLOR_RGB2BGR": {
-      "audit_notes": "Pending Phase 1-7 formal audit and proof.",
+      "audit_notes": "Phase 7 constant contract verified: exact value, exact Python type, rattlecv.__all__ export, and __init__.pyi stub checked automatically by verification/check_coverage.py.",
       "backend": "none",
       "baseline_group": "C_constant",
-      "complete_path_inventory": false,
+      "complete_path_inventory": true,
       "id": "SYM-060",
       "kernel_level": "L0",
       "kind": "constant",
-      "missing_obligations": [
-        "constant_spec_and_export_consistency"
-      ],
+      "missing_obligations": [],
       "negative_controls": [],
-      "public_api_level": "L0",
+      "public_api_level": "L4",
       "python_module": "rattlecv",
       "rattle_impl_ref": null,
       "required_obligations": [
         "constant_spec_and_export_consistency"
       ],
-      "reviewed_spec": false,
-      "spec_ref": null
+      "reviewed_spec": true,
+      "spec_ref": "verification/constants_spec.json"
     },
     "COLOR_RGB2GRAY": {
-      "audit_notes": "Pending Phase 1-7 formal audit and proof.",
+      "audit_notes": "Phase 7 constant contract verified: exact value, exact Python type, rattlecv.__all__ export, and __init__.pyi stub checked automatically by verification/check_coverage.py.",
       "backend": "none",
       "baseline_group": "C_constant",
-      "complete_path_inventory": false,
+      "complete_path_inventory": true,
       "id": "SYM-061",
       "kernel_level": "L0",
       "kind": "constant",
-      "missing_obligations": [
-        "constant_spec_and_export_consistency"
-      ],
+      "missing_obligations": [],
       "negative_controls": [],
-      "public_api_level": "L0",
+      "public_api_level": "L4",
       "python_module": "rattlecv",
       "rattle_impl_ref": null,
       "required_obligations": [
         "constant_spec_and_export_consistency"
       ],
-      "reviewed_spec": false,
-      "spec_ref": null
+      "reviewed_spec": true,
+      "spec_ref": "verification/constants_spec.json"
     },
     "COLOR_RGB2HLS": {
-      "audit_notes": "Pending Phase 1-7 formal audit and proof.",
+      "audit_notes": "Phase 7 constant contract verified: exact value, exact Python type, rattlecv.__all__ export, and __init__.pyi stub checked automatically by verification/check_coverage.py.",
       "backend": "none",
       "baseline_group": "C_constant",
-      "complete_path_inventory": false,
+      "complete_path_inventory": true,
       "id": "SYM-062",
       "kernel_level": "L0",
       "kind": "constant",
-      "missing_obligations": [
-        "constant_spec_and_export_consistency"
-      ],
+      "missing_obligations": [],
       "negative_controls": [],
-      "public_api_level": "L0",
+      "public_api_level": "L4",
       "python_module": "rattlecv",
       "rattle_impl_ref": null,
       "required_obligations": [
         "constant_spec_and_export_consistency"
       ],
-      "reviewed_spec": false,
-      "spec_ref": null
+      "reviewed_spec": true,
+      "spec_ref": "verification/constants_spec.json"
     },
     "COLOR_RGB2HSV": {
-      "audit_notes": "Pending Phase 1-7 formal audit and proof.",
+      "audit_notes": "Phase 7 constant contract verified: exact value, exact Python type, rattlecv.__all__ export, and __init__.pyi stub checked automatically by verification/check_coverage.py.",
       "backend": "none",
       "baseline_group": "C_constant",
-      "complete_path_inventory": false,
+      "complete_path_inventory": true,
       "id": "SYM-063",
       "kernel_level": "L0",
       "kind": "constant",
-      "missing_obligations": [
-        "constant_spec_and_export_consistency"
-      ],
+      "missing_obligations": [],
       "negative_controls": [],
-      "public_api_level": "L0",
+      "public_api_level": "L4",
       "python_module": "rattlecv",
       "rattle_impl_ref": null,
       "required_obligations": [
         "constant_spec_and_export_consistency"
       ],
-      "reviewed_spec": false,
-      "spec_ref": null
+      "reviewed_spec": true,
+      "spec_ref": "verification/constants_spec.json"
     },
     "COLOR_RGB2LAB": {
-      "audit_notes": "Pending Phase 1-7 formal audit and proof.",
+      "audit_notes": "Phase 7 constant contract verified: exact value, exact Python type, rattlecv.__all__ export, and __init__.pyi stub checked automatically by verification/check_coverage.py.",
       "backend": "none",
       "baseline_group": "C_constant",
-      "complete_path_inventory": false,
+      "complete_path_inventory": true,
       "id": "SYM-064",
       "kernel_level": "L0",
       "kind": "constant",
-      "missing_obligations": [
-        "constant_spec_and_export_consistency"
-      ],
+      "missing_obligations": [],
       "negative_controls": [],
-      "public_api_level": "L0",
+      "public_api_level": "L4",
       "python_module": "rattlecv",
       "rattle_impl_ref": null,
       "required_obligations": [
         "constant_spec_and_export_consistency"
       ],
-      "reviewed_spec": false,
-      "spec_ref": null
+      "reviewed_spec": true,
+      "spec_ref": "verification/constants_spec.json"
     },
     "COLOR_RGB2RGBA": {
-      "audit_notes": "Pending Phase 1-7 formal audit and proof.",
+      "audit_notes": "Phase 7 constant contract verified: exact value, exact Python type, rattlecv.__all__ export, and __init__.pyi stub checked automatically by verification/check_coverage.py.",
       "backend": "none",
       "baseline_group": "C_constant",
-      "complete_path_inventory": false,
+      "complete_path_inventory": true,
       "id": "SYM-065",
       "kernel_level": "L0",
       "kind": "constant",
-      "missing_obligations": [
-        "constant_spec_and_export_consistency"
-      ],
+      "missing_obligations": [],
       "negative_controls": [],
-      "public_api_level": "L0",
+      "public_api_level": "L4",
       "python_module": "rattlecv",
       "rattle_impl_ref": null,
       "required_obligations": [
         "constant_spec_and_export_consistency"
       ],
-      "reviewed_spec": false,
-      "spec_ref": null
+      "reviewed_spec": true,
+      "spec_ref": "verification/constants_spec.json"
     },
     "COLOR_RGB2XYZ": {
-      "audit_notes": "Pending Phase 1-7 formal audit and proof.",
+      "audit_notes": "Phase 7 constant contract verified: exact value, exact Python type, rattlecv.__all__ export, and __init__.pyi stub checked automatically by verification/check_coverage.py.",
       "backend": "none",
       "baseline_group": "C_constant",
-      "complete_path_inventory": false,
+      "complete_path_inventory": true,
       "id": "SYM-066",
       "kernel_level": "L0",
       "kind": "constant",
-      "missing_obligations": [
-        "constant_spec_and_export_consistency"
-      ],
+      "missing_obligations": [],
       "negative_controls": [],
-      "public_api_level": "L0",
+      "public_api_level": "L4",
       "python_module": "rattlecv",
       "rattle_impl_ref": null,
       "required_obligations": [
         "constant_spec_and_export_consistency"
       ],
-      "reviewed_spec": false,
-      "spec_ref": null
+      "reviewed_spec": true,
+      "spec_ref": "verification/constants_spec.json"
     },
     "COLOR_RGB2YCrCb": {
-      "audit_notes": "Pending Phase 1-7 formal audit and proof.",
+      "audit_notes": "Phase 7 constant contract verified: exact value, exact Python type, rattlecv.__all__ export, and __init__.pyi stub checked automatically by verification/check_coverage.py.",
       "backend": "none",
       "baseline_group": "C_constant",
-      "complete_path_inventory": false,
+      "complete_path_inventory": true,
       "id": "SYM-067",
       "kernel_level": "L0",
       "kind": "constant",
-      "missing_obligations": [
-        "constant_spec_and_export_consistency"
-      ],
+      "missing_obligations": [],
       "negative_controls": [],
-      "public_api_level": "L0",
+      "public_api_level": "L4",
       "python_module": "rattlecv",
       "rattle_impl_ref": null,
       "required_obligations": [
         "constant_spec_and_export_consistency"
       ],
-      "reviewed_spec": false,
-      "spec_ref": null
+      "reviewed_spec": true,
+      "spec_ref": "verification/constants_spec.json"
     },
     "COLOR_RGBA2GRAY": {
-      "audit_notes": "Pending Phase 1-7 formal audit and proof.",
+      "audit_notes": "Phase 7 constant contract verified: exact value, exact Python type, rattlecv.__all__ export, and __init__.pyi stub checked automatically by verification/check_coverage.py.",
       "backend": "none",
       "baseline_group": "C_constant",
-      "complete_path_inventory": false,
+      "complete_path_inventory": true,
       "id": "SYM-068",
       "kernel_level": "L0",
       "kind": "constant",
-      "missing_obligations": [
-        "constant_spec_and_export_consistency"
-      ],
+      "missing_obligations": [],
       "negative_controls": [],
-      "public_api_level": "L0",
+      "public_api_level": "L4",
       "python_module": "rattlecv",
       "rattle_impl_ref": null,
       "required_obligations": [
         "constant_spec_and_export_consistency"
       ],
-      "reviewed_spec": false,
-      "spec_ref": null
+      "reviewed_spec": true,
+      "spec_ref": "verification/constants_spec.json"
     },
     "COLOR_RGBA2RGB": {
-      "audit_notes": "Pending Phase 1-7 formal audit and proof.",
+      "audit_notes": "Phase 7 constant contract verified: exact value, exact Python type, rattlecv.__all__ export, and __init__.pyi stub checked automatically by verification/check_coverage.py.",
       "backend": "none",
       "baseline_group": "C_constant",
-      "complete_path_inventory": false,
+      "complete_path_inventory": true,
       "id": "SYM-069",
       "kernel_level": "L0",
       "kind": "constant",
-      "missing_obligations": [
-        "constant_spec_and_export_consistency"
-      ],
+      "missing_obligations": [],
       "negative_controls": [],
-      "public_api_level": "L0",
+      "public_api_level": "L4",
       "python_module": "rattlecv",
       "rattle_impl_ref": null,
       "required_obligations": [
         "constant_spec_and_export_consistency"
       ],
-      "reviewed_spec": false,
-      "spec_ref": null
+      "reviewed_spec": true,
+      "spec_ref": "verification/constants_spec.json"
     },
     "COLOR_XYZ2RGB": {
-      "audit_notes": "Pending Phase 1-7 formal audit and proof.",
+      "audit_notes": "Phase 7 constant contract verified: exact value, exact Python type, rattlecv.__all__ export, and __init__.pyi stub checked automatically by verification/check_coverage.py.",
       "backend": "none",
       "baseline_group": "C_constant",
-      "complete_path_inventory": false,
+      "complete_path_inventory": true,
       "id": "SYM-070",
       "kernel_level": "L0",
       "kind": "constant",
-      "missing_obligations": [
-        "constant_spec_and_export_consistency"
-      ],
+      "missing_obligations": [],
       "negative_controls": [],
-      "public_api_level": "L0",
+      "public_api_level": "L4",
       "python_module": "rattlecv",
       "rattle_impl_ref": null,
       "required_obligations": [
         "constant_spec_and_export_consistency"
       ],
-      "reviewed_spec": false,
-      "spec_ref": null
+      "reviewed_spec": true,
+      "spec_ref": "verification/constants_spec.json"
     },
     "COLOR_YCrCb2BGR": {
-      "audit_notes": "Pending Phase 1-7 formal audit and proof.",
+      "audit_notes": "Phase 7 constant contract verified: exact value, exact Python type, rattlecv.__all__ export, and __init__.pyi stub checked automatically by verification/check_coverage.py.",
       "backend": "none",
       "baseline_group": "C_constant",
-      "complete_path_inventory": false,
+      "complete_path_inventory": true,
       "id": "SYM-071",
       "kernel_level": "L0",
       "kind": "constant",
-      "missing_obligations": [
-        "constant_spec_and_export_consistency"
-      ],
+      "missing_obligations": [],
       "negative_controls": [],
-      "public_api_level": "L0",
+      "public_api_level": "L4",
       "python_module": "rattlecv",
       "rattle_impl_ref": null,
       "required_obligations": [
         "constant_spec_and_export_consistency"
       ],
-      "reviewed_spec": false,
-      "spec_ref": null
+      "reviewed_spec": true,
+      "spec_ref": "verification/constants_spec.json"
     },
     "COLOR_YCrCb2RGB": {
-      "audit_notes": "Pending Phase 1-7 formal audit and proof.",
+      "audit_notes": "Phase 7 constant contract verified: exact value, exact Python type, rattlecv.__all__ export, and __init__.pyi stub checked automatically by verification/check_coverage.py.",
       "backend": "none",
       "baseline_group": "C_constant",
-      "complete_path_inventory": false,
+      "complete_path_inventory": true,
       "id": "SYM-072",
       "kernel_level": "L0",
       "kind": "constant",
-      "missing_obligations": [
-        "constant_spec_and_export_consistency"
-      ],
+      "missing_obligations": [],
       "negative_controls": [],
-      "public_api_level": "L0",
+      "public_api_level": "L4",
       "python_module": "rattlecv",
       "rattle_impl_ref": null,
       "required_obligations": [
         "constant_spec_and_export_consistency"
       ],
-      "reviewed_spec": false,
-      "spec_ref": null
+      "reviewed_spec": true,
+      "spec_ref": "verification/constants_spec.json"
     },
     "CONTOURS_MATCH_I1": {
-      "audit_notes": "Pending Phase 1-7 formal audit and proof.",
+      "audit_notes": "Phase 7 constant contract verified: exact value, exact Python type, rattlecv.__all__ export, and __init__.pyi stub checked automatically by verification/check_coverage.py.",
       "backend": "none",
       "baseline_group": "C_constant",
-      "complete_path_inventory": false,
+      "complete_path_inventory": true,
       "id": "SYM-073",
       "kernel_level": "L0",
       "kind": "constant",
-      "missing_obligations": [
-        "constant_spec_and_export_consistency"
-      ],
+      "missing_obligations": [],
       "negative_controls": [],
-      "public_api_level": "L0",
+      "public_api_level": "L4",
       "python_module": "rattlecv",
       "rattle_impl_ref": null,
       "required_obligations": [
         "constant_spec_and_export_consistency"
       ],
-      "reviewed_spec": false,
-      "spec_ref": null
+      "reviewed_spec": true,
+      "spec_ref": "verification/constants_spec.json"
     },
     "CONTOURS_MATCH_I2": {
-      "audit_notes": "Pending Phase 1-7 formal audit and proof.",
+      "audit_notes": "Phase 7 constant contract verified: exact value, exact Python type, rattlecv.__all__ export, and __init__.pyi stub checked automatically by verification/check_coverage.py.",
       "backend": "none",
       "baseline_group": "C_constant",
-      "complete_path_inventory": false,
+      "complete_path_inventory": true,
       "id": "SYM-074",
       "kernel_level": "L0",
       "kind": "constant",
-      "missing_obligations": [
-        "constant_spec_and_export_consistency"
-      ],
+      "missing_obligations": [],
       "negative_controls": [],
-      "public_api_level": "L0",
+      "public_api_level": "L4",
       "python_module": "rattlecv",
       "rattle_impl_ref": null,
       "required_obligations": [
         "constant_spec_and_export_consistency"
       ],
-      "reviewed_spec": false,
-      "spec_ref": null
+      "reviewed_spec": true,
+      "spec_ref": "verification/constants_spec.json"
     },
     "CONTOURS_MATCH_I3": {
-      "audit_notes": "Pending Phase 1-7 formal audit and proof.",
+      "audit_notes": "Phase 7 constant contract verified: exact value, exact Python type, rattlecv.__all__ export, and __init__.pyi stub checked automatically by verification/check_coverage.py.",
       "backend": "none",
       "baseline_group": "C_constant",
-      "complete_path_inventory": false,
+      "complete_path_inventory": true,
       "id": "SYM-075",
       "kernel_level": "L0",
       "kind": "constant",
-      "missing_obligations": [
-        "constant_spec_and_export_consistency"
-      ],
+      "missing_obligations": [],
       "negative_controls": [],
-      "public_api_level": "L0",
+      "public_api_level": "L4",
       "python_module": "rattlecv",
       "rattle_impl_ref": null,
       "required_obligations": [
         "constant_spec_and_export_consistency"
       ],
-      "reviewed_spec": false,
-      "spec_ref": null
+      "reviewed_spec": true,
+      "spec_ref": "verification/constants_spec.json"
     },
     "CascadeClassifier": {
       "audit_notes": "Pending Phase 1-7 formal audit and proof.",
@@ -1597,151 +1463,137 @@
       "spec_ref": null
     },
     "DICT_4X4_50": {
-      "audit_notes": "Pending Phase 1-7 formal audit and proof.",
+      "audit_notes": "Phase 7 constant contract verified: exact value, exact Python type, rattlecv.__all__ export, and __init__.pyi stub checked automatically by verification/check_coverage.py.",
       "backend": "none",
       "baseline_group": "C_constant",
-      "complete_path_inventory": false,
+      "complete_path_inventory": true,
       "id": "SYM-077",
       "kernel_level": "L0",
       "kind": "constant",
-      "missing_obligations": [
-        "constant_spec_and_export_consistency"
-      ],
+      "missing_obligations": [],
       "negative_controls": [],
-      "public_api_level": "L0",
+      "public_api_level": "L4",
       "python_module": "rattlecv",
       "rattle_impl_ref": null,
       "required_obligations": [
         "constant_spec_and_export_consistency"
       ],
-      "reviewed_spec": false,
-      "spec_ref": null
+      "reviewed_spec": true,
+      "spec_ref": "verification/constants_spec.json"
     },
     "DICT_5X5_100": {
-      "audit_notes": "Pending Phase 1-7 formal audit and proof.",
+      "audit_notes": "Phase 7 constant contract verified: exact value, exact Python type, rattlecv.__all__ export, and __init__.pyi stub checked automatically by verification/check_coverage.py.",
       "backend": "none",
       "baseline_group": "C_constant",
-      "complete_path_inventory": false,
+      "complete_path_inventory": true,
       "id": "SYM-078",
       "kernel_level": "L0",
       "kind": "constant",
-      "missing_obligations": [
-        "constant_spec_and_export_consistency"
-      ],
+      "missing_obligations": [],
       "negative_controls": [],
-      "public_api_level": "L0",
+      "public_api_level": "L4",
       "python_module": "rattlecv",
       "rattle_impl_ref": null,
       "required_obligations": [
         "constant_spec_and_export_consistency"
       ],
-      "reviewed_spec": false,
-      "spec_ref": null
+      "reviewed_spec": true,
+      "spec_ref": "verification/constants_spec.json"
     },
     "DICT_6X6_250": {
-      "audit_notes": "Pending Phase 1-7 formal audit and proof.",
+      "audit_notes": "Phase 7 constant contract verified: exact value, exact Python type, rattlecv.__all__ export, and __init__.pyi stub checked automatically by verification/check_coverage.py.",
       "backend": "none",
       "baseline_group": "C_constant",
-      "complete_path_inventory": false,
+      "complete_path_inventory": true,
       "id": "SYM-079",
       "kernel_level": "L0",
       "kind": "constant",
-      "missing_obligations": [
-        "constant_spec_and_export_consistency"
-      ],
+      "missing_obligations": [],
       "negative_controls": [],
-      "public_api_level": "L0",
+      "public_api_level": "L4",
       "python_module": "rattlecv",
       "rattle_impl_ref": null,
       "required_obligations": [
         "constant_spec_and_export_consistency"
       ],
-      "reviewed_spec": false,
-      "spec_ref": null
+      "reviewed_spec": true,
+      "spec_ref": "verification/constants_spec.json"
     },
     "DIST_C": {
-      "audit_notes": "Pending Phase 1-7 formal audit and proof.",
+      "audit_notes": "Phase 7 constant contract verified: exact value, exact Python type, rattlecv.__all__ export, and __init__.pyi stub checked automatically by verification/check_coverage.py.",
       "backend": "none",
       "baseline_group": "C_constant",
-      "complete_path_inventory": false,
+      "complete_path_inventory": true,
       "id": "SYM-080",
       "kernel_level": "L0",
       "kind": "constant",
-      "missing_obligations": [
-        "constant_spec_and_export_consistency"
-      ],
+      "missing_obligations": [],
       "negative_controls": [],
-      "public_api_level": "L0",
+      "public_api_level": "L4",
       "python_module": "rattlecv",
       "rattle_impl_ref": null,
       "required_obligations": [
         "constant_spec_and_export_consistency"
       ],
-      "reviewed_spec": false,
-      "spec_ref": null
+      "reviewed_spec": true,
+      "spec_ref": "verification/constants_spec.json"
     },
     "DIST_HUBER": {
-      "audit_notes": "Pending Phase 1-7 formal audit and proof.",
+      "audit_notes": "Phase 7 constant contract verified: exact value, exact Python type, rattlecv.__all__ export, and __init__.pyi stub checked automatically by verification/check_coverage.py.",
       "backend": "none",
       "baseline_group": "C_constant",
-      "complete_path_inventory": false,
+      "complete_path_inventory": true,
       "id": "SYM-081",
       "kernel_level": "L0",
       "kind": "constant",
-      "missing_obligations": [
-        "constant_spec_and_export_consistency"
-      ],
+      "missing_obligations": [],
       "negative_controls": [],
-      "public_api_level": "L0",
+      "public_api_level": "L4",
       "python_module": "rattlecv",
       "rattle_impl_ref": null,
       "required_obligations": [
         "constant_spec_and_export_consistency"
       ],
-      "reviewed_spec": false,
-      "spec_ref": null
+      "reviewed_spec": true,
+      "spec_ref": "verification/constants_spec.json"
     },
     "DIST_L1": {
-      "audit_notes": "Pending Phase 1-7 formal audit and proof.",
+      "audit_notes": "Phase 7 constant contract verified: exact value, exact Python type, rattlecv.__all__ export, and __init__.pyi stub checked automatically by verification/check_coverage.py.",
       "backend": "none",
       "baseline_group": "C_constant",
-      "complete_path_inventory": false,
+      "complete_path_inventory": true,
       "id": "SYM-082",
       "kernel_level": "L0",
       "kind": "constant",
-      "missing_obligations": [
-        "constant_spec_and_export_consistency"
-      ],
+      "missing_obligations": [],
       "negative_controls": [],
-      "public_api_level": "L0",
+      "public_api_level": "L4",
       "python_module": "rattlecv",
       "rattle_impl_ref": null,
       "required_obligations": [
         "constant_spec_and_export_consistency"
       ],
-      "reviewed_spec": false,
-      "spec_ref": null
+      "reviewed_spec": true,
+      "spec_ref": "verification/constants_spec.json"
     },
     "DIST_L2": {
-      "audit_notes": "Pending Phase 1-7 formal audit and proof.",
+      "audit_notes": "Phase 7 constant contract verified: exact value, exact Python type, rattlecv.__all__ export, and __init__.pyi stub checked automatically by verification/check_coverage.py.",
       "backend": "none",
       "baseline_group": "C_constant",
-      "complete_path_inventory": false,
+      "complete_path_inventory": true,
       "id": "SYM-083",
       "kernel_level": "L0",
       "kind": "constant",
-      "missing_obligations": [
-        "constant_spec_and_export_consistency"
-      ],
+      "missing_obligations": [],
       "negative_controls": [],
-      "public_api_level": "L0",
+      "public_api_level": "L4",
       "python_module": "rattlecv",
       "rattle_impl_ref": null,
       "required_obligations": [
         "constant_spec_and_export_consistency"
       ],
-      "reviewed_spec": false,
-      "spec_ref": null
+      "reviewed_spec": true,
+      "spec_ref": "verification/constants_spec.json"
     },
     "DMatch": {
       "audit_notes": "Pending Phase 1-7 formal audit and proof.",
@@ -1807,151 +1659,137 @@
       "spec_ref": null
     },
     "EVENT_LBUTTONDBLCLK": {
-      "audit_notes": "Pending Phase 1-7 formal audit and proof.",
+      "audit_notes": "Phase 7 constant contract verified: exact value, exact Python type, rattlecv.__all__ export, and __init__.pyi stub checked automatically by verification/check_coverage.py.",
       "backend": "none",
       "baseline_group": "C_constant",
-      "complete_path_inventory": false,
+      "complete_path_inventory": true,
       "id": "SYM-087",
       "kernel_level": "L0",
       "kind": "constant",
-      "missing_obligations": [
-        "constant_spec_and_export_consistency"
-      ],
+      "missing_obligations": [],
       "negative_controls": [],
-      "public_api_level": "L0",
+      "public_api_level": "L4",
       "python_module": "rattlecv",
       "rattle_impl_ref": null,
       "required_obligations": [
         "constant_spec_and_export_consistency"
       ],
-      "reviewed_spec": false,
-      "spec_ref": null
+      "reviewed_spec": true,
+      "spec_ref": "verification/constants_spec.json"
     },
     "EVENT_LBUTTONDOWN": {
-      "audit_notes": "Pending Phase 1-7 formal audit and proof.",
+      "audit_notes": "Phase 7 constant contract verified: exact value, exact Python type, rattlecv.__all__ export, and __init__.pyi stub checked automatically by verification/check_coverage.py.",
       "backend": "none",
       "baseline_group": "C_constant",
-      "complete_path_inventory": false,
+      "complete_path_inventory": true,
       "id": "SYM-088",
       "kernel_level": "L0",
       "kind": "constant",
-      "missing_obligations": [
-        "constant_spec_and_export_consistency"
-      ],
+      "missing_obligations": [],
       "negative_controls": [],
-      "public_api_level": "L0",
+      "public_api_level": "L4",
       "python_module": "rattlecv",
       "rattle_impl_ref": null,
       "required_obligations": [
         "constant_spec_and_export_consistency"
       ],
-      "reviewed_spec": false,
-      "spec_ref": null
+      "reviewed_spec": true,
+      "spec_ref": "verification/constants_spec.json"
     },
     "EVENT_LBUTTONUP": {
-      "audit_notes": "Pending Phase 1-7 formal audit and proof.",
+      "audit_notes": "Phase 7 constant contract verified: exact value, exact Python type, rattlecv.__all__ export, and __init__.pyi stub checked automatically by verification/check_coverage.py.",
       "backend": "none",
       "baseline_group": "C_constant",
-      "complete_path_inventory": false,
+      "complete_path_inventory": true,
       "id": "SYM-089",
       "kernel_level": "L0",
       "kind": "constant",
-      "missing_obligations": [
-        "constant_spec_and_export_consistency"
-      ],
+      "missing_obligations": [],
       "negative_controls": [],
-      "public_api_level": "L0",
+      "public_api_level": "L4",
       "python_module": "rattlecv",
       "rattle_impl_ref": null,
       "required_obligations": [
         "constant_spec_and_export_consistency"
       ],
-      "reviewed_spec": false,
-      "spec_ref": null
+      "reviewed_spec": true,
+      "spec_ref": "verification/constants_spec.json"
     },
     "EVENT_MOUSEMOVE": {
-      "audit_notes": "Pending Phase 1-7 formal audit and proof.",
+      "audit_notes": "Phase 7 constant contract verified: exact value, exact Python type, rattlecv.__all__ export, and __init__.pyi stub checked automatically by verification/check_coverage.py.",
       "backend": "none",
       "baseline_group": "C_constant",
-      "complete_path_inventory": false,
+      "complete_path_inventory": true,
       "id": "SYM-090",
       "kernel_level": "L0",
       "kind": "constant",
-      "missing_obligations": [
-        "constant_spec_and_export_consistency"
-      ],
+      "missing_obligations": [],
       "negative_controls": [],
-      "public_api_level": "L0",
+      "public_api_level": "L4",
       "python_module": "rattlecv",
       "rattle_impl_ref": null,
       "required_obligations": [
         "constant_spec_and_export_consistency"
       ],
-      "reviewed_spec": false,
-      "spec_ref": null
+      "reviewed_spec": true,
+      "spec_ref": "verification/constants_spec.json"
     },
     "EVENT_MOUSEWHEEL": {
-      "audit_notes": "Pending Phase 1-7 formal audit and proof.",
+      "audit_notes": "Phase 7 constant contract verified: exact value, exact Python type, rattlecv.__all__ export, and __init__.pyi stub checked automatically by verification/check_coverage.py.",
       "backend": "none",
       "baseline_group": "C_constant",
-      "complete_path_inventory": false,
+      "complete_path_inventory": true,
       "id": "SYM-091",
       "kernel_level": "L0",
       "kind": "constant",
-      "missing_obligations": [
-        "constant_spec_and_export_consistency"
-      ],
+      "missing_obligations": [],
       "negative_controls": [],
-      "public_api_level": "L0",
+      "public_api_level": "L4",
       "python_module": "rattlecv",
       "rattle_impl_ref": null,
       "required_obligations": [
         "constant_spec_and_export_consistency"
       ],
-      "reviewed_spec": false,
-      "spec_ref": null
+      "reviewed_spec": true,
+      "spec_ref": "verification/constants_spec.json"
     },
     "EVENT_RBUTTONDOWN": {
-      "audit_notes": "Pending Phase 1-7 formal audit and proof.",
+      "audit_notes": "Phase 7 constant contract verified: exact value, exact Python type, rattlecv.__all__ export, and __init__.pyi stub checked automatically by verification/check_coverage.py.",
       "backend": "none",
       "baseline_group": "C_constant",
-      "complete_path_inventory": false,
+      "complete_path_inventory": true,
       "id": "SYM-092",
       "kernel_level": "L0",
       "kind": "constant",
-      "missing_obligations": [
-        "constant_spec_and_export_consistency"
-      ],
+      "missing_obligations": [],
       "negative_controls": [],
-      "public_api_level": "L0",
+      "public_api_level": "L4",
       "python_module": "rattlecv",
       "rattle_impl_ref": null,
       "required_obligations": [
         "constant_spec_and_export_consistency"
       ],
-      "reviewed_spec": false,
-      "spec_ref": null
+      "reviewed_spec": true,
+      "spec_ref": "verification/constants_spec.json"
     },
     "EVENT_RBUTTONUP": {
-      "audit_notes": "Pending Phase 1-7 formal audit and proof.",
+      "audit_notes": "Phase 7 constant contract verified: exact value, exact Python type, rattlecv.__all__ export, and __init__.pyi stub checked automatically by verification/check_coverage.py.",
       "backend": "none",
       "baseline_group": "C_constant",
-      "complete_path_inventory": false,
+      "complete_path_inventory": true,
       "id": "SYM-093",
       "kernel_level": "L0",
       "kind": "constant",
-      "missing_obligations": [
-        "constant_spec_and_export_consistency"
-      ],
+      "missing_obligations": [],
       "negative_controls": [],
-      "public_api_level": "L0",
+      "public_api_level": "L4",
       "python_module": "rattlecv",
       "rattle_impl_ref": null,
       "required_obligations": [
         "constant_spec_and_export_consistency"
       ],
-      "reviewed_spec": false,
-      "spec_ref": null
+      "reviewed_spec": true,
+      "spec_ref": "verification/constants_spec.json"
     },
     "ExtraWorker": {
       "audit_notes": "Pending Phase 1-7 formal audit and proof.",
@@ -1996,46 +1834,42 @@
       "spec_ref": null
     },
     "FONT_BITMAP": {
-      "audit_notes": "Pending Phase 1-7 formal audit and proof.",
+      "audit_notes": "Phase 7 constant contract verified: exact value, exact Python type, rattlecv.__all__ export, and __init__.pyi stub checked automatically by verification/check_coverage.py.",
       "backend": "none",
       "baseline_group": "C_constant",
-      "complete_path_inventory": false,
+      "complete_path_inventory": true,
       "id": "SYM-096",
       "kernel_level": "L0",
       "kind": "constant",
-      "missing_obligations": [
-        "constant_spec_and_export_consistency"
-      ],
+      "missing_obligations": [],
       "negative_controls": [],
-      "public_api_level": "L0",
+      "public_api_level": "L4",
       "python_module": "rattlecv",
       "rattle_impl_ref": null,
       "required_obligations": [
         "constant_spec_and_export_consistency"
       ],
-      "reviewed_spec": false,
-      "spec_ref": null
+      "reviewed_spec": true,
+      "spec_ref": "verification/constants_spec.json"
     },
     "FONT_HERSHEY_SIMPLEX": {
-      "audit_notes": "Pending Phase 1-7 formal audit and proof.",
+      "audit_notes": "Phase 7 constant contract verified: exact value, exact Python type, rattlecv.__all__ export, and __init__.pyi stub checked automatically by verification/check_coverage.py.",
       "backend": "none",
       "baseline_group": "C_constant",
-      "complete_path_inventory": false,
+      "complete_path_inventory": true,
       "id": "SYM-097",
       "kernel_level": "L0",
       "kind": "constant",
-      "missing_obligations": [
-        "constant_spec_and_export_consistency"
-      ],
+      "missing_obligations": [],
       "negative_controls": [],
-      "public_api_level": "L0",
+      "public_api_level": "L4",
       "python_module": "rattlecv",
       "rattle_impl_ref": null,
       "required_obligations": [
         "constant_spec_and_export_consistency"
       ],
-      "reviewed_spec": false,
-      "spec_ref": null
+      "reviewed_spec": true,
+      "spec_ref": "verification/constants_spec.json"
     },
     "FlannIndex": {
       "audit_notes": "Pending Phase 1-7 formal audit and proof.",
@@ -2080,172 +1914,156 @@
       "spec_ref": null
     },
     "GC_BGD": {
-      "audit_notes": "Pending Phase 1-7 formal audit and proof.",
+      "audit_notes": "Phase 7 constant contract verified: exact value, exact Python type, rattlecv.__all__ export, and __init__.pyi stub checked automatically by verification/check_coverage.py.",
       "backend": "none",
       "baseline_group": "C_constant",
-      "complete_path_inventory": false,
+      "complete_path_inventory": true,
       "id": "SYM-100",
       "kernel_level": "L0",
       "kind": "constant",
-      "missing_obligations": [
-        "constant_spec_and_export_consistency"
-      ],
+      "missing_obligations": [],
       "negative_controls": [],
-      "public_api_level": "L0",
+      "public_api_level": "L4",
       "python_module": "rattlecv",
       "rattle_impl_ref": null,
       "required_obligations": [
         "constant_spec_and_export_consistency"
       ],
-      "reviewed_spec": false,
-      "spec_ref": null
+      "reviewed_spec": true,
+      "spec_ref": "verification/constants_spec.json"
     },
     "GC_FGD": {
-      "audit_notes": "Pending Phase 1-7 formal audit and proof.",
+      "audit_notes": "Phase 7 constant contract verified: exact value, exact Python type, rattlecv.__all__ export, and __init__.pyi stub checked automatically by verification/check_coverage.py.",
       "backend": "none",
       "baseline_group": "C_constant",
-      "complete_path_inventory": false,
+      "complete_path_inventory": true,
       "id": "SYM-101",
       "kernel_level": "L0",
       "kind": "constant",
-      "missing_obligations": [
-        "constant_spec_and_export_consistency"
-      ],
+      "missing_obligations": [],
       "negative_controls": [],
-      "public_api_level": "L0",
+      "public_api_level": "L4",
       "python_module": "rattlecv",
       "rattle_impl_ref": null,
       "required_obligations": [
         "constant_spec_and_export_consistency"
       ],
-      "reviewed_spec": false,
-      "spec_ref": null
+      "reviewed_spec": true,
+      "spec_ref": "verification/constants_spec.json"
     },
     "GC_PR_BGD": {
-      "audit_notes": "Pending Phase 1-7 formal audit and proof.",
+      "audit_notes": "Phase 7 constant contract verified: exact value, exact Python type, rattlecv.__all__ export, and __init__.pyi stub checked automatically by verification/check_coverage.py.",
       "backend": "none",
       "baseline_group": "C_constant",
-      "complete_path_inventory": false,
+      "complete_path_inventory": true,
       "id": "SYM-102",
       "kernel_level": "L0",
       "kind": "constant",
-      "missing_obligations": [
-        "constant_spec_and_export_consistency"
-      ],
+      "missing_obligations": [],
       "negative_controls": [],
-      "public_api_level": "L0",
+      "public_api_level": "L4",
       "python_module": "rattlecv",
       "rattle_impl_ref": null,
       "required_obligations": [
         "constant_spec_and_export_consistency"
       ],
-      "reviewed_spec": false,
-      "spec_ref": null
+      "reviewed_spec": true,
+      "spec_ref": "verification/constants_spec.json"
     },
     "GC_PR_FGD": {
-      "audit_notes": "Pending Phase 1-7 formal audit and proof.",
+      "audit_notes": "Phase 7 constant contract verified: exact value, exact Python type, rattlecv.__all__ export, and __init__.pyi stub checked automatically by verification/check_coverage.py.",
       "backend": "none",
       "baseline_group": "C_constant",
-      "complete_path_inventory": false,
+      "complete_path_inventory": true,
       "id": "SYM-103",
       "kernel_level": "L0",
       "kind": "constant",
-      "missing_obligations": [
-        "constant_spec_and_export_consistency"
-      ],
+      "missing_obligations": [],
       "negative_controls": [],
-      "public_api_level": "L0",
+      "public_api_level": "L4",
       "python_module": "rattlecv",
       "rattle_impl_ref": null,
       "required_obligations": [
         "constant_spec_and_export_consistency"
       ],
-      "reviewed_spec": false,
-      "spec_ref": null
+      "reviewed_spec": true,
+      "spec_ref": "verification/constants_spec.json"
     },
     "HISTCMP_BHATTACHARYYA": {
-      "audit_notes": "Pending Phase 1-7 formal audit and proof.",
+      "audit_notes": "Phase 7 constant contract verified: exact value, exact Python type, rattlecv.__all__ export, and __init__.pyi stub checked automatically by verification/check_coverage.py.",
       "backend": "none",
       "baseline_group": "C_constant",
-      "complete_path_inventory": false,
+      "complete_path_inventory": true,
       "id": "SYM-104",
       "kernel_level": "L0",
       "kind": "constant",
-      "missing_obligations": [
-        "constant_spec_and_export_consistency"
-      ],
+      "missing_obligations": [],
       "negative_controls": [],
-      "public_api_level": "L0",
+      "public_api_level": "L4",
       "python_module": "rattlecv",
       "rattle_impl_ref": null,
       "required_obligations": [
         "constant_spec_and_export_consistency"
       ],
-      "reviewed_spec": false,
-      "spec_ref": null
+      "reviewed_spec": true,
+      "spec_ref": "verification/constants_spec.json"
     },
     "HISTCMP_CHISQR": {
-      "audit_notes": "Pending Phase 1-7 formal audit and proof.",
+      "audit_notes": "Phase 7 constant contract verified: exact value, exact Python type, rattlecv.__all__ export, and __init__.pyi stub checked automatically by verification/check_coverage.py.",
       "backend": "none",
       "baseline_group": "C_constant",
-      "complete_path_inventory": false,
+      "complete_path_inventory": true,
       "id": "SYM-105",
       "kernel_level": "L0",
       "kind": "constant",
-      "missing_obligations": [
-        "constant_spec_and_export_consistency"
-      ],
+      "missing_obligations": [],
       "negative_controls": [],
-      "public_api_level": "L0",
+      "public_api_level": "L4",
       "python_module": "rattlecv",
       "rattle_impl_ref": null,
       "required_obligations": [
         "constant_spec_and_export_consistency"
       ],
-      "reviewed_spec": false,
-      "spec_ref": null
+      "reviewed_spec": true,
+      "spec_ref": "verification/constants_spec.json"
     },
     "HISTCMP_CORREL": {
-      "audit_notes": "Pending Phase 1-7 formal audit and proof.",
+      "audit_notes": "Phase 7 constant contract verified: exact value, exact Python type, rattlecv.__all__ export, and __init__.pyi stub checked automatically by verification/check_coverage.py.",
       "backend": "none",
       "baseline_group": "C_constant",
-      "complete_path_inventory": false,
+      "complete_path_inventory": true,
       "id": "SYM-106",
       "kernel_level": "L0",
       "kind": "constant",
-      "missing_obligations": [
-        "constant_spec_and_export_consistency"
-      ],
+      "missing_obligations": [],
       "negative_controls": [],
-      "public_api_level": "L0",
+      "public_api_level": "L4",
       "python_module": "rattlecv",
       "rattle_impl_ref": null,
       "required_obligations": [
         "constant_spec_and_export_consistency"
       ],
-      "reviewed_spec": false,
-      "spec_ref": null
+      "reviewed_spec": true,
+      "spec_ref": "verification/constants_spec.json"
     },
     "HISTCMP_INTERSECT": {
-      "audit_notes": "Pending Phase 1-7 formal audit and proof.",
+      "audit_notes": "Phase 7 constant contract verified: exact value, exact Python type, rattlecv.__all__ export, and __init__.pyi stub checked automatically by verification/check_coverage.py.",
       "backend": "none",
       "baseline_group": "C_constant",
-      "complete_path_inventory": false,
+      "complete_path_inventory": true,
       "id": "SYM-107",
       "kernel_level": "L0",
       "kind": "constant",
-      "missing_obligations": [
-        "constant_spec_and_export_consistency"
-      ],
+      "missing_obligations": [],
       "negative_controls": [],
-      "public_api_level": "L0",
+      "public_api_level": "L4",
       "python_module": "rattlecv",
       "rattle_impl_ref": null,
       "required_obligations": [
         "constant_spec_and_export_consistency"
       ],
-      "reviewed_spec": false,
-      "spec_ref": null
+      "reviewed_spec": true,
+      "spec_ref": "verification/constants_spec.json"
     },
     "HOGDescriptor": {
       "audit_notes": "Pending Phase 1-7 formal audit and proof.",
@@ -2269,172 +2087,156 @@
       "spec_ref": null
     },
     "IMREAD_COLOR": {
-      "audit_notes": "Pending Phase 1-7 formal audit and proof.",
+      "audit_notes": "Phase 7 constant contract verified: exact value, exact Python type, rattlecv.__all__ export, and __init__.pyi stub checked automatically by verification/check_coverage.py.",
       "backend": "none",
       "baseline_group": "C_constant",
-      "complete_path_inventory": false,
+      "complete_path_inventory": true,
       "id": "SYM-109",
       "kernel_level": "L0",
       "kind": "constant",
-      "missing_obligations": [
-        "constant_spec_and_export_consistency"
-      ],
+      "missing_obligations": [],
       "negative_controls": [],
-      "public_api_level": "L0",
+      "public_api_level": "L4",
       "python_module": "rattlecv",
       "rattle_impl_ref": null,
       "required_obligations": [
         "constant_spec_and_export_consistency"
       ],
-      "reviewed_spec": false,
-      "spec_ref": null
+      "reviewed_spec": true,
+      "spec_ref": "verification/constants_spec.json"
     },
     "IMREAD_GRAYSCALE": {
-      "audit_notes": "Pending Phase 1-7 formal audit and proof.",
+      "audit_notes": "Phase 7 constant contract verified: exact value, exact Python type, rattlecv.__all__ export, and __init__.pyi stub checked automatically by verification/check_coverage.py.",
       "backend": "none",
       "baseline_group": "C_constant",
-      "complete_path_inventory": false,
+      "complete_path_inventory": true,
       "id": "SYM-110",
       "kernel_level": "L0",
       "kind": "constant",
-      "missing_obligations": [
-        "constant_spec_and_export_consistency"
-      ],
+      "missing_obligations": [],
       "negative_controls": [],
-      "public_api_level": "L0",
+      "public_api_level": "L4",
       "python_module": "rattlecv",
       "rattle_impl_ref": null,
       "required_obligations": [
         "constant_spec_and_export_consistency"
       ],
-      "reviewed_spec": false,
-      "spec_ref": null
+      "reviewed_spec": true,
+      "spec_ref": "verification/constants_spec.json"
     },
     "IMREAD_UNCHANGED": {
-      "audit_notes": "Pending Phase 1-7 formal audit and proof.",
+      "audit_notes": "Phase 7 constant contract verified: exact value, exact Python type, rattlecv.__all__ export, and __init__.pyi stub checked automatically by verification/check_coverage.py.",
       "backend": "none",
       "baseline_group": "C_constant",
-      "complete_path_inventory": false,
+      "complete_path_inventory": true,
       "id": "SYM-111",
       "kernel_level": "L0",
       "kind": "constant",
-      "missing_obligations": [
-        "constant_spec_and_export_consistency"
-      ],
+      "missing_obligations": [],
       "negative_controls": [],
-      "public_api_level": "L0",
+      "public_api_level": "L4",
       "python_module": "rattlecv",
       "rattle_impl_ref": null,
       "required_obligations": [
         "constant_spec_and_export_consistency"
       ],
-      "reviewed_spec": false,
-      "spec_ref": null
+      "reviewed_spec": true,
+      "spec_ref": "verification/constants_spec.json"
     },
     "INPAINT_NS": {
-      "audit_notes": "Pending Phase 1-7 formal audit and proof.",
+      "audit_notes": "Phase 7 constant contract verified: exact value, exact Python type, rattlecv.__all__ export, and __init__.pyi stub checked automatically by verification/check_coverage.py.",
       "backend": "none",
       "baseline_group": "C_constant",
-      "complete_path_inventory": false,
+      "complete_path_inventory": true,
       "id": "SYM-112",
       "kernel_level": "L0",
       "kind": "constant",
-      "missing_obligations": [
-        "constant_spec_and_export_consistency"
-      ],
+      "missing_obligations": [],
       "negative_controls": [],
-      "public_api_level": "L0",
+      "public_api_level": "L4",
       "python_module": "rattlecv",
       "rattle_impl_ref": null,
       "required_obligations": [
         "constant_spec_and_export_consistency"
       ],
-      "reviewed_spec": false,
-      "spec_ref": null
+      "reviewed_spec": true,
+      "spec_ref": "verification/constants_spec.json"
     },
     "INPAINT_TELEA": {
-      "audit_notes": "Pending Phase 1-7 formal audit and proof.",
+      "audit_notes": "Phase 7 constant contract verified: exact value, exact Python type, rattlecv.__all__ export, and __init__.pyi stub checked automatically by verification/check_coverage.py.",
       "backend": "none",
       "baseline_group": "C_constant",
-      "complete_path_inventory": false,
+      "complete_path_inventory": true,
       "id": "SYM-113",
       "kernel_level": "L0",
       "kind": "constant",
-      "missing_obligations": [
-        "constant_spec_and_export_consistency"
-      ],
+      "missing_obligations": [],
       "negative_controls": [],
-      "public_api_level": "L0",
+      "public_api_level": "L4",
       "python_module": "rattlecv",
       "rattle_impl_ref": null,
       "required_obligations": [
         "constant_spec_and_export_consistency"
       ],
-      "reviewed_spec": false,
-      "spec_ref": null
+      "reviewed_spec": true,
+      "spec_ref": "verification/constants_spec.json"
     },
     "INTER_CUBIC": {
-      "audit_notes": "Pending Phase 1-7 formal audit and proof.",
+      "audit_notes": "Phase 7 constant contract verified: exact value, exact Python type, rattlecv.__all__ export, and __init__.pyi stub checked automatically by verification/check_coverage.py.",
       "backend": "none",
       "baseline_group": "C_constant",
-      "complete_path_inventory": false,
+      "complete_path_inventory": true,
       "id": "SYM-114",
       "kernel_level": "L0",
       "kind": "constant",
-      "missing_obligations": [
-        "constant_spec_and_export_consistency"
-      ],
+      "missing_obligations": [],
       "negative_controls": [],
-      "public_api_level": "L0",
+      "public_api_level": "L4",
       "python_module": "rattlecv",
       "rattle_impl_ref": null,
       "required_obligations": [
         "constant_spec_and_export_consistency"
       ],
-      "reviewed_spec": false,
-      "spec_ref": null
+      "reviewed_spec": true,
+      "spec_ref": "verification/constants_spec.json"
     },
     "INTER_LINEAR": {
-      "audit_notes": "Pending Phase 1-7 formal audit and proof.",
+      "audit_notes": "Phase 7 constant contract verified: exact value, exact Python type, rattlecv.__all__ export, and __init__.pyi stub checked automatically by verification/check_coverage.py.",
       "backend": "none",
       "baseline_group": "C_constant",
-      "complete_path_inventory": false,
+      "complete_path_inventory": true,
       "id": "SYM-115",
       "kernel_level": "L0",
       "kind": "constant",
-      "missing_obligations": [
-        "constant_spec_and_export_consistency"
-      ],
+      "missing_obligations": [],
       "negative_controls": [],
-      "public_api_level": "L0",
+      "public_api_level": "L4",
       "python_module": "rattlecv",
       "rattle_impl_ref": null,
       "required_obligations": [
         "constant_spec_and_export_consistency"
       ],
-      "reviewed_spec": false,
-      "spec_ref": null
+      "reviewed_spec": true,
+      "spec_ref": "verification/constants_spec.json"
     },
     "INTER_NEAREST": {
-      "audit_notes": "Pending Phase 1-7 formal audit and proof.",
+      "audit_notes": "Phase 7 constant contract verified: exact value, exact Python type, rattlecv.__all__ export, and __init__.pyi stub checked automatically by verification/check_coverage.py.",
       "backend": "none",
       "baseline_group": "C_constant",
-      "complete_path_inventory": false,
+      "complete_path_inventory": true,
       "id": "SYM-116",
       "kernel_level": "L0",
       "kind": "constant",
-      "missing_obligations": [
-        "constant_spec_and_export_consistency"
-      ],
+      "missing_obligations": [],
       "negative_controls": [],
-      "public_api_level": "L0",
+      "public_api_level": "L4",
       "python_module": "rattlecv",
       "rattle_impl_ref": null,
       "required_obligations": [
         "constant_spec_and_export_consistency"
       ],
-      "reviewed_spec": false,
-      "spec_ref": null
+      "reviewed_spec": true,
+      "spec_ref": "verification/constants_spec.json"
     },
     "KAZE": {
       "audit_notes": "Pending Phase 1-7 formal audit and proof.",
@@ -2542,424 +2344,384 @@
       "spec_ref": null
     },
     "LINE_8": {
-      "audit_notes": "Pending Phase 1-7 formal audit and proof.",
+      "audit_notes": "Phase 7 constant contract verified: exact value, exact Python type, rattlecv.__all__ export, and __init__.pyi stub checked automatically by verification/check_coverage.py.",
       "backend": "none",
       "baseline_group": "C_constant",
-      "complete_path_inventory": false,
+      "complete_path_inventory": true,
       "id": "SYM-122",
       "kernel_level": "L0",
       "kind": "constant",
-      "missing_obligations": [
-        "constant_spec_and_export_consistency"
-      ],
+      "missing_obligations": [],
       "negative_controls": [],
-      "public_api_level": "L0",
+      "public_api_level": "L4",
       "python_module": "rattlecv",
       "rattle_impl_ref": null,
       "required_obligations": [
         "constant_spec_and_export_consistency"
       ],
-      "reviewed_spec": false,
-      "spec_ref": null
+      "reviewed_spec": true,
+      "spec_ref": "verification/constants_spec.json"
     },
     "LINE_AA": {
-      "audit_notes": "Pending Phase 1-7 formal audit and proof.",
+      "audit_notes": "Phase 7 constant contract verified: exact value, exact Python type, rattlecv.__all__ export, and __init__.pyi stub checked automatically by verification/check_coverage.py.",
       "backend": "none",
       "baseline_group": "C_constant",
-      "complete_path_inventory": false,
+      "complete_path_inventory": true,
       "id": "SYM-123",
       "kernel_level": "L0",
       "kind": "constant",
-      "missing_obligations": [
-        "constant_spec_and_export_consistency"
-      ],
+      "missing_obligations": [],
       "negative_controls": [],
-      "public_api_level": "L0",
+      "public_api_level": "L4",
       "python_module": "rattlecv",
       "rattle_impl_ref": null,
       "required_obligations": [
         "constant_spec_and_export_consistency"
       ],
-      "reviewed_spec": false,
-      "spec_ref": null
+      "reviewed_spec": true,
+      "spec_ref": "verification/constants_spec.json"
     },
     "LMEDS": {
-      "audit_notes": "Pending Phase 1-7 formal audit and proof.",
+      "audit_notes": "Phase 7 constant contract verified: exact value, exact Python type, rattlecv.__all__ export, and __init__.pyi stub checked automatically by verification/check_coverage.py.",
       "backend": "none",
       "baseline_group": "C_constant",
-      "complete_path_inventory": false,
+      "complete_path_inventory": true,
       "id": "SYM-124",
       "kernel_level": "L0",
       "kind": "constant",
-      "missing_obligations": [
-        "constant_spec_and_export_consistency"
-      ],
+      "missing_obligations": [],
       "negative_controls": [],
-      "public_api_level": "L0",
+      "public_api_level": "L4",
       "python_module": "rattlecv",
       "rattle_impl_ref": null,
       "required_obligations": [
         "constant_spec_and_export_consistency"
       ],
-      "reviewed_spec": false,
-      "spec_ref": null
+      "reviewed_spec": true,
+      "spec_ref": "verification/constants_spec.json"
     },
     "MARKER_CROSS": {
-      "audit_notes": "Pending Phase 1-7 formal audit and proof.",
+      "audit_notes": "Phase 7 constant contract verified: exact value, exact Python type, rattlecv.__all__ export, and __init__.pyi stub checked automatically by verification/check_coverage.py.",
       "backend": "none",
       "baseline_group": "C_constant",
-      "complete_path_inventory": false,
+      "complete_path_inventory": true,
       "id": "SYM-125",
       "kernel_level": "L0",
       "kind": "constant",
-      "missing_obligations": [
-        "constant_spec_and_export_consistency"
-      ],
+      "missing_obligations": [],
       "negative_controls": [],
-      "public_api_level": "L0",
+      "public_api_level": "L4",
       "python_module": "rattlecv",
       "rattle_impl_ref": null,
       "required_obligations": [
         "constant_spec_and_export_consistency"
       ],
-      "reviewed_spec": false,
-      "spec_ref": null
+      "reviewed_spec": true,
+      "spec_ref": "verification/constants_spec.json"
     },
     "MARKER_DIAMOND": {
-      "audit_notes": "Pending Phase 1-7 formal audit and proof.",
+      "audit_notes": "Phase 7 constant contract verified: exact value, exact Python type, rattlecv.__all__ export, and __init__.pyi stub checked automatically by verification/check_coverage.py.",
       "backend": "none",
       "baseline_group": "C_constant",
-      "complete_path_inventory": false,
+      "complete_path_inventory": true,
       "id": "SYM-126",
       "kernel_level": "L0",
       "kind": "constant",
-      "missing_obligations": [
-        "constant_spec_and_export_consistency"
-      ],
+      "missing_obligations": [],
       "negative_controls": [],
-      "public_api_level": "L0",
+      "public_api_level": "L4",
       "python_module": "rattlecv",
       "rattle_impl_ref": null,
       "required_obligations": [
         "constant_spec_and_export_consistency"
       ],
-      "reviewed_spec": false,
-      "spec_ref": null
+      "reviewed_spec": true,
+      "spec_ref": "verification/constants_spec.json"
     },
     "MARKER_SQUARE": {
-      "audit_notes": "Pending Phase 1-7 formal audit and proof.",
+      "audit_notes": "Phase 7 constant contract verified: exact value, exact Python type, rattlecv.__all__ export, and __init__.pyi stub checked automatically by verification/check_coverage.py.",
       "backend": "none",
       "baseline_group": "C_constant",
-      "complete_path_inventory": false,
+      "complete_path_inventory": true,
       "id": "SYM-127",
       "kernel_level": "L0",
       "kind": "constant",
-      "missing_obligations": [
-        "constant_spec_and_export_consistency"
-      ],
+      "missing_obligations": [],
       "negative_controls": [],
-      "public_api_level": "L0",
+      "public_api_level": "L4",
       "python_module": "rattlecv",
       "rattle_impl_ref": null,
       "required_obligations": [
         "constant_spec_and_export_consistency"
       ],
-      "reviewed_spec": false,
-      "spec_ref": null
+      "reviewed_spec": true,
+      "spec_ref": "verification/constants_spec.json"
     },
     "MARKER_STAR": {
-      "audit_notes": "Pending Phase 1-7 formal audit and proof.",
+      "audit_notes": "Phase 7 constant contract verified: exact value, exact Python type, rattlecv.__all__ export, and __init__.pyi stub checked automatically by verification/check_coverage.py.",
       "backend": "none",
       "baseline_group": "C_constant",
-      "complete_path_inventory": false,
+      "complete_path_inventory": true,
       "id": "SYM-128",
       "kernel_level": "L0",
       "kind": "constant",
-      "missing_obligations": [
-        "constant_spec_and_export_consistency"
-      ],
+      "missing_obligations": [],
       "negative_controls": [],
-      "public_api_level": "L0",
+      "public_api_level": "L4",
       "python_module": "rattlecv",
       "rattle_impl_ref": null,
       "required_obligations": [
         "constant_spec_and_export_consistency"
       ],
-      "reviewed_spec": false,
-      "spec_ref": null
+      "reviewed_spec": true,
+      "spec_ref": "verification/constants_spec.json"
     },
     "MARKER_TILTED_CROSS": {
-      "audit_notes": "Pending Phase 1-7 formal audit and proof.",
+      "audit_notes": "Phase 7 constant contract verified: exact value, exact Python type, rattlecv.__all__ export, and __init__.pyi stub checked automatically by verification/check_coverage.py.",
       "backend": "none",
       "baseline_group": "C_constant",
-      "complete_path_inventory": false,
+      "complete_path_inventory": true,
       "id": "SYM-129",
       "kernel_level": "L0",
       "kind": "constant",
-      "missing_obligations": [
-        "constant_spec_and_export_consistency"
-      ],
+      "missing_obligations": [],
       "negative_controls": [],
-      "public_api_level": "L0",
+      "public_api_level": "L4",
       "python_module": "rattlecv",
       "rattle_impl_ref": null,
       "required_obligations": [
         "constant_spec_and_export_consistency"
       ],
-      "reviewed_spec": false,
-      "spec_ref": null
+      "reviewed_spec": true,
+      "spec_ref": "verification/constants_spec.json"
     },
     "MARKER_TRIANGLE_DOWN": {
-      "audit_notes": "Pending Phase 1-7 formal audit and proof.",
+      "audit_notes": "Phase 7 constant contract verified: exact value, exact Python type, rattlecv.__all__ export, and __init__.pyi stub checked automatically by verification/check_coverage.py.",
       "backend": "none",
       "baseline_group": "C_constant",
-      "complete_path_inventory": false,
+      "complete_path_inventory": true,
       "id": "SYM-130",
       "kernel_level": "L0",
       "kind": "constant",
-      "missing_obligations": [
-        "constant_spec_and_export_consistency"
-      ],
+      "missing_obligations": [],
       "negative_controls": [],
-      "public_api_level": "L0",
+      "public_api_level": "L4",
       "python_module": "rattlecv",
       "rattle_impl_ref": null,
       "required_obligations": [
         "constant_spec_and_export_consistency"
       ],
-      "reviewed_spec": false,
-      "spec_ref": null
+      "reviewed_spec": true,
+      "spec_ref": "verification/constants_spec.json"
     },
     "MARKER_TRIANGLE_UP": {
-      "audit_notes": "Pending Phase 1-7 formal audit and proof.",
+      "audit_notes": "Phase 7 constant contract verified: exact value, exact Python type, rattlecv.__all__ export, and __init__.pyi stub checked automatically by verification/check_coverage.py.",
       "backend": "none",
       "baseline_group": "C_constant",
-      "complete_path_inventory": false,
+      "complete_path_inventory": true,
       "id": "SYM-131",
       "kernel_level": "L0",
       "kind": "constant",
-      "missing_obligations": [
-        "constant_spec_and_export_consistency"
-      ],
+      "missing_obligations": [],
       "negative_controls": [],
-      "public_api_level": "L0",
+      "public_api_level": "L4",
       "python_module": "rattlecv",
       "rattle_impl_ref": null,
       "required_obligations": [
         "constant_spec_and_export_consistency"
       ],
-      "reviewed_spec": false,
-      "spec_ref": null
+      "reviewed_spec": true,
+      "spec_ref": "verification/constants_spec.json"
     },
     "MIXED_CLONE": {
-      "audit_notes": "Pending Phase 1-7 formal audit and proof.",
+      "audit_notes": "Phase 7 constant contract verified: exact value, exact Python type, rattlecv.__all__ export, and __init__.pyi stub checked automatically by verification/check_coverage.py.",
       "backend": "none",
       "baseline_group": "C_constant",
-      "complete_path_inventory": false,
+      "complete_path_inventory": true,
       "id": "SYM-132",
       "kernel_level": "L0",
       "kind": "constant",
-      "missing_obligations": [
-        "constant_spec_and_export_consistency"
-      ],
+      "missing_obligations": [],
       "negative_controls": [],
-      "public_api_level": "L0",
+      "public_api_level": "L4",
       "python_module": "rattlecv",
       "rattle_impl_ref": null,
       "required_obligations": [
         "constant_spec_and_export_consistency"
       ],
-      "reviewed_spec": false,
-      "spec_ref": null
+      "reviewed_spec": true,
+      "spec_ref": "verification/constants_spec.json"
     },
     "MORPH_BLACKHAT": {
-      "audit_notes": "Pending Phase 1-7 formal audit and proof.",
+      "audit_notes": "Phase 7 constant contract verified: exact value, exact Python type, rattlecv.__all__ export, and __init__.pyi stub checked automatically by verification/check_coverage.py.",
       "backend": "none",
       "baseline_group": "C_constant",
-      "complete_path_inventory": false,
+      "complete_path_inventory": true,
       "id": "SYM-133",
       "kernel_level": "L0",
       "kind": "constant",
-      "missing_obligations": [
-        "constant_spec_and_export_consistency"
-      ],
+      "missing_obligations": [],
       "negative_controls": [],
-      "public_api_level": "L0",
+      "public_api_level": "L4",
       "python_module": "rattlecv",
       "rattle_impl_ref": null,
       "required_obligations": [
         "constant_spec_and_export_consistency"
       ],
-      "reviewed_spec": false,
-      "spec_ref": null
+      "reviewed_spec": true,
+      "spec_ref": "verification/constants_spec.json"
     },
     "MORPH_CLOSE": {
-      "audit_notes": "Pending Phase 1-7 formal audit and proof.",
+      "audit_notes": "Phase 7 constant contract verified: exact value, exact Python type, rattlecv.__all__ export, and __init__.pyi stub checked automatically by verification/check_coverage.py.",
       "backend": "none",
       "baseline_group": "C_constant",
-      "complete_path_inventory": false,
+      "complete_path_inventory": true,
       "id": "SYM-134",
       "kernel_level": "L0",
       "kind": "constant",
-      "missing_obligations": [
-        "constant_spec_and_export_consistency"
-      ],
+      "missing_obligations": [],
       "negative_controls": [],
-      "public_api_level": "L0",
+      "public_api_level": "L4",
       "python_module": "rattlecv",
       "rattle_impl_ref": null,
       "required_obligations": [
         "constant_spec_and_export_consistency"
       ],
-      "reviewed_spec": false,
-      "spec_ref": null
+      "reviewed_spec": true,
+      "spec_ref": "verification/constants_spec.json"
     },
     "MORPH_CROSS": {
-      "audit_notes": "Pending Phase 1-7 formal audit and proof.",
+      "audit_notes": "Phase 7 constant contract verified: exact value, exact Python type, rattlecv.__all__ export, and __init__.pyi stub checked automatically by verification/check_coverage.py.",
       "backend": "none",
       "baseline_group": "C_constant",
-      "complete_path_inventory": false,
+      "complete_path_inventory": true,
       "id": "SYM-135",
       "kernel_level": "L0",
       "kind": "constant",
-      "missing_obligations": [
-        "constant_spec_and_export_consistency"
-      ],
+      "missing_obligations": [],
       "negative_controls": [],
-      "public_api_level": "L0",
+      "public_api_level": "L4",
       "python_module": "rattlecv",
       "rattle_impl_ref": null,
       "required_obligations": [
         "constant_spec_and_export_consistency"
       ],
-      "reviewed_spec": false,
-      "spec_ref": null
+      "reviewed_spec": true,
+      "spec_ref": "verification/constants_spec.json"
     },
     "MORPH_ELLIPSE": {
-      "audit_notes": "Pending Phase 1-7 formal audit and proof.",
+      "audit_notes": "Phase 7 constant contract verified: exact value, exact Python type, rattlecv.__all__ export, and __init__.pyi stub checked automatically by verification/check_coverage.py.",
       "backend": "none",
       "baseline_group": "C_constant",
-      "complete_path_inventory": false,
+      "complete_path_inventory": true,
       "id": "SYM-136",
       "kernel_level": "L0",
       "kind": "constant",
-      "missing_obligations": [
-        "constant_spec_and_export_consistency"
-      ],
+      "missing_obligations": [],
       "negative_controls": [],
-      "public_api_level": "L0",
+      "public_api_level": "L4",
       "python_module": "rattlecv",
       "rattle_impl_ref": null,
       "required_obligations": [
         "constant_spec_and_export_consistency"
       ],
-      "reviewed_spec": false,
-      "spec_ref": null
+      "reviewed_spec": true,
+      "spec_ref": "verification/constants_spec.json"
     },
     "MORPH_GRADIENT": {
-      "audit_notes": "Pending Phase 1-7 formal audit and proof.",
+      "audit_notes": "Phase 7 constant contract verified: exact value, exact Python type, rattlecv.__all__ export, and __init__.pyi stub checked automatically by verification/check_coverage.py.",
       "backend": "none",
       "baseline_group": "C_constant",
-      "complete_path_inventory": false,
+      "complete_path_inventory": true,
       "id": "SYM-137",
       "kernel_level": "L0",
       "kind": "constant",
-      "missing_obligations": [
-        "constant_spec_and_export_consistency"
-      ],
+      "missing_obligations": [],
       "negative_controls": [],
-      "public_api_level": "L0",
+      "public_api_level": "L4",
       "python_module": "rattlecv",
       "rattle_impl_ref": null,
       "required_obligations": [
         "constant_spec_and_export_consistency"
       ],
-      "reviewed_spec": false,
-      "spec_ref": null
+      "reviewed_spec": true,
+      "spec_ref": "verification/constants_spec.json"
     },
     "MORPH_HITMISS": {
-      "audit_notes": "Pending Phase 1-7 formal audit and proof.",
+      "audit_notes": "Phase 7 constant contract verified: exact value, exact Python type, rattlecv.__all__ export, and __init__.pyi stub checked automatically by verification/check_coverage.py.",
       "backend": "none",
       "baseline_group": "C_constant",
-      "complete_path_inventory": false,
+      "complete_path_inventory": true,
       "id": "SYM-138",
       "kernel_level": "L0",
       "kind": "constant",
-      "missing_obligations": [
-        "constant_spec_and_export_consistency"
-      ],
+      "missing_obligations": [],
       "negative_controls": [],
-      "public_api_level": "L0",
+      "public_api_level": "L4",
       "python_module": "rattlecv",
       "rattle_impl_ref": null,
       "required_obligations": [
         "constant_spec_and_export_consistency"
       ],
-      "reviewed_spec": false,
-      "spec_ref": null
+      "reviewed_spec": true,
+      "spec_ref": "verification/constants_spec.json"
     },
     "MORPH_OPEN": {
-      "audit_notes": "Pending Phase 1-7 formal audit and proof.",
+      "audit_notes": "Phase 7 constant contract verified: exact value, exact Python type, rattlecv.__all__ export, and __init__.pyi stub checked automatically by verification/check_coverage.py.",
       "backend": "none",
       "baseline_group": "C_constant",
-      "complete_path_inventory": false,
+      "complete_path_inventory": true,
       "id": "SYM-139",
       "kernel_level": "L0",
       "kind": "constant",
-      "missing_obligations": [
-        "constant_spec_and_export_consistency"
-      ],
+      "missing_obligations": [],
       "negative_controls": [],
-      "public_api_level": "L0",
+      "public_api_level": "L4",
       "python_module": "rattlecv",
       "rattle_impl_ref": null,
       "required_obligations": [
         "constant_spec_and_export_consistency"
       ],
-      "reviewed_spec": false,
-      "spec_ref": null
+      "reviewed_spec": true,
+      "spec_ref": "verification/constants_spec.json"
     },
     "MORPH_RECT": {
-      "audit_notes": "Pending Phase 1-7 formal audit and proof.",
+      "audit_notes": "Phase 7 constant contract verified: exact value, exact Python type, rattlecv.__all__ export, and __init__.pyi stub checked automatically by verification/check_coverage.py.",
       "backend": "none",
       "baseline_group": "C_constant",
-      "complete_path_inventory": false,
+      "complete_path_inventory": true,
       "id": "SYM-140",
       "kernel_level": "L0",
       "kind": "constant",
-      "missing_obligations": [
-        "constant_spec_and_export_consistency"
-      ],
+      "missing_obligations": [],
       "negative_controls": [],
-      "public_api_level": "L0",
+      "public_api_level": "L4",
       "python_module": "rattlecv",
       "rattle_impl_ref": null,
       "required_obligations": [
         "constant_spec_and_export_consistency"
       ],
-      "reviewed_spec": false,
-      "spec_ref": null
+      "reviewed_spec": true,
+      "spec_ref": "verification/constants_spec.json"
     },
     "MORPH_TOPHAT": {
-      "audit_notes": "Pending Phase 1-7 formal audit and proof.",
+      "audit_notes": "Phase 7 constant contract verified: exact value, exact Python type, rattlecv.__all__ export, and __init__.pyi stub checked automatically by verification/check_coverage.py.",
       "backend": "none",
       "baseline_group": "C_constant",
-      "complete_path_inventory": false,
+      "complete_path_inventory": true,
       "id": "SYM-141",
       "kernel_level": "L0",
       "kind": "constant",
-      "missing_obligations": [
-        "constant_spec_and_export_consistency"
-      ],
+      "missing_obligations": [],
       "negative_controls": [],
-      "public_api_level": "L0",
+      "public_api_level": "L4",
       "python_module": "rattlecv",
       "rattle_impl_ref": null,
       "required_obligations": [
         "constant_spec_and_export_consistency"
       ],
-      "reviewed_spec": false,
-      "spec_ref": null
+      "reviewed_spec": true,
+      "spec_ref": "verification/constants_spec.json"
     },
     "MSER": {
       "audit_notes": "Pending Phase 1-7 formal audit and proof.",
@@ -2983,109 +2745,99 @@
       "spec_ref": null
     },
     "NORMAL_CLONE": {
-      "audit_notes": "Pending Phase 1-7 formal audit and proof.",
+      "audit_notes": "Phase 7 constant contract verified: exact value, exact Python type, rattlecv.__all__ export, and __init__.pyi stub checked automatically by verification/check_coverage.py.",
       "backend": "none",
       "baseline_group": "C_constant",
-      "complete_path_inventory": false,
+      "complete_path_inventory": true,
       "id": "SYM-143",
       "kernel_level": "L0",
       "kind": "constant",
-      "missing_obligations": [
-        "constant_spec_and_export_consistency"
-      ],
+      "missing_obligations": [],
       "negative_controls": [],
-      "public_api_level": "L0",
+      "public_api_level": "L4",
       "python_module": "rattlecv",
       "rattle_impl_ref": null,
       "required_obligations": [
         "constant_spec_and_export_consistency"
       ],
-      "reviewed_spec": false,
-      "spec_ref": null
+      "reviewed_spec": true,
+      "spec_ref": "verification/constants_spec.json"
     },
     "NORM_INF": {
-      "audit_notes": "Pending Phase 1-7 formal audit and proof.",
+      "audit_notes": "Phase 7 constant contract verified: exact value, exact Python type, rattlecv.__all__ export, and __init__.pyi stub checked automatically by verification/check_coverage.py.",
       "backend": "none",
       "baseline_group": "C_constant",
-      "complete_path_inventory": false,
+      "complete_path_inventory": true,
       "id": "SYM-144",
       "kernel_level": "L0",
       "kind": "constant",
-      "missing_obligations": [
-        "constant_spec_and_export_consistency"
-      ],
+      "missing_obligations": [],
       "negative_controls": [],
-      "public_api_level": "L0",
+      "public_api_level": "L4",
       "python_module": "rattlecv",
       "rattle_impl_ref": null,
       "required_obligations": [
         "constant_spec_and_export_consistency"
       ],
-      "reviewed_spec": false,
-      "spec_ref": null
+      "reviewed_spec": true,
+      "spec_ref": "verification/constants_spec.json"
     },
     "NORM_L1": {
-      "audit_notes": "Pending Phase 1-7 formal audit and proof.",
+      "audit_notes": "Phase 7 constant contract verified: exact value, exact Python type, rattlecv.__all__ export, and __init__.pyi stub checked automatically by verification/check_coverage.py.",
       "backend": "none",
       "baseline_group": "C_constant",
-      "complete_path_inventory": false,
+      "complete_path_inventory": true,
       "id": "SYM-145",
       "kernel_level": "L0",
       "kind": "constant",
-      "missing_obligations": [
-        "constant_spec_and_export_consistency"
-      ],
+      "missing_obligations": [],
       "negative_controls": [],
-      "public_api_level": "L0",
+      "public_api_level": "L4",
       "python_module": "rattlecv",
       "rattle_impl_ref": null,
       "required_obligations": [
         "constant_spec_and_export_consistency"
       ],
-      "reviewed_spec": false,
-      "spec_ref": null
+      "reviewed_spec": true,
+      "spec_ref": "verification/constants_spec.json"
     },
     "NORM_L2": {
-      "audit_notes": "Pending Phase 1-7 formal audit and proof.",
+      "audit_notes": "Phase 7 constant contract verified: exact value, exact Python type, rattlecv.__all__ export, and __init__.pyi stub checked automatically by verification/check_coverage.py.",
       "backend": "none",
       "baseline_group": "C_constant",
-      "complete_path_inventory": false,
+      "complete_path_inventory": true,
       "id": "SYM-146",
       "kernel_level": "L0",
       "kind": "constant",
-      "missing_obligations": [
-        "constant_spec_and_export_consistency"
-      ],
+      "missing_obligations": [],
       "negative_controls": [],
-      "public_api_level": "L0",
+      "public_api_level": "L4",
       "python_module": "rattlecv",
       "rattle_impl_ref": null,
       "required_obligations": [
         "constant_spec_and_export_consistency"
       ],
-      "reviewed_spec": false,
-      "spec_ref": null
+      "reviewed_spec": true,
+      "spec_ref": "verification/constants_spec.json"
     },
     "NORM_MINMAX": {
-      "audit_notes": "Pending Phase 1-7 formal audit and proof.",
+      "audit_notes": "Phase 7 constant contract verified: exact value, exact Python type, rattlecv.__all__ export, and __init__.pyi stub checked automatically by verification/check_coverage.py.",
       "backend": "none",
       "baseline_group": "C_constant",
-      "complete_path_inventory": false,
+      "complete_path_inventory": true,
       "id": "SYM-147",
       "kernel_level": "L0",
       "kind": "constant",
-      "missing_obligations": [
-        "constant_spec_and_export_consistency"
-      ],
+      "missing_obligations": [],
       "negative_controls": [],
-      "public_api_level": "L0",
+      "public_api_level": "L4",
       "python_module": "rattlecv",
       "rattle_impl_ref": null,
       "required_obligations": [
         "constant_spec_and_export_consistency"
       ],
-      "reviewed_spec": false,
-      "spec_ref": null
+      "reviewed_spec": true,
+      "spec_ref": "verification/constants_spec.json"
     },
     "NonFreeAlgorithmError": {
       "audit_notes": "Pending Phase 1-7 formal audit and proof.",
@@ -3151,298 +2903,270 @@
       "spec_ref": null
     },
     "QT_CHECKBOX": {
-      "audit_notes": "Pending Phase 1-7 formal audit and proof.",
+      "audit_notes": "Phase 7 constant contract verified: exact value, exact Python type, rattlecv.__all__ export, and __init__.pyi stub checked automatically by verification/check_coverage.py.",
       "backend": "none",
       "baseline_group": "C_constant",
-      "complete_path_inventory": false,
+      "complete_path_inventory": true,
       "id": "SYM-151",
       "kernel_level": "L0",
       "kind": "constant",
-      "missing_obligations": [
-        "constant_spec_and_export_consistency"
-      ],
+      "missing_obligations": [],
       "negative_controls": [],
-      "public_api_level": "L0",
+      "public_api_level": "L4",
       "python_module": "rattlecv",
       "rattle_impl_ref": null,
       "required_obligations": [
         "constant_spec_and_export_consistency"
       ],
-      "reviewed_spec": false,
-      "spec_ref": null
+      "reviewed_spec": true,
+      "spec_ref": "verification/constants_spec.json"
     },
     "QT_PUSH_BUTTON": {
-      "audit_notes": "Pending Phase 1-7 formal audit and proof.",
+      "audit_notes": "Phase 7 constant contract verified: exact value, exact Python type, rattlecv.__all__ export, and __init__.pyi stub checked automatically by verification/check_coverage.py.",
       "backend": "none",
       "baseline_group": "C_constant",
-      "complete_path_inventory": false,
+      "complete_path_inventory": true,
       "id": "SYM-152",
       "kernel_level": "L0",
       "kind": "constant",
-      "missing_obligations": [
-        "constant_spec_and_export_consistency"
-      ],
+      "missing_obligations": [],
       "negative_controls": [],
-      "public_api_level": "L0",
+      "public_api_level": "L4",
       "python_module": "rattlecv",
       "rattle_impl_ref": null,
       "required_obligations": [
         "constant_spec_and_export_consistency"
       ],
-      "reviewed_spec": false,
-      "spec_ref": null
+      "reviewed_spec": true,
+      "spec_ref": "verification/constants_spec.json"
     },
     "RANSAC": {
-      "audit_notes": "Pending Phase 1-7 formal audit and proof.",
+      "audit_notes": "Phase 7 constant contract verified: exact value, exact Python type, rattlecv.__all__ export, and __init__.pyi stub checked automatically by verification/check_coverage.py.",
       "backend": "none",
       "baseline_group": "C_constant",
-      "complete_path_inventory": false,
+      "complete_path_inventory": true,
       "id": "SYM-153",
       "kernel_level": "L0",
       "kind": "constant",
-      "missing_obligations": [
-        "constant_spec_and_export_consistency"
-      ],
+      "missing_obligations": [],
       "negative_controls": [],
-      "public_api_level": "L0",
+      "public_api_level": "L4",
       "python_module": "rattlecv",
       "rattle_impl_ref": null,
       "required_obligations": [
         "constant_spec_and_export_consistency"
       ],
-      "reviewed_spec": false,
-      "spec_ref": null
+      "reviewed_spec": true,
+      "spec_ref": "verification/constants_spec.json"
     },
     "REDUCE_AVG": {
-      "audit_notes": "Pending Phase 1-7 formal audit and proof.",
+      "audit_notes": "Phase 7 constant contract verified: exact value, exact Python type, rattlecv.__all__ export, and __init__.pyi stub checked automatically by verification/check_coverage.py.",
       "backend": "none",
       "baseline_group": "C_constant",
-      "complete_path_inventory": false,
+      "complete_path_inventory": true,
       "id": "SYM-154",
       "kernel_level": "L0",
       "kind": "constant",
-      "missing_obligations": [
-        "constant_spec_and_export_consistency"
-      ],
+      "missing_obligations": [],
       "negative_controls": [],
-      "public_api_level": "L0",
+      "public_api_level": "L4",
       "python_module": "rattlecv",
       "rattle_impl_ref": null,
       "required_obligations": [
         "constant_spec_and_export_consistency"
       ],
-      "reviewed_spec": false,
-      "spec_ref": null
+      "reviewed_spec": true,
+      "spec_ref": "verification/constants_spec.json"
     },
     "REDUCE_MAX": {
-      "audit_notes": "Pending Phase 1-7 formal audit and proof.",
+      "audit_notes": "Phase 7 constant contract verified: exact value, exact Python type, rattlecv.__all__ export, and __init__.pyi stub checked automatically by verification/check_coverage.py.",
       "backend": "none",
       "baseline_group": "C_constant",
-      "complete_path_inventory": false,
+      "complete_path_inventory": true,
       "id": "SYM-155",
       "kernel_level": "L0",
       "kind": "constant",
-      "missing_obligations": [
-        "constant_spec_and_export_consistency"
-      ],
+      "missing_obligations": [],
       "negative_controls": [],
-      "public_api_level": "L0",
+      "public_api_level": "L4",
       "python_module": "rattlecv",
       "rattle_impl_ref": null,
       "required_obligations": [
         "constant_spec_and_export_consistency"
       ],
-      "reviewed_spec": false,
-      "spec_ref": null
+      "reviewed_spec": true,
+      "spec_ref": "verification/constants_spec.json"
     },
     "REDUCE_MIN": {
-      "audit_notes": "Pending Phase 1-7 formal audit and proof.",
+      "audit_notes": "Phase 7 constant contract verified: exact value, exact Python type, rattlecv.__all__ export, and __init__.pyi stub checked automatically by verification/check_coverage.py.",
       "backend": "none",
       "baseline_group": "C_constant",
-      "complete_path_inventory": false,
+      "complete_path_inventory": true,
       "id": "SYM-156",
       "kernel_level": "L0",
       "kind": "constant",
-      "missing_obligations": [
-        "constant_spec_and_export_consistency"
-      ],
+      "missing_obligations": [],
       "negative_controls": [],
-      "public_api_level": "L0",
+      "public_api_level": "L4",
       "python_module": "rattlecv",
       "rattle_impl_ref": null,
       "required_obligations": [
         "constant_spec_and_export_consistency"
       ],
-      "reviewed_spec": false,
-      "spec_ref": null
+      "reviewed_spec": true,
+      "spec_ref": "verification/constants_spec.json"
     },
     "REDUCE_SUM": {
-      "audit_notes": "Pending Phase 1-7 formal audit and proof.",
+      "audit_notes": "Phase 7 constant contract verified: exact value, exact Python type, rattlecv.__all__ export, and __init__.pyi stub checked automatically by verification/check_coverage.py.",
       "backend": "none",
       "baseline_group": "C_constant",
-      "complete_path_inventory": false,
+      "complete_path_inventory": true,
       "id": "SYM-157",
       "kernel_level": "L0",
       "kind": "constant",
-      "missing_obligations": [
-        "constant_spec_and_export_consistency"
-      ],
+      "missing_obligations": [],
       "negative_controls": [],
-      "public_api_level": "L0",
+      "public_api_level": "L4",
       "python_module": "rattlecv",
       "rattle_impl_ref": null,
       "required_obligations": [
         "constant_spec_and_export_consistency"
       ],
-      "reviewed_spec": false,
-      "spec_ref": null
+      "reviewed_spec": true,
+      "spec_ref": "verification/constants_spec.json"
     },
     "RETR_CCOMP": {
-      "audit_notes": "Pending Phase 1-7 formal audit and proof.",
+      "audit_notes": "Phase 7 constant contract verified: exact value, exact Python type, rattlecv.__all__ export, and __init__.pyi stub checked automatically by verification/check_coverage.py.",
       "backend": "none",
       "baseline_group": "C_constant",
-      "complete_path_inventory": false,
+      "complete_path_inventory": true,
       "id": "SYM-158",
       "kernel_level": "L0",
       "kind": "constant",
-      "missing_obligations": [
-        "constant_spec_and_export_consistency"
-      ],
+      "missing_obligations": [],
       "negative_controls": [],
-      "public_api_level": "L0",
+      "public_api_level": "L4",
       "python_module": "rattlecv",
       "rattle_impl_ref": null,
       "required_obligations": [
         "constant_spec_and_export_consistency"
       ],
-      "reviewed_spec": false,
-      "spec_ref": null
+      "reviewed_spec": true,
+      "spec_ref": "verification/constants_spec.json"
     },
     "RETR_EXTERNAL": {
-      "audit_notes": "Pending Phase 1-7 formal audit and proof.",
+      "audit_notes": "Phase 7 constant contract verified: exact value, exact Python type, rattlecv.__all__ export, and __init__.pyi stub checked automatically by verification/check_coverage.py.",
       "backend": "none",
       "baseline_group": "C_constant",
-      "complete_path_inventory": false,
+      "complete_path_inventory": true,
       "id": "SYM-159",
       "kernel_level": "L0",
       "kind": "constant",
-      "missing_obligations": [
-        "constant_spec_and_export_consistency"
-      ],
+      "missing_obligations": [],
       "negative_controls": [],
-      "public_api_level": "L0",
+      "public_api_level": "L4",
       "python_module": "rattlecv",
       "rattle_impl_ref": null,
       "required_obligations": [
         "constant_spec_and_export_consistency"
       ],
-      "reviewed_spec": false,
-      "spec_ref": null
+      "reviewed_spec": true,
+      "spec_ref": "verification/constants_spec.json"
     },
     "RETR_LIST": {
-      "audit_notes": "Pending Phase 1-7 formal audit and proof.",
+      "audit_notes": "Phase 7 constant contract verified: exact value, exact Python type, rattlecv.__all__ export, and __init__.pyi stub checked automatically by verification/check_coverage.py.",
       "backend": "none",
       "baseline_group": "C_constant",
-      "complete_path_inventory": false,
+      "complete_path_inventory": true,
       "id": "SYM-160",
       "kernel_level": "L0",
       "kind": "constant",
-      "missing_obligations": [
-        "constant_spec_and_export_consistency"
-      ],
+      "missing_obligations": [],
       "negative_controls": [],
-      "public_api_level": "L0",
+      "public_api_level": "L4",
       "python_module": "rattlecv",
       "rattle_impl_ref": null,
       "required_obligations": [
         "constant_spec_and_export_consistency"
       ],
-      "reviewed_spec": false,
-      "spec_ref": null
+      "reviewed_spec": true,
+      "spec_ref": "verification/constants_spec.json"
     },
     "RETR_TREE": {
-      "audit_notes": "Pending Phase 1-7 formal audit and proof.",
+      "audit_notes": "Phase 7 constant contract verified: exact value, exact Python type, rattlecv.__all__ export, and __init__.pyi stub checked automatically by verification/check_coverage.py.",
       "backend": "none",
       "baseline_group": "C_constant",
-      "complete_path_inventory": false,
+      "complete_path_inventory": true,
       "id": "SYM-161",
       "kernel_level": "L0",
       "kind": "constant",
-      "missing_obligations": [
-        "constant_spec_and_export_consistency"
-      ],
+      "missing_obligations": [],
       "negative_controls": [],
-      "public_api_level": "L0",
+      "public_api_level": "L4",
       "python_module": "rattlecv",
       "rattle_impl_ref": null,
       "required_obligations": [
         "constant_spec_and_export_consistency"
       ],
-      "reviewed_spec": false,
-      "spec_ref": null
+      "reviewed_spec": true,
+      "spec_ref": "verification/constants_spec.json"
     },
     "ROTATE_180": {
-      "audit_notes": "Pending Phase 1-7 formal audit and proof.",
+      "audit_notes": "Phase 7 constant contract verified: exact value, exact Python type, rattlecv.__all__ export, and __init__.pyi stub checked automatically by verification/check_coverage.py.",
       "backend": "none",
       "baseline_group": "C_constant",
-      "complete_path_inventory": false,
+      "complete_path_inventory": true,
       "id": "SYM-162",
       "kernel_level": "L0",
       "kind": "constant",
-      "missing_obligations": [
-        "constant_spec_and_export_consistency"
-      ],
+      "missing_obligations": [],
       "negative_controls": [],
-      "public_api_level": "L0",
+      "public_api_level": "L4",
       "python_module": "rattlecv",
       "rattle_impl_ref": null,
       "required_obligations": [
         "constant_spec_and_export_consistency"
       ],
-      "reviewed_spec": false,
-      "spec_ref": null
+      "reviewed_spec": true,
+      "spec_ref": "verification/constants_spec.json"
     },
     "ROTATE_90_CLOCKWISE": {
-      "audit_notes": "Pending Phase 1-7 formal audit and proof.",
+      "audit_notes": "Phase 7 constant contract verified: exact value, exact Python type, rattlecv.__all__ export, and __init__.pyi stub checked automatically by verification/check_coverage.py.",
       "backend": "none",
       "baseline_group": "C_constant",
-      "complete_path_inventory": false,
+      "complete_path_inventory": true,
       "id": "SYM-163",
       "kernel_level": "L0",
       "kind": "constant",
-      "missing_obligations": [
-        "constant_spec_and_export_consistency"
-      ],
+      "missing_obligations": [],
       "negative_controls": [],
-      "public_api_level": "L0",
+      "public_api_level": "L4",
       "python_module": "rattlecv",
       "rattle_impl_ref": null,
       "required_obligations": [
         "constant_spec_and_export_consistency"
       ],
-      "reviewed_spec": false,
-      "spec_ref": null
+      "reviewed_spec": true,
+      "spec_ref": "verification/constants_spec.json"
     },
     "ROTATE_90_COUNTERCLOCKWISE": {
-      "audit_notes": "Pending Phase 1-7 formal audit and proof.",
+      "audit_notes": "Phase 7 constant contract verified: exact value, exact Python type, rattlecv.__all__ export, and __init__.pyi stub checked automatically by verification/check_coverage.py.",
       "backend": "none",
       "baseline_group": "C_constant",
-      "complete_path_inventory": false,
+      "complete_path_inventory": true,
       "id": "SYM-164",
       "kernel_level": "L0",
       "kind": "constant",
-      "missing_obligations": [
-        "constant_spec_and_export_consistency"
-      ],
+      "missing_obligations": [],
       "negative_controls": [],
-      "public_api_level": "L0",
+      "public_api_level": "L4",
       "python_module": "rattlecv",
       "rattle_impl_ref": null,
       "required_obligations": [
         "constant_spec_and_export_consistency"
       ],
-      "reviewed_spec": false,
-      "spec_ref": null
+      "reviewed_spec": true,
+      "spec_ref": "verification/constants_spec.json"
     },
     "RTrees": {
       "audit_notes": "Pending Phase 1-7 formal audit and proof.",
@@ -3571,508 +3295,460 @@
       "spec_ref": null
     },
     "THRESH_BINARY": {
-      "audit_notes": "Pending Phase 1-7 formal audit and proof.",
+      "audit_notes": "Phase 7 constant contract verified: exact value, exact Python type, rattlecv.__all__ export, and __init__.pyi stub checked automatically by verification/check_coverage.py.",
       "backend": "none",
       "baseline_group": "C_constant",
-      "complete_path_inventory": false,
+      "complete_path_inventory": true,
       "id": "SYM-171",
       "kernel_level": "L0",
       "kind": "constant",
-      "missing_obligations": [
-        "constant_spec_and_export_consistency"
-      ],
+      "missing_obligations": [],
       "negative_controls": [],
-      "public_api_level": "L0",
+      "public_api_level": "L4",
       "python_module": "rattlecv",
       "rattle_impl_ref": null,
       "required_obligations": [
         "constant_spec_and_export_consistency"
       ],
-      "reviewed_spec": false,
-      "spec_ref": null
+      "reviewed_spec": true,
+      "spec_ref": "verification/constants_spec.json"
     },
     "THRESH_BINARY_INV": {
-      "audit_notes": "Pending Phase 1-7 formal audit and proof.",
+      "audit_notes": "Phase 7 constant contract verified: exact value, exact Python type, rattlecv.__all__ export, and __init__.pyi stub checked automatically by verification/check_coverage.py.",
       "backend": "none",
       "baseline_group": "C_constant",
-      "complete_path_inventory": false,
+      "complete_path_inventory": true,
       "id": "SYM-172",
       "kernel_level": "L0",
       "kind": "constant",
-      "missing_obligations": [
-        "constant_spec_and_export_consistency"
-      ],
+      "missing_obligations": [],
       "negative_controls": [],
-      "public_api_level": "L0",
+      "public_api_level": "L4",
       "python_module": "rattlecv",
       "rattle_impl_ref": null,
       "required_obligations": [
         "constant_spec_and_export_consistency"
       ],
-      "reviewed_spec": false,
-      "spec_ref": null
+      "reviewed_spec": true,
+      "spec_ref": "verification/constants_spec.json"
     },
     "THRESH_OTSU": {
-      "audit_notes": "Pending Phase 1-7 formal audit and proof.",
+      "audit_notes": "Phase 7 constant contract verified: exact value, exact Python type, rattlecv.__all__ export, and __init__.pyi stub checked automatically by verification/check_coverage.py.",
       "backend": "none",
       "baseline_group": "C_constant",
-      "complete_path_inventory": false,
+      "complete_path_inventory": true,
       "id": "SYM-173",
       "kernel_level": "L0",
       "kind": "constant",
-      "missing_obligations": [
-        "constant_spec_and_export_consistency"
-      ],
+      "missing_obligations": [],
       "negative_controls": [],
-      "public_api_level": "L0",
+      "public_api_level": "L4",
       "python_module": "rattlecv",
       "rattle_impl_ref": null,
       "required_obligations": [
         "constant_spec_and_export_consistency"
       ],
-      "reviewed_spec": false,
-      "spec_ref": null
+      "reviewed_spec": true,
+      "spec_ref": "verification/constants_spec.json"
     },
     "THRESH_TOZERO": {
-      "audit_notes": "Pending Phase 1-7 formal audit and proof.",
+      "audit_notes": "Phase 7 constant contract verified: exact value, exact Python type, rattlecv.__all__ export, and __init__.pyi stub checked automatically by verification/check_coverage.py.",
       "backend": "none",
       "baseline_group": "C_constant",
-      "complete_path_inventory": false,
+      "complete_path_inventory": true,
       "id": "SYM-174",
       "kernel_level": "L0",
       "kind": "constant",
-      "missing_obligations": [
-        "constant_spec_and_export_consistency"
-      ],
+      "missing_obligations": [],
       "negative_controls": [],
-      "public_api_level": "L0",
+      "public_api_level": "L4",
       "python_module": "rattlecv",
       "rattle_impl_ref": null,
       "required_obligations": [
         "constant_spec_and_export_consistency"
       ],
-      "reviewed_spec": false,
-      "spec_ref": null
+      "reviewed_spec": true,
+      "spec_ref": "verification/constants_spec.json"
     },
     "THRESH_TOZERO_INV": {
-      "audit_notes": "Pending Phase 1-7 formal audit and proof.",
+      "audit_notes": "Phase 7 constant contract verified: exact value, exact Python type, rattlecv.__all__ export, and __init__.pyi stub checked automatically by verification/check_coverage.py.",
       "backend": "none",
       "baseline_group": "C_constant",
-      "complete_path_inventory": false,
+      "complete_path_inventory": true,
       "id": "SYM-175",
       "kernel_level": "L0",
       "kind": "constant",
-      "missing_obligations": [
-        "constant_spec_and_export_consistency"
-      ],
+      "missing_obligations": [],
       "negative_controls": [],
-      "public_api_level": "L0",
+      "public_api_level": "L4",
       "python_module": "rattlecv",
       "rattle_impl_ref": null,
       "required_obligations": [
         "constant_spec_and_export_consistency"
       ],
-      "reviewed_spec": false,
-      "spec_ref": null
+      "reviewed_spec": true,
+      "spec_ref": "verification/constants_spec.json"
     },
     "THRESH_TRIANGLE": {
-      "audit_notes": "Pending Phase 1-7 formal audit and proof.",
+      "audit_notes": "Phase 7 constant contract verified: exact value, exact Python type, rattlecv.__all__ export, and __init__.pyi stub checked automatically by verification/check_coverage.py.",
       "backend": "none",
       "baseline_group": "C_constant",
-      "complete_path_inventory": false,
+      "complete_path_inventory": true,
       "id": "SYM-176",
       "kernel_level": "L0",
       "kind": "constant",
-      "missing_obligations": [
-        "constant_spec_and_export_consistency"
-      ],
+      "missing_obligations": [],
       "negative_controls": [],
-      "public_api_level": "L0",
+      "public_api_level": "L4",
       "python_module": "rattlecv",
       "rattle_impl_ref": null,
       "required_obligations": [
         "constant_spec_and_export_consistency"
       ],
-      "reviewed_spec": false,
-      "spec_ref": null
+      "reviewed_spec": true,
+      "spec_ref": "verification/constants_spec.json"
     },
     "THRESH_TRUNC": {
-      "audit_notes": "Pending Phase 1-7 formal audit and proof.",
+      "audit_notes": "Phase 7 constant contract verified: exact value, exact Python type, rattlecv.__all__ export, and __init__.pyi stub checked automatically by verification/check_coverage.py.",
       "backend": "none",
       "baseline_group": "C_constant",
-      "complete_path_inventory": false,
+      "complete_path_inventory": true,
       "id": "SYM-177",
       "kernel_level": "L0",
       "kind": "constant",
-      "missing_obligations": [
-        "constant_spec_and_export_consistency"
-      ],
+      "missing_obligations": [],
       "negative_controls": [],
-      "public_api_level": "L0",
+      "public_api_level": "L4",
       "python_module": "rattlecv",
       "rattle_impl_ref": null,
       "required_obligations": [
         "constant_spec_and_export_consistency"
       ],
-      "reviewed_spec": false,
-      "spec_ref": null
+      "reviewed_spec": true,
+      "spec_ref": "verification/constants_spec.json"
     },
     "TM_CCOEFF": {
-      "audit_notes": "Pending Phase 1-7 formal audit and proof.",
+      "audit_notes": "Phase 7 constant contract verified: exact value, exact Python type, rattlecv.__all__ export, and __init__.pyi stub checked automatically by verification/check_coverage.py.",
       "backend": "none",
       "baseline_group": "C_constant",
-      "complete_path_inventory": false,
+      "complete_path_inventory": true,
       "id": "SYM-178",
       "kernel_level": "L0",
       "kind": "constant",
-      "missing_obligations": [
-        "constant_spec_and_export_consistency"
-      ],
+      "missing_obligations": [],
       "negative_controls": [],
-      "public_api_level": "L0",
+      "public_api_level": "L4",
       "python_module": "rattlecv",
       "rattle_impl_ref": null,
       "required_obligations": [
         "constant_spec_and_export_consistency"
       ],
-      "reviewed_spec": false,
-      "spec_ref": null
+      "reviewed_spec": true,
+      "spec_ref": "verification/constants_spec.json"
     },
     "TM_CCOEFF_NORMED": {
-      "audit_notes": "Pending Phase 1-7 formal audit and proof.",
+      "audit_notes": "Phase 7 constant contract verified: exact value, exact Python type, rattlecv.__all__ export, and __init__.pyi stub checked automatically by verification/check_coverage.py.",
       "backend": "none",
       "baseline_group": "C_constant",
-      "complete_path_inventory": false,
+      "complete_path_inventory": true,
       "id": "SYM-179",
       "kernel_level": "L0",
       "kind": "constant",
-      "missing_obligations": [
-        "constant_spec_and_export_consistency"
-      ],
+      "missing_obligations": [],
       "negative_controls": [],
-      "public_api_level": "L0",
+      "public_api_level": "L4",
       "python_module": "rattlecv",
       "rattle_impl_ref": null,
       "required_obligations": [
         "constant_spec_and_export_consistency"
       ],
-      "reviewed_spec": false,
-      "spec_ref": null
+      "reviewed_spec": true,
+      "spec_ref": "verification/constants_spec.json"
     },
     "TM_CCORR": {
-      "audit_notes": "Pending Phase 1-7 formal audit and proof.",
+      "audit_notes": "Phase 7 constant contract verified: exact value, exact Python type, rattlecv.__all__ export, and __init__.pyi stub checked automatically by verification/check_coverage.py.",
       "backend": "none",
       "baseline_group": "C_constant",
-      "complete_path_inventory": false,
+      "complete_path_inventory": true,
       "id": "SYM-180",
       "kernel_level": "L0",
       "kind": "constant",
-      "missing_obligations": [
-        "constant_spec_and_export_consistency"
-      ],
+      "missing_obligations": [],
       "negative_controls": [],
-      "public_api_level": "L0",
+      "public_api_level": "L4",
       "python_module": "rattlecv",
       "rattle_impl_ref": null,
       "required_obligations": [
         "constant_spec_and_export_consistency"
       ],
-      "reviewed_spec": false,
-      "spec_ref": null
+      "reviewed_spec": true,
+      "spec_ref": "verification/constants_spec.json"
     },
     "TM_CCORR_NORMED": {
-      "audit_notes": "Pending Phase 1-7 formal audit and proof.",
+      "audit_notes": "Phase 7 constant contract verified: exact value, exact Python type, rattlecv.__all__ export, and __init__.pyi stub checked automatically by verification/check_coverage.py.",
       "backend": "none",
       "baseline_group": "C_constant",
-      "complete_path_inventory": false,
+      "complete_path_inventory": true,
       "id": "SYM-181",
       "kernel_level": "L0",
       "kind": "constant",
-      "missing_obligations": [
-        "constant_spec_and_export_consistency"
-      ],
+      "missing_obligations": [],
       "negative_controls": [],
-      "public_api_level": "L0",
+      "public_api_level": "L4",
       "python_module": "rattlecv",
       "rattle_impl_ref": null,
       "required_obligations": [
         "constant_spec_and_export_consistency"
       ],
-      "reviewed_spec": false,
-      "spec_ref": null
+      "reviewed_spec": true,
+      "spec_ref": "verification/constants_spec.json"
     },
     "TM_SQDIFF": {
-      "audit_notes": "Pending Phase 1-7 formal audit and proof.",
+      "audit_notes": "Phase 7 constant contract verified: exact value, exact Python type, rattlecv.__all__ export, and __init__.pyi stub checked automatically by verification/check_coverage.py.",
       "backend": "none",
       "baseline_group": "C_constant",
-      "complete_path_inventory": false,
+      "complete_path_inventory": true,
       "id": "SYM-182",
       "kernel_level": "L0",
       "kind": "constant",
-      "missing_obligations": [
-        "constant_spec_and_export_consistency"
-      ],
+      "missing_obligations": [],
       "negative_controls": [],
-      "public_api_level": "L0",
+      "public_api_level": "L4",
       "python_module": "rattlecv",
       "rattle_impl_ref": null,
       "required_obligations": [
         "constant_spec_and_export_consistency"
       ],
-      "reviewed_spec": false,
-      "spec_ref": null
+      "reviewed_spec": true,
+      "spec_ref": "verification/constants_spec.json"
     },
     "TM_SQDIFF_NORMED": {
-      "audit_notes": "Pending Phase 1-7 formal audit and proof.",
+      "audit_notes": "Phase 7 constant contract verified: exact value, exact Python type, rattlecv.__all__ export, and __init__.pyi stub checked automatically by verification/check_coverage.py.",
       "backend": "none",
       "baseline_group": "C_constant",
-      "complete_path_inventory": false,
+      "complete_path_inventory": true,
       "id": "SYM-183",
       "kernel_level": "L0",
       "kind": "constant",
-      "missing_obligations": [
-        "constant_spec_and_export_consistency"
-      ],
+      "missing_obligations": [],
       "negative_controls": [],
-      "public_api_level": "L0",
+      "public_api_level": "L4",
       "python_module": "rattlecv",
       "rattle_impl_ref": null,
       "required_obligations": [
         "constant_spec_and_export_consistency"
       ],
-      "reviewed_spec": false,
-      "spec_ref": null
+      "reviewed_spec": true,
+      "spec_ref": "verification/constants_spec.json"
     },
     "WARP_INVERSE_MAP": {
-      "audit_notes": "Pending Phase 1-7 formal audit and proof.",
+      "audit_notes": "Phase 7 constant contract verified: exact value, exact Python type, rattlecv.__all__ export, and __init__.pyi stub checked automatically by verification/check_coverage.py.",
       "backend": "none",
       "baseline_group": "C_constant",
-      "complete_path_inventory": false,
+      "complete_path_inventory": true,
       "id": "SYM-184",
       "kernel_level": "L0",
       "kind": "constant",
-      "missing_obligations": [
-        "constant_spec_and_export_consistency"
-      ],
+      "missing_obligations": [],
       "negative_controls": [],
-      "public_api_level": "L0",
+      "public_api_level": "L4",
       "python_module": "rattlecv",
       "rattle_impl_ref": null,
       "required_obligations": [
         "constant_spec_and_export_consistency"
       ],
-      "reviewed_spec": false,
-      "spec_ref": null
+      "reviewed_spec": true,
+      "spec_ref": "verification/constants_spec.json"
     },
     "WARP_POLAR_LINEAR": {
-      "audit_notes": "Pending Phase 1-7 formal audit and proof.",
+      "audit_notes": "Phase 7 constant contract verified: exact value, exact Python type, rattlecv.__all__ export, and __init__.pyi stub checked automatically by verification/check_coverage.py.",
       "backend": "none",
       "baseline_group": "C_constant",
-      "complete_path_inventory": false,
+      "complete_path_inventory": true,
       "id": "SYM-185",
       "kernel_level": "L0",
       "kind": "constant",
-      "missing_obligations": [
-        "constant_spec_and_export_consistency"
-      ],
+      "missing_obligations": [],
       "negative_controls": [],
-      "public_api_level": "L0",
+      "public_api_level": "L4",
       "python_module": "rattlecv",
       "rattle_impl_ref": null,
       "required_obligations": [
         "constant_spec_and_export_consistency"
       ],
-      "reviewed_spec": false,
-      "spec_ref": null
+      "reviewed_spec": true,
+      "spec_ref": "verification/constants_spec.json"
     },
     "WARP_POLAR_LOG": {
-      "audit_notes": "Pending Phase 1-7 formal audit and proof.",
+      "audit_notes": "Phase 7 constant contract verified: exact value, exact Python type, rattlecv.__all__ export, and __init__.pyi stub checked automatically by verification/check_coverage.py.",
       "backend": "none",
       "baseline_group": "C_constant",
-      "complete_path_inventory": false,
+      "complete_path_inventory": true,
       "id": "SYM-186",
       "kernel_level": "L0",
       "kind": "constant",
-      "missing_obligations": [
-        "constant_spec_and_export_consistency"
-      ],
+      "missing_obligations": [],
       "negative_controls": [],
-      "public_api_level": "L0",
+      "public_api_level": "L4",
       "python_module": "rattlecv",
       "rattle_impl_ref": null,
       "required_obligations": [
         "constant_spec_and_export_consistency"
       ],
-      "reviewed_spec": false,
-      "spec_ref": null
+      "reviewed_spec": true,
+      "spec_ref": "verification/constants_spec.json"
     },
     "WINDOW_AUTOSIZE": {
-      "audit_notes": "Pending Phase 1-7 formal audit and proof.",
+      "audit_notes": "Phase 7 constant contract verified: exact value, exact Python type, rattlecv.__all__ export, and __init__.pyi stub checked automatically by verification/check_coverage.py.",
       "backend": "none",
       "baseline_group": "C_constant",
-      "complete_path_inventory": false,
+      "complete_path_inventory": true,
       "id": "SYM-187",
       "kernel_level": "L0",
       "kind": "constant",
-      "missing_obligations": [
-        "constant_spec_and_export_consistency"
-      ],
+      "missing_obligations": [],
       "negative_controls": [],
-      "public_api_level": "L0",
+      "public_api_level": "L4",
       "python_module": "rattlecv",
       "rattle_impl_ref": null,
       "required_obligations": [
         "constant_spec_and_export_consistency"
       ],
-      "reviewed_spec": false,
-      "spec_ref": null
+      "reviewed_spec": true,
+      "spec_ref": "verification/constants_spec.json"
     },
     "WINDOW_FULLSCREEN": {
-      "audit_notes": "Pending Phase 1-7 formal audit and proof.",
+      "audit_notes": "Phase 7 constant contract verified: exact value, exact Python type, rattlecv.__all__ export, and __init__.pyi stub checked automatically by verification/check_coverage.py.",
       "backend": "none",
       "baseline_group": "C_constant",
-      "complete_path_inventory": false,
+      "complete_path_inventory": true,
       "id": "SYM-188",
       "kernel_level": "L0",
       "kind": "constant",
-      "missing_obligations": [
-        "constant_spec_and_export_consistency"
-      ],
+      "missing_obligations": [],
       "negative_controls": [],
-      "public_api_level": "L0",
+      "public_api_level": "L4",
       "python_module": "rattlecv",
       "rattle_impl_ref": null,
       "required_obligations": [
         "constant_spec_and_export_consistency"
       ],
-      "reviewed_spec": false,
-      "spec_ref": null
+      "reviewed_spec": true,
+      "spec_ref": "verification/constants_spec.json"
     },
     "WINDOW_NORMAL": {
-      "audit_notes": "Pending Phase 1-7 formal audit and proof.",
+      "audit_notes": "Phase 7 constant contract verified: exact value, exact Python type, rattlecv.__all__ export, and __init__.pyi stub checked automatically by verification/check_coverage.py.",
       "backend": "none",
       "baseline_group": "C_constant",
-      "complete_path_inventory": false,
+      "complete_path_inventory": true,
       "id": "SYM-189",
       "kernel_level": "L0",
       "kind": "constant",
-      "missing_obligations": [
-        "constant_spec_and_export_consistency"
-      ],
+      "missing_obligations": [],
       "negative_controls": [],
-      "public_api_level": "L0",
+      "public_api_level": "L4",
       "python_module": "rattlecv",
       "rattle_impl_ref": null,
       "required_obligations": [
         "constant_spec_and_export_consistency"
       ],
-      "reviewed_spec": false,
-      "spec_ref": null
+      "reviewed_spec": true,
+      "spec_ref": "verification/constants_spec.json"
     },
     "WND_PROP_ASPECT_RATIO": {
-      "audit_notes": "Pending Phase 1-7 formal audit and proof.",
+      "audit_notes": "Phase 7 constant contract verified: exact value, exact Python type, rattlecv.__all__ export, and __init__.pyi stub checked automatically by verification/check_coverage.py.",
       "backend": "none",
       "baseline_group": "C_constant",
-      "complete_path_inventory": false,
+      "complete_path_inventory": true,
       "id": "SYM-190",
       "kernel_level": "L0",
       "kind": "constant",
-      "missing_obligations": [
-        "constant_spec_and_export_consistency"
-      ],
+      "missing_obligations": [],
       "negative_controls": [],
-      "public_api_level": "L0",
+      "public_api_level": "L4",
       "python_module": "rattlecv",
       "rattle_impl_ref": null,
       "required_obligations": [
         "constant_spec_and_export_consistency"
       ],
-      "reviewed_spec": false,
-      "spec_ref": null
+      "reviewed_spec": true,
+      "spec_ref": "verification/constants_spec.json"
     },
     "WND_PROP_AUTOSIZE": {
-      "audit_notes": "Pending Phase 1-7 formal audit and proof.",
+      "audit_notes": "Phase 7 constant contract verified: exact value, exact Python type, rattlecv.__all__ export, and __init__.pyi stub checked automatically by verification/check_coverage.py.",
       "backend": "none",
       "baseline_group": "C_constant",
-      "complete_path_inventory": false,
+      "complete_path_inventory": true,
       "id": "SYM-191",
       "kernel_level": "L0",
       "kind": "constant",
-      "missing_obligations": [
-        "constant_spec_and_export_consistency"
-      ],
+      "missing_obligations": [],
       "negative_controls": [],
-      "public_api_level": "L0",
+      "public_api_level": "L4",
       "python_module": "rattlecv",
       "rattle_impl_ref": null,
       "required_obligations": [
         "constant_spec_and_export_consistency"
       ],
-      "reviewed_spec": false,
-      "spec_ref": null
+      "reviewed_spec": true,
+      "spec_ref": "verification/constants_spec.json"
     },
     "WND_PROP_FULLSCREEN": {
-      "audit_notes": "Pending Phase 1-7 formal audit and proof.",
+      "audit_notes": "Phase 7 constant contract verified: exact value, exact Python type, rattlecv.__all__ export, and __init__.pyi stub checked automatically by verification/check_coverage.py.",
       "backend": "none",
       "baseline_group": "C_constant",
-      "complete_path_inventory": false,
+      "complete_path_inventory": true,
       "id": "SYM-192",
       "kernel_level": "L0",
       "kind": "constant",
-      "missing_obligations": [
-        "constant_spec_and_export_consistency"
-      ],
+      "missing_obligations": [],
       "negative_controls": [],
-      "public_api_level": "L0",
+      "public_api_level": "L4",
       "python_module": "rattlecv",
       "rattle_impl_ref": null,
       "required_obligations": [
         "constant_spec_and_export_consistency"
       ],
-      "reviewed_spec": false,
-      "spec_ref": null
+      "reviewed_spec": true,
+      "spec_ref": "verification/constants_spec.json"
     },
     "WND_PROP_TOPMOST": {
-      "audit_notes": "Pending Phase 1-7 formal audit and proof.",
+      "audit_notes": "Phase 7 constant contract verified: exact value, exact Python type, rattlecv.__all__ export, and __init__.pyi stub checked automatically by verification/check_coverage.py.",
       "backend": "none",
       "baseline_group": "C_constant",
-      "complete_path_inventory": false,
+      "complete_path_inventory": true,
       "id": "SYM-193",
       "kernel_level": "L0",
       "kind": "constant",
-      "missing_obligations": [
-        "constant_spec_and_export_consistency"
-      ],
+      "missing_obligations": [],
       "negative_controls": [],
-      "public_api_level": "L0",
+      "public_api_level": "L4",
       "python_module": "rattlecv",
       "rattle_impl_ref": null,
       "required_obligations": [
         "constant_spec_and_export_consistency"
       ],
-      "reviewed_spec": false,
-      "spec_ref": null
+      "reviewed_spec": true,
+      "spec_ref": "verification/constants_spec.json"
     },
     "WND_PROP_VISIBLE": {
-      "audit_notes": "Pending Phase 1-7 formal audit and proof.",
+      "audit_notes": "Phase 7 constant contract verified: exact value, exact Python type, rattlecv.__all__ export, and __init__.pyi stub checked automatically by verification/check_coverage.py.",
       "backend": "none",
       "baseline_group": "C_constant",
-      "complete_path_inventory": false,
+      "complete_path_inventory": true,
       "id": "SYM-194",
       "kernel_level": "L0",
       "kind": "constant",
-      "missing_obligations": [
-        "constant_spec_and_export_consistency"
-      ],
+      "missing_obligations": [],
       "negative_controls": [],
-      "public_api_level": "L0",
+      "public_api_level": "L4",
       "python_module": "rattlecv",
       "rattle_impl_ref": null,
       "required_obligations": [
         "constant_spec_and_export_consistency"
       ],
-      "reviewed_spec": false,
-      "spec_ref": null
+      "reviewed_spec": true,
+      "spec_ref": "verification/constants_spec.json"
     },
     "Worker": {
       "audit_notes": "Pending Phase 1-7 formal audit and proof.",
@@ -4096,52 +3772,50 @@
       "spec_ref": null
     },
     "__version__": {
-      "audit_notes": "Pending Phase 1-7 formal audit and proof.",
+      "audit_notes": "Phase 7 constant contract verified: exact value, exact Python type, rattlecv.__all__ export, and __init__.pyi stub checked automatically by verification/check_coverage.py.",
       "backend": "none",
       "baseline_group": "C_constant",
-      "complete_path_inventory": false,
+      "complete_path_inventory": true,
       "id": "SYM-196",
       "kernel_level": "L0",
       "kind": "constant",
-      "missing_obligations": [
-        "constant_spec_and_export_consistency"
-      ],
+      "missing_obligations": [],
       "negative_controls": [],
-      "public_api_level": "L0",
+      "public_api_level": "L4",
       "python_module": "rattlecv",
       "rattle_impl_ref": null,
       "required_obligations": [
         "constant_spec_and_export_consistency"
       ],
-      "reviewed_spec": false,
-      "spec_ref": null
+      "reviewed_spec": true,
+      "spec_ref": "verification/constants_spec.json"
     },
     "absdiff": {
-      "audit_notes": "Pending Phase 1-7 formal audit and proof.",
+      "audit_notes": "Phase 1 Pilot 3: full AVX2 u8x32 SIMD + scalar tail equivalence proof on absdiff_simd_u8 (with wrong_absdiff_simd negative control); masked op 156 and f64 op 192 paths still pending so overall kernel level is honestly L3.",
       "backend": "cvextra",
       "baseline_group": "A2",
-      "complete_path_inventory": false,
+      "complete_path_inventory": true,
       "id": "SYM-197",
-      "kernel_level": "L2",
+      "kernel_level": "L3",
       "kind": "operator",
       "missing_obligations": [
-        "independent_math_spec",
-        "kernel_L4_functional_proof",
-        "dedicated_negative_control",
+        "kernel_L4_functional_proof_masked_and_f64_paths",
         "public_python_ipc_contract_refinement"
       ],
-      "negative_controls": [],
+      "negative_controls": [
+        "wrong_absdiff_simd"
+      ],
       "public_api_level": "L0",
       "python_module": "rattlecv._imgproc",
-      "rattle_impl_ref": null,
+      "rattle_impl_ref": "vision/src/lib.rt::absdiff_simd_u8",
       "required_obligations": [
         "independent_math_spec",
         "kernel_L4_functional_proof",
         "dedicated_negative_control",
         "public_python_ipc_contract_refinement"
       ],
-      "reviewed_spec": false,
-      "spec_ref": null
+      "reviewed_spec": true,
+      "spec_ref": "vision/specs/Lib.antt::absdiff_u8_spec"
     },
     "accumulate": {
       "audit_notes": "Pending Phase 1-7 formal audit and proof.",

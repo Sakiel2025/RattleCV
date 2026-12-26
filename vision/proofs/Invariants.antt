@@ -6,7 +6,7 @@ from RattleIntegers.Integer use pos, neg_ℤ, ◌≤ℤ◌
 from native.List use length, get_or
 from std.Path use ◌≡◌
 from Prim.Native.Nat use ◌+◌
-from Rattle.vision.specs use Pixels, PixelsI32, ElemSpec, SwapRB, HsvSpec, Hwc3Nearest, Hwc4Nearest, sum_list, nearest, linear, linear_center, border_const, flip_h, flip_v, thresh_bin, bt601_gray, gaussian_3x3, erode_3x3, dilate_3x3, sobel_mag_3x3, rot90_cw, rot90_ccw, rot180, box_blur_3x3, conv3x3_i32, roi_byte, HungarianRange, HungarianInjective, HungarianCostGated, DistinctValidIndices, NonEmptyClusters, lut_spec, Lut3Ch, PixelsHwc3, flip_h_idx, flip_v_idx, rot90_cw_idx, rot90_ccw_idx, rot180_idx, in_range_pix, count_nz_prefix, MinMaxBound, PixelsHwc3Val, gaussian_3x3_hwc3, gaussian_3x3_border
+from Rattle.vision.specs use Pixels, PixelsI32, ElemSpec, SwapRB, HsvSpec, Hwc3Nearest, Hwc4Nearest, sum_list, nearest, linear, linear_center, border_const, flip_h, flip_v, thresh_bin, bt601_gray, gaussian_3x3, erode_3x3, dilate_3x3, sobel_mag_3x3, rot90_cw, rot90_ccw, rot180, box_blur_3x3, conv3x3_i32, roi_byte, HungarianRange, HungarianInjective, HungarianCostGated, DistinctValidIndices, NonEmptyClusters, lut_spec, Lut3Ch, PixelsHwc3, flip_h_idx, flip_v_idx, rot90_cw_idx, rot90_ccw_idx, rot180_idx, in_range_pix, count_nz_prefix, MinMaxBound, PixelsHwc3Val, gaussian_3x3_hwc3, gaussian_3x3_border, absdiff_u8_spec, sat_sub_u8_spec, sat_add_u8_spec
 
 abbrev pub resize_nearest_gray {𝓁} : resize_nearest_gray-given {𝓁, _}
 resize_nearest_gray = record {
@@ -868,9 +868,13 @@ threshold_binary_simd_u8 = record {
 
 abbrev pub saturating_sub_simd_u8 {𝓁} : saturating_sub_simd_u8-given {𝓁, _}
 saturating_sub_simd_u8 = record {
-    loop-i = λ now. (now.i ≤ now.n) × (length now.dst.old ≡ now.n);
+    loop-i = λ now. (now.i ≤ now.n) × (length now.dst.old ≡ now.n)
+        × (now.dst.new ≡ now.args.dst.new)
+        × ElemSpec now.dst.old now.i (sat_sub_u8_spec now.a.now now.b.now);
     loop-i-measure = λ now. now.n - now.i;
-    loop-i-2 = λ now. (now.i ≤ now.n) × (length now.dst.old ≡ now.n);
+    loop-i-2 = λ now. (now.i ≤ now.n) × (length now.dst.old ≡ now.n)
+        × (now.dst.new ≡ now.args.dst.new)
+        × ElemSpec now.dst.old now.i (sat_sub_u8_spec now.a.now now.b.now);
     loop-i-2-measure = λ now. now.n - now.i;
 }
 
@@ -912,9 +916,13 @@ connected_components_stats_gray = record {
 
 abbrev pub absdiff_simd_u8 {𝓁} : absdiff_simd_u8-given {𝓁, _}
 absdiff_simd_u8 = record {
-    loop-i = λ now. (now.i ≤ now.n) × (length now.dst.old ≡ now.n);
+    loop-i = λ now. (now.i ≤ now.n) × (length now.dst.old ≡ now.n)
+        × (now.dst.new ≡ now.args.dst.new)
+        × ElemSpec now.dst.old now.i (absdiff_u8_spec now.a.now now.b.now);
     loop-i-measure = λ now. now.n - now.i;
-    loop-i-2 = λ now. (now.i ≤ now.n) × (length now.dst.old ≡ now.n);
+    loop-i-2 = λ now. (now.i ≤ now.n) × (length now.dst.old ≡ now.n)
+        × (now.dst.new ≡ now.args.dst.new)
+        × ElemSpec now.dst.old now.i (absdiff_u8_spec now.a.now now.b.now);
     loop-i-2-measure = λ now. now.n - now.i;
 }
 
@@ -1192,9 +1200,13 @@ diff_stats_and_heatmap_rgb = record {
 
 abbrev pub sat_add_simd_u8 {𝓁} : sat_add_simd_u8-given {𝓁, _}
 sat_add_simd_u8 = record {
-    loop-i = λ now. (now.i ≤ now.n) × (length now.dst.old ≡ now.n);
+    loop-i = λ now. (now.i ≤ now.n) × (length now.dst.old ≡ now.n)
+        × (now.dst.new ≡ now.args.dst.new)
+        × ElemSpec now.dst.old now.i (sat_add_u8_spec now.a.now now.b.now);
     loop-i-measure = λ now. now.n - now.i;
-    loop-i-2 = λ now. (now.i ≤ now.n) × (length now.dst.old ≡ now.n);
+    loop-i-2 = λ now. (now.i ≤ now.n) × (length now.dst.old ≡ now.n)
+        × (now.dst.new ≡ now.args.dst.new)
+        × ElemSpec now.dst.old now.i (sat_add_u8_spec now.a.now now.b.now);
     loop-i-2-measure = λ now. now.n - now.i;
 }
 

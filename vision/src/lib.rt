@@ -5167,7 +5167,7 @@ pub fn threshold_binary_simd_u8(src: &[u8], n: usize, thresh: u8, maxval: u8, ds
 #[total]
 pub fn saturating_sub_simd_u8(a: &[u8], b: &[u8], n: usize, dst: &mut [u8])
     requires { (n ≤ 201326592) × (length a.now ≡ n) × (length b.now ≡ n) × (length dst.old ≡ n) }
-    ensures { length dst.new ≡ n }
+    ensures { (length dst.new ≡ n) × specs.ElemSpec dst.new n (specs.sat_sub_u8_spec a.now b.now) }
 {
     let mut i: usize = 0;
     while i + 32 <= n {
@@ -6280,13 +6280,13 @@ mod tests {
 #[total]
 pub fn absdiff_simd_u8(a: &[u8], b: &[u8], n: usize, dst: &mut [u8])
     requires { (n ≤ 201326592) × (length a.now ≡ n) × (length b.now ≡ n) × (length dst.old ≡ n) }
-    ensures { length dst.new ≡ n }
+    ensures { (length dst.new ≡ n) × specs.ElemSpec dst.new n (specs.absdiff_u8_spec a.now b.now) }
 {
     let mut i: usize = 0;
     while i + 32 <= n {
         let va = u8x32::from_slice(&a[i..(i + 32)]);
         let vb = u8x32::from_slice(&b[i..(i + 32)]);
-        let d = va.saturating_sub(vb) | vb.saturating_sub(va);
+        let d = va.saturating_sub(vb).simd_max(vb.saturating_sub(va));
         d.copy_to_slice(&mut dst[i..(i + 32)]);
         i += 32;
     }
@@ -8089,7 +8089,7 @@ pub fn diff_stats_and_heatmap_rgb(
 #[total]
 pub fn sat_add_simd_u8(a: &[u8], b: &[u8], n: usize, dst: &mut [u8])
     requires { (n ≤ 201326592) × (length a.now ≡ n) × (length b.now ≡ n) × (length dst.old ≡ n) }
-    ensures { length dst.new ≡ n }
+    ensures { (length dst.new ≡ n) × specs.ElemSpec dst.new n (specs.sat_add_u8_spec a.now b.now) }
 {
     let mut i: usize = 0;
     while i + 32 <= n {

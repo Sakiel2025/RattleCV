@@ -22,6 +22,8 @@ OBLIGATIONS_PATH = ROOT / "verification" / "obligations.json"
 COVERAGE_PATH = ROOT / "verification" / "coverage.json"
 REPORT_PATH = ROOT / "verification" / "reports" / "latest.md"
 VERIFY_SH_PATH = ROOT / "scripts" / "verify.sh"
+CONSTANTS_SPEC_PATH = ROOT / "verification" / "constants_spec.json"
+PYI_STUB_PATH = ROOT / "python" / "rattlecv" / "__init__.pyi"
 
 
 def _load_negative_labels() -> set[str]:
@@ -73,6 +75,30 @@ def compute_coverage() -> tuple[dict, list[str]]:
     missing_base = sorted(set_ABC - set(obligations.keys()))
     if missing_base:
         errors.append(f"Frozen baseline symbols missing from obligations.json: {missing_base}")
+
+    # 2b. Machine-verify all 163 C_constant symbols against independent constants_spec.json, __all__, and __init__.pyi
+    const_verified: set[str] = set()
+    if CONSTANTS_SPEC_PATH.is_file() and PYI_STUB_PATH.is_file():
+        const_spec = json.loads(CONSTANTS_SPEC_PATH.read_text(encoding="utf-8")).get("constants", {})
+        pyi_text = PYI_STUB_PATH.read_text(encoding="utf-8")
+        for cname in groups["C_constant"]:
+            if cname not in const_spec:
+                errors.append(f"Constant {cname!r} missing from verification/constants_spec.json")
+                continue
+            val = getattr(rcv, cname, None)
+            s = const_spec[cname]
+            if type(val).__name__ != s["type"] or val != s["value"]:
+                errors.append(f"Constant {cname!r} mismatch: live=({type(val).__name__}, {val!r}) vs spec=({s['type']}, {s['value']!r})")
+                continue
+            if cname not in rcv.__all__:
+                errors.append(f"Constant {cname!r} missing from rattlecv.__all__")
+                continue
+            if f"{cname}:" not in pyi_text:
+                errors.append(f"Constant {cname!r} missing from python/rattlecv/__init__.pyi")
+                continue
+            const_verified.add(cname)
+    else:
+        errors.append("Missing verification/constants_spec.json or python/rattlecv/__init__.pyi")
 
     # 3. Audit evidence for every entry claiming kernel_level == L4 or public_api_level == L4
     kernel_l4: set[str] = set()
@@ -132,6 +158,13 @@ def compute_coverage() -> tuple[dict, list[str]]:
             "public_complete": _stat(live_exports, public_passed),
         },
         "kernel_level_distribution": level_counts,
+        "group_C_contracts": {
+            "C_constant": _stat(set(groups["C_constant"]), public_passed & const_verified),
+            "C_class": _stat(set(groups["C_class"]), public_passed),
+            "C_gui": _stat(set(groups["C_gui"]), public_passed),
+            "C_debug": _stat(set(groups["C_debug"]), public_passed),
+            "C_nonfree_api": _stat(set(groups["C_nonfree_api"]), public_passed),
+        },
         "negative_controls_registered": len(neg_labels),
         "kernel_L4_symbols": sorted(kernel_l4),
         "public_complete_symbols": sorted(public_passed),
@@ -141,6 +174,7 @@ def compute_coverage() -> tuple[dict, list[str]]:
 
 def render_report(cov: dict) -> str:
     fb = cov["frozen_baseline"]
+    gc = cov["group_C_contracts"]
     lines = [
         "# RattleCV Formal Verification Coverage Report",
         "",
@@ -149,6 +183,14 @@ def render_report(cov: dict) -> str:
         f"| A (Original non-Python ops) | {fb['A_non_python_ops']['kernel_L4']['passed']}/{fb['A_non_python_ops']['kernel_L4']['total']} | {fb['A_non_python_ops']['public_complete']['passed']}/{fb['A_non_python_ops']['public_complete']['total']} | 266/266 |",
         f"| A + B (All operators) | {fb['AB_all_ops']['kernel_L4']['passed']}/{fb['AB_all_ops']['kernel_L4']['total']} | {fb['AB_all_ops']['public_complete']['passed']}/{fb['AB_all_ops']['public_complete']['total']} | 312/312 |",
         f"| A + B + C (All public symbols) | {fb['ABC_all_symbols']['kernel_L4']['passed']}/{fb['ABC_all_symbols']['kernel_L4']['total']} | {fb['ABC_all_symbols']['public_complete']['passed']}/{fb['ABC_all_symbols']['public_complete']['total']} | 551/551 |",
+        "",
+        "## Group C Contract Verification Breakdown (Separate from Algorithm Mathematical Proofs)",
+        "",
+        f"- `C_constant`: {gc['C_constant']['passed']}/{gc['C_constant']['total']}",
+        f"- `C_class`: {gc['C_class']['passed']}/{gc['C_class']['total']}",
+        f"- `C_gui`: {gc['C_gui']['passed']}/{gc['C_gui']['total']}",
+        f"- `C_debug`: {gc['C_debug']['passed']}/{gc['C_debug']['total']}",
+        f"- `C_nonfree_api`: {gc['C_nonfree_api']['passed']}/{gc['C_nonfree_api']['total']}",
         "",
         f"- **Registered negative controls in `scripts/verify.sh`**: {cov['negative_controls_registered']}",
         f"- **Kernel level distribution**: `{cov['kernel_level_distribution']}`",
