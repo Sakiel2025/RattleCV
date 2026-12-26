@@ -1177,7 +1177,7 @@ pub fn clip_rect(r: &Rect, img_w: u16, img_h: u16) -> Option<Rect>
 #[total]
 pub fn letterbox_unmap_coord(coord: u16, pad: u16, orig_len: u16, scaled_len: u16) -> u16
     requires { 0 < scaled_len }
-    ensures { result ≤ orig_len }
+    ensures { (result ≡ specs.unmap_coord_spec coord pad orig_len scaled_len) × (result ≤ orig_len) }
 {
     if coord <= pad {
         return 0;
@@ -1201,9 +1201,13 @@ pub fn letterbox_unmap_rect(
 ) -> Option<Rect>
     requires { (0 < scaled_w) × (0 < scaled_h) }
     ensures {
+        let ux1 = specs.unmap_coord_spec r.now.x1 pad_x orig_w scaled_w in
+        let uy1 = specs.unmap_coord_spec r.now.y1 pad_y orig_h scaled_h in
+        let ux2 = specs.unmap_coord_spec r.now.x2 pad_x orig_w scaled_w in
+        let uy2 = specs.unmap_coord_spec r.now.y2 pad_y orig_h scaled_h in
         elim result [
-            Some c ↦ (c.x2 ≤ orig_w) × (c.y2 ≤ orig_h)
-          | None ↦ ⊤
+            Some c ↦ (c.x1 ≡ ux1) × (c.y1 ≡ uy1) × (c.x2 ≡ ux2) × (c.y2 ≡ uy2) × (c.x2 ≤ orig_w) × (c.y2 ≤ orig_h)
+          | None ↦ (ux2 ≤ ux1) ⊎ (uy2 ≤ uy1)
         ]
     }
 {
@@ -2595,41 +2599,57 @@ pub fn rotate_180_hwc3(src: &[u8], w: usize, h: usize, dst: &mut [u8])
 }
 
 #[total]
+fn gaussian_3x3_hwc3_at(src: &[u8], w: usize, h: usize, x: usize, y: usize, c: usize) -> u8
+    requires {
+        (0 < w) × (0 < h) × (w ≤ 8192) × (h ≤ 8192)
+        × (x < w) × (y < h) × (c < 3)
+        × (length src.now ≡ 3 * w * h)
+    }
+    ensures { result ≡ specs.gaussian_3x3_hwc3 src.now w h x y c }
+{
+    let ym = if y > 0 { y - 1 } else { 0 };
+    let yp = if y + 1 < h { y + 1 } else { h - 1 };
+    let xm = if x > 0 { x - 1 } else { 0 };
+    let xp = if x + 1 < w { x + 1 } else { w - 1 };
+    let r0 = ym * w;
+    let r1 = y * w;
+    let r2 = yp * w;
+    let i00 = (r0 + xm) * 3 + c; let i01 = (r0 + x) * 3 + c; let i02 = (r0 + xp) * 3 + c;
+    let i10 = (r1 + xm) * 3 + c; let i11 = (r1 + x) * 3 + c; let i12 = (r1 + xp) * 3 + c;
+    let i20 = (r2 + xm) * 3 + c; let i21 = (r2 + x) * 3 + c; let i22 = (r2 + xp) * 3 + c;
+    prove! {
+        i00 < 3 * w * h × i01 < 3 * w * h × i02 < 3 * w * h
+        × i10 < 3 * w * h × i11 < 3 * w * h × i12 < 3 * w * h
+        × i20 < 3 * w * h × i21 < 3 * w * h × i22 < 3 * w * h
+    };
+    let s: u32 =
+        (src[i00] as u32) + 2 * (src[i01] as u32) + (src[i02] as u32)
+      + 2 * (src[i10] as u32) + 4 * (src[i11] as u32) + 2 * (src[i12] as u32)
+      + (src[i20] as u32) + 2 * (src[i21] as u32) + (src[i22] as u32);
+    ((s + 8) / 16) as u8
+}
+
+#[total]
 pub fn gaussian_blur_3x3_hwc3(src: &[u8], w: usize, h: usize, dst: &mut [u8])
     requires {
         (0 < w) × (0 < h) × (w ≤ 8192) × (h ≤ 8192)
         × (length src.now ≡ 3 * w * h) × (length dst.old ≡ 3 * w * h)
     }
-    ensures { length dst.new ≡ 3 * w * h }
+    ensures {
+        (length dst.new ≡ 3 * w * h)
+        × specs.PixelsHwc3Val dst.new w (w * h) (specs.gaussian_3x3_hwc3 src.now w h)
+    }
 {
     let mut y: usize = 0;
     while y < h {
-        let ym = if y > 0 { y - 1 } else { 0 };
-        let yp = if y + 1 < h { y + 1 } else { h - 1 };
-        let r0 = ym * w;
         let r1 = y * w;
-        let r2 = yp * w;
         let mut x: usize = 0;
         while x < w {
-            let xm = if x > 0 { x - 1 } else { 0 };
-            let xp = if x + 1 < w { x + 1 } else { w - 1 };
-            let b00 = (r0 + xm) * 3; let b01 = (r0 + x) * 3; let b02 = (r0 + xp) * 3;
-            let b10 = (r1 + xm) * 3; let b11 = (r1 + x) * 3; let b12 = (r1 + xp) * 3;
-            let b20 = (r2 + xm) * 3; let b21 = (r2 + x) * 3; let b22 = (r2 + xp) * 3;
-            prove! {
-                b00 + 2 < 3 * w * h × b01 + 2 < 3 * w * h × b02 + 2 < 3 * w * h
-                × b10 + 2 < 3 * w * h × b11 + 2 < 3 * w * h × b12 + 2 < 3 * w * h
-                × b20 + 2 < 3 * w * h × b21 + 2 < 3 * w * h × b22 + 2 < 3 * w * h
-            };
-            let mut c: usize = 0;
-            while c < 3 {
-                let s: u32 =
-                    (src[b00 + c] as u32) + 2 * (src[b01 + c] as u32) + (src[b02 + c] as u32)
-                  + 2 * (src[b10 + c] as u32) + 4 * (src[b11 + c] as u32) + 2 * (src[b12 + c] as u32)
-                  + (src[b20 + c] as u32) + 2 * (src[b21 + c] as u32) + (src[b22 + c] as u32);
-                dst[b11 + c] = ((s + 8) / 16) as u8;
-                c += 1;
-            }
+            let b11 = (r1 + x) * 3;
+            prove! { b11 + 2 < 3 * w * h };
+            dst[b11] = gaussian_3x3_hwc3_at(src, w, h, x, y, 0);
+            dst[b11 + 1] = gaussian_3x3_hwc3_at(src, w, h, x, y, 1);
+            dst[b11 + 2] = gaussian_3x3_hwc3_at(src, w, h, x, y, 2);
             x += 1;
         }
         y += 1;
@@ -3633,6 +3653,76 @@ fn sample_border_u8(src: &[u8], w: usize, h: usize, x: i32, y: i32, border_type:
     src[idx]
 }
 
+#[total]
+fn border_oob_3x3_fn(i: usize, len: usize, bt: u8, d: usize) -> bool
+    requires { (0 < len) × (len ≤ 8192) × (i < len) × (d ≤ 2) }
+    ensures { result ≡ specs.border_oob_3x3 i len bt d }
+{
+    if bt == 0 {
+        if d == 0 {
+            i == 0
+        } else if d == 2 {
+            i + 1 == len
+        } else {
+            false
+        }
+    } else {
+        false
+    }
+}
+
+#[total]
+fn border_coord_3x3_fn(i: usize, len: usize, bt: u8, d: usize) -> usize
+    requires { (0 < len) × (len ≤ 8192) × (i < len) × (d ≤ 2) }
+    ensures { (result < len) × (result ≡ specs.border_coord_3x3 i len bt d) }
+{
+    if d == 0 {
+        if i > 0 {
+            i - 1
+        } else if bt == 1 {
+            0
+        } else if len == 1 {
+            0
+        } else {
+            1
+        }
+    } else if d == 1 {
+        i
+    } else {
+        if i + 1 < len {
+            i + 1
+        } else if bt == 1 {
+            len - 1
+        } else if len == 1 {
+            len - 1
+        } else {
+            len - 2
+        }
+    }
+}
+
+#[total]
+fn sample_border_3x3_u8(src: &[u8], w: usize, h: usize, x: usize, y: usize, dx: usize, dy: usize, bt: u8, bval: u8) -> u8
+    requires {
+        (0 < w) × (0 < h) × (w ≤ 8192) × (h ≤ 8192)
+        × (x < w) × (y < h) × (dx ≤ 2) × (dy ≤ 2)
+        × (length src.now ≡ w * h)
+    }
+    ensures { result ≡ specs.sample_border_3x3 src.now w h x y dx dy bt bval }
+{
+    if border_oob_3x3_fn(x, w, bt, dx) {
+        return bval;
+    }
+    if border_oob_3x3_fn(y, h, bt, dy) {
+        return bval;
+    }
+    let sx = border_coord_3x3_fn(x, w, bt, dx);
+    let sy = border_coord_3x3_fn(y, h, bt, dy);
+    let idx = sy * w + sx;
+    prove! { idx < w * h };
+    src[idx]
+}
+
 // 3x3 Gaussian blur with selectable border_type (0=CONSTANT, 1=REPLICATE, 2=REFLECT_101).
 #[total]
 pub fn gaussian_blur_3x3_border_gray(
@@ -3647,24 +3737,25 @@ pub fn gaussian_blur_3x3_border_gray(
         (0 < w) × (0 < h) × (w ≤ 8192) × (h ≤ 8192)
         × (length src.now ≡ w * h) × (length dst.old ≡ w * h)
     }
-    ensures { length dst.new ≡ w * h }
+    ensures {
+        (length dst.new ≡ w * h)
+        × specs.Pixels dst.new w (w * h) (specs.gaussian_3x3_border src.now w h border_type border_val)
+    }
 {
     let mut y: usize = 0;
     while y < h {
-        let yi = y as i32;
         let drow = y * w;
         let mut x: usize = 0;
         while x < w {
-            let xi = x as i32;
-            let p00 = sample_border_u8(src, w, h, xi - 1, yi - 1, border_type, border_val) as u32;
-            let p01 = sample_border_u8(src, w, h, xi, yi - 1, border_type, border_val) as u32;
-            let p02 = sample_border_u8(src, w, h, xi + 1, yi - 1, border_type, border_val) as u32;
-            let p10 = sample_border_u8(src, w, h, xi - 1, yi, border_type, border_val) as u32;
-            let p11 = sample_border_u8(src, w, h, xi, yi, border_type, border_val) as u32;
-            let p12 = sample_border_u8(src, w, h, xi + 1, yi, border_type, border_val) as u32;
-            let p20 = sample_border_u8(src, w, h, xi - 1, yi + 1, border_type, border_val) as u32;
-            let p21 = sample_border_u8(src, w, h, xi, yi + 1, border_type, border_val) as u32;
-            let p22 = sample_border_u8(src, w, h, xi + 1, yi + 1, border_type, border_val) as u32;
+            let p00 = sample_border_3x3_u8(src, w, h, x, y, 0, 0, border_type, border_val) as u32;
+            let p01 = sample_border_3x3_u8(src, w, h, x, y, 1, 0, border_type, border_val) as u32;
+            let p02 = sample_border_3x3_u8(src, w, h, x, y, 2, 0, border_type, border_val) as u32;
+            let p10 = sample_border_3x3_u8(src, w, h, x, y, 0, 1, border_type, border_val) as u32;
+            let p11 = sample_border_3x3_u8(src, w, h, x, y, 1, 1, border_type, border_val) as u32;
+            let p12 = sample_border_3x3_u8(src, w, h, x, y, 2, 1, border_type, border_val) as u32;
+            let p20 = sample_border_3x3_u8(src, w, h, x, y, 0, 2, border_type, border_val) as u32;
+            let p21 = sample_border_3x3_u8(src, w, h, x, y, 1, 2, border_type, border_val) as u32;
+            let p22 = sample_border_3x3_u8(src, w, h, x, y, 2, 2, border_type, border_val) as u32;
             let s = p00 + 2 * p01 + p02 + 2 * p10 + 4 * p11 + 2 * p12 + p20 + 2 * p21 + p22;
             let d_idx = drow + x;
             prove! { d_idx < w * h };
@@ -6388,7 +6479,12 @@ pub fn count_non_zero_u8(src: &[u8], n: usize) -> u64
 #[total]
 pub fn min_max_loc_gray(src: &[u8], w: usize, h: usize) -> (u8, u8, usize, usize, usize, usize)
     requires { (0 < w) × (0 < h) × (w ≤ 8192) × (h ≤ 8192) × (length src.now ≡ w * h) }
-    ensures { (result.2 < w) × (result.3 < h) × (result.4 < w) × (result.5 < h) }
+    ensures {
+        (result.2 < w) × (result.3 < h) × (result.4 < w) × (result.5 < h)
+        × (get_or src.now (result.3 * w + result.2) 0 ≡ result.0)
+        × (get_or src.now (result.5 * w + result.4) 0 ≡ result.1)
+        × specs.MinMaxBound src.now (w * h) result.0 result.1
+    }
 {
     let first = src[0];
     let mut mn: u8 = first;

@@ -364,3 +364,72 @@ in_range_pix src ch lo0 lo1 lo2 hi0 hi1 hi2 i =
 unfoldable pub count_nz_prefix : List ℕ → ℕ → ℕ
 count_nz_prefix xs zero = 0
 count_nz_prefix xs (suc m) = count_nz_prefix xs m + cond (ltb 0 (get_or xs m 0)) 1 0
+
+-- Letterbox coordinate unmapping specification.
+abbrev pub unmap_coord_spec : ℕ → ℕ → ℕ → ℕ → ℕ
+unmap_coord_spec coord pad orig_len scaled_len =
+    min (((coord - pad) * orig_len) / scaled_len) orig_len
+
+-- Global minimum and maximum bound over the first n elements of src.
+abbrev pub MinMaxBound : List ℕ → ℕ → ℕ → ℕ → Type 0
+MinMaxBound src n mn mx =
+    (k : ℕ) → k < n → (mn ≤ get_or src k 0) × (get_or src k 0 ≤ mx)
+
+-- Generalized HWC3 pixel value specification over the first n pixels of a (w x h) RGB image.
+abbrev pub PixelsHwc3Val : List ℕ → ℕ → ℕ → (ℕ → ℕ → ℕ → ℕ) → Type 0
+PixelsHwc3Val dst w n f =
+    (a b : ℕ) → a < w → b * w + a < n →
+        (get_or dst ((b * w + a) * 3) 0 ≡ f a b 0)
+        × (get_or dst ((b * w + a) * 3 + 1) 0 ≡ f a b 1)
+        × (get_or dst ((b * w + a) * 3 + 2) 0 ≡ f a b 2)
+
+-- 3x3 Gaussian blur on HWC3 (BORDER_REPLICATE).
+abbrev pub gaussian_3x3_hwc3 : List ℕ → ℕ → ℕ → ℕ → ℕ → ℕ → ℕ
+gaussian_3x3_hwc3 src w h x y c =
+    let ym = clamp_dec y in
+    let yp = clamp_inc y h in
+    let xm = clamp_dec x in
+    let xp = clamp_inc x w in
+    let r0 = ym * w in
+    let r1 = y * w in
+    let r2 = yp * w in
+    (get_or src ((r0 + xm) * 3 + c) 0 + 2 * get_or src ((r0 + x) * 3 + c) 0 + get_or src ((r0 + xp) * 3 + c) 0
+     + 2 * get_or src ((r1 + xm) * 3 + c) 0 + 4 * get_or src ((r1 + x) * 3 + c) 0 + 2 * get_or src ((r1 + xp) * 3 + c) 0
+     + get_or src ((r2 + xm) * 3 + c) 0 + 2 * get_or src ((r2 + x) * 3 + c) 0 + get_or src ((r2 + xp) * 3 + c) 0 + 8) / 16
+
+-- 3x3 neighborhood border coordinate mapping (d in {0,1,2} represents offset d - 1).
+-- bt: 0 = BORDER_CONSTANT, 1 = BORDER_REPLICATE, 2 = BORDER_REFLECT_101.
+abbrev pub border_oob_3x3 : ℕ → ℕ → ℕ → ℕ → Bool
+border_oob_3x3 i len bt d =
+    cond (eqb bt 0)
+        (cond (eqb d 0) (eqb i 0) (cond (eqb d 2) (eqb (i + 1) len) (eqb 0 1)))
+        (eqb 0 1)
+
+abbrev pub border_coord_3x3 : ℕ → ℕ → ℕ → ℕ → ℕ
+border_coord_3x3 i len bt d =
+    cond (eqb d 0)
+        (cond (ltb 0 i) (i - 1) (cond (eqb bt 1) 0 (cond (eqb len 1) 0 1)))
+        (cond (eqb d 1)
+            i
+            (cond (ltb (i + 1) len) (i + 1) (cond (eqb bt 1) (len - 1) (cond (eqb len 1) (len - 1) (len - 2)))))
+
+abbrev pub sample_border_3x3 : List ℕ → ℕ → ℕ → ℕ → ℕ → ℕ → ℕ → ℕ → ℕ → ℕ
+sample_border_3x3 src w h x y dx dy bt bval =
+    cond (border_oob_3x3 x w bt dx)
+        bval
+        (cond (border_oob_3x3 y h bt dy)
+            bval
+            (get_or src (border_coord_3x3 y h bt dy * w + border_coord_3x3 x w bt dx) 0))
+
+abbrev pub gaussian_3x3_border : List ℕ → ℕ → ℕ → ℕ → ℕ → ℕ → ℕ → ℕ
+gaussian_3x3_border src w h bt bval x y =
+    let p00 = sample_border_3x3 src w h x y 0 0 bt bval in
+    let p01 = sample_border_3x3 src w h x y 1 0 bt bval in
+    let p02 = sample_border_3x3 src w h x y 2 0 bt bval in
+    let p10 = sample_border_3x3 src w h x y 0 1 bt bval in
+    let p11 = sample_border_3x3 src w h x y 1 1 bt bval in
+    let p12 = sample_border_3x3 src w h x y 2 1 bt bval in
+    let p20 = sample_border_3x3 src w h x y 0 2 bt bval in
+    let p21 = sample_border_3x3 src w h x y 1 2 bt bval in
+    let p22 = sample_border_3x3 src w h x y 2 2 bt bval in
+    (p00 + 2 * p01 + p02 + 2 * p10 + 4 * p11 + 2 * p12 + p20 + 2 * p21 + p22 + 8) / 16

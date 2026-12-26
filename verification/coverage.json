@@ -1,8 +1,8 @@
 {
   "dynamic_current": {
     "kernel_L4": {
-      "passed": 20,
-      "ratio": 0.036298,
+      "passed": 22,
+      "ratio": 0.039927,
       "total": 551
     },
     "public_complete": {
@@ -15,8 +15,8 @@
   "frozen_baseline": {
     "ABC_all_symbols": {
       "kernel_L4": {
-        "passed": 20,
-        "ratio": 0.036298,
+        "passed": 22,
+        "ratio": 0.039927,
         "total": 551
       },
       "public_complete": {
@@ -27,8 +27,8 @@
     },
     "AB_all_ops": {
       "kernel_L4": {
-        "passed": 20,
-        "ratio": 0.064103,
+        "passed": 22,
+        "ratio": 0.070513,
         "total": 312
       },
       "public_complete": {
@@ -39,8 +39,8 @@
     },
     "A_non_python_ops": {
       "kernel_L4": {
-        "passed": 20,
-        "ratio": 0.075188,
+        "passed": 22,
+        "ratio": 0.082707,
         "total": 266
       },
       "public_complete": {
@@ -61,8 +61,10 @@
     "detect",
     "diou_above",
     "flip",
+    "gaussian_blur_3x3",
     "giou_above",
     "in_range",
+    "letterbox_unmap_rect",
     "lut",
     "nms",
     "rect32_iou_above",
@@ -75,12 +77,12 @@
   "kernel_level_distribution": {
     "L0": 224,
     "L1": 0,
-    "L2": 292,
+    "L2": 290,
     "L3": 15,
-    "L4": 20,
+    "L4": 22,
     "L5": 0
   },
-  "negative_controls_registered": 37,
+  "negative_controls_registered": 40,
   "public_complete_symbols": [],
   "schema_version": 1
 }

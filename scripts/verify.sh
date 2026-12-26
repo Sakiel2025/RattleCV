@@ -139,6 +139,9 @@ if [[ ${1:-} == --negative || ${1:-} == --negative-only ]]; then
     reject wrong_rot90_cw 's/let sb = ((h - 1 - dx) \* w + dy) \* 3;/let sb = (dx * w + dy) * 3;/' 'rot90_cw_idx|PixelsHwc3|goal|grind' vision vision
     reject wrong_in_range 's/v >= lo && v <= hi/v > lo && v <= hi/' 'leb|goal returns|grind' vision vision
     reject wrong_count_nz 's/let inc: u64 = if src\[i\] != 0 { 1 } else { 0 };/let inc: u64 = if src[i] == 0 { 1 } else { 0 };/' 'count_nz_prefix|loop-i-preserved|goal|grind' vision vision
+    reject wrong_letterbox_unmap 's/let clamped = if mapped < cap { mapped } else { cap };/let clamped = cap;/' 'unmap_coord_spec|goal returns|grind' vision vision
+    reject wrong_min_max_loc 's/if v > mx {/if v < mx {/' 'MinMaxBound|loop-x-preserved|goal|grind' vision vision
+    reject wrong_gaussian_hwc3 's/dst\[b11\] = gaussian_3x3_hwc3_at(src, w, h, x, y, 0);/dst[b11] = gaussian_3x3_hwc3_at(src, w, h, x, y, 1);/' 'gaussian_3x3_hwc3|PixelsHwc3Val|loop-x-preserved|goal|grind' vision vision
     reject duplicate_track 's/used\[j\] = true;/used[j] = false;/' 'expected type|grind|omega' tracker tracker
     reject kalman_var_grow 's/if raw > 0 { raw } else { 1 }/var_p + 1/' 'goal returns|overflow' tracker tracker
     (( count > 0 )) || exit 1

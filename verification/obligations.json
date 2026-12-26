@@ -8430,30 +8430,30 @@
       "spec_ref": null
     },
     "gaussian_blur_3x3": {
-      "audit_notes": "Gray 3x3 replicate proved; HWC3 and other border modes need full L4 + negative controls.",
+      "audit_notes": "Phase 2 Batch 5: all three production dispatch paths (gray replicate op 22, HWC3 replicate ops 47/49, gray selectable border op 59) proved to exact L4 functional specs, with wrong_gaussian_hwc3 negative control.",
       "backend": "cvextra",
       "baseline_group": "A1",
-      "complete_path_inventory": false,
+      "complete_path_inventory": true,
       "id": "SYM-360",
-      "kernel_level": "L3",
+      "kernel_level": "L4",
       "kind": "operator",
       "missing_obligations": [
-        "kernel_L4_functional_proof (currently L3)",
-        "dedicated_negative_control",
         "public_python_ipc_contract_refinement"
       ],
-      "negative_controls": [],
+      "negative_controls": [
+        "wrong_gaussian_hwc3"
+      ],
       "public_api_level": "L0",
       "python_module": "rattlecv._imgproc",
-      "rattle_impl_ref": "vision/src/lib.rt::gaussian_blur_3x3_gray",
+      "rattle_impl_ref": "vision/src/lib.rt::gaussian_blur_3x3_hwc3",
       "required_obligations": [
         "independent_math_spec",
         "kernel_L4_functional_proof",
         "dedicated_negative_control",
         "public_python_ipc_contract_refinement"
       ],
-      "reviewed_spec": false,
-      "spec_ref": "vision/specs/Lib.antt::Pixels"
+      "reviewed_spec": true,
+      "spec_ref": "vision/specs/Lib.antt::gaussian_3x3_hwc3"
     },
     "gemm": {
       "audit_notes": "Pending Phase 1-7 formal audit and proof.",
@@ -9881,31 +9881,30 @@
       "spec_ref": null
     },
     "letterbox_unmap_rect": {
-      "audit_notes": "Pending Phase 1-7 formal audit and proof.",
+      "audit_notes": "Phase 2 Batch 5: complete L4 proof of exact letterbox unmap coordinate clamping and None/Some validity on single Rattle path (op 31), with wrong_letterbox_unmap negative control.",
       "backend": "cvextra",
       "baseline_group": "A2",
-      "complete_path_inventory": false,
+      "complete_path_inventory": true,
       "id": "SYM-415",
-      "kernel_level": "L2",
+      "kernel_level": "L4",
       "kind": "operator",
       "missing_obligations": [
-        "independent_math_spec",
-        "kernel_L4_functional_proof",
-        "dedicated_negative_control",
         "public_python_ipc_contract_refinement"
       ],
-      "negative_controls": [],
+      "negative_controls": [
+        "wrong_letterbox_unmap"
+      ],
       "public_api_level": "L0",
       "python_module": "rattlecv._imgproc",
-      "rattle_impl_ref": null,
+      "rattle_impl_ref": "vision/src/lib.rt::letterbox_unmap_rect",
       "required_obligations": [
         "independent_math_spec",
         "kernel_L4_functional_proof",
         "dedicated_negative_control",
         "public_python_ipc_contract_refinement"
       ],
-      "reviewed_spec": false,
-      "spec_ref": null
+      "reviewed_spec": true,
+      "spec_ref": "vision/specs/Lib.antt::unmap_coord_spec"
     },
     "list_algorithms": {
       "audit_notes": "Pending Phase 1-7 formal audit and proof.",
@@ -10408,31 +10407,31 @@
       "spec_ref": null
     },
     "min_max_loc": {
-      "audit_notes": "Pending Phase 1-7 formal audit and proof.",
+      "audit_notes": "Phase 2 Batch 5: unmasked path min_max_loc_gray proved L4 (global MinMaxBound + witnessed coordinates + wrong_min_max_loc); masked path op 157 still L2 so overall kernel level is honestly L3.",
       "backend": "cvextra",
       "baseline_group": "A2",
-      "complete_path_inventory": false,
+      "complete_path_inventory": true,
       "id": "SYM-435",
-      "kernel_level": "L2",
+      "kernel_level": "L3",
       "kind": "operator",
       "missing_obligations": [
-        "independent_math_spec",
-        "kernel_L4_functional_proof",
-        "dedicated_negative_control",
+        "kernel_L4_functional_proof_masked_path",
         "public_python_ipc_contract_refinement"
       ],
-      "negative_controls": [],
+      "negative_controls": [
+        "wrong_min_max_loc"
+      ],
       "public_api_level": "L0",
       "python_module": "rattlecv._imgproc",
-      "rattle_impl_ref": null,
+      "rattle_impl_ref": "vision/src/lib.rt::min_max_loc_gray",
       "required_obligations": [
         "independent_math_spec",
         "kernel_L4_functional_proof",
         "dedicated_negative_control",
         "public_python_ipc_contract_refinement"
       ],
-      "reviewed_spec": false,
-      "spec_ref": null
+      "reviewed_spec": true,
+      "spec_ref": "vision/specs/Lib.antt::MinMaxBound"
     },
     "mix_channels": {
       "audit_notes": "Pending Phase 1-7 formal audit and proof.",
