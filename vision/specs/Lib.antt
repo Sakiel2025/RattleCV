@@ -325,3 +325,28 @@ Lut3Ch dst src lut3 n =
         (get_or dst (3 * i) 0 ≡ get_or lut3 (get_or src (3 * i) 0) 0)
         × (get_or dst (3 * i + 1) 0 ≡ get_or lut3 (256 + get_or src (3 * i + 1) 0) 0)
         × (get_or dst (3 * i + 2) 0 ≡ get_or lut3 (512 + get_or src (3 * i + 2) 0) 0)
+
+-- Reusable 3-channel HWC3 pixel-permutation specification.
+abbrev pub PixelsHwc3 : List ℕ → List ℕ → ℕ → ℕ → (ℕ → ℕ → ℕ) → Type 0
+PixelsHwc3 dst src dw n src_idx =
+    (x y : ℕ) → x < dw → y * dw + x < n →
+        let sb = (src_idx x y) * 3 in
+        let db = (y * dw + x) * 3 in
+        (get_or dst db 0 ≡ get_or src sb 0)
+        × (get_or dst (db + 1) 0 ≡ get_or src (sb + 1) 0)
+        × (get_or dst (db + 2) 0 ≡ get_or src (sb + 2) 0)
+
+abbrev pub flip_h_idx : ℕ → ℕ → ℕ → ℕ
+flip_h_idx w x y = y * w + (w - 1 - x)
+
+abbrev pub flip_v_idx : ℕ → ℕ → ℕ → ℕ → ℕ
+flip_v_idx w h x y = (h - 1 - y) * w + x
+
+abbrev pub rot90_cw_idx : ℕ → ℕ → ℕ → ℕ → ℕ
+rot90_cw_idx w h dx dy = (h - 1 - dx) * w + dy
+
+abbrev pub rot90_ccw_idx : ℕ → ℕ → ℕ → ℕ → ℕ
+rot90_ccw_idx w h dx dy = dx * w + (w - 1 - dy)
+
+abbrev pub rot180_idx : ℕ → ℕ → ℕ → ℕ → ℕ
+rot180_idx w h x y = (h - 1 - y) * w + (w - 1 - x)

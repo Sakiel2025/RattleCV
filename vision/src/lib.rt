@@ -2458,7 +2458,10 @@ pub fn flip_h_hwc3(src: &[u8], w: usize, h: usize, dst: &mut [u8])
         (0 < w) × (0 < h) × (w ≤ 8192) × (h ≤ 8192)
         × (length src.now ≡ 3 * w * h) × (length dst.old ≡ 3 * w * h)
     }
-    ensures { length dst.new ≡ 3 * w * h }
+    ensures {
+        (length dst.new ≡ 3 * w * h)
+        × specs.PixelsHwc3 dst.new src.now w (w * h) (specs.flip_h_idx w)
+    }
 {
     let mut y: usize = 0;
     while y < h {
@@ -2483,7 +2486,10 @@ pub fn flip_v_hwc3(src: &[u8], w: usize, h: usize, dst: &mut [u8])
         (0 < w) × (0 < h) × (w ≤ 8192) × (h ≤ 8192)
         × (length src.now ≡ 3 * w * h) × (length dst.old ≡ 3 * w * h)
     }
-    ensures { length dst.new ≡ 3 * w * h }
+    ensures {
+        (length dst.new ≡ 3 * w * h)
+        × specs.PixelsHwc3 dst.new src.now w (w * h) (specs.flip_v_idx w h)
+    }
 {
     let mut y: usize = 0;
     while y < h {
@@ -2509,7 +2515,10 @@ pub fn rotate_90_cw_hwc3(src: &[u8], w: usize, h: usize, dst: &mut [u8])
         (0 < w) × (0 < h) × (w ≤ 8192) × (h ≤ 8192)
         × (length src.now ≡ 3 * w * h) × (length dst.old ≡ 3 * h * w)
     }
-    ensures { length dst.new ≡ 3 * h * w }
+    ensures {
+        (length dst.new ≡ 3 * h * w)
+        × specs.PixelsHwc3 dst.new src.now h (w * h) (specs.rot90_cw_idx w h)
+    }
 {
     let mut dy: usize = 0;
     while dy < w {
@@ -2534,7 +2543,10 @@ pub fn rotate_90_ccw_hwc3(src: &[u8], w: usize, h: usize, dst: &mut [u8])
         (0 < w) × (0 < h) × (w ≤ 8192) × (h ≤ 8192)
         × (length src.now ≡ 3 * w * h) × (length dst.old ≡ 3 * h * w)
     }
-    ensures { length dst.new ≡ 3 * h * w }
+    ensures {
+        (length dst.new ≡ 3 * h * w)
+        × specs.PixelsHwc3 dst.new src.now h (w * h) (specs.rot90_ccw_idx w h)
+    }
 {
     let mut dy: usize = 0;
     while dy < w {
@@ -2559,7 +2571,10 @@ pub fn rotate_180_hwc3(src: &[u8], w: usize, h: usize, dst: &mut [u8])
         (0 < w) × (0 < h) × (w ≤ 8192) × (h ≤ 8192)
         × (length src.now ≡ 3 * w * h) × (length dst.old ≡ 3 * w * h)
     }
-    ensures { length dst.new ≡ 3 * w * h }
+    ensures {
+        (length dst.new ≡ 3 * w * h)
+        × specs.PixelsHwc3 dst.new src.now w (w * h) (specs.rot180_idx w h)
+    }
 {
     let mut y: usize = 0;
     while y < h {

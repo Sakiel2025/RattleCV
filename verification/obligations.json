@@ -8351,30 +8351,30 @@
       "spec_ref": null
     },
     "flip": {
-      "audit_notes": "flip_h_gray and flip_v_gray proved, but flip(-1)/HWC3/u16 paths need full coverage and negative controls.",
+      "audit_notes": "Phase 2 Batch 3: Complete L4 pixel/channel proofs across all Rattle paths (flip_h_gray, flip_v_gray, flip_h_hwc3, flip_v_hwc3, flip_h_u16, flip_v_u16) + wrong_flip_h negative control. Python/IPC wrapper still unproved.",
       "backend": "cvextra",
       "baseline_group": "A1",
-      "complete_path_inventory": false,
+      "complete_path_inventory": true,
       "id": "SYM-357",
-      "kernel_level": "L3",
+      "kernel_level": "L4",
       "kind": "operator",
       "missing_obligations": [
-        "kernel_L4_functional_proof (currently L3)",
-        "dedicated_negative_control",
         "public_python_ipc_contract_refinement"
       ],
-      "negative_controls": [],
+      "negative_controls": [
+        "wrong_flip_h"
+      ],
       "public_api_level": "L0",
       "python_module": "rattlecv._imgproc",
-      "rattle_impl_ref": "vision/src/lib.rt::flip_h_gray",
+      "rattle_impl_ref": "vision/src/lib.rt::flip_h_hwc3",
       "required_obligations": [
         "independent_math_spec",
         "kernel_L4_functional_proof",
         "dedicated_negative_control",
         "public_python_ipc_contract_refinement"
       ],
-      "reviewed_spec": false,
-      "spec_ref": "vision/specs/Lib.antt::flip_h"
+      "reviewed_spec": true,
+      "spec_ref": "vision/specs/Lib.antt::PixelsHwc3"
     },
     "flood_fill": {
       "audit_notes": "Pending Phase 1-7 formal audit and proof.",
@@ -11966,30 +11966,30 @@
       "spec_ref": null
     },
     "rotate": {
-      "audit_notes": "Gray 90CW/180/90CCW proved, but HWC3/u16 paths need full coverage and negative controls.",
+      "audit_notes": "Phase 2 Batch 3: Complete L4 pixel/channel proofs across all Rattle paths (rotate_90_cw/ccw/180 gray, HWC3, and u16) + wrong_rot90_cw negative control. Python/IPC wrapper still unproved.",
       "backend": "cvextra",
       "baseline_group": "A1",
-      "complete_path_inventory": false,
+      "complete_path_inventory": true,
       "id": "SYM-494",
-      "kernel_level": "L3",
+      "kernel_level": "L4",
       "kind": "operator",
       "missing_obligations": [
-        "kernel_L4_functional_proof (currently L3)",
-        "dedicated_negative_control",
         "public_python_ipc_contract_refinement"
       ],
-      "negative_controls": [],
+      "negative_controls": [
+        "wrong_rot90_cw"
+      ],
       "public_api_level": "L0",
       "python_module": "rattlecv._imgproc",
-      "rattle_impl_ref": "vision/src/lib.rt::rotate_90_cw_gray",
+      "rattle_impl_ref": "vision/src/lib.rt::rotate_90_cw_hwc3",
       "required_obligations": [
         "independent_math_spec",
         "kernel_L4_functional_proof",
         "dedicated_negative_control",
         "public_python_ipc_contract_refinement"
       ],
-      "reviewed_spec": false,
-      "spec_ref": "vision/specs/Lib.antt::Pixels"
+      "reviewed_spec": true,
+      "spec_ref": "vision/specs/Lib.antt::PixelsHwc3"
     },
     "run_batch": {
       "audit_notes": "Calls proved pipeline::detect per frame, but binary framing / multi-frame CLI dispatch lacks full L4 spec.",

@@ -135,6 +135,8 @@ if [[ ${1:-} == --negative || ${1:-} == --negative-only ]]; then
     reject wrong_lut 's/dst\[i\] = table\[idx\];/dst[i] = src[i];/' 'lut_spec|ElemSpec|goal|grind' vision vision
     reject wrong_conv3x3 's/dst\[idx\] = conv3x3_at_i32(src, w, h, x, y, k);/dst[idx] = 0;/' 'conv3x3_i32|PixelsI32|goal|grind' vision vision
     reject wrong_crop_roi 's/let srow = (ry + y) \* stride + rx_off;/let srow = y * stride;/' 'roi_byte|Pixels|goal|grind' vision vision
+    reject wrong_flip_h 's/let sb = (row + (w - 1 - x)) \* 3;/let sb = (row + x) * 3;/' 'flip_h_idx|PixelsHwc3|goal|grind' vision vision
+    reject wrong_rot90_cw 's/let sb = ((h - 1 - dx) \* w + dy) \* 3;/let sb = (dx * w + dy) * 3;/' 'rot90_cw_idx|PixelsHwc3|goal|grind' vision vision
     reject duplicate_track 's/used\[j\] = true;/used[j] = false;/' 'expected type|grind|omega' tracker tracker
     reject kalman_var_grow 's/if raw > 0 { raw } else { 1 }/var_p + 1/' 'goal returns|overflow' tracker tracker
     (( count > 0 )) || exit 1

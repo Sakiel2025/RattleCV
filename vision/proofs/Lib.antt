@@ -9,7 +9,7 @@ from std.List use List
 from std.Path use ◌≡◌, refl
 from std.Logic use inl, inr, ◌⊎◌
 use Rattle.vision.specs as specs
-from Rattle.vision.specs use Pixels, PixelsI32, ElemSpec, SwapRB, HsvSpec, Hwc3Nearest, Hwc4Nearest, sum_prefix, sum_list, f64_zero, Lut3Ch
+from Rattle.vision.specs use Pixels, PixelsI32, ElemSpec, SwapRB, HsvSpec, Hwc3Nearest, Hwc4Nearest, sum_prefix, sum_list, f64_zero, Lut3Ch, PixelsHwc3, flip_h_idx, flip_v_idx, rot90_cw_idx, rot90_ccw_idx, rot180_idx
 from RattleIntegers.Integer use ℤ, pos, neg_ℤ, ◌≤ℤ◌, ◌+ℤ◌
 from RattleIeee.Float use Float
 
@@ -740,4 +740,70 @@ pub rotate_180_u16-loop-x-preserved {𝓁} : needs.rotate_180_u16-loop-x-preserv
 rotate_180_u16-loop-x-preserved h =
     (omega, grind length-set, refl,
      extend_pixels _ _ _ _ _ _ _ _ h.loop-x-test.is omega (grind (h.d_idx.is, h.drow.is)) h.x.is h.loop-x.invariant.3
+         (grind (get_elem?-eq-get_or {A = ℕ} _ 0)))
+
+extend_pixels_hwc3 : (dst src : List ℕ) (dw x y next db sb v0 v1 v2 : ℕ) (src_idx : ℕ → ℕ → ℕ)
+    → x < dw → db ≡ (y * dw + x) * 3 → db + 2 < length dst → next ≡ x + 1
+    → sb ≡ (src_idx x y) * 3
+    → PixelsHwc3 dst src dw (y * dw + x) src_idx
+    → v0 ≡ get_or src sb 0 → v1 ≡ get_or src (sb + 1) 0 → v2 ≡ get_or src (sb + 2) 0
+    → PixelsHwc3 (set (set (set dst db v0) (db + 1) v1) (db + 2) v2) src dw (y * dw + next) src_idx
+extend_pixels_hwc3 dst src dw x y next db sb v0 v1 v2 src_idx hx hdb fits inc hsb prev hv0 hv1 hv2 a b ha before =
+    let cases : (b * dw + a < y * dw + x) ⊎ (b * dw + a ≡ y * dw + x) = omega in
+    elim cases [
+        inl earlier ↦
+            let old = prev a b ha earlier in
+            (grind (get_or-set-ne, length-set, old.0),
+             grind (get_or-set-ne, length-set, old.1),
+             grind (get_or-set-ne, length-set, old.2))
+      | inr same ↦
+            let pair = unique_pixel dw a b x y ha hx same in
+            (grind (get_or-set-ne, get_or-set_same, length-set, pair.0, pair.1),
+             grind (get_or-set-ne, get_or-set_same, length-set, pair.0, pair.1),
+             grind (get_or-set-ne, get_or-set_same, length-set, pair.0, pair.1))
+    ]
+
+pub flip_h_hwc3-loop-x-preserved {𝓁} : needs.flip_h_hwc3-loop-x-preserved-goal {𝓁}
+flip_h_hwc3-loop-x-preserved h =
+    (omega, grind length-set, refl,
+     extend_pixels_hwc3 h.loop-x.dst h.args.src.now h.args.w h.loop-x.x h.loop-y.y h.x.result h.db.result h.sb.result _ _ _ (flip_h_idx h.args.w)
+         h.loop-x-test.is (grind (h.db.is, h.row.is)) omega h.x.is (grind (h.sb.is, h.row.is)) h.loop-x.invariant.3
+         (grind (get_elem?-eq-get_or {A = ℕ} _ 0))
+         (grind (get_elem?-eq-get_or {A = ℕ} _ 0))
+         (grind (get_elem?-eq-get_or {A = ℕ} _ 0)))
+
+pub flip_v_hwc3-loop-x-preserved {𝓁} : needs.flip_v_hwc3-loop-x-preserved-goal {𝓁}
+flip_v_hwc3-loop-x-preserved h =
+    (omega, grind length-set, refl,
+     extend_pixels_hwc3 h.loop-x.dst h.args.src.now h.args.w h.loop-x.x h.loop-y.y h.x.result h.db.result h.sb.result _ _ _ (flip_v_idx h.args.w h.args.h)
+         h.loop-x-test.is (grind (h.db.is, h.drow.is)) omega h.x.is (grind (h.sb.is, h.srow.is)) h.loop-x.invariant.3
+         (grind (get_elem?-eq-get_or {A = ℕ} _ 0))
+         (grind (get_elem?-eq-get_or {A = ℕ} _ 0))
+         (grind (get_elem?-eq-get_or {A = ℕ} _ 0)))
+
+pub rotate_90_cw_hwc3-loop-dx-preserved {𝓁} : needs.rotate_90_cw_hwc3-loop-dx-preserved-goal {𝓁}
+rotate_90_cw_hwc3-loop-dx-preserved h =
+    (omega, grind length-set, refl,
+     extend_pixels_hwc3 h.loop-dx.dst h.args.src.now h.args.h h.loop-dx.dx h.loop-dy.dy h.dx.result h.db.result h.sb.result _ _ _ (rot90_cw_idx h.args.w h.args.h)
+         h.loop-dx-test.is (grind (h.db.is, h.drow.is)) omega h.dx.is (grind h.sb.is) h.loop-dx.invariant.3
+         (grind (get_elem?-eq-get_or {A = ℕ} _ 0))
+         (grind (get_elem?-eq-get_or {A = ℕ} _ 0))
+         (grind (get_elem?-eq-get_or {A = ℕ} _ 0)))
+
+pub rotate_90_ccw_hwc3-loop-dx-preserved {𝓁} : needs.rotate_90_ccw_hwc3-loop-dx-preserved-goal {𝓁}
+rotate_90_ccw_hwc3-loop-dx-preserved h =
+    (omega, grind length-set, refl,
+     extend_pixels_hwc3 h.loop-dx.dst h.args.src.now h.args.h h.loop-dx.dx h.loop-dy.dy h.dx.result h.db.result h.sb.result _ _ _ (rot90_ccw_idx h.args.w h.args.h)
+         h.loop-dx-test.is (grind (h.db.is, h.drow.is)) omega h.dx.is (grind h.sb.is) h.loop-dx.invariant.3
+         (grind (get_elem?-eq-get_or {A = ℕ} _ 0))
+         (grind (get_elem?-eq-get_or {A = ℕ} _ 0))
+         (grind (get_elem?-eq-get_or {A = ℕ} _ 0)))
+
+pub rotate_180_hwc3-loop-x-preserved {𝓁} : needs.rotate_180_hwc3-loop-x-preserved-goal {𝓁}
+rotate_180_hwc3-loop-x-preserved h =
+    (omega, grind length-set, refl,
+     extend_pixels_hwc3 h.loop-x.dst h.args.src.now h.args.w h.loop-x.x h.loop-y.y h.x.result h.db.result h.sb.result _ _ _ (rot180_idx h.args.w h.args.h)
+         h.loop-x-test.is (grind (h.db.is, h.drow.is)) omega h.x.is (grind (h.sb.is, h.srow.is)) h.loop-x.invariant.3
+         (grind (get_elem?-eq-get_or {A = ℕ} _ 0))
+         (grind (get_elem?-eq-get_or {A = ℕ} _ 0))
          (grind (get_elem?-eq-get_or {A = ℕ} _ 0)))
