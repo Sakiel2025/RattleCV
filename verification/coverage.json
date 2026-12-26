@@ -1,8 +1,8 @@
 {
   "dynamic_current": {
     "kernel_L4": {
-      "passed": 18,
-      "ratio": 0.032668,
+      "passed": 20,
+      "ratio": 0.036298,
       "total": 551
     },
     "public_complete": {
@@ -15,8 +15,8 @@
   "frozen_baseline": {
     "ABC_all_symbols": {
       "kernel_L4": {
-        "passed": 18,
-        "ratio": 0.032668,
+        "passed": 20,
+        "ratio": 0.036298,
         "total": 551
       },
       "public_complete": {
@@ -27,8 +27,8 @@
     },
     "AB_all_ops": {
       "kernel_L4": {
-        "passed": 18,
-        "ratio": 0.057692,
+        "passed": 20,
+        "ratio": 0.064103,
         "total": 312
       },
       "public_complete": {
@@ -39,8 +39,8 @@
     },
     "A_non_python_ops": {
       "kernel_L4": {
-        "passed": 18,
-        "ratio": 0.067669,
+        "passed": 20,
+        "ratio": 0.075188,
         "total": 266
       },
       "public_complete": {
@@ -56,11 +56,13 @@
     "box_blur_3x3",
     "clip_rect",
     "conv3x3_i32",
+    "count_non_zero",
     "crop_roi",
     "detect",
     "diou_above",
     "flip",
     "giou_above",
+    "in_range",
     "lut",
     "nms",
     "rect32_iou_above",
@@ -73,12 +75,12 @@
   "kernel_level_distribution": {
     "L0": 224,
     "L1": 0,
-    "L2": 294,
+    "L2": 292,
     "L3": 15,
-    "L4": 18,
+    "L4": 20,
     "L5": 0
   },
-  "negative_controls_registered": 35,
+  "negative_controls_registered": 37,
   "public_complete_symbols": [],
   "schema_version": 1
 }

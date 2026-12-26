@@ -9,7 +9,7 @@ from std.List use List
 from std.Path use ◌≡◌, refl
 from std.Logic use inl, inr, ◌⊎◌
 use Rattle.vision.specs as specs
-from Rattle.vision.specs use Pixels, PixelsI32, ElemSpec, SwapRB, HsvSpec, Hwc3Nearest, Hwc4Nearest, sum_prefix, sum_list, f64_zero, Lut3Ch, PixelsHwc3, flip_h_idx, flip_v_idx, rot90_cw_idx, rot90_ccw_idx, rot180_idx
+from Rattle.vision.specs use Pixels, PixelsI32, ElemSpec, SwapRB, HsvSpec, Hwc3Nearest, Hwc4Nearest, sum_prefix, sum_list, f64_zero, Lut3Ch, PixelsHwc3, flip_h_idx, flip_v_idx, rot90_cw_idx, rot90_ccw_idx, rot180_idx, count_nz_prefix
 from RattleIntegers.Integer use ℤ, pos, neg_ℤ, ◌≤ℤ◌, ◌+ℤ◌
 from RattleIeee.Float use Float
 
@@ -807,3 +807,21 @@ rotate_180_hwc3-loop-x-preserved h =
          (grind (get_elem?-eq-get_or {A = ℕ} _ 0))
          (grind (get_elem?-eq-get_or {A = ℕ} _ 0))
          (grind (get_elem?-eq-get_or {A = ℕ} _ 0)))
+
+pub in_range_u8-loop-i-preserved {𝓁} : needs.in_range_u8-loop-i-preserved-goal {𝓁}
+in_range_u8-loop-i-preserved h =
+    (omega, grind length-set, refl,
+     extend_elem _ _ _ _ _ omega h.i.is h.loop-i.invariant.3 grind)
+
+count_nz_step : (xs : List ℕ) (i : ℕ) → count_nz_prefix xs (i + 1) ≡ count_nz_prefix xs i + (elim (get_or xs i 0) [ zero ↦ 0 | suc _ ↦ 1 ])
+unfolding count_nz_prefix
+count_nz_step xs i = grind
+
+pub count_non_zero_u8-loop-i-init {𝓁} : needs.count_non_zero_u8-loop-i-init-goal {𝓁}
+unfolding count_nz_prefix
+count_non_zero_u8-loop-i-init h = (omega, omega, refl)
+
+pub count_non_zero_u8-loop-i-preserved {𝓁} : needs.count_non_zero_u8-loop-i-preserved-goal {𝓁}
+unfolding count_nz_prefix
+count_non_zero_u8-loop-i-preserved h =
+    (omega, omega, grind (get_elem?-eq-get_or {A = ℕ} _ 0, count_nz_step h.args.src.now h.loop-i.i))

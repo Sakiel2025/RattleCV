@@ -6,7 +6,7 @@ from RattleIntegers.Integer use pos, neg_ℤ, ◌≤ℤ◌
 from native.List use length, get_or
 from std.Path use ◌≡◌
 from Prim.Native.Nat use ◌+◌
-from Rattle.vision.specs use Pixels, PixelsI32, ElemSpec, SwapRB, HsvSpec, Hwc3Nearest, Hwc4Nearest, sum_list, nearest, linear, linear_center, border_const, flip_h, flip_v, thresh_bin, bt601_gray, gaussian_3x3, erode_3x3, dilate_3x3, sobel_mag_3x3, rot90_cw, rot90_ccw, rot180, box_blur_3x3, conv3x3_i32, roi_byte, HungarianRange, HungarianInjective, HungarianCostGated, DistinctValidIndices, NonEmptyClusters, lut_spec, Lut3Ch, PixelsHwc3, flip_h_idx, flip_v_idx, rot90_cw_idx, rot90_ccw_idx, rot180_idx
+from Rattle.vision.specs use Pixels, PixelsI32, ElemSpec, SwapRB, HsvSpec, Hwc3Nearest, Hwc4Nearest, sum_list, nearest, linear, linear_center, border_const, flip_h, flip_v, thresh_bin, bt601_gray, gaussian_3x3, erode_3x3, dilate_3x3, sobel_mag_3x3, rot90_cw, rot90_ccw, rot180, box_blur_3x3, conv3x3_i32, roi_byte, HungarianRange, HungarianInjective, HungarianCostGated, DistinctValidIndices, NonEmptyClusters, lut_spec, Lut3Ch, PixelsHwc3, flip_h_idx, flip_v_idx, rot90_cw_idx, rot90_ccw_idx, rot180_idx, in_range_pix, count_nz_prefix
 
 abbrev pub resize_nearest_gray {𝓁} : resize_nearest_gray-given {𝓁, _}
 resize_nearest_gray = record {
@@ -922,7 +922,9 @@ bitwise_op_simd_u8 = record {
 
 abbrev pub in_range_u8 {𝓁} : in_range_u8-given {𝓁, _}
 in_range_u8 = record {
-    loop-i = λ now. (now.i ≤ now.n_pix) × (length now.dst.old ≡ now.n_pix);
+    loop-i = λ now. (now.i ≤ now.n_pix) × (length now.dst.old ≡ now.n_pix)
+        × (now.dst.new ≡ now.args.dst.new)
+        × ElemSpec now.dst.old now.i (in_range_pix now.src.now now.ch now.lo0 now.lo1 now.lo2 now.hi0 now.hi1 now.hi2);
     loop-i-measure = λ now. now.n_pix - now.i;
 }
 
@@ -942,7 +944,7 @@ add_weighted_q8_u8 = record {
 
 abbrev pub count_non_zero_u8 {𝓁} : count_non_zero_u8-given {𝓁, _}
 count_non_zero_u8 = record {
-    loop-i = λ now. (now.i ≤ now.n) × (now.cnt ≤ now.i);
+    loop-i = λ now. (now.i ≤ now.n) × (now.cnt ≤ now.i) × (now.cnt ≡ count_nz_prefix now.src.now now.i);
     loop-i-measure = λ now. now.n - now.i;
 }
 

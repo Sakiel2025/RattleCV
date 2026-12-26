@@ -5,7 +5,7 @@ from std.Logic use ◌⊎◌
 from RattleIeee.Float use Float, binary64
 from RattleIeee.Compare use le
 from RattleIeee.Bits use of_bits
-from native.Bool use ltb, leb
+from native.Bool use eqb, ltb, leb
 from std.List use List
 from native.List use get_or
 from std.Path use ◌≡◌
@@ -350,3 +350,17 @@ rot90_ccw_idx w h dx dy = dx * w + (w - 1 - dy)
 
 abbrev pub rot180_idx : ℕ → ℕ → ℕ → ℕ → ℕ
 rot180_idx w h x y = (h - 1 - y) * w + (w - 1 - x)
+
+-- Elementwise in_range specification (1-channel and 3-channel HWC3).
+abbrev pub in_range_pix : List ℕ → ℕ → ℕ → ℕ → ℕ → ℕ → ℕ → ℕ → ℕ → ℕ
+in_range_pix src ch lo0 lo1 lo2 hi0 hi1 hi2 i =
+    cond (eqb ch 1)
+        (cond (leb lo0 (get_or src i 0) && leb (get_or src i 0) hi0) 255 0)
+        (cond (leb lo0 (get_or src (i * 3) 0) && leb (get_or src (i * 3) 0) hi0
+            && leb lo1 (get_or src (i * 3 + 1) 0) && leb (get_or src (i * 3 + 1) 0) hi1
+            && leb lo2 (get_or src (i * 3 + 2) 0) && leb (get_or src (i * 3 + 2) 0) hi2) 255 0)
+
+-- Recursive exact non-zero prefix count specification.
+unfoldable pub count_nz_prefix : List ℕ → ℕ → ℕ
+count_nz_prefix xs zero = 0
+count_nz_prefix xs (suc m) = count_nz_prefix xs m + cond (ltb 0 (get_or xs m 0)) 1 0

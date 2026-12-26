@@ -6242,6 +6242,44 @@ pub fn bitwise_op_simd_u8(a: &[u8], b: &[u8], n: usize, mode: u8, dst: &mut [u8]
     }
 }
 
+#[total]
+fn in_range_at(
+    src: &[u8],
+    n_pix: usize,
+    ch: usize,
+    lo0: u8,
+    lo1: u8,
+    lo2: u8,
+    hi0: u8,
+    hi1: u8,
+    hi2: u8,
+    i: usize,
+) -> u8
+    requires {
+        (n_pix ≤ 67108864)
+        × ((ch ≡ 1) ⊎ (ch ≡ 3))
+        × (length src.now ≡ n_pix * ch)
+        × (i < n_pix)
+    }
+    ensures { result ≡ specs.in_range_pix src.now ch lo0 lo1 lo2 hi0 hi1 hi2 i }
+{
+    if ch == 1 {
+        let v0 = src[i];
+        if v0 >= lo0 && v0 <= hi0 { 255 } else { 0 }
+    } else {
+        let base = i * 3;
+        prove! { base + 2 < n_pix * 3 };
+        let v0 = src[base];
+        let v1 = src[base + 1];
+        let v2 = src[base + 2];
+        if v0 >= lo0 && v0 <= hi0 && v1 >= lo1 && v1 <= hi1 && v2 >= lo2 && v2 <= hi2 {
+            255
+        } else {
+            0
+        }
+    }
+}
+
 // Verified range threshold mask: dst[p] = 255 if lo <= src[p] <= hi (all channels), else 0.
 // Supports ch == 1 (grayscale) or ch == 3 (HWC3 RGB/HSV).
 #[total]
@@ -6259,30 +6297,19 @@ pub fn in_range_u8(
 )
     requires {
         (n_pix ≤ 67108864)
-        × (0 < ch) × (ch ≤ 3)
+        × ((ch ≡ 1) ⊎ (ch ≡ 3))
         × (length src.now ≡ n_pix * ch)
         × (length dst.old ≡ n_pix)
     }
-    ensures { length dst.new ≡ n_pix }
+    ensures {
+        (length dst.new ≡ n_pix)
+        × specs.ElemSpec dst.new n_pix (specs.in_range_pix src.now ch lo0 lo1 lo2 hi0 hi1 hi2)
+    }
 {
     let mut i: usize = 0;
     while i < n_pix {
         prove! { i < n_pix };
-        if ch == 1 {
-            let v0 = src[i];
-            dst[i] = if v0 >= lo0 && v0 <= hi0 { 255 } else { 0 };
-        } else if ch == 3 {
-            let base = i * 3;
-            prove! { base + 2 < n_pix * 3 };
-            let v0 = src[base];
-            let v1 = src[base + 1];
-            let v2 = src[base + 2];
-            dst[i] = if v0 >= lo0 && v0 <= hi0 && v1 >= lo1 && v1 <= hi1 && v2 >= lo2 && v2 <= hi2 {
-                255
-            } else {
-                0
-            };
-        }
+        dst[i] = in_range_at(src, n_pix, ch, lo0, lo1, lo2, hi0, hi1, hi2, i);
         i += 1;
     }
 }
@@ -6341,15 +6368,14 @@ pub fn add_weighted_q8_u8(
 #[total]
 pub fn count_non_zero_u8(src: &[u8], n: usize) -> u64
     requires { (n ≤ 201326592) × (length src.now ≡ n) }
-    ensures { result ≤ n }
+    ensures { (result ≤ n) × (result ≡ specs.count_nz_prefix src.now n) }
 {
     let mut cnt: u64 = 0;
     let mut i: usize = 0;
     while i < n {
         prove! { i < n };
-        if src[i] != 0 {
-            cnt += 1;
-        }
+        let inc: u64 = if src[i] != 0 { 1 } else { 0 };
+        cnt += inc;
         i += 1;
     }
     cnt

@@ -5874,31 +5874,30 @@
       "spec_ref": null
     },
     "count_non_zero": {
-      "audit_notes": "Pending Phase 1-7 formal audit and proof.",
+      "audit_notes": "Phase 2 Batch 4: Complete L4 recursive prefix-count proof (count_nz_prefix) + wrong_count_nz negative control. Python/IPC wrapper still unproved.",
       "backend": "cvextra",
       "baseline_group": "A2",
-      "complete_path_inventory": false,
+      "complete_path_inventory": true,
       "id": "SYM-263",
-      "kernel_level": "L2",
+      "kernel_level": "L4",
       "kind": "operator",
       "missing_obligations": [
-        "independent_math_spec",
-        "kernel_L4_functional_proof",
-        "dedicated_negative_control",
         "public_python_ipc_contract_refinement"
       ],
-      "negative_controls": [],
+      "negative_controls": [
+        "wrong_count_nz"
+      ],
       "public_api_level": "L0",
       "python_module": "rattlecv._imgproc",
-      "rattle_impl_ref": null,
+      "rattle_impl_ref": "vision/src/lib.rt::count_non_zero_u8",
       "required_obligations": [
         "independent_math_spec",
         "kernel_L4_functional_proof",
         "dedicated_negative_control",
         "public_python_ipc_contract_refinement"
       ],
-      "reviewed_spec": false,
-      "spec_ref": null
+      "reviewed_spec": true,
+      "spec_ref": "vision/specs/Lib.antt::count_nz_prefix"
     },
     "create_akaze": {
       "audit_notes": "Pending Phase 1-7 formal audit and proof.",
@@ -9511,31 +9510,30 @@
       "spec_ref": null
     },
     "in_range": {
-      "audit_notes": "Pending Phase 1-7 formal audit and proof.",
+      "audit_notes": "Phase 2 Batch 4: Complete L4 ElemSpec/in_range_pix proof for both 1-channel and 3-channel HWC3 paths + wrong_in_range negative control. Python/IPC wrapper still unproved.",
       "backend": "cvextra",
       "baseline_group": "A2",
-      "complete_path_inventory": false,
+      "complete_path_inventory": true,
       "id": "SYM-401",
-      "kernel_level": "L2",
+      "kernel_level": "L4",
       "kind": "operator",
       "missing_obligations": [
-        "independent_math_spec",
-        "kernel_L4_functional_proof",
-        "dedicated_negative_control",
         "public_python_ipc_contract_refinement"
       ],
-      "negative_controls": [],
+      "negative_controls": [
+        "wrong_in_range"
+      ],
       "public_api_level": "L0",
       "python_module": "rattlecv._imgproc",
-      "rattle_impl_ref": null,
+      "rattle_impl_ref": "vision/src/lib.rt::in_range_u8",
       "required_obligations": [
         "independent_math_spec",
         "kernel_L4_functional_proof",
         "dedicated_negative_control",
         "public_python_ipc_contract_refinement"
       ],
-      "reviewed_spec": false,
-      "spec_ref": null
+      "reviewed_spec": true,
+      "spec_ref": "vision/specs/Lib.antt::in_range_pix"
     },
     "init_undistort_rectify_map": {
       "audit_notes": "Pending Phase 1-7 formal audit and proof.",
