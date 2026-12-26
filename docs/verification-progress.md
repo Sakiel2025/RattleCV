@@ -2,18 +2,19 @@
 
 - **Branch**: `verify/functional-coverage-100`
 - **Base commit (`main`)**: `23dea0c54d90cc5d6b48016689f342da3f88eda2`
-- **Last 100% Green Full CI Run**: [51945739497](https://github.com/Sakiel2025/RattleCV/actions/runs/51945739497) (`dd4fb93`, `mode=full`: `plan` ✅, `verify` ✅, `negative (0/1/2)` ✅, `wheel` ✅, `verify-x86-model` ✅, `ci-result` ✅)
-- **Current Phase**: Phase 2 Batch 7 (fixed `h.at_u8-v.result`; added AVX2 `u8x32` SIMD proof for `threshold_binary_simd_u8` → `threshold_binary` complete 3-path L4; added `convert_scale_abs_i32` single-path L4; added `erode_3x3_hwc3` & `dilate_3x3_hwc3` L4; added `wrong_thresh_simd` & `wrong_convert_scale_abs` negative controls).
+- **Last 100% Green Full CI Run**: [51945739497](https://github.com/Sakiel2025/RattleCV/actions/runs/51945739497) (`dd4fb93`, #103: `18/266` Kernel L4 verified)
+- **Batch 7 Run #114**: [51961328021](https://github.com/Sakiel2025/RattleCV/actions/runs/51961328021) (`f3390e6`): `plan` ✅, `verify` ✅ (18m14s), `negative (0)` ✅, `negative (1)` ✅, `verify-x86-model` ✅ (1m10s), `wheel` ✅ (30s); `negative (2)` hit 60m job timeout on 43 controls ÷ 3 shards (zero proof/control failures) → scaled negative matrix to 6 shards (`[0..5]`, all 43 controls preserved).
+- **Current Phase**: Stabilizing Batch 7 to 100% full CI green with strict `CI-Verified` vs `Pending CI` separation (`verification/check_coverage.py`), 6-shard negative parallelism, and lightweight `fast-proof-check.yml` (`workflow_dispatch`). No new algorithm batch pushed until full CI is 100% green.
 
-## Coverage Snapshot (Exact Integers)
+## Coverage Snapshot (Exact Integers — Strict CI-Verified vs Pending CI)
 
-| Frozen Set | Kernel L4 Proved | Public End-to-End Complete | Target |
-| --- | ---: | ---: | ---: |
-| A (Original non-Python ops) | 28/266 | 0/266 | 266/266 |
-| A + B (All operators) | 28/312 | 0/312 | 312/312 |
-| A + B + C (All public symbols) | 28/551 | 163/551 | 551/551 |
+| Frozen Set | Kernel L4 (CI-Verified) | Kernel L4 (Pending CI) | Public Complete (CI-Verified) | Public Complete (Pending CI) | Target |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| A (Original non-Python ops) | 18/266 | 10 | 0/266 | 0 | 266/266 |
+| A + B (All operators) | 18/312 | 10 | 0/312 | 0 | 312/312 |
+| A + B + C (All public symbols) | 18/551 | 10 | 0/551 | 163 | 551/551 |
 
-- **Group C Contract Verification (separate from algorithm proofs)**: `C_constant`: **163/163**, `C_class`: 0/33, `C_gui`: 0/32, `C_debug`: 0/8, `C_nonfree_api`: 0/3.
+- **Group C Contract Verification (separate from algorithm proofs)**: `C_constant`: **0/163 CI-Verified (+163 Pending CI)**, `C_class`: 0/33, `C_gui`: 0/32, `C_debug`: 0/8, `C_nonfree_api`: 0/3.
 
 ### Audited Kernel L4 Symbols (28)
 - **Original A1 audited & verified L4 (11)**: `adaptive_classify`, `bilinear_q8`, `box_blur_3x3`, `detect`, `diou_above` *(strengthened with `diou_gt` + `inclusive_diou`)*, `giou_above`, `nms`, `rgb_to_gray`, `sobel_mag_3x3`, `soft_nms_score`, `swap_rb`.

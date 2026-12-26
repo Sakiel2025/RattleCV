@@ -1,0 +1,48 @@
+name: Fast Proof Check
+
+on:
+  workflow_dispatch:
+    inputs:
+      targets:
+        description: "Space-separated Bazel proof targets to check"
+        required: false
+        default: "//rattlecv:rattlecv //sort:sort //pipeline:pipeline //metrics:metrics //tracker:tracker //vision:vision"
+        type: string
+
+permissions: {}
+
+concurrency:
+  group: fast-proof-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  proof-check:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - name: Install pinned compiler and Bazelisk
+        run: bash scripts/setup-ci.sh
+      - name: Cache Bazel dependencies and build outputs
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        env:
+          TOOLCHAIN: ${{ hashFiles('.bazelversion', '.bazelrc', 'MODULE.bazel', 'MODULE.bazel.lock', 'scripts/setup-ci.sh') }}
+        with:
+          path: ${{ runner.temp }}/rattlecv-bazel
+          key: bazel-v1-ubuntu24-${{ runner.arch }}-${{ env.TOOLCHAIN }}-${{ hashFiles('**/*.rt', '**/*.antt', '**/BUILD.bazel', '**/*.bzl') }}
+          restore-keys: |
+            bazel-v1-ubuntu24-${{ runner.arch }}-${{ env.TOOLCHAIN }}-
+      - name: Check Rattle contracts and AnTT theorems (fast iteration only)
+        env:
+          RATTLECV_CACHE: ${{ runner.temp }}/rattlecv-bazel
+          TARGETS: ${{ inputs.targets }}
+        run: |
+          python3 verification/check_coverage.py --check
+          # shellcheck disable=SC2086
+          bazel build --override_module=rattle="$RATTLE_ROOT" \
+            --repository_cache="$RATTLECV_CACHE/repos" \
+            --disk_cache="$RATTLECV_CACHE/actions" \
+            --jobs=2 $TARGETS

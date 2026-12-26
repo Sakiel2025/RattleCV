@@ -101,13 +101,18 @@ def compute_coverage() -> tuple[dict, list[str]]:
         errors.append("Missing verification/constants_spec.json or python/rattlecv/__init__.pyi")
 
     # 3. Audit evidence for every entry claiming kernel_level == L4 or public_api_level == L4
-    kernel_l4: set[str] = set()
-    public_passed: set[str] = set()
+    kernel_l4_verified: set[str] = set()
+    kernel_l4_pending: set[str] = set()
+    public_verified: set[str] = set()
+    public_pending: set[str] = set()
     level_counts: dict[str, int] = {"L0": 0, "L1": 0, "L2": 0, "L3": 0, "L4": 0, "L5": 0}
 
     for name, ob in obligations.items():
         kl = ob.get("kernel_level", "L0")
         pl = ob.get("public_api_level", "L0")
+        ci_status = ob.get("ci_status", "pending")
+        if ci_status not in ("verified", "pending"):
+            errors.append(f"{name}: invalid ci_status {ci_status!r} (must be 'verified' or 'pending')")
         level_counts[kl] = level_counts.get(kl, 0) + 1
 
         if kl in ("L4", "L5"):
@@ -121,7 +126,10 @@ def compute_coverage() -> tuple[dict, list[str]]:
                 if nc not in neg_labels:
                     errors.append(f"{name}: negative control {nc!r} not found in scripts/verify.sh")
             if ok_spec and ok_impl and ob.get("reviewed_spec"):
-                kernel_l4.add(name)
+                if ci_status == "verified":
+                    kernel_l4_verified.add(name)
+                else:
+                    kernel_l4_pending.add(name)
 
         if (
             pl in ("L4", "L5")
@@ -129,7 +137,13 @@ def compute_coverage() -> tuple[dict, list[str]]:
             and ob.get("complete_path_inventory")
             and not ob.get("missing_obligations")
         ):
-            public_passed.add(name)
+            if ci_status == "verified":
+                public_verified.add(name)
+            else:
+                public_pending.add(name)
+
+    kernel_l4 = kernel_l4_verified
+    public_passed = public_verified
 
     def _stat(target: set[str], passed: set[str]) -> dict:
         n = len(target)
@@ -137,37 +151,48 @@ def compute_coverage() -> tuple[dict, list[str]]:
         return {"passed": k, "total": n, "ratio": round(k / n, 6) if n else 1.0}
 
     cov = {
-        "schema_version": 1,
+        "schema_version": 2,
         "frozen_baseline": {
             "A_non_python_ops": {
-                "kernel_L4": _stat(set_A, kernel_l4),
-                "public_complete": _stat(set_A, public_passed),
+                "kernel_L4_verified": _stat(set_A, kernel_l4_verified),
+                "kernel_L4_pending": _stat(set_A, kernel_l4_pending),
+                "public_complete_verified": _stat(set_A, public_verified),
+                "public_complete_pending": _stat(set_A, public_pending),
             },
             "AB_all_ops": {
-                "kernel_L4": _stat(set_AB, kernel_l4),
-                "public_complete": _stat(set_AB, public_passed),
+                "kernel_L4_verified": _stat(set_AB, kernel_l4_verified),
+                "kernel_L4_pending": _stat(set_AB, kernel_l4_pending),
+                "public_complete_verified": _stat(set_AB, public_verified),
+                "public_complete_pending": _stat(set_AB, public_pending),
             },
             "ABC_all_symbols": {
-                "kernel_L4": _stat(set_ABC, kernel_l4),
-                "public_complete": _stat(set_ABC, public_passed),
+                "kernel_L4_verified": _stat(set_ABC, kernel_l4_verified),
+                "kernel_L4_pending": _stat(set_ABC, kernel_l4_pending),
+                "public_complete_verified": _stat(set_ABC, public_verified),
+                "public_complete_pending": _stat(set_ABC, public_pending),
             },
         },
         "dynamic_current": {
             "total_live_exports": len(live_exports),
-            "kernel_L4": _stat(live_exports, kernel_l4),
-            "public_complete": _stat(live_exports, public_passed),
+            "kernel_L4_verified": _stat(live_exports, kernel_l4_verified),
+            "kernel_L4_pending": _stat(live_exports, kernel_l4_pending),
+            "public_complete_verified": _stat(live_exports, public_verified),
+            "public_complete_pending": _stat(live_exports, public_pending),
         },
         "kernel_level_distribution": level_counts,
         "group_C_contracts": {
-            "C_constant": _stat(set(groups["C_constant"]), public_passed & const_verified),
-            "C_class": _stat(set(groups["C_class"]), public_passed),
-            "C_gui": _stat(set(groups["C_gui"]), public_passed),
-            "C_debug": _stat(set(groups["C_debug"]), public_passed),
-            "C_nonfree_api": _stat(set(groups["C_nonfree_api"]), public_passed),
+            "C_constant_verified": _stat(set(groups["C_constant"]), public_verified & const_verified),
+            "C_constant_pending": _stat(set(groups["C_constant"]), public_pending & const_verified),
+            "C_class_verified": _stat(set(groups["C_class"]), public_verified),
+            "C_gui_verified": _stat(set(groups["C_gui"]), public_verified),
+            "C_debug_verified": _stat(set(groups["C_debug"]), public_verified),
+            "C_nonfree_api_verified": _stat(set(groups["C_nonfree_api"]), public_verified),
         },
         "negative_controls_registered": len(neg_labels),
-        "kernel_L4_symbols": sorted(kernel_l4),
-        "public_complete_symbols": sorted(public_passed),
+        "kernel_L4_verified_symbols": sorted(kernel_l4_verified),
+        "kernel_L4_pending_symbols": sorted(kernel_l4_pending),
+        "public_complete_verified_symbols": sorted(public_verified),
+        "public_complete_pending_symbols": sorted(public_pending),
     }
     return cov, errors
 
@@ -178,23 +203,26 @@ def render_report(cov: dict) -> str:
     lines = [
         "# RattleCV Formal Verification Coverage Report",
         "",
-        "| Frozen Set | Kernel L4 Proved | Public End-to-End Complete | Target |",
-        "| --- | ---: | ---: | ---: |",
-        f"| A (Original non-Python ops) | {fb['A_non_python_ops']['kernel_L4']['passed']}/{fb['A_non_python_ops']['kernel_L4']['total']} | {fb['A_non_python_ops']['public_complete']['passed']}/{fb['A_non_python_ops']['public_complete']['total']} | 266/266 |",
-        f"| A + B (All operators) | {fb['AB_all_ops']['kernel_L4']['passed']}/{fb['AB_all_ops']['kernel_L4']['total']} | {fb['AB_all_ops']['public_complete']['passed']}/{fb['AB_all_ops']['public_complete']['total']} | 312/312 |",
-        f"| A + B + C (All public symbols) | {fb['ABC_all_symbols']['kernel_L4']['passed']}/{fb['ABC_all_symbols']['kernel_L4']['total']} | {fb['ABC_all_symbols']['public_complete']['passed']}/{fb['ABC_all_symbols']['public_complete']['total']} | 551/551 |",
+        "> **Strict CI Accounting**: `CI-Verified` counts ONLY symbols backed by a 100% green full `Verify RattleCV` run (all jobs including `verify`, `negative (0/1/2)`, `wheel`, `verify-x86-model`). `Pending CI` counts proofs written on disk awaiting full CI acceptance.",
+        "",
+        "| Frozen Set | Kernel L4 (CI-Verified) | Kernel L4 (Pending CI) | Public Complete (CI-Verified) | Public Complete (Pending CI) | Target |",
+        "| --- | ---: | ---: | ---: | ---: | ---: |",
+        f"| A (Original non-Python ops) | {fb['A_non_python_ops']['kernel_L4_verified']['passed']}/{fb['A_non_python_ops']['kernel_L4_verified']['total']} | {fb['A_non_python_ops']['kernel_L4_pending']['passed']} | {fb['A_non_python_ops']['public_complete_verified']['passed']}/{fb['A_non_python_ops']['public_complete_verified']['total']} | {fb['A_non_python_ops']['public_complete_pending']['passed']} | 266/266 |",
+        f"| A + B (All operators) | {fb['AB_all_ops']['kernel_L4_verified']['passed']}/{fb['AB_all_ops']['kernel_L4_verified']['total']} | {fb['AB_all_ops']['kernel_L4_pending']['passed']} | {fb['AB_all_ops']['public_complete_verified']['passed']}/{fb['AB_all_ops']['public_complete_verified']['total']} | {fb['AB_all_ops']['public_complete_pending']['passed']} | 312/312 |",
+        f"| A + B + C (All public symbols) | {fb['ABC_all_symbols']['kernel_L4_verified']['passed']}/{fb['ABC_all_symbols']['kernel_L4_verified']['total']} | {fb['ABC_all_symbols']['kernel_L4_pending']['passed']} | {fb['ABC_all_symbols']['public_complete_verified']['passed']}/{fb['ABC_all_symbols']['public_complete_verified']['total']} | {fb['ABC_all_symbols']['public_complete_pending']['passed']} | 551/551 |",
         "",
         "## Group C Contract Verification Breakdown (Separate from Algorithm Mathematical Proofs)",
         "",
-        f"- `C_constant`: {gc['C_constant']['passed']}/{gc['C_constant']['total']}",
-        f"- `C_class`: {gc['C_class']['passed']}/{gc['C_class']['total']}",
-        f"- `C_gui`: {gc['C_gui']['passed']}/{gc['C_gui']['total']}",
-        f"- `C_debug`: {gc['C_debug']['passed']}/{gc['C_debug']['total']}",
-        f"- `C_nonfree_api`: {gc['C_nonfree_api']['passed']}/{gc['C_nonfree_api']['total']}",
+        f"- `C_constant`: {gc['C_constant_verified']['passed']}/{gc['C_constant_verified']['total']} CI-Verified ({gc['C_constant_pending']['passed']} Pending CI)",
+        f"- `C_class`: {gc['C_class_verified']['passed']}/{gc['C_class_verified']['total']} CI-Verified",
+        f"- `C_gui`: {gc['C_gui_verified']['passed']}/{gc['C_gui_verified']['total']} CI-Verified",
+        f"- `C_debug`: {gc['C_debug_verified']['passed']}/{gc['C_debug_verified']['total']} CI-Verified",
+        f"- `C_nonfree_api`: {gc['C_nonfree_api_verified']['passed']}/{gc['C_nonfree_api_verified']['total']} CI-Verified",
         "",
         f"- **Registered negative controls in `scripts/verify.sh`**: {cov['negative_controls_registered']}",
         f"- **Kernel level distribution**: `{cov['kernel_level_distribution']}`",
-        f"- **Kernel L4 symbols ({len(cov['kernel_L4_symbols'])})**: " + ", ".join(f"`{s}`" for s in cov["kernel_L4_symbols"]),
+        f"- **CI-Verified Kernel L4 symbols ({len(cov['kernel_L4_verified_symbols'])})**: " + ", ".join(f"`{s}`" for s in cov["kernel_L4_verified_symbols"]),
+        f"- **Pending CI Kernel L4 symbols ({len(cov['kernel_L4_pending_symbols'])})**: " + ", ".join(f"`{s}`" for s in cov["kernel_L4_pending_symbols"]),
         "",
     ]
     return "\n".join(lines)
@@ -208,13 +236,16 @@ def main() -> int:
         return 1
     rendered_json = json.dumps(cov, indent=2, sort_keys=True) + "\n"
     rendered_md = render_report(cov)
+    fb = cov["frozen_baseline"]
     if "--check" in sys.argv:
         if not COVERAGE_PATH.is_file() or COVERAGE_PATH.read_text(encoding="utf-8") != rendered_json:
             print("verification/coverage.json is out of sync; run `python3 verification/check_coverage.py`.", file=sys.stderr)
             return 1
         print(
-            f"Verification coverage OK: Kernel L4 A={cov['frozen_baseline']['A_non_python_ops']['kernel_L4']['passed']}/266, "
-            f"Public Complete A+B+C={cov['frozen_baseline']['ABC_all_symbols']['public_complete']['passed']}/551."
+            f"Verification coverage OK: Kernel L4 A={fb['A_non_python_ops']['kernel_L4_verified']['passed']}/266 verified "
+            f"(+{fb['A_non_python_ops']['kernel_L4_pending']['passed']} pending), "
+            f"Public Complete A+B+C={fb['ABC_all_symbols']['public_complete_verified']['passed']}/551 verified "
+            f"(+{fb['ABC_all_symbols']['public_complete_pending']['passed']} pending)."
         )
         return 0
     COVERAGE_PATH.write_text(rendered_json, encoding="utf-8")
@@ -222,8 +253,10 @@ def main() -> int:
     REPORT_PATH.write_text(rendered_md, encoding="utf-8")
     print(
         f"Wrote verification/coverage.json & reports/latest.md | "
-        f"Kernel L4: A={cov['frozen_baseline']['A_non_python_ops']['kernel_L4']['passed']}/266 | "
-        f"Public Complete: {cov['frozen_baseline']['ABC_all_symbols']['public_complete']['passed']}/551"
+        f"Kernel L4: A={fb['A_non_python_ops']['kernel_L4_verified']['passed']}/266 verified "
+        f"(+{fb['A_non_python_ops']['kernel_L4_pending']['passed']} pending) | "
+        f"Public Complete: {fb['ABC_all_symbols']['public_complete_verified']['passed']}/551 verified "
+        f"(+{fb['ABC_all_symbols']['public_complete_pending']['passed']} pending)"
     )
     return 0
 
