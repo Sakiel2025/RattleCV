@@ -1952,6 +1952,162 @@ def test_batch3_stereo_features_objdetect_ml_stitching():
     print("  [PASS] Batch 3 Stereo, SIFT/FLANN/BFMatcher, HOG/DNN-prep, SVM/KNearest & Stitching (op 202-205)")
 
 
+def test_full_algorithmic_upgrades():
+    """End-to-end tests for all Category-2 algorithmic upgrades & new pure-Rattle modules (op 184, 200, 201, 207-211)."""
+    import tempfile
+    from pathlib import Path
+    rng = np.random.default_rng(2026)
+    with rcv.ExtraWorker() as ew:
+        # 1. GrabCut Min-Cut (op 184), FMM Telea Inpaint (op 201 sub 0), Farneback Poly Flow (op 200 sub 0), KNN-BG (op 200 sub 3)
+        gc_img = np.full((32, 32, 3), 20, dtype=np.uint8)
+        gc_img[8:24, 8:24] = [230, 40, 40]
+        gc_mask = rcv.grabcut(gc_img, rect=(6, 6, 20, 20), iter_count=3, worker=ew)
+        assert int(np.sum((gc_mask == 1) | (gc_mask == 3))) > 150 and gc_mask[16, 16] in (1, 3) and gc_mask[2, 2] in (0, 2)
+
+        inp_src = np.tile(np.linspace(20, 220, 32, dtype=np.uint8), (32, 1))
+        inp_mask = np.zeros((32, 32), dtype=np.uint8)
+        inp_mask[12:18, 12:18] = 255
+        inp_corrupt = inp_src.copy()
+        inp_corrupt[inp_mask > 0] = 0
+        inp_out = rcv.inpaint(inp_corrupt, inp_mask, inpaint_radius=3, worker=ew)
+        assert float(np.mean(np.abs(inp_out[12:18, 12:18].astype(np.float64) - inp_src[12:18, 12:18].astype(np.float64)))) < 15.0
+
+        f1 = np.zeros((32, 32), dtype=np.uint8)
+        yy, xx = np.mgrid[0:32, 0:32]
+        f1 = np.clip(128 + 80 * np.sin(xx * 0.35) * np.cos(yy * 0.35), 0, 255).astype(np.uint8)
+        f2 = np.roll(f1, shift=2, axis=1)
+        flow = rcv.calc_optical_flow_farneback(f1, f2, win_size=7, worker=ew)
+        assert flow.shape == (32, 32, 2) and float(np.median(flow[8:24, 8:24, 0])) > 0.5
+
+        bg_knn = rcv.create_background_subtractor_knn(history=20, dist2_threshold=400.0, worker=ew)
+        bg_frame = np.full((24, 24), 80, dtype=np.uint8)
+        for _ in range(5):
+            _ = bg_knn.apply(bg_frame)
+        fg_frame = bg_frame.copy()
+        fg_frame[8:16, 8:16] = 220
+        fg_mask = bg_knn.apply(fg_frame)
+        assert int(fg_mask[12, 12]) == 255 and int(fg_mask[2, 2]) == 0
+
+        # 2. DoG SIFT, KD-Tree & LSH FLANN, Chessboard Saddle (op 207)
+        tex = rng.integers(0, 255, size=(64, 64), dtype=np.uint8)
+        sift = rcv.create_sift(nfeatures=64, worker=ew)
+        skps, sdes = sift.detectAndCompute(tex)
+        assert len(skps) > 0 and sdes.shape == (len(skps), 128)
+        assert len(sift.detectAndCompute(tex, mask=np.zeros_like(tex))[0]) == 0
+
+        feats_f = rng.normal(size=(128, 16)).astype(np.float64)
+        idx_kd, dst_kd = rcv.FlannIndex(feats_f, algorithm="kdtree", checks=128, worker=ew).knnSearch(feats_f[:4], knn=1)
+        assert idx_kd[:, 0].tolist() == [0, 1, 2, 3] and float(dst_kd.max()) < 1e-9
+
+        feats_b = rng.integers(0, 256, size=(64, 32), dtype=np.uint8)
+        idx_lsh, dst_lsh = rcv.FlannIndex(feats_b, algorithm="lsh", worker=ew).knnSearch(feats_b[:4], knn=1)
+        assert idx_lsh[:, 0].tolist() == [0, 1, 2, 3] and float(dst_lsh.max()) == 0.0
+
+        cb = np.zeros((70, 70), dtype=np.uint8)
+        for r in range(7):
+            for c in range(7):
+                if (r + c) % 2 == 0:
+                    cb[r * 10 : (r + 1) * 10, c * 10 : (c + 1) * 10] = 240
+        ok_cb, corners_cb = rcv.find_chessboard_corners(cb, (5, 5), worker=ew)
+        assert ok_cb and corners_cb.shape == (25, 1, 2)
+
+        # 3. AKAZE, KAZE, BRISK, MSER (op 208)
+        akps, ades = rcv.create_akaze(nfeatures=40, worker=ew).detectAndCompute(tex)
+        assert len(akps) > 0 and ades.shape == (len(akps), 61) and ades.dtype == np.uint8
+        kkps, kdes = rcv.create_kaze(nfeatures=40, worker=ew).detectAndCompute(tex)
+        assert len(kkps) > 0 and kdes.shape == (len(kkps), 64) and kdes.dtype == np.float32
+        bkps, bdes = rcv.create_brisk(nfeatures=40, worker=ew).detectAndCompute(tex)
+        assert len(bkps) > 0 and bdes.shape == (len(bkps), 64) and bdes.dtype == np.uint8
+        blob_img = np.full((48, 48), 220, dtype=np.uint8)
+        blob_img[12:30, 14:32] = 30
+        m_pts, m_boxes = rcv.create_mser(delta=15, min_area=40, max_area=1000, worker=ew).detectRegions(blob_img)
+        assert len(m_pts) > 0 and m_boxes.shape[1] == 4
+
+        # 4. ML: DTrees, RTrees, Boost, ANN_MLP, EM (op 209)
+        X_ml = np.vstack([rng.normal(2.0, 0.4, (20, 2)), rng.normal(-2.0, 0.4, (20, 2))])
+        y_ml = np.array([1.0] * 20 + [0.0] * 20)
+        dt = rcv.DTrees(max_depth=3, worker=ew)
+        assert dt.train(X_ml, y_ml) and dt.predict([[2.0, 2.0], [-2.0, -2.0]]).tolist() == [1.0, 0.0]
+        rt = rcv.RTrees(n_trees=7, max_depth=3, worker=ew)
+        assert rt.train(X_ml, y_ml) and rt.predict([[2.0, 2.0], [-2.0, -2.0]]).tolist() == [1.0, 0.0]
+        bs = rcv.Boost(weak_count=7, max_depth=2, worker=ew)
+        assert bs.train(X_ml, np.where(y_ml > 0, 1.0, -1.0)) and bs.predict([[2.0, 2.0], [-2.0, -2.0]]).tolist() == [1.0, -1.0]
+        mlp = rcv.ANN_MLP(layer_sizes=(2, 8, 1), lr=0.05, epochs=80, worker=ew)
+        assert mlp.train(X_ml, np.where(y_ml > 0, 1.0, -1.0).reshape(-1, 1))
+        mlp_p = mlp.predict([[2.0, 2.0], [-2.0, -2.0]]).ravel()
+        assert mlp_p[0] > 0.2 and mlp_p[1] < -0.2
+        em = rcv.EM(n_clusters=2, max_iters=25, worker=ew)
+        ok_em, em_labs = em.trainEM(X_ml)
+        assert ok_em and len(em_labs) == 40 and em.predict([[2.0, 2.0]])[0] != em.predict([[-2.0, -2.0]])[0]
+
+        # 5. CascadeClassifier, QRCodeDetector, ArUcoDetector, fisheye, calibrate_hand_eye (op 210)
+        casc_img = np.zeros((48, 48), dtype=np.uint8)
+        casc_img[16:28, 16:28] = 240
+        det_c = rcv.CascadeClassifier(win_size=(24, 24), stage_threshold=0.5, worker=ew).detectMultiScale(casc_img, step=2)
+        assert len(det_c) > 0
+
+        # Synthetic QR image with 3 1:1:3:1:1 finder patterns (7x7 modules * 4px = 28x28 each)
+        qr_img = np.full((128, 128), 255, dtype=np.uint8)
+        def _draw_finder(im, oy, ox, m=3):
+            im[oy : oy + 7 * m, ox : ox + 7 * m] = 0
+            im[oy + m : oy + 6 * m, ox + m : ox + 6 * m] = 255
+            im[oy + 2 * m : oy + 5 * m, ox + 2 * m : ox + 5 * m] = 0
+        _draw_finder(qr_img, 10, 10)
+        _draw_finder(qr_img, 10, 90)
+        _draw_finder(qr_img, 90, 10)
+        ok_qr, qr_quad = rcv.QRCodeDetector(worker=ew).detect(qr_img)
+        assert ok_qr and qr_quad.shape == (1, 4, 2)
+
+        mk = rcv.aruco_generate_marker(rcv.DICT_4X4_50, 7, side_pixels=60)
+        ar_canvas = np.full((100, 100), 255, dtype=np.uint8)
+        ar_canvas[20:80, 20:80] = mk
+        ar_c, ar_ids = rcv.ArUcoDetector(rcv.DICT_4X4_50, worker=ew).detectMarkers(ar_canvas)
+        assert ar_ids is not None and 7 in ar_ids.ravel().tolist()
+
+        K_fe = np.array([[100.0, 0.0, 32.0], [0.0, 100.0, 32.0], [0.0, 0.0, 1.0]])
+        D_fe = np.array([0.05, -0.01, 0.0, 0.0])
+        dp_fe = rcv.fisheye.distortPoints(np.array([[0.1, -0.05]]), K_fe, D_fe)
+        up_fe = rcv.fisheye.undistortPoints(dp_fe, K_fe, D_fe)
+        assert np.allclose(up_fe.reshape(2), [0.1, -0.05], atol=1e-5)
+        und_fe = rcv.fisheye.undistortImage(tex, K_fe, D_fe, worker=ew)
+        assert und_fe.shape == tex.shape
+
+        # Synthetic AX=XB hand-eye calibration recovery
+        R_true = np.asarray(rcv.rodrigues(np.array([0.2, -0.3, 0.1]), worker=ew), dtype=np.float64).reshape(3, 3)
+        t_true = np.array([0.1, -0.2, 0.3])
+        R_g2b, t_g2b, R_t2c, t_t2c = [], [], [], []
+        for rv in ([0.3, 0.1, -0.2], [-0.2, 0.4, 0.1], [0.1, -0.3, 0.5], [-0.4, -0.1, 0.2]):
+            Rg = np.asarray(rcv.rodrigues(np.array(rv), worker=ew), dtype=np.float64).reshape(3, 3)
+            tg = np.array(rv) * 0.5
+            # Target fixed in base frame (identity): T_t2c = inv(T_c2g) * inv(T_g2b)
+            Rc = R_true.T @ Rg.T
+            tc = R_true.T @ (-Rg.T @ tg - t_true)
+            R_g2b.append(Rg); t_g2b.append(tg); R_t2c.append(Rc); t_t2c.append(tc)
+        R_est, t_est = rcv.calibrate_hand_eye(R_g2b, t_g2b, R_t2c, t_t2c, worker=ew)
+        assert np.allclose(R_est, R_true, atol=1e-5) and np.allclose(t_est.ravel(), t_true, atol=1e-5)
+
+        # 6. Multi-Page TIFF (uncompressed & PackBits), OpenEXR Float32, Lossless WebP (op 211)
+        hdr_f32 = rng.uniform(0.0, 4.0, size=(16, 20, 3)).astype(np.float32)
+        exr_bytes = rcv.encode_exr(hdr_f32, worker=ew)
+        exr_dec = rcv.decode_exr(exr_bytes, worker=ew)
+        assert np.array_equal(exr_dec, hdr_f32)
+
+        p1 = rng.integers(0, 256, size=(16, 20, 3), dtype=np.uint8)
+        p2 = np.full((16, 20, 3), 77, dtype=np.uint8)
+        with tempfile.TemporaryDirectory() as td:
+            tf = Path(td) / "multi.tiff"
+            assert rcv.imwritemulti(str(tf), [p1, p2], compress=True, worker=ew)
+            ok_mt, pages = rcv.imreadmulti(str(tf), worker=ew)
+            assert ok_mt and len(pages) == 2 and np.array_equal(pages[0], p1) and np.array_equal(pages[1], p2)
+
+        webp_b = rcv.encode_webp_lossless(p1, worker=ew)
+        assert webp_b[:4] == b"RIFF" and webp_b[8:12] == b"WEBP"
+        assert np.array_equal(rcv.decode_webp_lossless(webp_b, worker=ew), p1)
+        assert rcv.have_image_reader("a.tiff") and rcv.have_image_reader("b.exr") and rcv.have_image_reader("c.webp")
+
+    print("  [PASS] Full Category-2 Algorithmic Upgrades & New Pure-Rattle Modules (op 184, 200, 201, 207-211)")
+
+
 if __name__ == "__main__":
     test_brief_orb_and_hamming()
     test_optical_flow_bm_and_lk()
@@ -1972,4 +2128,5 @@ if __name__ == "__main__":
     test_batch1_cpu_issues_parity()
     test_batch2_calib3d_imgproc_video_photo()
     test_batch3_stereo_features_objdetect_ml_stitching()
+    test_full_algorithmic_upgrades()
     print("ALL v0.6 TESTS PASSED")

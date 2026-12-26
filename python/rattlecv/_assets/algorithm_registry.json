@@ -23,6 +23,39 @@
       "review_notes": "",
       "verification_scope": "unknown"
     },
+    "AKAZE": {
+      "backend": "cvextra",
+      "distribution_status": "unreviewed",
+      "kind": "class",
+      "maturity": "main",
+      "module": "rattlecv._imgproc",
+      "requires_nonfree": false,
+      "restriction_details": null,
+      "review_notes": "",
+      "verification_scope": "safety_and_termination"
+    },
+    "ANN_MLP": {
+      "backend": "cvextra",
+      "distribution_status": "unreviewed",
+      "kind": "class",
+      "maturity": "main",
+      "module": "rattlecv._imgproc",
+      "requires_nonfree": false,
+      "restriction_details": null,
+      "review_notes": "",
+      "verification_scope": "safety_and_termination"
+    },
+    "ArUcoDetector": {
+      "backend": "cvextra",
+      "distribution_status": "unreviewed",
+      "kind": "class",
+      "maturity": "main",
+      "module": "rattlecv._imgproc",
+      "requires_nonfree": false,
+      "restriction_details": null,
+      "review_notes": "",
+      "verification_scope": "safety_and_termination"
+    },
     "BFMatcher": {
       "backend": "cvextra",
       "distribution_status": "unreviewed",
@@ -89,6 +122,17 @@
       "review_notes": "",
       "verification_scope": "unknown"
     },
+    "BRISK": {
+      "backend": "cvextra",
+      "distribution_status": "unreviewed",
+      "kind": "class",
+      "maturity": "main",
+      "module": "rattlecv._imgproc",
+      "requires_nonfree": false,
+      "restriction_details": null,
+      "review_notes": "",
+      "verification_scope": "safety_and_termination"
+    },
     "BackgroundSubtractorKNN": {
       "backend": "cvextra",
       "distribution_status": "unreviewed",
@@ -101,6 +145,17 @@
       "verification_scope": "safety_and_termination"
     },
     "BackgroundSubtractorMOG2": {
+      "backend": "cvextra",
+      "distribution_status": "unreviewed",
+      "kind": "class",
+      "maturity": "main",
+      "module": "rattlecv._imgproc",
+      "requires_nonfree": false,
+      "restriction_details": null,
+      "review_notes": "",
+      "verification_scope": "safety_and_termination"
+    },
+    "Boost": {
       "backend": "cvextra",
       "distribution_status": "unreviewed",
       "kind": "class",
@@ -771,6 +826,50 @@
       "review_notes": "",
       "verification_scope": "unknown"
     },
+    "CascadeClassifier": {
+      "backend": "cvextra",
+      "distribution_status": "unreviewed",
+      "kind": "class",
+      "maturity": "main",
+      "module": "rattlecv._imgproc",
+      "requires_nonfree": false,
+      "restriction_details": null,
+      "review_notes": "",
+      "verification_scope": "safety_and_termination"
+    },
+    "DICT_4X4_50": {
+      "backend": "none",
+      "distribution_status": "unreviewed",
+      "kind": "constant",
+      "maturity": "main",
+      "module": "rattlecv",
+      "requires_nonfree": false,
+      "restriction_details": null,
+      "review_notes": "",
+      "verification_scope": "unknown"
+    },
+    "DICT_5X5_100": {
+      "backend": "none",
+      "distribution_status": "unreviewed",
+      "kind": "constant",
+      "maturity": "main",
+      "module": "rattlecv",
+      "requires_nonfree": false,
+      "restriction_details": null,
+      "review_notes": "",
+      "verification_scope": "unknown"
+    },
+    "DICT_6X6_250": {
+      "backend": "none",
+      "distribution_status": "unreviewed",
+      "kind": "constant",
+      "maturity": "main",
+      "module": "rattlecv",
+      "requires_nonfree": false,
+      "restriction_details": null,
+      "review_notes": "",
+      "verification_scope": "unknown"
+    },
     "DIST_C": {
       "backend": "none",
       "distribution_status": "unreviewed",
@@ -825,6 +924,28 @@
       "restriction_details": null,
       "review_notes": "",
       "verification_scope": "unknown"
+    },
+    "DTrees": {
+      "backend": "cvextra",
+      "distribution_status": "unreviewed",
+      "kind": "class",
+      "maturity": "main",
+      "module": "rattlecv._imgproc",
+      "requires_nonfree": false,
+      "restriction_details": null,
+      "review_notes": "",
+      "verification_scope": "safety_and_termination"
+    },
+    "EM": {
+      "backend": "cvextra",
+      "distribution_status": "unreviewed",
+      "kind": "class",
+      "maturity": "main",
+      "module": "rattlecv._imgproc",
+      "requires_nonfree": false,
+      "restriction_details": null,
+      "review_notes": "",
+      "verification_scope": "safety_and_termination"
     },
     "EVENT_LBUTTONDBLCLK": {
       "backend": "none",
@@ -1156,6 +1277,17 @@
       "review_notes": "",
       "verification_scope": "unknown"
     },
+    "KAZE": {
+      "backend": "cvextra",
+      "distribution_status": "unreviewed",
+      "kind": "class",
+      "maturity": "main",
+      "module": "rattlecv._imgproc",
+      "requires_nonfree": false,
+      "restriction_details": null,
+      "review_notes": "",
+      "verification_scope": "safety_and_termination"
+    },
     "KNearest": {
       "backend": "cvextra",
       "distribution_status": "unreviewed",
@@ -1420,6 +1552,17 @@
       "review_notes": "",
       "verification_scope": "unknown"
     },
+    "MSER": {
+      "backend": "cvextra",
+      "distribution_status": "unreviewed",
+      "kind": "class",
+      "maturity": "main",
+      "module": "rattlecv._imgproc",
+      "requires_nonfree": false,
+      "restriction_details": null,
+      "review_notes": "",
+      "verification_scope": "safety_and_termination"
+    },
     "NORMAL_CLONE": {
       "backend": "none",
       "distribution_status": "unreviewed",
@@ -1496,6 +1639,17 @@
       "restriction_details": null,
       "review_notes": "",
       "verification_scope": "python_composition"
+    },
+    "QRCodeDetector": {
+      "backend": "cvextra",
+      "distribution_status": "unreviewed",
+      "kind": "class",
+      "maturity": "main",
+      "module": "rattlecv._imgproc",
+      "requires_nonfree": false,
+      "restriction_details": null,
+      "review_notes": "",
+      "verification_scope": "safety_and_termination"
     },
     "QT_CHECKBOX": {
       "backend": "none",
@@ -1650,6 +1804,17 @@
       "restriction_details": null,
       "review_notes": "",
       "verification_scope": "unknown"
+    },
+    "RTrees": {
+      "backend": "cvextra",
+      "distribution_status": "unreviewed",
+      "kind": "class",
+      "maturity": "main",
+      "module": "rattlecv._imgproc",
+      "requires_nonfree": false,
+      "restriction_details": null,
+      "review_notes": "",
+      "verification_scope": "safety_and_termination"
     },
     "SIFT": {
       "backend": "cvextra",
@@ -2157,6 +2322,17 @@
       "review_notes": "",
       "verification_scope": "safety_and_termination"
     },
+    "aruco_generate_marker": {
+      "backend": "cvextra",
+      "distribution_status": "unreviewed",
+      "kind": "operator",
+      "maturity": "main",
+      "module": "rattlecv._imgproc",
+      "requires_nonfree": false,
+      "restriction_details": null,
+      "review_notes": "",
+      "verification_scope": "safety_and_termination"
+    },
     "associate_greedy": {
       "backend": "cvextra",
       "distribution_status": "unreviewed",
@@ -2378,6 +2554,17 @@
       "verification_scope": "safety_and_termination"
     },
     "calibrate_camera": {
+      "backend": "cvextra",
+      "distribution_status": "unreviewed",
+      "kind": "operator",
+      "maturity": "main",
+      "module": "rattlecv._imgproc",
+      "requires_nonfree": false,
+      "restriction_details": null,
+      "review_notes": "",
+      "verification_scope": "safety_and_termination"
+    },
+    "calibrate_hand_eye": {
       "backend": "cvextra",
       "distribution_status": "unreviewed",
       "kind": "operator",
@@ -2707,6 +2894,17 @@
       "review_notes": "",
       "verification_scope": "safety_and_termination"
     },
+    "create_akaze": {
+      "backend": "cvextra",
+      "distribution_status": "unreviewed",
+      "kind": "operator",
+      "maturity": "main",
+      "module": "rattlecv._imgproc",
+      "requires_nonfree": false,
+      "restriction_details": null,
+      "review_notes": "",
+      "verification_scope": "safety_and_termination"
+    },
     "create_background_subtractor_knn": {
       "backend": "cvextra",
       "distribution_status": "unreviewed",
@@ -2719,6 +2917,17 @@
       "verification_scope": "safety_and_termination"
     },
     "create_background_subtractor_mog2": {
+      "backend": "cvextra",
+      "distribution_status": "unreviewed",
+      "kind": "operator",
+      "maturity": "main",
+      "module": "rattlecv._imgproc",
+      "requires_nonfree": false,
+      "restriction_details": null,
+      "review_notes": "",
+      "verification_scope": "safety_and_termination"
+    },
+    "create_brisk": {
       "backend": "cvextra",
       "distribution_status": "unreviewed",
       "kind": "operator",
@@ -2750,6 +2959,28 @@
       "restriction_details": null,
       "review_notes": "",
       "verification_scope": "python_composition"
+    },
+    "create_kaze": {
+      "backend": "cvextra",
+      "distribution_status": "unreviewed",
+      "kind": "operator",
+      "maturity": "main",
+      "module": "rattlecv._imgproc",
+      "requires_nonfree": false,
+      "restriction_details": null,
+      "review_notes": "",
+      "verification_scope": "safety_and_termination"
+    },
+    "create_mser": {
+      "backend": "cvextra",
+      "distribution_status": "unreviewed",
+      "kind": "operator",
+      "maturity": "main",
+      "module": "rattlecv._imgproc",
+      "requires_nonfree": false,
+      "restriction_details": null,
+      "review_notes": "",
+      "verification_scope": "safety_and_termination"
     },
     "create_sift": {
       "backend": "cvextra",
@@ -2850,6 +3081,17 @@
       "review_notes": "",
       "verification_scope": "safety_and_termination"
     },
+    "decode_exr": {
+      "backend": "cvextra",
+      "distribution_status": "unreviewed",
+      "kind": "operator",
+      "maturity": "main",
+      "module": "rattlecv._imgproc",
+      "requires_nonfree": false,
+      "restriction_details": null,
+      "review_notes": "",
+      "verification_scope": "safety_and_termination"
+    },
     "decode_jpeg": {
       "backend": "cvextra",
       "distribution_status": "unreviewed",
@@ -2884,6 +3126,28 @@
       "verification_scope": "safety_and_termination"
     },
     "decode_qoi": {
+      "backend": "cvextra",
+      "distribution_status": "unreviewed",
+      "kind": "operator",
+      "maturity": "main",
+      "module": "rattlecv._imgproc",
+      "requires_nonfree": false,
+      "restriction_details": null,
+      "review_notes": "",
+      "verification_scope": "safety_and_termination"
+    },
+    "decode_tiff_multi": {
+      "backend": "cvextra",
+      "distribution_status": "unreviewed",
+      "kind": "operator",
+      "maturity": "main",
+      "module": "rattlecv._imgproc",
+      "requires_nonfree": false,
+      "restriction_details": null,
+      "review_notes": "",
+      "verification_scope": "safety_and_termination"
+    },
+    "decode_webp_lossless": {
       "backend": "cvextra",
       "distribution_status": "unreviewed",
       "kind": "operator",
@@ -3279,6 +3543,17 @@
       "review_notes": "",
       "verification_scope": "safety_and_termination"
     },
+    "encode_exr": {
+      "backend": "cvextra",
+      "distribution_status": "unreviewed",
+      "kind": "operator",
+      "maturity": "main",
+      "module": "rattlecv._imgproc",
+      "requires_nonfree": false,
+      "restriction_details": null,
+      "review_notes": "",
+      "verification_scope": "safety_and_termination"
+    },
     "encode_jpeg": {
       "backend": "cvextra",
       "distribution_status": "unreviewed",
@@ -3313,6 +3588,28 @@
       "verification_scope": "safety_and_termination"
     },
     "encode_qoi": {
+      "backend": "cvextra",
+      "distribution_status": "unreviewed",
+      "kind": "operator",
+      "maturity": "main",
+      "module": "rattlecv._imgproc",
+      "requires_nonfree": false,
+      "restriction_details": null,
+      "review_notes": "",
+      "verification_scope": "safety_and_termination"
+    },
+    "encode_tiff_multi": {
+      "backend": "cvextra",
+      "distribution_status": "unreviewed",
+      "kind": "operator",
+      "maturity": "main",
+      "module": "rattlecv._imgproc",
+      "requires_nonfree": false,
+      "restriction_details": null,
+      "review_notes": "",
+      "verification_scope": "safety_and_termination"
+    },
+    "encode_webp_lossless": {
       "backend": "cvextra",
       "distribution_status": "unreviewed",
       "kind": "operator",
@@ -3577,6 +3874,17 @@
       "verification_scope": "safety_and_termination"
     },
     "find_transform_ecc": {
+      "backend": "cvextra",
+      "distribution_status": "unreviewed",
+      "kind": "operator",
+      "maturity": "main",
+      "module": "rattlecv._imgproc",
+      "requires_nonfree": false,
+      "restriction_details": null,
+      "review_notes": "",
+      "verification_scope": "safety_and_termination"
+    },
+    "fisheye": {
       "backend": "cvextra",
       "distribution_status": "unreviewed",
       "kind": "operator",
@@ -4049,6 +4357,17 @@
       "review_notes": "",
       "verification_scope": "safety_and_termination"
     },
+    "imreadmulti": {
+      "backend": "cvextra",
+      "distribution_status": "unreviewed",
+      "kind": "operator",
+      "maturity": "main",
+      "module": "rattlecv._imgproc",
+      "requires_nonfree": false,
+      "restriction_details": null,
+      "review_notes": "",
+      "verification_scope": "safety_and_termination"
+    },
     "imshow": {
       "backend": "cvgui",
       "distribution_status": "unreviewed",
@@ -4061,6 +4380,17 @@
       "verification_scope": "safety_and_termination"
     },
     "imwrite": {
+      "backend": "cvextra",
+      "distribution_status": "unreviewed",
+      "kind": "operator",
+      "maturity": "main",
+      "module": "rattlecv._imgproc",
+      "requires_nonfree": false,
+      "restriction_details": null,
+      "review_notes": "",
+      "verification_scope": "safety_and_termination"
+    },
+    "imwritemulti": {
       "backend": "cvextra",
       "distribution_status": "unreviewed",
       "kind": "operator",

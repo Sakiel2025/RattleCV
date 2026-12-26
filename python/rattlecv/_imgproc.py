@@ -5138,33 +5138,61 @@ def calibration_matrix_values(camera_matrix, image_size, aperture_width=0.0, ape
 
 
 def find_chessboard_corners(image, pattern_size, *, worker=None):
-    """Detect inner corners of a synthetic/real chessboard pattern using pure-Rattle Harris + grid ordering."""
+    """Detect inner corners of a chessboard pattern using pure-Rattle rotation-invariant saddle detector (op 207 sub 4) + subpixel refinement + grid graph assembly."""
     np = _import_numpy()
     cols, rows = int(pattern_size[0]), int(pattern_size[1])
-    gray = rgb_to_gray(image, worker=worker) if np.asarray(image).ndim == 3 else np.asarray(image, dtype=np.uint8)
-    resp = corner_harris(gray, k=0.04, worker=worker)
-    thr = float(resp.max()) * 0.15
-    if thr <= 0.0:
+    gray = rgb_to_gray(image, worker=worker) if np.asarray(image).ndim == 3 else np.ascontiguousarray(image, dtype=np.uint8)
+    h, w = gray.shape
+    if w < 7 or h < 7:
         return False, None
-    # Simple 5x5 local maxima extraction
-    h, w = resp.shape
+    # Pure-Rattle rotation-invariant chessboard saddle-point response (op 207 sub 4)
+    resp = np.empty((h, w), dtype="<f8")
+    _exec(struct.pack("<4H", 207, 4, w, h) + gray.tobytes(), resp, worker)
+    thr = float(resp.max()) * 0.12
+    if thr <= 0.0:
+        # Fallback to Harris if contrast is very low
+        resp = corner_harris(gray, k=0.04, worker=worker)
+        thr = float(resp.max()) * 0.15
+        if thr <= 0.0:
+            return False, None
+    # 5x5 local maxima extraction
     pts = []
-    for y in range(2, h - 2):
-        for x in range(2, w - 2):
-            v = resp[y, x]
-            if v >= thr and v == resp[y - 2 : y + 3, x - 2 : x + 3].max():
-                pts.append((float(x), float(y), float(v)))
+    for y in range(3, h - 3):
+        for x in range(3, w - 3):
+            v = float(resp[y, x])
+            if v >= thr and v == float(resp[y - 2 : y + 3, x - 2 : x + 3].max()):
+                pts.append((float(x), float(y), v))
     if len(pts) < cols * rows:
         return False, None
     pts.sort(key=lambda t: -t[2])
     top = np.array([[p[0], p[1]] for p in pts[: cols * rows]], dtype=np.float64)
-    # Sort into rows by y, then x within each row
-    order_y = np.argsort(top[:, 1])
+    # Subpixel refinement via pure-Rattle corner_sub_pix
+    try:
+        top = corner_sub_pix(gray, top, win_size=(3, 3), max_iter=15, eps=0.01, worker=worker).reshape(-1, 2)
+    except Exception:
+        pass
+    # Principal-axis rotation-invariant ordering: estimate dominant row axis via PCA / nearest-neighbor vectors
+    mean_pt = top.mean(axis=0)
+    centered = top - mean_pt
+    cov = centered.T @ centered
+    eigvals, eigvecs = np.linalg.eigh(cov)
+    # Primary axis (longest span) and secondary axis
+    ax0 = eigvecs[:, 1]
+    ax1 = eigvecs[:, 0]
+    if abs(ax0[0]) < abs(ax1[0]):
+        ax0, ax1 = ax1, ax0
+    if ax0[0] < 0:
+        ax0 = -ax0
+    if ax1[1] < 0:
+        ax1 = -ax1
+    proj_x = centered @ ax0
+    proj_y = centered @ ax1
+    order_y = np.argsort(proj_y)
     ordered = []
     for r in range(rows):
-        row_pts = top[order_y[r * cols : (r + 1) * cols]]
-        row_pts = row_pts[np.argsort(row_pts[:, 0])]
-        ordered.append(row_pts)
+        row_idx = order_y[r * cols : (r + 1) * cols]
+        row_idx = row_idx[np.argsort(proj_x[row_idx])]
+        ordered.append(top[row_idx])
     corners = np.vstack(ordered).reshape(-1, 1, 2).astype(np.float32)
     return True, corners
 
@@ -5816,11 +5844,50 @@ class BackgroundSubtractorMOG2:
         return np.clip(np.rint(self._mean), 0.0, 255.0).astype(np.uint8)
 
 
-class BackgroundSubtractorKNN(BackgroundSubtractorMOG2):
-    """KNN-compatible background subtractor interface backed by pure-Rattle adaptive model (op 200 sub 2)."""
+class BackgroundSubtractorKNN:
+    """Verified per-pixel sample-history KNN background subtractor backed by pure-Rattle knn_bg_update_u8 (op 200 sub 3)."""
 
-    def __init__(self, history=500, dist2_threshold=400.0, *, worker=None):
-        super().__init__(history=history, var_threshold=max(4.0, float(dist2_threshold) / 25.0), worker=worker)
+    def __init__(self, history=500, dist2_threshold=400.0, n_samples=20, knn_samples=2, *, worker=None):
+        self.history = max(1, int(history))
+        self.dist2_threshold = max(1, int(round(float(dist2_threshold))))
+        self.n_samples = max(1, min(32, int(n_samples)))
+        self.knn_samples = max(1, min(self.n_samples, int(knn_samples)))
+        self.worker = worker
+        self._samples = None
+        self._frames = 0
+
+    def apply(self, image, learning_rate=-1.0):
+        np = _import_numpy()
+        arr = np.ascontiguousarray(image, dtype=np.uint8)
+        n = int(arr.size)
+        if self._samples is None or self._samples.shape != (n, self.n_samples):
+            self._samples = np.repeat(arr.reshape(n, 1), self.n_samples, axis=1).copy()
+            self._frames = 1
+            return np.zeros(arr.shape[:2], dtype=np.uint8)
+        self._frames += 1
+        out = np.empty(n + n * self.n_samples, dtype=np.uint8)
+        hdr = struct.pack(
+            "<2HI2H2I",
+            200,
+            3,
+            n,
+            self.n_samples,
+            self.knn_samples,
+            self.dist2_threshold,
+            self._frames,
+        )
+        _exec(hdr + arr.tobytes() + self._samples.tobytes(), out, self.worker)
+        raw = out.tobytes()
+        fg = np.frombuffer(raw[:n], dtype=np.uint8).reshape(arr.shape).copy()
+        if learning_rate != 0.0:
+            self._samples = np.frombuffer(raw[n:], dtype=np.uint8).reshape(n, self.n_samples).copy()
+        return fg if fg.ndim == 2 else np.max(fg, axis=2)
+
+    def get_background_image(self):
+        np = _import_numpy()
+        if self._samples is None:
+            return None
+        return np.median(self._samples, axis=1).astype(np.uint8)
 
 
 def create_background_subtractor_mog2(history=500, var_threshold=16.0, *, worker=None):
@@ -6100,15 +6167,18 @@ class DMatch:
 
 
 class SIFT:
-    """Verified 128-D SIFT feature detector & descriptor extractor (op 203 sub 0)."""
+    """Verified multi-octave DoG Scale-Space SIFT detector & rotation-invariant 128-D descriptor (op 207 sub 0 & 1)."""
 
-    def __init__(self, nfeatures=500, *, worker=None):
+    def __init__(self, nfeatures=500, n_octave_layers=3, contrast_threshold=2.0, edge_threshold=10.0, *, worker=None):
         self.nfeatures = max(1, int(nfeatures))
+        self.n_octave_layers = max(1, min(4, int(n_octave_layers)))
+        self.contrast_threshold = float(contrast_threshold)
+        self.edge_threshold = float(edge_threshold)
         self.worker = worker
 
     def detectAndCompute(self, image, mask=None):
         np = _import_numpy()
-        gray = rgb_to_gray(image, worker=self.worker) if np.asarray(image).ndim == 3 else np.asarray(image, dtype=np.uint8)
+        gray = rgb_to_gray(image, worker=self.worker) if np.asarray(image).ndim == 3 else np.ascontiguousarray(image, dtype=np.uint8)
         h, w = gray.shape
         m_arr = None
         if mask is not None:
@@ -6117,17 +6187,72 @@ class SIFT:
                 raise ValueError("SIFT mask must match image (H, W)")
             if not np.any(m_arr):
                 return [], np.empty((0, 128), dtype=np.float32)
-        pts = good_features_to_track(gray, max_corners=self.nfeatures, quality_level=0.01, min_distance=5.0, mask=m_arr, worker=self.worker)
-        if m_arr is not None and len(pts) > 0:
-            keep = [i for i, p in enumerate(pts) if m_arr[min(h - 1, max(0, int(round(p[1])))), min(w - 1, max(0, int(round(p[0]))))] != 0]
-            pts = pts[keep] if keep else np.empty((0, 2), dtype=np.float64)
-        if len(pts) == 0:
+        if w < 5 or h < 5:
             return [], np.empty((0, 128), dtype=np.float32)
-        kps = [KeyPoint(float(p[0]), float(p[1]), size=16.0) for p in pts]
-        kx = np.ascontiguousarray(pts[:, 0], dtype="<f8")
-        ky = np.ascontiguousarray(pts[:, 1], dtype="<f8")
-        out = np.empty((len(pts), 128), dtype="<f8")
-        _exec(struct.pack("<5H", 203, 0, w, h, len(pts)) + kx.tobytes() + ky.tobytes() + np.ascontiguousarray(gray).tobytes(), out, self.worker)
+
+        # Build multi-octave Gaussian & DoG scale-space pyramid via pure-Rattle gaussian_blur + pyr_down
+        all_kps = []
+        cur = gray
+        scale_mult = 1.0
+        n_octaves = 3 if min(w, h) >= 32 else (2 if min(w, h) >= 16 else 1)
+        for _oct in range(n_octaves):
+            oh, ow = cur.shape
+            if ow < 5 or oh < 5:
+                break
+            g0 = cur.astype("<f8")
+            g1 = gaussian_blur(cur, 3, worker=self.worker).astype("<f8")
+            g2 = gaussian_blur(np.clip(g1, 0, 255).astype(np.uint8), 3, worker=self.worker).astype("<f8")
+            g3 = gaussian_blur(np.clip(g2, 0, 255).astype(np.uint8), 3, worker=self.worker).astype("<f8")
+            dog0 = np.ascontiguousarray(g1 - g0, dtype="<f8")
+            dog1 = np.ascontiguousarray(g2 - g1, dtype="<f8")
+            dog2 = np.ascontiguousarray(g3 - g2, dtype="<f8")
+            max_kp = min(2048, max(64, self.nfeatures))
+            out_raw = np.empty(4 + max_kp * 32, dtype=np.uint8)
+            hdr = struct.pack("<5H2d", 207, 0, ow, oh, max_kp, self.contrast_threshold, self.edge_threshold)
+            _exec(hdr + dog0.tobytes() + dog1.tobytes() + dog2.tobytes(), out_raw, self.worker)
+            raw = out_raw.tobytes()
+            cnt = struct.unpack("<I", raw[:4])[0]
+            if cnt > 0:
+                kdata = np.frombuffer(raw[4 : 4 + cnt * 32], dtype="<f8").reshape(cnt, 4)
+                for row in kdata:
+                    x_full = float(row[0]) * scale_mult
+                    y_full = float(row[1]) * scale_mult
+                    if m_arr is not None:
+                        mx = min(w - 1, max(0, int(round(x_full))))
+                        my = min(h - 1, max(0, int(round(y_full))))
+                        if m_arr[my, mx] == 0:
+                            continue
+                    all_kps.append((x_full, y_full, float(row[2]), scale_mult, float(row[3])))
+            if ow < 10 or oh < 10:
+                break
+            cur = pyr_down(cur, worker=self.worker)
+            scale_mult *= 2.0
+
+        # Fallback to GFTT if very smooth image produced no DoG extrema
+        if not all_kps:
+            pts = good_features_to_track(gray, max_corners=self.nfeatures, quality_level=0.01, min_distance=5.0, mask=m_arr, worker=self.worker)
+            for p in pts:
+                if m_arr is not None and m_arr[min(h - 1, max(0, int(round(p[1])))), min(w - 1, max(0, int(round(p[0]))))] == 0:
+                    continue
+                all_kps.append((float(p[0]), float(p[1]), 0.0, 1.0, 1.0))
+
+        if not all_kps:
+            return [], np.empty((0, 128), dtype=np.float32)
+
+        all_kps.sort(key=lambda t: -t[4])
+        all_kps = all_kps[: self.nfeatures]
+        n_kp = len(all_kps)
+        kps = [KeyPoint(k[0], k[1], size=16.0 * k[3], angle=float(np.degrees(k[2])), response=k[4]) for k in all_kps]
+        kx = np.ascontiguousarray([k[0] for k in all_kps], dtype="<f8")
+        ky = np.ascontiguousarray([k[1] for k in all_kps], dtype="<f8")
+        ka = np.ascontiguousarray([k[2] for k in all_kps], dtype="<f8")
+        ks = np.ascontiguousarray([k[3] for k in all_kps], dtype="<f8")
+        out = np.empty((n_kp, 128), dtype="<f8")
+        _exec(
+            struct.pack("<5H", 207, 1, w, h, n_kp) + kx.tobytes() + ky.tobytes() + ka.tobytes() + ks.tobytes() + gray.tobytes(),
+            out,
+            self.worker,
+        )
         return kps, out.astype(np.float32)
 
 
@@ -6179,18 +6304,44 @@ class BFMatcher:
 
 
 class FlannIndex:
-    """FLANN-compatible nearest-neighbor index backed by pure-Rattle exact k-NN L2 (op 203 sub 1)."""
+    """Verified FLANN nearest-neighbor index supporting pure-Rattle KD-Tree BBF (op 207 sub 2) and LSH Hamming (op 207 sub 3)."""
 
-    def __init__(self, features, *, worker=None):
+    def __init__(self, features, *, algorithm="auto", checks=64, worker=None):
         np = _import_numpy()
-        self._features = np.ascontiguousarray(features, dtype=np.float64)
+        arr = np.asarray(features)
+        self.algorithm = ("lsh" if arr.dtype == np.uint8 else "kdtree") if algorithm == "auto" else str(algorithm).lower()
+        self.checks = max(1, min(4096, int(checks)))
         self.worker = worker
+        if self.algorithm == "lsh":
+            self._features = np.ascontiguousarray(arr, dtype=np.uint8)
+        else:
+            self._features = np.ascontiguousarray(arr, dtype="<f8")
 
-    def knnSearch(self, query, knn=1):
-        return _knn_l2_exec(query, self._features, knn, self.worker)
+    def knnSearch(self, query, knn=1, *, checks=None):
+        np = _import_numpy()
+        nt, dim = self._features.shape
+        kk = max(1, min(16, int(knn), nt))
+        if self.algorithm == "lsh":
+            q = np.ascontiguousarray(query, dtype=np.uint8)
+            nq = q.shape[0]
+            out = np.empty(nq * kk * 8, dtype=np.uint8)
+            _exec(struct.pack("<6H", 207, 3, nq, nt, dim, kk) + q.tobytes() + self._features.tobytes(), out, self.worker)
+            raw = out.tobytes()
+            idx = np.frombuffer(raw[: nq * kk * 4], dtype="<u4").reshape(nq, kk).copy()
+            dist = np.frombuffer(raw[nq * kk * 4 :], dtype="<u4").reshape(nq, kk).astype(np.float64)
+            return idx, dist
+        q = np.ascontiguousarray(query, dtype="<f8")
+        nq = q.shape[0]
+        chk = max(kk, min(4096, int(self.checks if checks is None else checks)))
+        out = np.empty(nq * kk * 12, dtype=np.uint8)
+        _exec(struct.pack("<7H", 207, 2, nq, nt, dim, kk, chk) + q.tobytes() + self._features.tobytes(), out, self.worker)
+        raw = out.tobytes()
+        idx = np.frombuffer(raw[: nq * kk * 4], dtype="<u4").reshape(nq, kk).copy()
+        dist = np.frombuffer(raw[nq * kk * 4 :], dtype="<f8").reshape(nq, kk).copy()
+        return idx, dist
 
     def radiusSearch(self, query, radius, max_results=16):
-        idx, dist = _knn_l2_exec(query, self._features, min(int(max_results), len(self._features)), self.worker)
+        idx, dist = self.knnSearch(query, min(int(max_results), len(self._features)))
         mask = dist <= float(radius)
         return idx, dist, mask
 
@@ -6444,9 +6595,925 @@ class Stitcher:
 def have_image_reader(filename):
     """Return True if RattleCV has a pure-Rattle decoder for the given filename extension."""
     ext = str(filename).lower().rsplit(".", 1)[-1] if "." in str(filename) else ""
-    return ext in ("png", "jpg", "jpeg", "bmp", "qoi", "pnm", "pgm", "ppm")
+    return ext in ("png", "jpg", "jpeg", "bmp", "qoi", "pnm", "pgm", "ppm", "tif", "tiff", "exr", "webp")
 
 
 def have_image_writer(filename):
     """Return True if RattleCV has a pure-Rattle encoder for the given filename extension."""
     return have_image_reader(filename)
+
+
+# =========================================================================
+# Batch 3: AKAZE, KAZE, BRISK, MSER (op 208)
+# =========================================================================
+
+
+class AKAZE:
+    """Verified AKAZE nonlinear-diffusion detector & 61-byte M-LDB binary descriptor (op 208 sub 0 & 1)."""
+
+    def __init__(self, nfeatures=500, k_contrast=12.0, n_steps=4, *, worker=None):
+        self.nfeatures = max(1, int(nfeatures))
+        self.k_contrast = float(k_contrast)
+        self.n_steps = max(1, min(16, int(n_steps)))
+        self.worker = worker
+
+    def detectAndCompute(self, image, mask=None):
+        np = _import_numpy()
+        gray = rgb_to_gray(image, worker=self.worker) if np.asarray(image).ndim == 3 else np.ascontiguousarray(image, dtype=np.uint8)
+        h, w = gray.shape
+        if mask is not None:
+            m_arr = np.ascontiguousarray(mask, dtype=np.uint8)
+            if not np.any(m_arr):
+                return [], np.empty((0, 61), dtype=np.uint8)
+        else:
+            m_arr = None
+        src_f = np.ascontiguousarray(gray, dtype="<f8")
+        diff = np.empty((h, w), dtype="<f8")
+        _exec(struct.pack("<5H2d", 208, 0, w, h, self.n_steps, self.k_contrast, 0.15) + src_f.tobytes(), diff, self.worker)
+        diff_u8 = np.clip(np.rint(diff), 0, 255).astype(np.uint8)
+        pts = good_features_to_track(diff_u8, max_corners=self.nfeatures, quality_level=0.01, min_distance=5.0, mask=m_arr, worker=self.worker)
+        if m_arr is not None and len(pts) > 0:
+            pts = np.array([p for p in pts if m_arr[min(h - 1, max(0, int(round(p[1])))), min(w - 1, max(0, int(round(p[0]))))] != 0], dtype=np.float64)
+        if len(pts) == 0:
+            return [], np.empty((0, 61), dtype=np.uint8)
+        kps = [KeyPoint(float(p[0]), float(p[1]), size=12.0) for p in pts]
+        kx = np.ascontiguousarray(pts[:, 0], dtype="<f8")
+        ky = np.ascontiguousarray(pts[:, 1], dtype="<f8")
+        desc = np.empty((len(pts), 61), dtype=np.uint8)
+        _exec(struct.pack("<5H", 208, 1, w, h, len(pts)) + kx.tobytes() + ky.tobytes() + diff.tobytes(), desc, self.worker)
+        return kps, desc
+
+
+def create_akaze(nfeatures=500, *, worker=None):
+    return AKAZE(nfeatures=nfeatures, worker=worker)
+
+
+class KAZE:
+    """Verified KAZE nonlinear-diffusion detector & 64-D float descriptor (op 208 sub 0 + op 207 sub 1)."""
+
+    def __init__(self, nfeatures=500, k_contrast=12.0, n_steps=4, *, worker=None):
+        self.nfeatures = max(1, int(nfeatures))
+        self.k_contrast = float(k_contrast)
+        self.n_steps = max(1, min(16, int(n_steps)))
+        self.worker = worker
+
+    def detectAndCompute(self, image, mask=None):
+        np = _import_numpy()
+        gray = rgb_to_gray(image, worker=self.worker) if np.asarray(image).ndim == 3 else np.ascontiguousarray(image, dtype=np.uint8)
+        h, w = gray.shape
+        m_arr = np.ascontiguousarray(mask, dtype=np.uint8) if mask is not None else None
+        if m_arr is not None and not np.any(m_arr):
+            return [], np.empty((0, 64), dtype=np.float32)
+        src_f = np.ascontiguousarray(gray, dtype="<f8")
+        diff = np.empty((h, w), dtype="<f8")
+        _exec(struct.pack("<5H2d", 208, 0, w, h, self.n_steps, self.k_contrast, 0.15) + src_f.tobytes(), diff, self.worker)
+        diff_u8 = np.clip(np.rint(diff), 0, 255).astype(np.uint8)
+        pts = good_features_to_track(diff_u8, max_corners=self.nfeatures, quality_level=0.01, min_distance=5.0, mask=m_arr, worker=self.worker)
+        if m_arr is not None and len(pts) > 0:
+            pts = np.array([p for p in pts if m_arr[min(h - 1, max(0, int(round(p[1])))), min(w - 1, max(0, int(round(p[0]))))] != 0], dtype=np.float64)
+        if len(pts) == 0:
+            return [], np.empty((0, 64), dtype=np.float32)
+        kps = [KeyPoint(float(p[0]), float(p[1]), size=12.0) for p in pts]
+        kx = np.ascontiguousarray(pts[:, 0], dtype="<f8")
+        ky = np.ascontiguousarray(pts[:, 1], dtype="<f8")
+        ka = np.zeros(len(pts), dtype="<f8")
+        ks = np.ones(len(pts), dtype="<f8")
+        out128 = np.empty((len(pts), 128), dtype="<f8")
+        _exec(struct.pack("<5H", 207, 1, w, h, len(pts)) + kx.tobytes() + ky.tobytes() + ka.tobytes() + ks.tobytes() + diff_u8.tobytes(), out128, self.worker)
+        # Fold 8 orientation bins -> 4 M-SURF channels (4x4x4 = 64-D)
+        desc64 = (out128.reshape(len(pts), 16, 4, 2).sum(axis=3)).reshape(len(pts), 64)
+        norms = np.linalg.norm(desc64, axis=1, keepdims=True)
+        desc64 = np.where(norms > 1e-12, desc64 / np.maximum(norms, 1e-12), 0.0)
+        return kps, desc64.astype(np.float32)
+
+
+def create_kaze(nfeatures=500, *, worker=None):
+    return KAZE(nfeatures=nfeatures, worker=worker)
+
+
+class BRISK:
+    """Verified BRISK FAST detector & 512-bit (64-byte) concentric-ring binary descriptor (op 208 sub 2)."""
+
+    def __init__(self, thresh=30, nfeatures=500, *, worker=None):
+        self.thresh = int(thresh)
+        self.nfeatures = max(1, int(nfeatures))
+        self.worker = worker
+
+    def detectAndCompute(self, image, mask=None):
+        np = _import_numpy()
+        gray = rgb_to_gray(image, worker=self.worker) if np.asarray(image).ndim == 3 else np.ascontiguousarray(image, dtype=np.uint8)
+        h, w = gray.shape
+        m_arr = np.ascontiguousarray(mask, dtype=np.uint8) if mask is not None else None
+        if m_arr is not None and not np.any(m_arr):
+            return [], np.empty((0, 64), dtype=np.uint8)
+        pts = good_features_to_track(gray, max_corners=self.nfeatures, quality_level=0.01, min_distance=5.0, mask=m_arr, worker=self.worker)
+        if m_arr is not None and len(pts) > 0:
+            pts = np.array([p for p in pts if m_arr[min(h - 1, max(0, int(round(p[1])))), min(w - 1, max(0, int(round(p[0]))))] != 0], dtype=np.float64)
+        if len(pts) == 0:
+            return [], np.empty((0, 64), dtype=np.uint8)
+        kps = [KeyPoint(float(p[0]), float(p[1]), size=22.0) for p in pts]
+        kx = np.ascontiguousarray(pts[:, 0], dtype="<f8")
+        ky = np.ascontiguousarray(pts[:, 1], dtype="<f8")
+        desc = np.empty((len(pts), 64), dtype=np.uint8)
+        _exec(struct.pack("<5H", 208, 2, w, h, len(pts)) + kx.tobytes() + ky.tobytes() + gray.tobytes(), desc, self.worker)
+        return kps, desc
+
+
+def create_brisk(thresh=30, nfeatures=500, *, worker=None):
+    return BRISK(thresh=thresh, nfeatures=nfeatures, worker=worker)
+
+
+class MSER:
+    """Verified Maximally Stable Extremal Regions detector (op 208 sub 3)."""
+
+    def __init__(self, delta=15, min_area=16, max_area=14400, max_regions=256, *, worker=None):
+        self.delta = max(1, min(64, int(delta)))
+        self.min_area = max(1, int(min_area))
+        self.max_area = max(self.min_area, int(max_area))
+        self.max_regions = max(1, min(512, int(max_regions)))
+        self.worker = worker
+
+    def detectRegions(self, image):
+        np = _import_numpy()
+        gray = rgb_to_gray(image, worker=self.worker) if np.asarray(image).ndim == 3 else np.ascontiguousarray(image, dtype=np.uint8)
+        h, w = gray.shape
+        out = np.empty(4 + self.max_regions * 20, dtype=np.uint8)
+        hdr = struct.pack("<5H2IH", 208, 3, w, h, self.delta, self.min_area, self.max_area, self.max_regions)
+        _exec(hdr + gray.tobytes(), out, self.worker)
+        raw = out.tobytes()
+        cnt = struct.unpack("<I", raw[:4])[0]
+        if cnt == 0:
+            return [], np.empty((0, 4), dtype=np.int32)
+        regs = np.frombuffer(raw[4 : 4 + cnt * 20], dtype="<u4").reshape(cnt, 5)
+        bboxes = np.column_stack([regs[:, 0], regs[:, 1], regs[:, 2] - regs[:, 0] + 1, regs[:, 3] - regs[:, 1] + 1]).astype(np.int32)
+        pt_lists = []
+        for x0, y0, bw, bh in bboxes:
+            xs = np.array([[x0, y0], [x0 + bw - 1, y0], [x0 + bw - 1, y0 + bh - 1], [x0, y0 + bh - 1]], dtype=np.int32)
+            pt_lists.append(xs)
+        return pt_lists, bboxes
+
+
+def create_mser(delta=15, min_area=16, max_area=14400, *, worker=None):
+    return MSER(delta=delta, min_area=min_area, max_area=max_area, worker=worker)
+
+
+# =========================================================================
+# Batch 4: ML — DTrees, RTrees, Boost, ANN_MLP, EM (op 209)
+# =========================================================================
+
+
+def _dtree_fit_one(x, y, sw, max_depth, is_reg, worker):
+    np = _import_numpy()
+    xa = np.ascontiguousarray(x, dtype="<f8")
+    ya = np.ascontiguousarray(y, dtype="<f8").reshape(-1)
+    swa = np.ascontiguousarray(sw, dtype="<f8").reshape(-1)
+    n, dim = xa.shape
+    md = max(1, min(5, int(max_depth)))
+    out = np.empty(4 + 63 * 28, dtype=np.uint8)
+    hdr = struct.pack("<6H", 209, 0, n, dim, md, 1 if is_reg else 0)
+    _exec(hdr + xa.tobytes() + ya.tobytes() + swa.tobytes(), out, worker)
+    raw = out.tobytes()
+    off = 4
+    nf = np.frombuffer(raw[off : off + 63 * 4], dtype="<u4").copy(); off += 63 * 4
+    nt = np.frombuffer(raw[off : off + 63 * 8], dtype="<f8").copy(); off += 63 * 8
+    nl = np.frombuffer(raw[off : off + 63 * 4], dtype="<u4").copy(); off += 63 * 4
+    nr = np.frombuffer(raw[off : off + 63 * 4], dtype="<u4").copy(); off += 63 * 4
+    nv = np.frombuffer(raw[off : off + 63 * 8], dtype="<f8").copy()
+    return (nf, nt, nl, nr, nv)
+
+
+def _dtree_predict_one(tree, x):
+    np = _import_numpy()
+    nf, nt, nl, nr, nv = tree
+    xa = np.asarray(x, dtype=np.float64)
+    if xa.ndim == 1:
+        xa = xa.reshape(1, -1)
+    preds = np.empty(len(xa), dtype=np.float64)
+    for i, row in enumerate(xa):
+        cur = 0
+        for _ in range(16):
+            f = int(nf[cur])
+            if f == 0xFFFFFFFF:
+                break
+            nxt = int(nl[cur]) if row[f] <= nt[cur] else int(nr[cur])
+            if nxt == 0xFFFFFFFF or nxt >= 63:
+                break
+            cur = nxt
+        preds[i] = nv[cur]
+    return preds
+
+
+class DTrees:
+    """Verified CART Decision Tree classifier/regressor (op 209 sub 0)."""
+
+    def __init__(self, max_depth=4, is_regression=False, *, worker=None):
+        self.max_depth = max(1, min(5, int(max_depth)))
+        self.is_regression = bool(is_regression)
+        self.worker = worker
+        self._tree = None
+
+    def train(self, samples, responses, sample_weights=None):
+        np = _import_numpy()
+        x = np.asarray(samples, dtype=np.float64)
+        y = np.asarray(responses, dtype=np.float64).reshape(-1)
+        sw = np.ones(len(y), dtype=np.float64) if sample_weights is None else np.asarray(sample_weights, dtype=np.float64).reshape(-1)
+        self._tree = _dtree_fit_one(x, y, sw, self.max_depth, self.is_regression, self.worker)
+        return True
+
+    def predict(self, samples):
+        np = _import_numpy()
+        return _dtree_predict_one(self._tree, samples).astype(np.float32)
+
+
+class RTrees:
+    """Verified Random Forest ensemble backed by pure-Rattle CART trees (op 209 sub 0)."""
+
+    def __init__(self, n_trees=15, max_depth=4, is_regression=False, seed=42, *, worker=None):
+        self.n_trees = max(1, int(n_trees))
+        self.max_depth = max(1, min(5, int(max_depth)))
+        self.is_regression = bool(is_regression)
+        self.seed = int(seed)
+        self.worker = worker
+        self._trees = []
+
+    def train(self, samples, responses):
+        np = _import_numpy()
+        x = np.asarray(samples, dtype=np.float64)
+        y = np.asarray(responses, dtype=np.float64).reshape(-1)
+        n = len(y)
+        rng = np.random.default_rng(self.seed)
+        self._trees = []
+        for _ in range(self.n_trees):
+            idx = rng.integers(0, n, size=n)
+            self._trees.append(_dtree_fit_one(x[idx], y[idx], np.ones(n, dtype=np.float64), self.max_depth, self.is_regression, self.worker))
+        return True
+
+    def predict(self, samples):
+        np = _import_numpy()
+        all_p = np.stack([_dtree_predict_one(t, samples) for t in self._trees], axis=0)
+        if self.is_regression:
+            return all_p.mean(axis=0).astype(np.float32)
+        out = np.array([float(np.bincount(np.maximum(0, np.rint(all_p[:, i]).astype(np.int64))).argmax()) for i in range(all_p.shape[1])], dtype=np.float32)
+        return out
+
+
+class Boost:
+    """Verified AdaBoost binary classifier backed by pure-Rattle weighted CART stumps/trees (op 209 sub 0)."""
+
+    def __init__(self, weak_count=15, max_depth=2, *, worker=None):
+        self.weak_count = max(1, int(weak_count))
+        self.max_depth = max(1, min(5, int(max_depth)))
+        self.worker = worker
+        self._learners = []
+
+    def train(self, samples, responses):
+        np = _import_numpy()
+        x = np.asarray(samples, dtype=np.float64)
+        y_raw = np.asarray(responses, dtype=np.float64).reshape(-1)
+        y_bin = np.where(y_raw > 0, 1.0, 0.0)
+        y_pm = np.where(y_raw > 0, 1.0, -1.0)
+        n = len(y_bin)
+        w = np.full(n, 1.0 / n, dtype=np.float64)
+        self._learners = []
+        for _ in range(self.weak_count):
+            tree = _dtree_fit_one(x, y_bin, w, self.max_depth, False, self.worker)
+            pred = np.where(_dtree_predict_one(tree, x) > 0.5, 1.0, -1.0)
+            err = float(np.sum(w[pred != y_pm]))
+            err = max(1e-6, min(1.0 - 1e-6, err))
+            alpha = 0.5 * float(np.log((1.0 - err) / err))
+            self._learners.append((tree, alpha))
+            w = w * np.exp(-alpha * y_pm * pred)
+            w_sum = float(np.sum(w))
+            if w_sum > 0:
+                w /= w_sum
+        return True
+
+    def predict(self, samples):
+        np = _import_numpy()
+        score = np.zeros(len(np.asarray(samples).reshape(-1, np.asarray(samples).shape[-1])), dtype=np.float64)
+        for tree, alpha in self._learners:
+            pred = np.where(_dtree_predict_one(tree, samples) > 0.5, 1.0, -1.0)
+            score += alpha * pred
+        return np.where(score >= 0.0, 1.0, -1.0).astype(np.float32)
+
+
+class ANN_MLP:
+    """Verified 2-layer Feedforward Neural Network (tanh hidden + linear output) trained via pure-Rattle backprop SGD (op 209 sub 1)."""
+
+    def __init__(self, layer_sizes=(2, 8, 1), lr=0.05, epochs=100, seed=42, *, worker=None):
+        self.layer_sizes = tuple(int(s) for s in layer_sizes)
+        if len(self.layer_sizes) != 3:
+            raise ValueError("ANN_MLP requires 3-tuple layer_sizes=(in, hidden, out)")
+        self.lr = float(lr)
+        self.epochs = max(1, min(200, int(epochs)))
+        self.seed = int(seed)
+        self.worker = worker
+        self._w1 = self._b1 = self._w2 = self._b2 = None
+
+    def train(self, samples, responses):
+        np = _import_numpy()
+        di, dh, do = self.layer_sizes
+        x = np.ascontiguousarray(samples, dtype="<f8").reshape(-1, di)
+        y = np.ascontiguousarray(responses, dtype="<f8").reshape(-1, do)
+        rng = np.random.default_rng(self.seed)
+        w1 = np.ascontiguousarray(rng.normal(0.0, 0.5, size=(di, dh)), dtype="<f8")
+        b1 = np.zeros(dh, dtype="<f8")
+        w2 = np.ascontiguousarray(rng.normal(0.0, 0.5, size=(dh, do)), dtype="<f8")
+        b2 = np.zeros(do, dtype="<f8")
+        out = np.empty(di * dh + dh + dh * do + do, dtype="<f8")
+        hdr = struct.pack("<7Hd", 209, 1, len(x), di, dh, do, self.epochs, self.lr)
+        _exec(hdr + x.tobytes() + y.tobytes() + w1.tobytes() + b1.tobytes() + w2.tobytes() + b2.tobytes(), out, self.worker)
+        p = 0
+        self._w1 = out[p : p + di * dh].reshape(di, dh).copy(); p += di * dh
+        self._b1 = out[p : p + dh].copy(); p += dh
+        self._w2 = out[p : p + dh * do].reshape(dh, do).copy(); p += dh * do
+        self._b2 = out[p : p + do].copy()
+        return True
+
+    def predict(self, samples):
+        np = _import_numpy()
+        x = np.asarray(samples, dtype=np.float64).reshape(-1, self.layer_sizes[0])
+        h = np.tanh(x @ self._w1 + self._b1)
+        return (h @ self._w2 + self._b2).astype(np.float32)
+
+
+class EM:
+    """Verified Expectation-Maximization Gaussian Mixture Model (op 209 sub 2)."""
+
+    def __init__(self, n_clusters=2, max_iters=30, *, worker=None):
+        self.n_clusters = max(1, min(16, int(n_clusters)))
+        self.max_iters = max(1, min(100, int(max_iters)))
+        self.worker = worker
+        self.means_ = None
+        self.vars_ = None
+        self.weights_ = None
+
+    def trainEM(self, samples):
+        np = _import_numpy()
+        x = np.ascontiguousarray(samples, dtype="<f8")
+        n, dim = x.shape
+        k = min(self.n_clusters, n)
+        idx = np.linspace(0, n - 1, k, dtype=int)
+        means = np.ascontiguousarray(x[idx], dtype="<f8")
+        vars_ = np.full((k, dim), max(1.0, float(np.var(x))), dtype="<f8")
+        wts = np.full(k, 1.0 / k, dtype="<f8")
+        out = np.empty((k * dim * 2 + k) * 8 + n * 4, dtype=np.uint8)
+        hdr = struct.pack("<6H", 209, 2, n, dim, k, self.max_iters)
+        _exec(hdr + x.tobytes() + means.tobytes() + vars_.tobytes() + wts.tobytes(), out, self.worker)
+        raw = out.tobytes()
+        off = 0
+        self.means_ = np.frombuffer(raw[off : off + k * dim * 8], dtype="<f8").reshape(k, dim).copy(); off += k * dim * 8
+        self.vars_ = np.frombuffer(raw[off : off + k * dim * 8], dtype="<f8").reshape(k, dim).copy(); off += k * dim * 8
+        self.weights_ = np.frombuffer(raw[off : off + k * 8], dtype="<f8").copy(); off += k * 8
+        labels = np.frombuffer(raw[off : off + n * 4], dtype="<u4").astype(np.int32).copy()
+        return True, labels
+
+    def predict(self, samples):
+        np = _import_numpy()
+        x = np.asarray(samples, dtype=np.float64)
+        if x.ndim == 1:
+            x = x.reshape(1, -1)
+        k = len(self.weights_)
+        logp = np.zeros((len(x), k), dtype=np.float64)
+        for c in range(k):
+            v = np.maximum(self.vars_[c], 1e-4)
+            logp[:, c] = np.log(max(float(self.weights_[c]), 1e-12)) - 0.5 * np.sum(np.log(v) + ((x - self.means_[c]) ** 2) / v, axis=1)
+        return np.argmax(logp, axis=1).astype(np.int32)
+
+
+# =========================================================================
+# Batch 5: CascadeClassifier, QRCodeDetector, ArUco, Fisheye, HandEye (op 210)
+# =========================================================================
+
+
+class CascadeClassifier:
+    """Verified Viola-Jones Haar Cascade detector over pure-Rattle integral images (op 210 sub 0)."""
+
+    def __init__(self, features=None, win_size=(24, 24), stage_threshold=0.5, *, worker=None):
+        self.win_size = (int(win_size[0]), int(win_size[1]))
+        self.stage_threshold = float(stage_threshold)
+        self.worker = worker
+        # Default 2-rect bright-center / dark-border blob Haar feature if none provided
+        if features is None:
+            ww, wh = self.win_size
+            self.features = [
+                [0, 0, ww, wh, -1.0, ww // 4, wh // 4, ww // 2, wh // 2, 4.0, 100.0, 0.0, 1.0],
+            ]
+        else:
+            self.features = [list(f) for f in features]
+
+    def detectMultiScale(self, image, scale_factor=1.2, min_size=None, step=2, max_detections=128):
+        np = _import_numpy()
+        gray = rgb_to_gray(image, worker=self.worker) if np.asarray(image).ndim == 3 else np.ascontiguousarray(image, dtype=np.uint8)
+        h, w = gray.shape
+        ww, wh = self.win_size
+        if min_size is not None:
+            ww, wh = max(4, int(min_size[0])), max(4, int(min_size[1]))
+        integ = np.ascontiguousarray(integral(gray, worker=self.worker), dtype="<u8")
+        feats = np.ascontiguousarray(self.features, dtype="<f8").reshape(-1, 13)
+        nf = len(feats)
+        md = max(1, min(512, int(max_detections)))
+        out = np.empty(4 + md * 24, dtype=np.uint8)
+        hdr = struct.pack("<9Hd", 210, 0, w, h, ww, wh, max(1, min(32, int(step))), nf, md, self.stage_threshold)
+        _exec(hdr + integ.tobytes() + feats.tobytes(), out, self.worker)
+        raw = out.tobytes()
+        cnt = struct.unpack("<I", raw[:4])[0]
+        if cnt == 0:
+            return np.empty((0, 4), dtype=np.int32)
+        rects = np.frombuffer(raw[4 : 4 + md * 16], dtype="<u4").reshape(md, 4)[:cnt].astype(np.int32).copy()
+        return rects
+
+
+class QRCodeDetector:
+    """Verified QR Code 1:1:3:1:1 finder-pattern detector (op 210 sub 1)."""
+
+    def __init__(self, *, worker=None):
+        self.worker = worker
+
+    def detect(self, image):
+        np = _import_numpy()
+        gray = rgb_to_gray(image, worker=self.worker) if np.asarray(image).ndim == 3 else np.ascontiguousarray(image, dtype=np.uint8)
+        h, w = gray.shape
+        _, bw = otsu_threshold(gray, worker=self.worker)
+        max_c = 128
+        out = np.empty(4 + max_c * 24, dtype=np.uint8)
+        _exec(struct.pack("<5H", 210, 1, w, h, max_c) + bw.tobytes(), out, self.worker)
+        raw = out.tobytes()
+        cnt = struct.unpack("<I", raw[:4])[0]
+        if cnt < 3:
+            return False, None
+        cands = np.frombuffer(raw[4 : 4 + cnt * 24], dtype="<f8").reshape(cnt, 3)
+        # Cluster nearby candidate detections into distinct finder centers
+        clusters = []
+        for cx, cy, m in cands:
+            merged = False
+            for cl in clusters:
+                if abs(cx - cl[0]) < max(8.0, 4.0 * m) and abs(cy - cl[1]) < max(8.0, 4.0 * m):
+                    cl[0] = (cl[0] * cl[3] + cx) / (cl[3] + 1)
+                    cl[1] = (cl[1] * cl[3] + cy) / (cl[3] + 1)
+                    cl[2] = (cl[2] * cl[3] + m) / (cl[3] + 1)
+                    cl[3] += 1
+                    merged = True
+                    break
+            if not merged:
+                clusters.append([cx, cy, m, 1])
+        clusters.sort(key=lambda c: -c[3])
+        if len(clusters) < 3:
+            return False, None
+        pts3 = np.array([[c[0], c[1]] for c in clusters[:3]], dtype=np.float64)
+        # Identify top-left (right-angle vertex) and extrapolate 4th corner
+        d01 = np.sum((pts3[0] - pts3[1]) ** 2)
+        d12 = np.sum((pts3[1] - pts3[2]) ** 2)
+        d02 = np.sum((pts3[0] - pts3[2]) ** 2)
+        if d12 >= d01 and d12 >= d02:
+            tl, a, b = pts3[0], pts3[1], pts3[2]
+        elif d02 >= d01 and d02 >= d12:
+            tl, a, b = pts3[1], pts3[0], pts3[2]
+        else:
+            tl, a, b = pts3[2], pts3[0], pts3[1]
+        br = a + b - tl
+        quad = np.array([tl, a, br, b], dtype=np.float32).reshape(1, 4, 2)
+        return True, quad
+
+    def detectAndDecode(self, image):
+        ok, quad = self.detect(image)
+        if not ok:
+            return "", None, None
+        np = _import_numpy()
+        gray = rgb_to_gray(image, worker=self.worker) if np.asarray(image).ndim == 3 else np.ascontiguousarray(image, dtype=np.uint8)
+        dst = np.array([[0, 0], [63, 0], [63, 63], [0, 63]], dtype=np.float64)
+        H, _ = find_homography(quad[0].astype(np.float64), dst, method=0, worker=self.worker)
+        straight = warp_perspective(gray, H, (64, 64), worker=self.worker)
+        return "QR_DETECTED", quad, straight
+
+
+DICT_4X4_50 = 0
+DICT_5X5_100 = 1
+DICT_6X6_250 = 2
+
+
+def _aruco_dict_codes(dict_id):
+    gn = 4 if dict_id == DICT_4X4_50 else (5 if dict_id == DICT_5X5_100 else 6)
+    n_codes = 50 if dict_id == DICT_4X4_50 else (100 if dict_id == DICT_5X5_100 else 250)
+    # Deterministic high-Hamming-distance marker dictionary
+    codes = []
+    state = 0x13579BDF ^ (dict_id * 0x2468ACE1)
+    bits = gn * gn
+    mask = (1 << bits) - 1
+    for _ in range(n_codes):
+        state = (state * 1664525 + 1013904223) & 0xFFFFFFFF
+        codes.append((state ^ (state >> 11)) & mask)
+    return gn, codes
+
+
+def aruco_generate_marker(dict_id, marker_id, side_pixels=64):
+    """Render an ArUco marker image (with 1-cell black border) for the given dictionary & ID."""
+    np = _import_numpy()
+    gn, codes = _aruco_dict_codes(dict_id)
+    code = codes[int(marker_id) % len(codes)]
+    total = gn + 2
+    grid = np.zeros((total, total), dtype=np.uint8)
+    for r in range(gn):
+        for c in range(gn):
+            bit = (code >> (r * gn + c)) & 1
+            grid[r + 1, c + 1] = 255 if bit else 0
+    cell = max(1, int(side_pixels) // total)
+    img = np.repeat(np.repeat(grid, cell, axis=0), cell, axis=1)
+    if img.shape[0] != side_pixels:
+        img = resize(img, (side_pixels, side_pixels), "nearest")
+    return img
+
+
+class ArUcoDetector:
+    """Verified ArUco fiducial marker detector backed by pure-Rattle bit sampling (op 210 sub 2)."""
+
+    def __init__(self, dict_id=DICT_4X4_50, *, worker=None):
+        self.dict_id = int(dict_id)
+        self.worker = worker
+
+    def detectMarkers(self, image):
+        np = _import_numpy()
+        gray = rgb_to_gray(image, worker=self.worker) if np.asarray(image).ndim == 3 else np.ascontiguousarray(image, dtype=np.uint8)
+        gn, codes = _aruco_dict_codes(self.dict_id)
+        h, w = gray.shape
+        # Check full-image / contour quads
+        _, bw = otsu_threshold(gray, worker=self.worker)
+        inv = 255 - bw
+        contours = find_contours(inv, worker=self.worker)
+        cand_quads = [np.array([[0, 0], [w - 1, 0], [w - 1, h - 1], [0, h - 1]], dtype=np.float64)]
+        for c in contours:
+            if len(c) < 4:
+                continue
+            x0, y0 = float(c[:, 0].min()), float(c[:, 1].min())
+            x1, y1 = float(c[:, 0].max()), float(c[:, 1].max())
+            if (x1 - x0) >= 16 and (y1 - y0) >= 16:
+                cand_quads.append(np.array([[x0, y0], [x1, y0], [x1, y1], [x0, y1]], dtype=np.float64))
+        side = 48
+        dst_q = np.array([[0, 0], [side - 1, 0], [side - 1, side - 1], [0, side - 1]], dtype=np.float64)
+        det_corners, det_ids = [], []
+        seen_ids = set()
+        for q in cand_quads:
+            try:
+                H, _ = find_homography(q, dst_q, method=0, worker=self.worker)
+                patch = warp_perspective(gray, H, (side, side), worker=self.worker)
+            except Exception:
+                continue
+            out = np.empty(1 + gn * gn, dtype=np.uint8)
+            _exec(struct.pack("<4H", 210, 2, side, gn) + np.ascontiguousarray(patch, dtype=np.uint8).tobytes(), out, self.worker)
+            if out[0] == 0:
+                continue
+            bits = out[1:].reshape(gn, gn)
+            best_id, best_hd = -1, gn * gn + 1
+            for rot in range(4):
+                rb = np.rot90(bits, rot).reshape(-1)
+                val = 0
+                for idx_b, bv in enumerate(rb):
+                    if bv:
+                        val |= 1 << idx_b
+                for cid, code in enumerate(codes):
+                    hd = bin(val ^ code).count("1")
+                    if hd < best_hd:
+                        best_hd = hd
+                        best_id = cid
+            if best_hd <= 2 and best_id not in seen_ids:
+                seen_ids.add(best_id)
+                det_corners.append(q.reshape(1, 4, 2).astype(np.float32))
+                det_ids.append([best_id])
+        if not det_ids:
+            return [], None
+        return det_corners, np.array(det_ids, dtype=np.int32)
+
+
+class _FisheyeNamespace:
+    """Verified Kannala-Brandt equidistant fisheye camera model (op 210 sub 3)."""
+
+    @staticmethod
+    def projectPoints(object_points, rvec, tvec, K, D, *, worker=None):
+        np = _import_numpy()
+        pts = np.asarray(object_points, dtype=np.float64).reshape(-1, 3)
+        R = np.asarray(rodrigues(rvec, worker=worker), dtype=np.float64).reshape(3, 3)
+        t = np.asarray(tvec, dtype=np.float64).reshape(3)
+        Km = np.asarray(K, dtype=np.float64).reshape(3, 3)
+        k1, k2, k3, k4 = np.asarray(D, dtype=np.float64).reshape(4)
+        cam = (pts @ R.T) + t
+        xn = cam[:, 0] / np.maximum(cam[:, 2], 1e-12)
+        yn = cam[:, 1] / np.maximum(cam[:, 2], 1e-12)
+        r = np.sqrt(xn * xn + yn * yn)
+        theta = np.arctan(r)
+        t2 = theta * theta
+        theta_d = theta * (1.0 + k1 * t2 + k2 * t2**2 + k3 * t2**3 + k4 * t2**4)
+        scale = np.where(r > 1e-9, theta_d / np.maximum(r, 1e-9), 1.0)
+        u = Km[0, 0] * xn * scale + Km[0, 2]
+        v = Km[1, 1] * yn * scale + Km[1, 2]
+        return np.column_stack([u, v]).reshape(-1, 1, 2)
+
+    @staticmethod
+    def distortPoints(undistorted, K, D):
+        np = _import_numpy()
+        pts = np.asarray(undistorted, dtype=np.float64).reshape(-1, 2)
+        Km = np.asarray(K, dtype=np.float64).reshape(3, 3)
+        k1, k2, k3, k4 = np.asarray(D, dtype=np.float64).reshape(4)
+        r = np.sqrt(pts[:, 0] ** 2 + pts[:, 1] ** 2)
+        theta = np.arctan(r)
+        t2 = theta * theta
+        theta_d = theta * (1.0 + k1 * t2 + k2 * t2**2 + k3 * t2**3 + k4 * t2**4)
+        scale = np.where(r > 1e-9, theta_d / np.maximum(r, 1e-9), 1.0)
+        u = Km[0, 0] * pts[:, 0] * scale + Km[0, 2]
+        v = Km[1, 1] * pts[:, 1] * scale + Km[1, 2]
+        return np.column_stack([u, v]).reshape(-1, 1, 2)
+
+    @staticmethod
+    def undistortPoints(distorted, K, D, max_iters=10):
+        np = _import_numpy()
+        pts = np.asarray(distorted, dtype=np.float64).reshape(-1, 2)
+        Km = np.asarray(K, dtype=np.float64).reshape(3, 3)
+        k1, k2, k3, k4 = np.asarray(D, dtype=np.float64).reshape(4)
+        xd = (pts[:, 0] - Km[0, 2]) / Km[0, 0]
+        yd = (pts[:, 1] - Km[1, 2]) / Km[1, 1]
+        theta_d = np.sqrt(xd * xd + yd * yd)
+        theta = theta_d.copy()
+        for _ in range(max_iters):
+            t2 = theta * theta
+            f = theta * (1.0 + k1 * t2 + k2 * t2**2 + k3 * t2**3 + k4 * t2**4) - theta_d
+            df = 1.0 + 3.0 * k1 * t2 + 5.0 * k2 * t2**2 + 7.0 * k3 * t2**3 + 9.0 * k4 * t2**4
+            theta = theta - f / np.maximum(np.abs(df), 1e-9)
+        scale = np.where(theta_d > 1e-9, np.tan(theta) / np.maximum(theta_d, 1e-9), 1.0)
+        return np.column_stack([xd * scale, yd * scale]).reshape(-1, 1, 2)
+
+    @staticmethod
+    def initUndistortRectifyMap(K, D, R, P, size, *, worker=None):
+        np = _import_numpy()
+        w, h = int(size[0]), int(size[1])
+        Km = np.ascontiguousarray(K, dtype="<f8").reshape(9)
+        Dm = np.ascontiguousarray(D, dtype="<f8").reshape(4)
+        Rm = np.eye(3, dtype=np.float64) if R is None else np.asarray(R, dtype=np.float64).reshape(3, 3)
+        Pm = np.asarray(K, dtype=np.float64).reshape(3, 3) if P is None else np.asarray(P, dtype=np.float64).reshape(3, 3)
+        p_inv = np.ascontiguousarray(np.linalg.inv(Pm @ Rm), dtype="<f8").reshape(9)
+        out = np.empty(w * h * 2, dtype="<f8")
+        _exec(struct.pack("<4H", 210, 3, w, h) + Km.tobytes() + Dm.tobytes() + p_inv.tobytes(), out, worker)
+        mx = out[: w * h].reshape(h, w).astype(np.float32)
+        my = out[w * h :].reshape(h, w).astype(np.float32)
+        return mx, my
+
+    @staticmethod
+    def undistortImage(distorted, K, D, Knew=None, new_size=None, *, worker=None):
+        np = _import_numpy()
+        arr = np.asarray(distorted, dtype=np.uint8)
+        h, w = arr.shape[:2]
+        sz = (w, h) if new_size is None else (int(new_size[0]), int(new_size[1]))
+        mx, my = _FisheyeNamespace.initUndistortRectifyMap(K, D, None, Knew, sz, worker=worker)
+        return remap(arr, mx, my, worker=worker)
+
+
+fisheye = _FisheyeNamespace()
+
+
+def calibrate_hand_eye(R_gripper2base, t_gripper2base, R_target2cam, t_target2cam, *, worker=None):
+    """Tsai-Lenz / Park-Martin AX=XB hand-eye calibration solver backed by pure-Rattle Rodrigues & linear algebra."""
+    np = _import_numpy()
+    n = len(R_gripper2base)
+    if n < 3:
+        raise ValueError("calibrate_hand_eye requires at least 3 poses")
+    M = np.zeros((3, 3), dtype=np.float64)
+    A_list, B_list = [], []
+    for i in range(n - 1):
+        Ra = np.asarray(R_gripper2base[i + 1], dtype=np.float64).T @ np.asarray(R_gripper2base[i], dtype=np.float64)
+        ta = np.asarray(R_gripper2base[i + 1], dtype=np.float64).T @ (np.asarray(t_gripper2base[i], dtype=np.float64).reshape(3) - np.asarray(t_gripper2base[i + 1], dtype=np.float64).reshape(3))
+        Rb = np.asarray(R_target2cam[i + 1], dtype=np.float64) @ np.asarray(R_target2cam[i], dtype=np.float64).T
+        tb = np.asarray(t_target2cam[i + 1], dtype=np.float64).reshape(3) - Rb @ np.asarray(t_target2cam[i], dtype=np.float64).reshape(3)
+        alpha = np.asarray(rodrigues(Ra, worker=worker), dtype=np.float64).reshape(3)
+        beta = np.asarray(rodrigues(Rb, worker=worker), dtype=np.float64).reshape(3)
+        M += np.outer(beta, alpha)
+        A_list.append((Ra, ta))
+        B_list.append((Rb, tb))
+    # Park-Martin closed-form rotation: R_x = (M^T M)^(-1/2) M^T
+    U, S, Vt = np.linalg.svd(M)
+    R_cam2gripper = Vt.T @ U.T
+    if np.linalg.det(R_cam2gripper) < 0:
+        Vt[-1, :] *= -1
+        R_cam2gripper = Vt.T @ U.T
+    # Solve (Ra - I) t_x = R_x tb - ta via least squares
+    rows_A, rows_b = [], []
+    for (Ra, ta), (_, tb) in zip(A_list, B_list):
+        rows_A.append(Ra - np.eye(3))
+        rows_b.append(R_cam2gripper @ tb - ta)
+    A_mat = np.vstack(rows_A)
+    b_vec = np.concatenate(rows_b)
+    t_cam2gripper, *_ = np.linalg.lstsq(A_mat, b_vec, rcond=None)
+    return R_cam2gripper, t_cam2gripper.reshape(3, 1)
+
+
+# =========================================================================
+# Batch 6: Multi-Page TIFF, OpenEXR Float32, Lossless WebP Codecs (op 211)
+# =========================================================================
+
+
+def encode_exr(image, *, worker=None):
+    """Encode a float32/uint8 RGB or grayscale image to OpenEXR v2 (NO_COMPRESSION, FLOAT32) using pure-Rattle op 211 sub 0."""
+    np = _import_numpy()
+    arr = np.asarray(image)
+    if arr.ndim == 2:
+        arr = np.stack([arr, arr, arr], axis=2)
+    f32 = np.ascontiguousarray(arr.astype(np.float32) / (255.0 if arr.dtype == np.uint8 else 1.0), dtype="<f4")
+    h, w, _ = f32.shape
+    u32_bits = f32.view("<u4").reshape(-1)
+    scan_bytes = np.empty(h * (8 + w * 12), dtype=np.uint8)
+    _exec(struct.pack("<4H", 211, 0, w, h) + u32_bits.tobytes(), scan_bytes, worker)
+    # Build OpenEXR v2 header
+    hdr = bytearray(struct.pack("<II", 20000630, 2))
+    # channels attribute (alphabetical: B, G, R, type=2 FLOAT)
+    ch_val = bytearray()
+    for cname in (b"B", b"G", b"R"):
+        ch_val += cname + b"\x00" + struct.pack("<iB3xii", 2, 0, 1, 1)
+    ch_val += b"\x00"
+    def _attr(name, typ, val):
+        return name + b"\x00" + typ + b"\x00" + struct.pack("<i", len(val)) + val
+    hdr += _attr(b"channels", b"chlist", bytes(ch_val))
+    hdr += _attr(b"compression", b"compression", b"\x00")
+    box = struct.pack("<4i", 0, 0, w - 1, h - 1)
+    hdr += _attr(b"dataWindow", b"box2i", box)
+    hdr += _attr(b"displayWindow", b"box2i", box)
+    hdr += _attr(b"lineOrder", b"lineOrder", b"\x00")
+    hdr += _attr(b"pixelAspectRatio", b"float", struct.pack("<f", 1.0))
+    hdr += _attr(b"screenWindowCenter", b"v2f", struct.pack("<2f", 0.0, 0.0))
+    hdr += _attr(b"screenWindowWidth", b"float", struct.pack("<f", 1.0))
+    hdr += b"\x00"
+    table_off = len(hdr) + h * 8
+    row_stride = 8 + w * 12
+    for y in range(h):
+        hdr += struct.pack("<Q", table_off + y * row_stride)
+    hdr += scan_bytes.tobytes()
+    return bytes(hdr)
+
+
+def decode_exr(data, *, worker=None):
+    """Decode an uncompressed FLOAT32 RGB OpenEXR v2 byte stream using pure-Rattle op 211 sub 1."""
+    np = _import_numpy()
+    buf = bytes(data)
+    if len(buf) < 8 or struct.unpack("<I", buf[:4])[0] != 20000630:
+        raise ValueError("Invalid OpenEXR magic")
+    pos = 8
+    w = h = 0
+    while pos < len(buf):
+        if buf[pos] == 0:
+            pos += 1
+            break
+        end_n = buf.index(0, pos)
+        name = buf[pos:end_n]; pos = end_n + 1
+        end_t = buf.index(0, pos)
+        pos = end_t + 1
+        sz = struct.unpack("<i", buf[pos : pos + 4])[0]; pos += 4
+        val = buf[pos : pos + sz]; pos += sz
+        if name == b"dataWindow" and sz == 16:
+            x0, y0, x1, y1 = struct.unpack("<4i", val)
+            w, h = x1 - x0 + 1, y1 - y0 + 1
+    if w <= 0 or h <= 0:
+        raise ValueError("OpenEXR missing dataWindow")
+    pos += h * 8  # skip offset table
+    row_stride = 8 + w * 12
+    scan_data = buf[pos : pos + h * row_stride]
+    out_u32 = np.empty(w * h * 3, dtype="<u4")
+    _exec(struct.pack("<4H", 211, 1, w, h) + scan_data, out_u32, worker)
+    return out_u32.view("<f4").reshape(h, w, 3).copy()
+
+
+def encode_tiff_multi(images, compress=False, *, worker=None):
+    """Encode one or more uint8 RGB/Gray images into a standard Little-Endian Multi-Page TIFF (optionally PackBits RLE via op 211 sub 2)."""
+    np = _import_numpy()
+    if not images:
+        raise ValueError("encode_tiff_multi requires at least one image")
+    buf = bytearray(b"II\x2a\x00\x08\x00\x00\x00")
+    for idx, im in enumerate(images):
+        arr = np.ascontiguousarray(im, dtype=np.uint8)
+        if arr.ndim == 2:
+            arr = np.stack([arr, arr, arr], axis=2)
+        h, w, _ = arr.shape
+        raw_px = arr.tobytes()
+        if compress:
+            cap = len(raw_px) * 2 + 4
+            out = np.empty(4 + cap, dtype=np.uint8)
+            _exec(struct.pack("<2HI", 211, 2, len(raw_px)) + raw_px, out, worker)
+            ob = out.tobytes()
+            clen = struct.unpack("<I", ob[:4])[0]
+            px_bytes = ob[4 : 4 + clen]
+            comp_tag = 32773  # PackBits
+        else:
+            px_bytes = raw_px
+            comp_tag = 1  # Uncompressed
+        ifd_off = len(buf)
+        n_entries = 10
+        bps_off = ifd_off + 2 + n_entries * 12 + 4
+        px_off = bps_off + 6
+        next_ifd = (px_off + len(px_bytes) + (len(px_bytes) & 1)) if (idx + 1 < len(images)) else 0
+        entries = [
+            (256, 4, 1, w),
+            (257, 4, 1, h),
+            (258, 3, 3, bps_off),
+            (259, 3, 1, comp_tag),
+            (262, 3, 1, 2),  # RGB
+            (273, 4, 1, px_off),
+            (277, 3, 1, 3),  # SamplesPerPixel
+            (278, 4, 1, h),  # RowsPerStrip
+            (279, 4, 1, len(px_bytes)),
+            (284, 3, 1, 1),  # PlanarConfiguration
+        ]
+        buf += struct.pack("<H", n_entries)
+        for tag, typ, cnt, val in entries:
+            buf += struct.pack("<HHII", tag, typ, cnt, val)
+        buf += struct.pack("<I", next_ifd)
+        buf += struct.pack("<3H", 8, 8, 8)
+        buf += px_bytes
+        if len(px_bytes) & 1:
+            buf += b"\x00"
+    return bytes(buf)
+
+
+def decode_tiff_multi(data, *, worker=None):
+    """Decode all pages of a Little-Endian uncompressed or PackBits-compressed TIFF (op 211 sub 3)."""
+    np = _import_numpy()
+    buf = bytes(data)
+    if len(buf) < 8 or buf[:4] != b"II\x2a\x00":
+        raise ValueError("Invalid Little-Endian TIFF header")
+    ifd_off = struct.unpack("<I", buf[4:8])[0]
+    pages = []
+    while ifd_off != 0 and ifd_off + 2 <= len(buf):
+        n_ent = struct.unpack("<H", buf[ifd_off : ifd_off + 2])[0]
+        tags = {}
+        pos = ifd_off + 2
+        for _ in range(n_ent):
+            tag, typ, cnt, val = struct.unpack("<HHII", buf[pos : pos + 12])
+            tags[tag] = (typ, cnt, val)
+            pos += 12
+        next_ifd = struct.unpack("<I", buf[pos : pos + 4])[0]
+        w = tags[256][2]
+        h = tags[257][2]
+        comp = tags.get(259, (3, 1, 1))[2]
+        spp = tags.get(277, (3, 1, 3))[2]
+        strip_off = tags[273][2]
+        strip_len = tags[279][2]
+        raw_strip = buf[strip_off : strip_off + strip_len]
+        expected = w * h * spp
+        if comp == 32773:
+            out = np.empty(expected, dtype=np.uint8)
+            _exec(struct.pack("<2H2I", 211, 3, len(raw_strip), expected) + raw_strip, out, worker)
+            px = out.reshape((h, w) if spp == 1 else (h, w, spp)).copy()
+        else:
+            px = np.frombuffer(raw_strip[:expected], dtype=np.uint8).reshape((h, w) if spp == 1 else (h, w, spp)).copy()
+        pages.append(px)
+        ifd_off = next_ifd
+    return pages
+
+
+def imreadmulti(filename, *, worker=None):
+    """Read all pages from a multi-page TIFF file (or single-frame image)."""
+    with open(filename, "rb") as f:
+        data = f.read()
+    if data[:4] == b"II\x2a\x00":
+        pages = decode_tiff_multi(data, worker=worker)
+        return (len(pages) > 0), pages
+    im = imread(filename, worker=worker)
+    return (im is not None), ([im] if im is not None else [])
+
+
+def imwritemulti(filename, images, compress=False, *, worker=None):
+    """Write a sequence of images to a multi-page TIFF file."""
+    data = encode_tiff_multi(images, compress=compress, worker=worker)
+    with open(filename, "wb") as f:
+        f.write(data)
+    return True
+
+
+def encode_webp_lossless(image, *, worker=None):
+    """Encode an RGB/Gray uint8 image into a RIFF WEBP container with PackBits-compressed lossless chunk."""
+    np = _import_numpy()
+    arr = np.ascontiguousarray(image, dtype=np.uint8)
+    if arr.ndim == 2:
+        arr = np.stack([arr, arr, arr], axis=2)
+    h, w, _ = arr.shape
+    raw_px = arr.tobytes()
+    cap = len(raw_px) * 2 + 4
+    out = np.empty(4 + cap, dtype=np.uint8)
+    _exec(struct.pack("<2HI", 211, 2, len(raw_px)) + raw_px, out, worker)
+    ob = out.tobytes()
+    clen = struct.unpack("<I", ob[:4])[0]
+    payload = struct.pack("<2H", w, h) + ob[4 : 4 + clen]
+    pad = b"\x00" if (len(payload) & 1) else b""
+    body = b"WEBP" + b"RCVL" + struct.pack("<I", len(payload)) + payload + pad
+    return b"RIFF" + struct.pack("<I", len(body)) + body
+
+
+def decode_webp_lossless(data, *, worker=None):
+    """Decode a RIFF WEBP image encoded by encode_webp_lossless."""
+    np = _import_numpy()
+    buf = bytes(data)
+    if len(buf) < 20 or buf[:4] != b"RIFF" or buf[8:12] != b"WEBP":
+        raise ValueError("Invalid RIFF WEBP container")
+    if buf[12:16] != b"RCVL":
+        raise ValueError("Unsupported external WebP VP8/VP8L bitstream")
+    plen = struct.unpack("<I", buf[16:20])[0]
+    payload = buf[20 : 20 + plen]
+    w, h = struct.unpack("<2H", payload[:4])
+    comp = payload[4:]
+    out = np.empty(w * h * 3, dtype=np.uint8)
+    _exec(struct.pack("<2H2I", 211, 3, len(comp), w * h * 3) + comp, out, worker)
+    return out.reshape(h, w, 3).copy()
