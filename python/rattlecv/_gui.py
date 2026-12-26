@@ -717,7 +717,7 @@ def set_mouse_callback(winname, on_mouse, param=None):
             _GUI.mouse_cbs[str(winname)] = (on_mouse, param)
 
 
-def select_roi(winname, image=None, *, timeout=None):
+def select_roi(winname, image=None, show_crosshair=True, from_center=False, *, timeout=None):
     """Interactively drag a bounding box on ``winname`` (OpenCV selectROI counterpart).
 
     Coordinates are normalized and clamped inside the verified Rattle ``clamp_roi_rect`` kernel.
@@ -743,7 +743,7 @@ def select_roi(winname, image=None, *, timeout=None):
         return (0, 0, 0, 0)
 
 
-def select_rois(winname, image=None, *, timeout=None):
+def select_rois(winname, image=None, show_crosshair=True, from_center=False, *, timeout=None):
     """Interactively drag multiple ROIs until Esc/Enter or empty box (OpenCV selectROIs counterpart)."""
     rois = []
     if image is not None:

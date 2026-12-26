@@ -1541,6 +1541,168 @@ def test_last_mile_cpu_helpers():
     print("  [PASS] Last-mile CPU CV helpers (op 187-190: apply_color_map, draw_ellipse, box_points, get_text_size, imdecode/imencode)")
 
 
+def test_batch1_cpu_issues_parity():
+    import numpy as np
+    import rattlecv as rcv
+
+    with rcv.ExtraWorker() as ew:
+        # Section 17 Reproducer 1 (CV-001): flip(-1)
+        a = np.arange(12, dtype=np.uint8).reshape(3, 4)
+        assert np.array_equal(rcv.flip(a, -1, worker=ew), a[::-1, ::-1])
+
+        # Section 17 Reproducer 2 (CV-015): uint16 bilinear resize + fx/fy
+        u16 = np.arange(16, dtype=np.uint16).reshape(4, 4) * 1000
+        r16 = rcv.resize(u16, (4, 4), worker=ew)
+        assert r16.dtype == np.uint16 and np.array_equal(r16, u16)
+        r16_fx = rcv.resize(u16, (0, 0), fx=2.0, fy=2.0, worker=ew)
+        assert r16_fx.shape == (8, 8) and r16_fx.dtype == np.uint16
+
+        # Section 17 Reproducer 3 (CV-031): float thresholds in canny
+        c_img = np.zeros((16, 16), dtype=np.uint8)
+        c_img[:, 8:] = 200
+        edges = rcv.canny(c_img, 1.5, 4.5, worker=ew)
+        assert edges.shape == (16, 16) and int(edges.max()) == 255
+
+        # Section 17 Reproducer 4 (CV-059/060): 5-point find_essential_mat & 7-point find_fundamental_mat
+        p5 = np.array([[0.0, 0.0], [1.0, 0.0], [0.0, 1.0], [1.0, 1.0], [0.5, 0.5]])
+        q5 = p5 + np.array([0.1, 0.0])
+        E, emask = rcv.find_essential_mat(p5, q5, np.eye(3), worker=ew)
+        assert E.shape == (3, 3) and emask.shape == (5,)
+        p7 = np.vstack([p5, [[0.2, 0.8], [0.8, 0.2]]])
+        q7 = p7 + np.array([0.1, -0.05])
+        F, fmask = rcv.find_fundamental_mat(p7, q7, worker=ew)
+        assert F.shape == (3, 3) and fmask.shape == (7,)
+
+        # op 191: copy_make_border all 5 border modes
+        for bm in (rcv.BORDER_CONSTANT, rcv.BORDER_REPLICATE, rcv.BORDER_REFLECT, rcv.BORDER_REFLECT_101, rcv.BORDER_WRAP):
+            pad = rcv.copy_make_border(a, 1, 2, 1, 2, border_type=bm, value=7, worker=ew)
+            assert pad.shape == (6, 7) and np.array_equal(pad[1:4, 1:5], a)
+
+        # op 192: elemwise_f64 + float/scalar add/subtract/absdiff/min/max/add_weighted
+        xf = np.array([[1.0, 2.0], [3.0, 4.0]], dtype=np.float32)
+        yf = np.array([[2.0, 1.0], [0.5, 2.0]], dtype=np.float32)
+        assert np.allclose(rcv.add(xf, 1.5, worker=ew), xf + 1.5, atol=1e-5)
+        assert np.allclose(rcv.subtract(xf, yf, worker=ew), xf - yf, atol=1e-5)
+        assert np.allclose(rcv.absdiff(xf, yf, worker=ew), np.abs(xf - yf), atol=1e-5)
+        assert np.allclose(rcv.pixel_min(xf, yf, worker=ew), np.minimum(xf, yf), atol=1e-5)
+        assert np.allclose(rcv.pixel_max(xf, yf, worker=ew), np.maximum(xf, yf), atol=1e-5)
+        assert np.allclose(rcv.add_weighted(xf, 0.5, yf, 0.5, 1.0, worker=ew), 0.5 * xf + 0.5 * yf + 1.0, atol=1e-5)
+        assert np.allclose(rcv.multiply(xf, yf, 2.0, worker=ew), 2.0 * xf * yf, atol=1e-6)
+        assert np.allclose(rcv.divide(xf, yf, 1.0, worker=ew), xf / yf, atol=1e-6)
+        assert np.allclose(rcv.scale_add(xf, 3.0, yf, worker=ew), 3.0 * xf + yf, atol=1e-6)
+        mag, ang = rcv.cart_to_polar(xf, yf, angle_in_degrees=True, worker=ew)
+        assert np.allclose(mag, np.hypot(xf, yf), atol=1e-6)
+        rx, ry = rcv.polar_to_cart(mag, ang, angle_in_degrees=True, worker=ew)
+        assert np.allclose(rx, xf, atol=1e-5) and np.allclose(ry, yf, atol=1e-5)
+        assert np.allclose(rcv.exp(np.array([0.0, 1.0]), worker=ew), [1.0, np.e], atol=1e-6)
+        assert np.allclose(rcv.log(np.array([1.0, np.e]), worker=ew), [0.0, 1.0], atol=1e-6)
+        assert np.allclose(rcv.pow(np.array([2.0, 3.0]), 3.0, worker=ew), [8.0, 27.0], atol=1e-6)
+        assert np.allclose(rcv.sqrt(np.array([4.0, 9.0]), worker=ew), [2.0, 3.0], atol=1e-6)
+        assert np.allclose(rcv.patch_nans(np.array([1.0, np.nan]), 5.0, worker=ew), [1.0, 5.0])
+        assert rcv.check_range(xf, 0.0, 10.0) == (True, None)
+        assert rcv.check_range(np.array([1.0, np.nan]))[0] is False
+        assert np.array_equal(rcv.compare_mask(xf, yf, rcv.CMP_GT, worker=ew), ((xf > yf).astype(np.uint8) * 255))
+        c1 = np.array([[1 + 2j, 3 - 1j]])
+        c2 = np.array([[2 + 0j, 1 + 1j]])
+        assert np.allclose(rcv.mul_spectrums(c1, c2, conj_b=True, worker=ew), c1 * np.conj(c2), atol=1e-9)
+
+        # op 193: 3-channel LUT + 22 colormaps + custom LUT
+        rgb = np.array([[[10, 20, 30], [40, 50, 60]]], dtype=np.uint8)
+        lut3 = np.stack([np.arange(256, dtype=np.uint8), np.arange(255, -1, -1, dtype=np.uint8), np.full(256, 99, dtype=np.uint8)], axis=0)
+        lut_out = rcv.lut(rgb, lut3, worker=ew)
+        assert lut_out[0, 0].tolist() == [10, 235, 99] and lut_out[0, 1].tolist() == [40, 205, 99]
+        for cid in range(22):
+            cm = rcv.apply_color_map(np.array([[0, 128, 255]], dtype=np.uint8), cid, worker=ew)
+            assert cm.shape == (1, 3, 3) and cm.dtype == np.uint8
+        custom_cm = rcv.apply_color_map(np.array([[0, 255]], dtype=np.uint8), np.zeros((256, 3), dtype=np.uint8), worker=ew)
+        assert custom_cm.shape == (1, 2, 3) and int(custom_cm.sum()) == 0
+
+        # op 194: linalg
+        A = np.array([[4.0, 1.0], [1.0, 3.0]])
+        B = np.array([[1.0, 2.0], [3.0, 4.0]])
+        assert np.allclose(rcv.gemm(A, B, 2.0, B, 0.5, worker=ew), 2.0 * (A @ B) + 0.5 * B, atol=1e-9)
+        assert np.allclose(rcv.mul_transposed(B, a_ta=True, worker=ew), B.T @ B, atol=1e-9)
+        ok_s, xs = rcv.solve(A, np.array([1.0, 2.0]), worker=ew)
+        assert ok_s and np.allclose(A @ xs, [1.0, 2.0], atol=1e-9)
+        det, invA = rcv.invert(A, worker=ew)
+        assert abs(det - 11.0) < 1e-9 and np.allclose(A @ invA, np.eye(2), atol=1e-9)
+        assert abs(rcv.determinant(A, worker=ew) - 11.0) < 1e-9
+        ok_e, evals, evecs = rcv.eigen(A, worker=ew)
+        assert ok_e and np.allclose(A @ evecs.T, evecs.T * evals, atol=1e-7)
+        s_w, s_u, s_vt = rcv.svd(B, worker=ew)
+        assert np.allclose(s_u @ np.diag(s_w) @ s_vt, B, atol=1e-9)
+        samples = np.array([[1.0, 2.0], [2.0, 4.0], [3.0, 6.0], [4.0, 8.0]])
+        cov, mean_v = rcv.calc_covar_matrix(samples, worker=ew)
+        assert cov.shape == (2, 2) and np.allclose(mean_v, [[2.5, 5.0]])
+        pm, pvecs = rcv.pca_compute(samples, max_components=1, worker=ew)
+        proj = rcv.pca_project(samples, pm, pvecs, worker=ew)
+        assert proj.shape == (4, 1)
+        assert abs(rcv.mahalanobis([1.0, 0.0], [0.0, 0.0], np.eye(2), worker=ew) - 1.0) < 1e-9
+
+        # op 195: arbitrary-size 2D DFT/IDFT & DCT/IDCT
+        sig = np.arange(35, dtype=np.float64).reshape(5, 7)
+        assert rcv.get_optimal_dft_size(5) == 8
+        spec = rcv.dft(sig, worker=ew)
+        rec = rcv.idft(spec, worker=ew)
+        assert np.allclose(rec.real, sig, atol=1e-6)
+        d_c = rcv.dct(sig, worker=ew)
+        d_r = rcv.idct(d_c, worker=ew)
+        assert np.allclose(d_r, sig, atol=1e-6)
+
+        # op 196: extended cvt_color (HLS, XYZ, BGR2*, RGBA*)
+        patch = np.array([[[255, 0, 0], [0, 255, 0], [0, 0, 255], [120, 180, 60]]], dtype=np.uint8)
+        hls = rcv.cvt_color(patch, rcv.COLOR_RGB2HLS, worker=ew)
+        back_hls = rcv.cvt_color(hls, rcv.COLOR_HLS2RGB, worker=ew)
+        assert np.max(np.abs(back_hls.astype(int) - patch.astype(int))) <= 4
+        xyz = rcv.cvt_color(patch, rcv.COLOR_RGB2XYZ, worker=ew)
+        back_xyz = rcv.cvt_color(xyz, rcv.COLOR_XYZ2RGB, worker=ew)
+        assert np.max(np.abs(back_xyz.astype(int) - patch.astype(int))) <= 4
+        rgba = rcv.cvt_color(patch, rcv.COLOR_RGB2RGBA, worker=ew)
+        assert rgba.shape == (1, 4, 4) and np.array_equal(rcv.cvt_color(rgba, rcv.COLOR_RGBA2RGB, worker=ew), patch)
+        assert rcv.cvt_color(rgba, rcv.COLOR_RGBA2GRAY, worker=ew).shape == (1, 4)
+
+        # op 197: perspective_transform (2D & 3D), transform, fit_line 3D
+        pts2 = np.array([[1.0, 2.0], [3.0, 4.0]])
+        H2 = np.array([[2.0, 0.0, 1.0], [0.0, 3.0, 2.0], [0.0, 0.0, 1.0]])
+        assert np.allclose(rcv.perspective_transform(pts2, H2, worker=ew), [[3.0, 8.0], [7.0, 14.0]], atol=1e-9)
+        pts3 = np.array([[0.0, 0.0, 0.0], [1.0, 2.0, 3.0], [2.0, 4.0, 6.0], [3.0, 6.0, 9.0]])
+        l3 = rcv.fit_line(pts3, rcv.DIST_L2, worker=ew)
+        assert l3.shape == (6,) and abs(abs(np.dot(l3[:3], [1.0, 2.0, 3.0]) / np.linalg.norm([1.0, 2.0, 3.0])) - 1.0) < 1e-6
+        assert rcv.transform(rgb.astype(np.float64), np.eye(3), worker=ew).shape == rgb.shape
+
+        # Array & reduction helpers
+        chs = rcv.split(rgb)
+        assert len(chs) == 3 and np.array_equal(rcv.merge(chs), rgb)
+        assert np.array_equal(rcv.extract_channel(rgb, 1), rgb[:, :, 1])
+        assert rcv.hconcat([a, a]).shape == (3, 8) and rcv.vconcat([a, a]).shape == (6, 4)
+        assert rcv.repeat(a, 2, 3).shape == (6, 12) and rcv.transpose(a).shape == (4, 3)
+        assert abs(rcv.sum_elems(a)[0] - float(a.sum())) < 1e-9
+        assert abs(rcv.mean(a)[0] - float(a.mean())) < 1e-9
+        assert abs(rcv.norm(np.array([3.0, 4.0])) - 5.0) < 1e-9
+        assert rcv.reduce(a, 0, rcv.REDUCE_SUM).shape == (1, 4)
+        assert rcv.reduce_arg_max(a, axis=1).tolist() == [3, 3, 3]
+        assert rcv.sort(np.array([[3, 1, 2]]), descending=True).tolist() == [[3, 2, 1]]
+        assert rcv.sort_idx(np.array([[3, 1, 2]])).tolist() == [[1, 2, 0]]
+
+        # Parity fixes: WARP_INVERSE_MAP, pyr_up dstsize, erode/dilate iterations, threshold uint16 & float OTSU
+        M_shift = np.array([[1.0, 0.0, 1.0], [0.0, 1.0, 0.0]], dtype=np.float64)
+        w_inv = rcv.warp_affine(a, M_shift, (4, 3), flags=rcv.INTER_NEAREST | rcv.WARP_INVERSE_MAP, worker=ew)
+        assert w_inv[0, 0] == a[0, 1]
+        assert rcv.pyr_up(a, dstsize=(7, 5), worker=ew).shape == (5, 7)
+        k3 = np.ones((3, 3), dtype=np.uint8)
+        assert np.array_equal(rcv.dilate(a, k3, iterations=0, worker=ew), a)
+        assert rcv.erode(a, k3, iterations=2, worker=ew).shape == a.shape
+        _, t16 = rcv.threshold(u16, 5000, 65535, rcv.THRESH_BINARY, worker=ew)
+        assert t16.dtype == np.uint16 and int(t16[0, 0]) == 0 and int(t16[3, 3]) == 65535
+        try:
+            rcv.threshold(xf, 0.0, 1.0, rcv.THRESH_BINARY | rcv.THRESH_OTSU, worker=ew)
+            raise AssertionError("expected ValueError for float THRESH_OTSU")
+        except ValueError:
+            pass
+
+    print("  [PASS] Batch 1 CPU issues parity (all 4 Section-17 reproducers + op 191-197 + array/linalg/color/DFT/DCT)")
+
+
 if __name__ == "__main__":
     test_brief_orb_and_hamming()
     test_optical_flow_bm_and_lk()
@@ -1558,4 +1720,5 @@ if __name__ == "__main__":
     test_tier1_to_tier4_and_modern_ops()
     test_advanced_modern_cv_suite()
     test_last_mile_cpu_helpers()
+    test_batch1_cpu_issues_parity()
     print("ALL v0.6 TESTS PASSED")

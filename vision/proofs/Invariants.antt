@@ -1,6 +1,6 @@
 from RattleGenerated.Prelude use ThisTarget
 mod invariants ⦃this_target : ThisTarget⦄ where
-from Rattle.vision.crate.given use resize_nearest_gray-given, resize_bilinear_gray-given, resize_bilinear_center_gray-given, fill_nearest_lut-given, fill_bilinear_center_lut-given, resize_nearest_hwc3-given, resize_bilinear_center_hwc3-given, resize_bilinear_center_gray_lut-given, resize_area_gray-given, rgb_to_gray_image-given, swap_rb_image-given, copy_make_border_constant_gray-given, flip_h_gray-given, flip_v_gray-given, threshold_binary_gray-given, gaussian_blur_3x3_gray-given, erode_3x3_gray-given, dilate_3x3_gray-given, rotate_90_cw_gray-given, rotate_90_ccw_gray-given, rotate_180_gray-given, warp_affine_bilinear_gray-given, sobel_mag_3x3_gray-given, otsu_threshold_value-given, warp_perspective_bilinear_gray-given, box_blur_3x3_image-given, conv3x3_image_i32-given, mat_transpose_u16-given, mat_mul_u16-given, copy_roi_u8-given, resize_nearest_hwc4-given, threshold_binary_u16-given, resize_bicubic_gray-given, rgb_to_hsv_image-given, calc_hist_u8-given, equalize_hist_gray-given, canny_3x3_gray-given, undistort_bilinear_gray-given, fused_letterbox_hwc3-given, copy_make_border_hwc3-given, flip_h_hwc3-given, flip_v_hwc3-given, rotate_90_cw_hwc3-given, rotate_90_ccw_hwc3-given, rotate_180_hwc3-given, gaussian_blur_3x3_hwc3-given, erode_3x3_hwc3-given, dilate_3x3_hwc3-given, median_blur_3x3_gray-given, integral_image_u64-given, adaptive_threshold_mean_gray-given, uf_find-given, connected_components_4_gray-given, erode_5x5_gray-given, dilate_5x5_gray-given, undistort_5param_bilinear_gray-given, undistort_point_q16-given, hsv_to_rgb_image-given, nv12_to_rgb_image-given, clahe_gray-given, fast9_detect_gray-given, gaussian_blur_3x3_border_gray-given, resize_nearest_u16-given, copy_roi_u16-given, flip_h_u16-given, flip_v_u16-given, rotate_90_cw_u16-given, rotate_90_ccw_u16-given, rotate_180_u16-given, ic_angle_bin16-given, brief_descriptors_gray-given, popcount_u8-given, hamming_distance_256-given, match_hamming_256-given, optical_flow_bm_gray-given, optical_flow_lk_gray-given, encode_pnm-given, parse_pnm_uint-given, decode_pnm-given, encode_bmp_rgb24-given, decode_bmp_rgb24-given, encode_qoi-given, decode_qoi-given, threshold_binary_simd_u8-given, saturating_sub_simd_u8-given, erode_3x3_simd_gray-given, dilate_3x3_simd_gray-given, connected_components_stats_gray-given, absdiff_simd_u8-given, bitwise_op_simd_u8-given, in_range_u8-given, lut_u8-given, add_weighted_q8_u8-given, count_non_zero_u8-given, min_max_loc_gray-given, put_hline_hwc3-given, draw_rect_hwc3-given, draw_line_hwc3-given, draw_circle_hwc3-given, make_structuring_element_u8-given, morph_kernel_gray-given, gaussian_kernel_1d_q15-given, sep_filter_1d_q15_gray-given, median_blur_hist_gray-given, sobel_1d_kernel_i32-given, sobel_sep_i32_gray-given, pyr_down_2x_gray-given, harris_response_pts_gray-given, optical_flow_lk_init_gray-given, draw_text_5x7_hwc3-given, render_term_halfblock_ansi-given, parse_http_request_line-given, parse_http_header_end-given, parse_http_content_length-given, diff_stats_and_heatmap_rgb-given, sat_add_simd_u8-given, min_max_simd_u8-given, mean_std_dev_u8-given, convert_scale_abs_i32-given, normalize_minmax_u8-given, find_non_zero_gray-given, laplacian_3x3_i32_gray-given, scharr_3x3_i32_gray-given, remap_bilinear_q4_gray-given, bilateral_filter_gray-given, match_template_gray-given, isqrt_u128-given, shi_tomasi_min_eig_gray-given, find_contours_outer_gray-given, convex_hull_i32-given, contour_moments_and_area_i32-given, point_in_polygon_i32-given, approx_poly_dp_i32-given, fill_poly_hwc3-given, distance_transform_l1_gray-given, solve_linear_f64-given, estimate_affine_ransac_f64-given, find_homography_ransac_f64-given, refine_homography_hartley_lm_f64-given, find_contours_suzuki_gray-given, fill_central_and_hu-given, moments_image_24_f64-given, moments_contour_24_f64-given, distance_transform_ext_gray-given, point_in_polygon_dist_f64-given, match_template_all_f64_gray-given, draw_line_thick_hwc3-given, bilateral_filter_rgb-given, connected_components_8_gray-given, good_features_to_track_gray-given, triangle_threshold_value-given, threshold_modes_u8-given, adaptive_threshold_ext_gray-given, canny_ext_gray-given, morph_hitmiss_gray-given, normalize_f64-given, laplacian_ksize_i32_gray-given, sample_interp_f64-given, warp_homography_ext_gray-given, undistort_newcam_gray-given, crc32_slice-given, encode_png_u8-given, read_bits_lsb-given, huff_decode_sym-given, huff_build-given, decode_png_u8-given, fast_corners_nms_gray-given, orb_octree_distribute-given, orb_descriptors_f64_angle_gray-given, fit_homography_4pt_f64-given, optical_flow_lk_f64_gray-given, remap_f64_ext_gray-given, find_homography_lmeds_f64-given, draw_line_aa_hwc3-given, hershey_glyph_strokes-given, draw_text_hershey_hwc3-given, match_template_rgb_mask_f64-given, distance_transform_voronoi_gray-given, fdct_8x8-given, idct_8x8-given, jpeg_write_bits-given, jpeg_build_enc_huff-given, jpeg_val_cat-given, jpeg_encode_block-given, jpeg_fill_mcu_block-given, jpeg_push_slice-given, encode_jpeg_u8-given, decode_jpeg_header-given, jpeg_read_bits-given, jpeg_huff_dec-given, decode_jpeg_u8-given, sample_f64_interp-given, sep_filter_f64_gray-given, resize_f64_gray-given, warp_homography_f64_gray-given, remap_f64_gray-given, threshold_f64-given, masked_core_op_u8-given, masked_stats_gray-given, masked_calc_hist_u8-given, filter2d_f64_gray-given, pyr_up_f64_gray-given, cvt_color_lab_ycrcb_hwc3-given, min_area_rect_f64-given, min_enclosing_circle_f64-given, fit_line_f64-given, hough_lines_p_gray-given, hough_circles_gray-given, watershed_hwc3-given, flood_fill_gray-given, corner_sub_pix_f64-given, jacobi_sym_eigen_f64-given, project_points_f64-given, project_to_so3_f64-given, solve_pnp_lm_f64-given, enforce_rank2_fe_f64-given, fit_fe_8pt_norm_f64-given, find_fundamental_essential_f64-given, triangulate_points_f64-given, obb_iou_pair_f64-given, obb_nms_f64-given, hungarian_f64-given, box_mean_f64-given, guided_filter_f64_gray-given, ssim_gray_f64-given, slic_superpixels_hwc3-given, wbf_fuse_f64-given, msrcr_retinex_hwc3-given, patch_min_f64-given, dehaze_dcp_hwc3-given, marching_squares_f64-given, pyr_down_f64_gray-given, kmeans_pp_f64-given, gmm5_nll_rgb-given, grabcut_hwc3-given, fft_1d_radix2_f64-given, fft_2d_f64-given, phase_correlate_f64-given, umap_embed_f64-given, apply_color_map_gray_to_rgb-given, draw_ellipse_hwc3-given, measure_text_size-given
+from Rattle.vision.crate.given use resize_nearest_gray-given, resize_bilinear_gray-given, resize_bilinear_center_gray-given, fill_nearest_lut-given, fill_bilinear_center_lut-given, resize_nearest_hwc3-given, resize_bilinear_center_hwc3-given, resize_bilinear_center_gray_lut-given, resize_area_gray-given, rgb_to_gray_image-given, swap_rb_image-given, copy_make_border_constant_gray-given, flip_h_gray-given, flip_v_gray-given, threshold_binary_gray-given, gaussian_blur_3x3_gray-given, erode_3x3_gray-given, dilate_3x3_gray-given, rotate_90_cw_gray-given, rotate_90_ccw_gray-given, rotate_180_gray-given, warp_affine_bilinear_gray-given, sobel_mag_3x3_gray-given, otsu_threshold_value-given, warp_perspective_bilinear_gray-given, box_blur_3x3_image-given, conv3x3_image_i32-given, mat_transpose_u16-given, mat_mul_u16-given, copy_roi_u8-given, resize_nearest_hwc4-given, threshold_binary_u16-given, resize_bicubic_gray-given, rgb_to_hsv_image-given, calc_hist_u8-given, equalize_hist_gray-given, canny_3x3_gray-given, undistort_bilinear_gray-given, fused_letterbox_hwc3-given, copy_make_border_hwc3-given, flip_h_hwc3-given, flip_v_hwc3-given, rotate_90_cw_hwc3-given, rotate_90_ccw_hwc3-given, rotate_180_hwc3-given, gaussian_blur_3x3_hwc3-given, erode_3x3_hwc3-given, dilate_3x3_hwc3-given, median_blur_3x3_gray-given, integral_image_u64-given, adaptive_threshold_mean_gray-given, uf_find-given, connected_components_4_gray-given, erode_5x5_gray-given, dilate_5x5_gray-given, undistort_5param_bilinear_gray-given, undistort_point_q16-given, hsv_to_rgb_image-given, nv12_to_rgb_image-given, clahe_gray-given, fast9_detect_gray-given, gaussian_blur_3x3_border_gray-given, resize_nearest_u16-given, copy_roi_u16-given, flip_h_u16-given, flip_v_u16-given, rotate_90_cw_u16-given, rotate_90_ccw_u16-given, rotate_180_u16-given, ic_angle_bin16-given, brief_descriptors_gray-given, popcount_u8-given, hamming_distance_256-given, match_hamming_256-given, optical_flow_bm_gray-given, optical_flow_lk_gray-given, encode_pnm-given, parse_pnm_uint-given, decode_pnm-given, encode_bmp_rgb24-given, decode_bmp_rgb24-given, encode_qoi-given, decode_qoi-given, threshold_binary_simd_u8-given, saturating_sub_simd_u8-given, erode_3x3_simd_gray-given, dilate_3x3_simd_gray-given, connected_components_stats_gray-given, absdiff_simd_u8-given, bitwise_op_simd_u8-given, in_range_u8-given, lut_u8-given, add_weighted_q8_u8-given, count_non_zero_u8-given, min_max_loc_gray-given, put_hline_hwc3-given, draw_rect_hwc3-given, draw_line_hwc3-given, draw_circle_hwc3-given, make_structuring_element_u8-given, morph_kernel_gray-given, gaussian_kernel_1d_q15-given, sep_filter_1d_q15_gray-given, median_blur_hist_gray-given, sobel_1d_kernel_i32-given, sobel_sep_i32_gray-given, pyr_down_2x_gray-given, harris_response_pts_gray-given, optical_flow_lk_init_gray-given, draw_text_5x7_hwc3-given, render_term_halfblock_ansi-given, parse_http_request_line-given, parse_http_header_end-given, parse_http_content_length-given, diff_stats_and_heatmap_rgb-given, sat_add_simd_u8-given, min_max_simd_u8-given, mean_std_dev_u8-given, convert_scale_abs_i32-given, normalize_minmax_u8-given, find_non_zero_gray-given, laplacian_3x3_i32_gray-given, scharr_3x3_i32_gray-given, remap_bilinear_q4_gray-given, bilateral_filter_gray-given, match_template_gray-given, isqrt_u128-given, shi_tomasi_min_eig_gray-given, find_contours_outer_gray-given, convex_hull_i32-given, contour_moments_and_area_i32-given, point_in_polygon_i32-given, approx_poly_dp_i32-given, fill_poly_hwc3-given, distance_transform_l1_gray-given, solve_linear_f64-given, estimate_affine_ransac_f64-given, find_homography_ransac_f64-given, refine_homography_hartley_lm_f64-given, find_contours_suzuki_gray-given, fill_central_and_hu-given, moments_image_24_f64-given, moments_contour_24_f64-given, distance_transform_ext_gray-given, point_in_polygon_dist_f64-given, match_template_all_f64_gray-given, draw_line_thick_hwc3-given, bilateral_filter_rgb-given, connected_components_8_gray-given, good_features_to_track_gray-given, triangle_threshold_value-given, threshold_modes_u8-given, adaptive_threshold_ext_gray-given, canny_ext_gray-given, morph_hitmiss_gray-given, normalize_f64-given, laplacian_ksize_i32_gray-given, sample_interp_f64-given, warp_homography_ext_gray-given, undistort_newcam_gray-given, crc32_slice-given, encode_png_u8-given, read_bits_lsb-given, huff_decode_sym-given, huff_build-given, decode_png_u8-given, fast_corners_nms_gray-given, orb_octree_distribute-given, orb_descriptors_f64_angle_gray-given, fit_homography_4pt_f64-given, optical_flow_lk_f64_gray-given, remap_f64_ext_gray-given, find_homography_lmeds_f64-given, draw_line_aa_hwc3-given, hershey_glyph_strokes-given, draw_text_hershey_hwc3-given, match_template_rgb_mask_f64-given, distance_transform_voronoi_gray-given, fdct_8x8-given, idct_8x8-given, jpeg_write_bits-given, jpeg_build_enc_huff-given, jpeg_val_cat-given, jpeg_encode_block-given, jpeg_fill_mcu_block-given, jpeg_push_slice-given, encode_jpeg_u8-given, decode_jpeg_header-given, jpeg_read_bits-given, jpeg_huff_dec-given, decode_jpeg_u8-given, sample_f64_interp-given, sep_filter_f64_gray-given, resize_f64_gray-given, warp_homography_f64_gray-given, remap_f64_gray-given, threshold_f64-given, masked_core_op_u8-given, masked_stats_gray-given, masked_calc_hist_u8-given, filter2d_f64_gray-given, pyr_up_f64_gray-given, cvt_color_lab_ycrcb_hwc3-given, min_area_rect_f64-given, min_enclosing_circle_f64-given, fit_line_f64-given, hough_lines_p_gray-given, hough_circles_gray-given, watershed_hwc3-given, flood_fill_gray-given, corner_sub_pix_f64-given, jacobi_sym_eigen_f64-given, project_points_f64-given, project_to_so3_f64-given, solve_pnp_lm_f64-given, enforce_rank2_fe_f64-given, fit_fe_8pt_norm_f64-given, find_fundamental_essential_f64-given, triangulate_points_f64-given, obb_iou_pair_f64-given, obb_nms_f64-given, hungarian_f64-given, box_mean_f64-given, guided_filter_f64_gray-given, ssim_gray_f64-given, slic_superpixels_hwc3-given, wbf_fuse_f64-given, msrcr_retinex_hwc3-given, patch_min_f64-given, dehaze_dcp_hwc3-given, marching_squares_f64-given, pyr_down_f64_gray-given, kmeans_pp_f64-given, gmm5_nll_rgb-given, grabcut_hwc3-given, fft_1d_radix2_f64-given, fft_2d_f64-given, phase_correlate_f64-given, umap_embed_f64-given, apply_color_map_gray_to_rgb-given, draw_ellipse_hwc3-given, measure_text_size-given, copy_make_border_ext_u8-given, elemwise_f64-given, lut_u8_3ch-given, linalg_gemm_f64-given, linalg_inv_det_f64-given, dft_any_2d_f64-given, dct_2d_f64-given, cvt_color_ext_hwc3-given, perspective_transform_pts_f64-given, fit_line_3d_f64-given
 from Prim.Native.Nat use ℕ, ◌*◌, ◌-◌, ◌≤◌, ◌<◌
 from RattleIntegers.Integer use pos, neg_ℤ, ◌≤ℤ◌
 from native.List use length, get_or
@@ -2559,10 +2559,14 @@ fit_fe_8pt_norm_f64 = record {
 
 abbrev pub find_fundamental_essential_f64 {𝓁} : find_fundamental_essential_f64-given {𝓁, _}
 find_fundamental_essential_f64 = record {
-    loop-it = λ now. (now.it ≤ now.max_iters);
-    loop-it-measure = λ now. now.max_iters - now.it;
-    loop-s = λ now. (now.s ≤ 8);
-    loop-s-measure = λ now. 8 - now.s;
+    loop-it = λ now. (now.it ≤ now.eff_iters);
+    loop-it-measure = λ now. now.eff_iters - now.it;
+    loop-s = λ now. (now.s ≤ now.sample_k);
+    loop-s-measure = λ now. now.sample_k - now.s;
+    loop-tr = λ now. (now.tr ≤ 8) × (now.pick < now.n);
+    loop-tr-measure = λ now. 8 - now.tr;
+    loop-u = λ now. (now.u ≤ now.s);
+    loop-u-measure = λ now. now.s - now.u;
     loop-i = λ now. (now.i ≤ now.n) × (now.cnt ≤ now.i);
     loop-i-measure = λ now. now.n - now.i;
     loop-i2 = λ now. (now.i2 ≤ now.n) × (now.n_in ≤ now.i2) × (length now.out_mask.old ≡ now.n) × (length now.inlier_idxs.old ≡ now.n);
@@ -2961,4 +2965,114 @@ abbrev pub measure_text_size {𝓁} : measure_text_size-given {𝓁, _}
 measure_text_size = record {
     loop-ci = λ now. (now.ci ≤ now.tlen) × (now.adv_sum ≤ now.ci * 64);
     loop-ci-measure = λ now. now.tlen - now.ci;
+}
+
+abbrev pub copy_make_border_ext_u8 {𝓁} : copy_make_border_ext_u8-given {𝓁, _}
+copy_make_border_ext_u8 = record {
+    loop-y = λ now. (now.y ≤ now.dh) × (length now.dst.old ≡ now.dw * now.dh);
+    loop-y-measure = λ now. now.dh - now.y;
+    loop-x = λ now. (now.x ≤ now.dw) × (length now.dst.old ≡ now.dw * now.dh);
+    loop-x-measure = λ now. now.dw - now.x;
+}
+
+abbrev pub elemwise_f64 {𝓁} : elemwise_f64-given {𝓁, _}
+elemwise_f64 = record {
+    loop-k = λ now. (now.k ≤ now.n) × (length now.out.old ≡ now.n);
+    loop-k-measure = λ now. now.n - now.k;
+    loop-i = λ now. (now.i ≤ now.n) × (length now.out.old ≡ now.n);
+    loop-i-measure = λ now. now.n - now.i;
+}
+
+abbrev pub lut_u8_3ch {𝓁} : lut_u8_3ch-given {𝓁, _}
+lut_u8_3ch = record {
+    loop-i = λ now. (now.i ≤ now.n) × (length now.dst.old ≡ now.n * 3);
+    loop-i-measure = λ now. now.n - now.i;
+}
+
+abbrev pub linalg_gemm_f64 {𝓁} : linalg_gemm_f64-given {𝓁, _}
+linalg_gemm_f64 = record {
+    loop-r = λ now. (now.r ≤ now.m) × (length now.out.old ≡ now.m * now.n);
+    loop-r-measure = λ now. now.m - now.r;
+    loop-c = λ now. (now.c ≤ now.n) × (length now.out.old ≡ now.m * now.n);
+    loop-c-measure = λ now. now.n - now.c;
+    loop-t = λ now. (now.t ≤ now.k);
+    loop-t-measure = λ now. now.k - now.t;
+}
+
+abbrev pub linalg_inv_det_f64 {𝓁} : linalg_inv_det_f64-given {𝓁, _}
+linalg_inv_det_f64 = record {
+    loop-r0 = λ now. (now.r0 ≤ now.n) × (length now.a_work.old ≡ now.n * now.n) × (length now.inv_out.old ≡ now.n * now.n);
+    loop-r0-measure = λ now. now.n - now.r0;
+    loop-c0 = λ now. (now.c0 ≤ now.n) × (length now.a_work.old ≡ now.n * now.n) × (length now.inv_out.old ≡ now.n * now.n);
+    loop-c0-measure = λ now. now.n - now.c0;
+    loop-col = λ now. (now.col ≤ now.n) × (length now.a_work.old ≡ now.n * now.n) × (length now.inv_out.old ≡ now.n * now.n);
+    loop-col-measure = λ now. now.n - now.col;
+    loop-r1 = λ now. (now.r1 ≤ now.n) × (now.piv < now.n);
+    loop-r1-measure = λ now. now.n - now.r1;
+    loop-c1 = λ now. (now.c1 ≤ now.n) × (length now.a_work.old ≡ now.n * now.n) × (length now.inv_out.old ≡ now.n * now.n);
+    loop-c1-measure = λ now. now.n - now.c1;
+    loop-c2 = λ now. (now.c2 ≤ now.n) × (length now.a_work.old ≡ now.n * now.n) × (length now.inv_out.old ≡ now.n * now.n);
+    loop-c2-measure = λ now. now.n - now.c2;
+    loop-r2 = λ now. (now.r2 ≤ now.n) × (length now.a_work.old ≡ now.n * now.n) × (length now.inv_out.old ≡ now.n * now.n);
+    loop-r2-measure = λ now. now.n - now.r2;
+    loop-c3 = λ now. (now.c3 ≤ now.n) × (length now.a_work.old ≡ now.n * now.n) × (length now.inv_out.old ≡ now.n * now.n);
+    loop-c3-measure = λ now. now.n - now.c3;
+}
+
+abbrev pub dft_any_2d_f64 {𝓁} : dft_any_2d_f64-given {𝓁, _}
+dft_any_2d_f64 = record {
+    loop-y = λ now. (now.y ≤ now.h) × (length now.tmp_re.old ≡ now.w * now.h) × (length now.tmp_im.old ≡ now.w * now.h);
+    loop-y-measure = λ now. now.h - now.y;
+    loop-u = λ now. (now.u ≤ now.w) × (length now.tmp_re.old ≡ now.w * now.h) × (length now.tmp_im.old ≡ now.w * now.h);
+    loop-u-measure = λ now. now.w - now.u;
+    loop-x = λ now. (now.x ≤ now.w);
+    loop-x-measure = λ now. now.w - now.x;
+    loop-x2 = λ now. (now.x2 ≤ now.w) × (length now.dst_re.old ≡ now.w * now.h) × (length now.dst_im.old ≡ now.w * now.h);
+    loop-x2-measure = λ now. now.w - now.x2;
+    loop-v = λ now. (now.v ≤ now.h) × (length now.dst_re.old ≡ now.w * now.h) × (length now.dst_im.old ≡ now.w * now.h);
+    loop-v-measure = λ now. now.h - now.v;
+    loop-y2 = λ now. (now.y2 ≤ now.h);
+    loop-y2-measure = λ now. now.h - now.y2;
+}
+
+abbrev pub dct_2d_f64 {𝓁} : dct_2d_f64-given {𝓁, _}
+dct_2d_f64 = record {
+    loop-y = λ now. (now.y ≤ now.h) × (length now.tmp.old ≡ now.w * now.h);
+    loop-y-measure = λ now. now.h - now.y;
+    loop-u = λ now. (now.u ≤ now.w) × (length now.tmp.old ≡ now.w * now.h);
+    loop-u-measure = λ now. now.w - now.u;
+    loop-x = λ now. (now.x ≤ now.w);
+    loop-x-measure = λ now. now.w - now.x;
+    loop-x2 = λ now. (now.x2 ≤ now.w) × (length now.dst.old ≡ now.w * now.h);
+    loop-x2-measure = λ now. now.w - now.x2;
+    loop-v = λ now. (now.v ≤ now.h) × (length now.dst.old ≡ now.w * now.h);
+    loop-v-measure = λ now. now.h - now.v;
+    loop-y2 = λ now. (now.y2 ≤ now.h);
+    loop-y2-measure = λ now. now.h - now.y2;
+}
+
+abbrev pub cvt_color_ext_hwc3 {𝓁} : cvt_color_ext_hwc3-given {𝓁, _}
+cvt_color_ext_hwc3 = record {
+    loop-i = λ now. (now.i ≤ now.n) × (length now.dst.old ≡ now.n * 3);
+    loop-i-measure = λ now. now.n - now.i;
+}
+
+abbrev pub perspective_transform_pts_f64 {𝓁} : perspective_transform_pts_f64-given {𝓁, _}
+perspective_transform_pts_f64 = record {
+    loop-i = λ now. (now.i ≤ now.n) × (length now.out.old ≡ length now.pts.now);
+    loop-i-measure = λ now. now.n - now.i;
+}
+
+abbrev pub fit_line_3d_f64 {𝓁} : fit_line_3d_f64-given {𝓁, _}
+fit_line_3d_f64 = record {
+    loop-i0 = λ now. (now.i0 ≤ now.n);
+    loop-i0-measure = λ now. now.n - now.i0;
+    loop-i1 = λ now. (now.i1 ≤ now.n);
+    loop-i1-measure = λ now. now.n - now.i1;
+    loop-it = λ now. (now.it ≤ 10);
+    loop-it-measure = λ now. 10 - now.it;
+    loop-i2 = λ now. (now.i2 ≤ now.n);
+    loop-i2-measure = λ now. now.n - now.i2;
+    loop-i3 = λ now. (now.i3 ≤ now.n);
+    loop-i3-measure = λ now. now.n - now.i3;
 }
