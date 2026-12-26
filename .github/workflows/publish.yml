@@ -53,6 +53,13 @@ jobs:
           echo "VERSION=$VERSION" >> "$GITHUB_ENV"
           echo "Verified commit: $EXPECTED" >> "$GITHUB_STEP_SUMMARY"
           cat release-assets/*.sha256 >> "$GITHUB_STEP_SUMMARY"
+      - name: Preview release notes without publishing
+        if: github.event_name == 'workflow_dispatch' && inputs.dry_run
+        run: |
+          python3 scripts/release_notes.py "$VERSION" --output "$RUNNER_TEMP/notes.md"
+          echo "# RattleCV v$VERSION" >> "$GITHUB_STEP_SUMMARY"
+          cat "$RUNNER_TEMP/notes.md" >> "$GITHUB_STEP_SUMMARY"
+          echo "PR and contributor credits are added during publication." >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
           name: registry-source
@@ -90,7 +97,9 @@ jobs:
             [[ "$GITHUB_EVENT_NAME" != release ]]
             flags=()
             if [[ "$VERSION" =~ (a|b|rc)[0-9]+$ ]]; then flags+=(--prerelease); fi
-            gh release create "$tag" --verify-tag --generate-notes --title "$tag" "${flags[@]}" release-assets/*
+            python3 scripts/release_notes.py "$VERSION" --community --output "$RUNNER_TEMP/notes.md"
+            gh release create "$tag" --verify-tag --notes-file "$RUNNER_TEMP/notes.md" \
+              --title "RattleCV $tag" "${flags[@]}" release-assets/*
           fi
 
   publish:

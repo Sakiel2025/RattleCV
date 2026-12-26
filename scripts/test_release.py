@@ -10,6 +10,7 @@ import unittest
 
 from ci_plan import INIT, MODULE, TOML, git, versions
 from release import archive, key, prepare
+from release_notes import previous_tag, render
 
 
 class ReleaseTests(unittest.TestCase):
@@ -29,6 +30,34 @@ class ReleaseTests(unittest.TestCase):
         git("add", ".")
         git("commit", "-qm", "base")
         self.base = git("rev-parse", "HEAD").decode().strip()
+
+    def test_release_notes(self):
+        for tag in ("v0.6.0a1", "v0.6.0a2", "v0.6.0", "v0.7.0", "vendor"):
+            git("tag", tag)
+        self.assertEqual(previous_tag("0.6.0"), "v0.6.0a2")
+        self.assertEqual(previous_tag("0.6.0a2"), "v0.6.0a1")
+        for msg in ("feat(gui): show image", "proof(metrics): prove bounds",
+                    "fix(api)!: remove alias", "Add module version", "chore(release): v0.6.0"):
+            git("commit", "--allow-empty", "-qm", msg)
+        credits = ("## What's Changed\n* Add module version by @dev in #2\n\n"
+                   "## New Contributors\n* @dev in #2\n\n**Full Changelog**: old")
+        body = render("0.6.0", "owner/repo", previous_tag("0.6.0"), credits)
+        for text in ("rattlecv[numpy]==0.6.0", "Visualization and debugging", "show image",
+                     "Formal verification", "prove bounds", "Breaking changes", "remove alias",
+                     "Community contributions", "New Contributors", "@dev in #2",
+                     "owner/repo/compare/v0.6.0a2...v0.6.0"):
+            self.assertIn(text, body)
+        self.assertEqual(body.count("Full Changelog"), 1)
+        self.assertEqual(body.count("Add module version"), 1)
+        self.assertNotIn("chore(release)", body)
+        self.assertNotIn("- base ", body)
+
+    def test_first_prerelease_notes(self):
+        self.assertIsNone(previous_tag("0.1.0a1"))
+        body = render("0.1.0a1", "owner/repo", None)
+        self.assertIn("pre-release", body)
+        self.assertIn("owner/repo/commits/v0.1.0a1", body)
+        self.assertNotIn("Community contributions", body)
 
     def test_repeatable_candidate(self):
         sha = prepare("0.7.0a1")
