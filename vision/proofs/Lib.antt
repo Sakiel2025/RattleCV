@@ -843,7 +843,7 @@ extend_minmax src n mn mx mn' mx' v prev hv hmn1 hmn2 hmx1 hmx2 k hk =
     let cases : (k < n) ⊎ (k ≡ n) = omega in
     elim cases [
         inl earlier ↦ let old = prev k earlier in (omega (old.0, hmn1), omega (old.1, hmx1))
-      | inr same ↦ (omega (hv, hmn2, same), omega (hv, hmx2, same))
+      | inr same ↦ (grind (hv, hmn2, same), grind (hv, hmx2, same))
     ]
 
 pub min_max_loc_gray-loop-y-init {𝓁} : needs.min_max_loc_gray-loop-y-init-goal {𝓁}
@@ -855,8 +855,9 @@ min_max_loc_gray-loop-y-init h =
 
 pub min_max_loc_gray-loop-x-preserved {𝓁} : needs.min_max_loc_gray-loop-x-preserved-goal {𝓁}
 min_max_loc_gray-loop-x-preserved h =
+    let hidx : h.idx.result ≡ h.loop-y.y * h.args.w + h.loop-x.x = omega (h.idx.is, h.row.is) in
     let hv : h.element-src.value ≡ get_or h.args.src.now (h.loop-y.y * h.args.w + h.loop-x.x) 0 =
-        grind (get_elem?-eq-get_or {A = ℕ} _ 0, h.idx.is, h.row.is) in
+        grind (get_elem?-eq-get_or {A = ℕ} _ 0, hidx) in
     let hmn_ok : (h.if-v-mn.mn ≤ h.loop-x.mn) × (h.if-v-mn.mn ≤ h.element-src.value)
         × (get_or h.args.src.now (h.if-v-mn.mny * h.args.w + h.if-v-mn.mnx) 0 ≡ h.if-v-mn.mn)
         × (h.if-v-mn.mnx < h.args.w) × (h.if-v-mn.mny < h.args.h) =
@@ -890,7 +891,7 @@ extend_pixels_hwc3_val dst w x y next d v0 v1 v2 f hw hd hlen hnext prev hv0 hv1
              grind (get_or-set-ne, old.1),
              grind (get_or-set-ne, old.2))
       | inr same ↦
-            let eq = row_major_unique w a b x y ha hw same in
+            let eq = unique_pixel w a b x y ha hw same in
             (grind (get_or-set-ne, get_or-set_same, length-set, hv0, eq.0, eq.1),
              grind (get_or-set-ne, get_or-set_same, length-set, hv1, eq.0, eq.1),
              grind (get_or-set-ne, get_or-set_same, length-set, hv2, eq.0, eq.1))
@@ -935,7 +936,9 @@ get_or_take (suc m) (_ ∷ xs) (suc k) hk = get_or_take m xs k (omega only hk)
 get_or_drop : (m : ℕ) (xs : List ℕ) (k : ℕ) → get_or (drop m xs) k 0 ≡ get_or xs (m + k) 0
 get_or_drop zero xs k = ap (λ idx. get_or xs idx 0) omega
 get_or_drop (suc _) [] _ = refl
-get_or_drop (suc m) (_ ∷ xs) k = get_or_drop m xs k ∙ ap (λ idx. get_or xs idx 0) omega
+get_or_drop (suc m) (x ∷ xs) k =
+    let hstep : suc (m + k) ≡ suc m + k = omega in
+    get_or_drop m xs k ∙ ap (λ idx. get_or (x ∷ xs) idx 0) hstep
 
 length_take_le : (m : ℕ) (xs : List ℕ) → m ≤ length xs → length (take m xs) ≡ m
 length_take_le zero _ _ = refl
@@ -944,11 +947,11 @@ length_take_le (suc m) (_ ∷ xs) hm = ap suc (length_take_le m xs (omega only h
 
 length_drop : (m : ℕ) (xs : List ℕ) → length (drop m xs) ≡ length xs - m
 length_drop zero xs = omega
-length_drop (suc _) [] = refl
+length_drop (suc _) [] = omega
 length_drop (suc m) (_ ∷ xs) = length_drop m xs ∙ omega
 
 length_app : (xs ys : List ℕ) → length (xs ++ ys) ≡ length xs + length ys
-length_app [] _ = refl
+length_app [] _ = omega
 length_app (_ ∷ xs) ys = ap suc (length_app xs ys)
 
 get_or_slice32 : (xs : List ℕ) (i k : ℕ) → k < 32 → get_or (take 32 (drop i (take (i + 32) xs))) k 0 ≡ get_or xs (i + k) 0
@@ -966,12 +969,14 @@ length_slice32 xs i hle =
 get_or_zw : (f : ℕ → ℕ → ℕ) (xs ys : List ℕ) (k : ℕ)
     → k < length xs → k < length ys
     → get_or (zip_with f xs ys) k 0 ≡ f (get_or xs k 0) (get_or ys k 0)
+unfolding zip_with
 get_or_zw _ [] _ _ hx _ = absurd (omega only hx)
 get_or_zw _ _ [] _ _ hy = absurd (omega only hy)
 get_or_zw _ (_ ∷ _) (_ ∷ _) zero _ _ = refl
 get_or_zw f (_ ∷ xs) (_ ∷ ys) (suc k) hx hy = get_or_zw f xs ys k (omega only hx) (omega only hy)
 
 length_zw_eq : (f : ℕ → ℕ → ℕ) (xs ys : List ℕ) → length xs ≡ length ys → length (zip_with f xs ys) ≡ length xs
+unfolding zip_with
 length_zw_eq _ [] [] _ = refl
 length_zw_eq _ [] (_ ∷ _) h = absurd (omega only h)
 length_zw_eq _ (_ ∷ _) [] h = absurd (omega only h)
