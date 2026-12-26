@@ -808,6 +808,13 @@ rotate_180_hwc3-loop-x-preserved h =
          (grind (get_elem?-eq-get_or {A = ℕ} _ 0))
          (grind (get_elem?-eq-get_or {A = ℕ} _ 0)))
 
+pub in_range_at-returns {𝓁} : needs.in_range_at-returns-goal {𝓁}
+in_range_at-returns h =
+    elim h.if-ch-eq1.branch [
+        inl _ ↦ grind (get_elem?-eq-get_or {A = ℕ} _ 0)
+      | inr _ ↦ grind (get_elem?-eq-get_or {A = ℕ} _ 0)
+    ]
+
 pub in_range_u8-loop-i-preserved {𝓁} : needs.in_range_u8-loop-i-preserved-goal {𝓁}
 in_range_u8-loop-i-preserved h =
     (omega, grind length-set, refl,

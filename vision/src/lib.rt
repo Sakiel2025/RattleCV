@@ -6243,6 +6243,13 @@ pub fn bitwise_op_simd_u8(a: &[u8], b: &[u8], n: usize, mode: u8, dst: &mut [u8]
 }
 
 #[total]
+fn in_range_1ch_val(v: u8, lo: u8, hi: u8) -> bool
+    ensures { result ≡ (leb lo v && leb v hi) }
+{
+    v >= lo && v <= hi
+}
+
+#[total]
 fn in_range_at(
     src: &[u8],
     n_pix: usize,
@@ -6264,19 +6271,14 @@ fn in_range_at(
     ensures { result ≡ specs.in_range_pix src.now ch lo0 lo1 lo2 hi0 hi1 hi2 i }
 {
     if ch == 1 {
-        let v0 = src[i];
-        if v0 >= lo0 && v0 <= hi0 { 255 } else { 0 }
+        if in_range_1ch_val(src[i], lo0, hi0) { 255 } else { 0 }
     } else {
         let base = i * 3;
         prove! { base + 2 < n_pix * 3 };
-        let v0 = src[base];
-        let v1 = src[base + 1];
-        let v2 = src[base + 2];
-        if v0 >= lo0 && v0 <= hi0 && v1 >= lo1 && v1 <= hi1 && v2 >= lo2 && v2 <= hi2 {
-            255
-        } else {
-            0
-        }
+        let ok0 = in_range_1ch_val(src[base], lo0, hi0);
+        let ok1 = in_range_1ch_val(src[base + 1], lo1, hi1);
+        let ok2 = in_range_1ch_val(src[base + 2], lo2, hi2);
+        if ok0 && ok1 && ok2 { 255 } else { 0 }
     }
 }
 
