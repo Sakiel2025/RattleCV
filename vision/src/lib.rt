@@ -6297,40 +6297,95 @@ pub fn absdiff_simd_u8(a: &[u8], b: &[u8], n: usize, dst: &mut [u8])
     }
 }
 
-// Verified AVX2/SIMD u8x32 bitwise ops: mode 0=AND, 1=OR, 2=XOR, 3=NOT (ignores b).
 #[total]
-pub fn bitwise_op_simd_u8(a: &[u8], b: &[u8], n: usize, mode: u8, dst: &mut [u8])
+fn bitwise_and_simd_u8(a: &[u8], b: &[u8], n: usize, dst: &mut [u8])
     requires { (n ≤ 201326592) × (length a.now ≡ n) × (length b.now ≡ n) × (length dst.old ≡ n) }
-    ensures { length dst.new ≡ n }
+    ensures { (length dst.new ≡ n) × specs.ElemSpec dst.new n (specs.bit_and_u8_spec a.now b.now) }
 {
     let mut i: usize = 0;
     while i + 32 <= n {
         let va = u8x32::from_slice(&a[i..(i + 32)]);
         let vb = u8x32::from_slice(&b[i..(i + 32)]);
-        let out_v = if mode == 0 {
-            va & vb
-        } else if mode == 1 {
-            va | vb
-        } else if mode == 2 {
-            va ^ vb
-        } else {
-            !va
-        };
-        out_v.copy_to_slice(&mut dst[i..(i + 32)]);
+        (va & vb).copy_to_slice(&mut dst[i..(i + 32)]);
         i += 32;
     }
     while i < n {
         prove! { i < n };
-        dst[i] = if mode == 0 {
-            a[i] & b[i]
-        } else if mode == 1 {
-            a[i] | b[i]
-        } else if mode == 2 {
-            a[i] ^ b[i]
-        } else {
-            !a[i]
-        };
+        dst[i] = a[i] & b[i];
         i += 1;
+    }
+}
+
+#[total]
+fn bitwise_or_simd_u8(a: &[u8], b: &[u8], n: usize, dst: &mut [u8])
+    requires { (n ≤ 201326592) × (length a.now ≡ n) × (length b.now ≡ n) × (length dst.old ≡ n) }
+    ensures { (length dst.new ≡ n) × specs.ElemSpec dst.new n (specs.bit_or_u8_spec a.now b.now) }
+{
+    let mut i: usize = 0;
+    while i + 32 <= n {
+        let va = u8x32::from_slice(&a[i..(i + 32)]);
+        let vb = u8x32::from_slice(&b[i..(i + 32)]);
+        (va | vb).copy_to_slice(&mut dst[i..(i + 32)]);
+        i += 32;
+    }
+    while i < n {
+        prove! { i < n };
+        dst[i] = a[i] | b[i];
+        i += 1;
+    }
+}
+
+#[total]
+fn bitwise_xor_simd_u8(a: &[u8], b: &[u8], n: usize, dst: &mut [u8])
+    requires { (n ≤ 201326592) × (length a.now ≡ n) × (length b.now ≡ n) × (length dst.old ≡ n) }
+    ensures { (length dst.new ≡ n) × specs.ElemSpec dst.new n (specs.bit_xor_u8_spec a.now b.now) }
+{
+    let mut i: usize = 0;
+    while i + 32 <= n {
+        let va = u8x32::from_slice(&a[i..(i + 32)]);
+        let vb = u8x32::from_slice(&b[i..(i + 32)]);
+        (va ^ vb).copy_to_slice(&mut dst[i..(i + 32)]);
+        i += 32;
+    }
+    while i < n {
+        prove! { i < n };
+        dst[i] = a[i] ^ b[i];
+        i += 1;
+    }
+}
+
+#[total]
+fn bitwise_not_simd_u8(a: &[u8], n: usize, dst: &mut [u8])
+    requires { (n ≤ 201326592) × (length a.now ≡ n) × (length dst.old ≡ n) }
+    ensures { (length dst.new ≡ n) × specs.ElemSpec dst.new n (specs.bit_not_u8_spec a.now) }
+{
+    let mut i: usize = 0;
+    while i + 32 <= n {
+        let va = u8x32::from_slice(&a[i..(i + 32)]);
+        (!va).copy_to_slice(&mut dst[i..(i + 32)]);
+        i += 32;
+    }
+    while i < n {
+        prove! { i < n };
+        dst[i] = !a[i];
+        i += 1;
+    }
+}
+
+// Verified AVX2/SIMD u8x32 bitwise ops: mode 0=AND, 1=OR, 2=XOR, 3=NOT (ignores b).
+#[total]
+pub fn bitwise_op_simd_u8(a: &[u8], b: &[u8], n: usize, mode: u8, dst: &mut [u8])
+    requires { (n ≤ 201326592) × (length a.now ≡ n) × (length b.now ≡ n) × (length dst.old ≡ n) }
+    ensures { (length dst.new ≡ n) × specs.ElemSpec dst.new n (specs.bitwise_u8_spec a.now b.now mode) }
+{
+    if mode == 0 {
+        bitwise_and_simd_u8(a, b, n, dst);
+    } else if mode == 1 {
+        bitwise_or_simd_u8(a, b, n, dst);
+    } else if mode == 2 {
+        bitwise_xor_simd_u8(a, b, n, dst);
+    } else {
+        bitwise_not_simd_u8(a, n, dst);
     }
 }
 
@@ -8107,28 +8162,54 @@ pub fn sat_add_simd_u8(a: &[u8], b: &[u8], n: usize, dst: &mut [u8])
     }
 }
 
-// Verified AVX2/SIMD u8x32 element-wise min (mode=0) or max (mode=1).
 #[total]
-pub fn min_max_simd_u8(a: &[u8], b: &[u8], n: usize, mode: u8, dst: &mut [u8])
+fn min_simd_u8(a: &[u8], b: &[u8], n: usize, dst: &mut [u8])
     requires { (n ≤ 201326592) × (length a.now ≡ n) × (length b.now ≡ n) × (length dst.old ≡ n) }
-    ensures { length dst.new ≡ n }
+    ensures { (length dst.new ≡ n) × specs.ElemSpec dst.new n (specs.min_u8_spec a.now b.now) }
 {
     let mut i: usize = 0;
     while i + 32 <= n {
         let va = u8x32::from_slice(&a[i..(i + 32)]);
         let vb = u8x32::from_slice(&b[i..(i + 32)]);
-        let out_v = if mode == 0 { va.simd_min(vb) } else { va.simd_max(vb) };
-        out_v.copy_to_slice(&mut dst[i..(i + 32)]);
+        va.simd_min(vb).copy_to_slice(&mut dst[i..(i + 32)]);
         i += 32;
     }
     while i < n {
         prove! { i < n };
-        dst[i] = if mode == 0 {
-            if a[i] <= b[i] { a[i] } else { b[i] }
-        } else {
-            if a[i] >= b[i] { a[i] } else { b[i] }
-        };
+        dst[i] = if a[i] <= b[i] { a[i] } else { b[i] };
         i += 1;
+    }
+}
+
+#[total]
+fn max_simd_u8(a: &[u8], b: &[u8], n: usize, dst: &mut [u8])
+    requires { (n ≤ 201326592) × (length a.now ≡ n) × (length b.now ≡ n) × (length dst.old ≡ n) }
+    ensures { (length dst.new ≡ n) × specs.ElemSpec dst.new n (specs.max_u8_spec a.now b.now) }
+{
+    let mut i: usize = 0;
+    while i + 32 <= n {
+        let va = u8x32::from_slice(&a[i..(i + 32)]);
+        let vb = u8x32::from_slice(&b[i..(i + 32)]);
+        va.simd_max(vb).copy_to_slice(&mut dst[i..(i + 32)]);
+        i += 32;
+    }
+    while i < n {
+        prove! { i < n };
+        dst[i] = if a[i] >= b[i] { a[i] } else { b[i] };
+        i += 1;
+    }
+}
+
+// Verified AVX2/SIMD u8x32 element-wise min (mode=0) or max (mode=1).
+#[total]
+pub fn min_max_simd_u8(a: &[u8], b: &[u8], n: usize, mode: u8, dst: &mut [u8])
+    requires { (n ≤ 201326592) × (length a.now ≡ n) × (length b.now ≡ n) × (length dst.old ≡ n) }
+    ensures { (length dst.new ≡ n) × specs.ElemSpec dst.new n (specs.minmax_u8_spec a.now b.now mode) }
+{
+    if mode == 0 {
+        min_simd_u8(a, b, n, dst);
+    } else {
+        max_simd_u8(a, b, n, dst);
     }
 }
 
@@ -15318,6 +15399,32 @@ pub fn threshold_f64(
 // Verified masked per-element binary/unary uint8 ops (op 156):
 // sub_op: 0=add, 1=sub, 2=and, 3=or, 4=xor, 5=not, 6=min, 7=max, 8=absdiff.
 #[total]
+fn masked_core_pix(va: u8, vb: u8, sub_op: u8) -> u8
+    ensures { result ≡ specs.masked_core_val va vb sub_op }
+{
+    if sub_op == 0 {
+        let s = (va as u16) + (vb as u16);
+        if s > 255 { 255 } else { s as u8 }
+    } else if sub_op == 1 {
+        if va >= vb { va - vb } else { 0 }
+    } else if sub_op == 2 {
+        va & vb
+    } else if sub_op == 3 {
+        va | vb
+    } else if sub_op == 4 {
+        va ^ vb
+    } else if sub_op == 5 {
+        !va
+    } else if sub_op == 6 {
+        if va < vb { va } else { vb }
+    } else if sub_op == 7 {
+        if va > vb { va } else { vb }
+    } else {
+        if va >= vb { va - vb } else { vb - va }
+    }
+}
+
+#[total]
 pub fn masked_core_op_u8(
     a: &[u8],
     b: &[u8],
@@ -15334,7 +15441,10 @@ pub fn masked_core_op_u8(
         × (length mask.now ≡ n)
         × (length dst.old ≡ n * ch)
     }
-    ensures { length dst.new ≡ n * ch }
+    ensures {
+        (length dst.new ≡ n * ch)
+        × specs.ElemSpec dst.new (n * ch) (specs.masked_core_spec a.now b.now mask.now ch sub_op)
+    }
 {
     let mut i: usize = 0;
     while i < n {
@@ -15347,29 +15457,7 @@ pub fn masked_core_op_u8(
             if !on {
                 dst[idx] = 0;
             } else {
-                let va = a[idx];
-                let vb = b[idx];
-                let r: u8 = if sub_op == 0 {
-                    let s = (va as u16) + (vb as u16);
-                    if s > 255 { 255 } else { s as u8 }
-                } else if sub_op == 1 {
-                    if va >= vb { va - vb } else { 0 }
-                } else if sub_op == 2 {
-                    va & vb
-                } else if sub_op == 3 {
-                    va | vb
-                } else if sub_op == 4 {
-                    va ^ vb
-                } else if sub_op == 5 {
-                    !va
-                } else if sub_op == 6 {
-                    if va < vb { va } else { vb }
-                } else if sub_op == 7 {
-                    if va > vb { va } else { vb }
-                } else {
-                    if va >= vb { va - vb } else { vb - va }
-                };
-                dst[idx] = r;
+                dst[idx] = masked_core_pix(a[idx], b[idx], sub_op);
             }
             c += 1;
         }

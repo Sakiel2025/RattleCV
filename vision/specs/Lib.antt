@@ -1,4 +1,4 @@
-from Prim.Native.Nat use ℕ, min, max, ◌*◌, ◌+◌, ◌-◌, ◌/◌, ◌%◌, ◌<◌, ◌≤◌, zero, suc
+from Prim.Native.Nat use ℕ, min, max, bit_and, bit_or, bit_xor, ◌*◌, ◌+◌, ◌-◌, ◌/◌, ◌%◌, ◌<◌, ◌≤◌, zero, suc
 from RattleIntegers.Integer use ℤ, pos, neg_ℤ, ◌*ℤ◌, ◌+ℤ◌, ◌≤ℤ◌
 from std.Bool use Bool, cond, ◌&&◌, true
 from std.Logic use ◌⊎◌
@@ -443,3 +443,50 @@ sat_sub_u8_spec a b i = get_or a i 0 - get_or b i 0
 
 abbrev pub sat_add_u8_spec : List ℕ → List ℕ → ℕ → ℕ
 sat_add_u8_spec a b i = min (get_or a i 0 + get_or b i 0) 255
+
+abbrev pub bit_and_u8_spec : List ℕ → List ℕ → ℕ → ℕ
+bit_and_u8_spec a b i = bit_and (get_or a i 0) (get_or b i 0)
+
+abbrev pub bit_or_u8_spec : List ℕ → List ℕ → ℕ → ℕ
+bit_or_u8_spec a b i = bit_or (get_or a i 0) (get_or b i 0)
+
+abbrev pub bit_xor_u8_spec : List ℕ → List ℕ → ℕ → ℕ
+bit_xor_u8_spec a b i = bit_xor (get_or a i 0) (get_or b i 0)
+
+abbrev pub bit_not_u8_spec : List ℕ → ℕ → ℕ
+bit_not_u8_spec a i = 255 - get_or a i 0
+
+abbrev pub bitwise_u8_spec : List ℕ → List ℕ → ℕ → ℕ → ℕ
+bitwise_u8_spec a b mode i =
+    cond (eqb mode 0) (bit_and_u8_spec a b i)
+        (cond (eqb mode 1) (bit_or_u8_spec a b i)
+            (cond (eqb mode 2) (bit_xor_u8_spec a b i)
+                (bit_not_u8_spec a i)))
+
+abbrev pub min_u8_spec : List ℕ → List ℕ → ℕ → ℕ
+min_u8_spec a b i = min (get_or a i 0) (get_or b i 0)
+
+abbrev pub max_u8_spec : List ℕ → List ℕ → ℕ → ℕ
+max_u8_spec a b i = max (get_or a i 0) (get_or b i 0)
+
+abbrev pub minmax_u8_spec : List ℕ → List ℕ → ℕ → ℕ → ℕ
+minmax_u8_spec a b mode i =
+    cond (eqb mode 0) (min_u8_spec a b i) (max_u8_spec a b i)
+
+abbrev pub masked_core_val : ℕ → ℕ → ℕ → ℕ
+masked_core_val va vb sub_op =
+    cond (eqb sub_op 0) (min (va + vb) 255)
+        (cond (eqb sub_op 1) (va - vb)
+            (cond (eqb sub_op 2) (bit_and va vb)
+                (cond (eqb sub_op 3) (bit_or va vb)
+                    (cond (eqb sub_op 4) (bit_xor va vb)
+                        (cond (eqb sub_op 5) (255 - va)
+                            (cond (eqb sub_op 6) (min va vb)
+                                (cond (eqb sub_op 7) (max va vb)
+                                    (max va vb - min va vb))))))))
+
+abbrev pub masked_core_spec : List ℕ → List ℕ → List ℕ → ℕ → ℕ → ℕ → ℕ
+masked_core_spec a b mask ch sub_op idx =
+    cond (eqb (get_or mask (idx / ch) 0) 0)
+        0
+        (masked_core_val (get_or a idx 0) (get_or b idx 0) sub_op)

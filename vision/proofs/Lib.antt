@@ -2,14 +2,14 @@ from RattleGenerated.Prelude use ThisTarget
 mod proofs ⦃this_target : ThisTarget⦄ where
 pub from Rattle.core.specs.Lemmas.Auto use auto as default_tactic
 use Rattle.vision.crate.needs as needs
-from Prim.Native.Nat use ℕ, min, max, ◌*◌, ◌/◌, ◌≤◌, ◌-◌, zero, suc
+from Prim.Native.Nat use ℕ, min, max, bit_and, bit_or, bit_xor, ◌*◌, ◌/◌, ◌≤◌, ◌-◌, zero, suc
 from Prim.Native.Nat use ◌+◌, ◌<◌
 from native.List use get_elem?-eq-get_or, get_or, get_or-set-ne, get_or-set_same, length-set, length, set, take, drop
-from std.List use List, [], ◌∷◌, ◌++◌, zip_with
+from std.List use List, [], ◌∷◌, ◌++◌, zip_with, map
 from std.Path use ◌≡◌, refl, ap, ◌∙◌
 from std.Logic use inl, inr, ◌⊎◌
 use Rattle.vision.specs as specs
-from Rattle.vision.specs use Pixels, PixelsI32, ElemSpec, SwapRB, HsvSpec, Hwc3Nearest, Hwc4Nearest, sum_prefix, sum_list, f64_zero, Lut3Ch, PixelsHwc3, flip_h_idx, flip_v_idx, rot90_cw_idx, rot90_ccw_idx, rot180_idx, count_nz_prefix, MinMaxBound, PixelsHwc3Val, gaussian_3x3_hwc3, gaussian_3x3_border, absdiff_u8_spec, sat_sub_u8_spec, sat_add_u8_spec
+from Rattle.vision.specs use Pixels, PixelsI32, ElemSpec, SwapRB, HsvSpec, Hwc3Nearest, Hwc4Nearest, sum_prefix, sum_list, f64_zero, Lut3Ch, PixelsHwc3, flip_h_idx, flip_v_idx, rot90_cw_idx, rot90_ccw_idx, rot180_idx, count_nz_prefix, MinMaxBound, PixelsHwc3Val, gaussian_3x3_hwc3, gaussian_3x3_border, absdiff_u8_spec, sat_sub_u8_spec, sat_add_u8_spec, bit_and_u8_spec, bit_or_u8_spec, bit_xor_u8_spec, bit_not_u8_spec, min_u8_spec, max_u8_spec, masked_core_spec
 from RattleIntegers.Integer use ℤ, pos, neg_ℤ, ◌≤ℤ◌, ◌+ℤ◌
 from RattleIeee.Float use Float
 
@@ -1106,3 +1106,157 @@ pub absdiff_simd_u8-loop-i-2-preserved {𝓁} : needs.absdiff_simd_u8-loop-i-2-p
 absdiff_simd_u8-loop-i-2-preserved h =
     (omega, grind length-set, refl,
      extend_elem _ _ _ _ _ omega h.i.is h.loop-i-2.invariant.3 (grind (get_elem?-eq-get_or {A = ℕ} _ 0)))
+
+get_or_map : (f : ℕ → ℕ) (xs : List ℕ) (k : ℕ) → k < length xs → get_or (map f xs) k 0 ≡ f (get_or xs k 0)
+unfolding map
+get_or_map _ [] _ hk = absurd (omega only hk)
+get_or_map _ (_ ∷ _) zero _ = refl
+get_or_map f (_ ∷ xs) (suc k) hk = get_or_map f xs k (omega only hk)
+
+length_map : (f : ℕ → ℕ) (xs : List ℕ) → length (map f xs) ≡ length xs
+unfolding map
+length_map _ [] = refl
+length_map f (_ ∷ xs) = ap suc (length_map f xs)
+
+pub bitwise_and_simd_u8-loop-i-preserved {𝓁} : needs.bitwise_and_simd_u8-loop-i-preserved-goal {𝓁}
+bitwise_and_simd_u8-loop-i-preserved h =
+    let va = take 32 (drop h.loop-i.i (take (h.loop-i.i + 32) h.args.a.now)) in
+    let vb = take 32 (drop h.loop-i.i (take (h.loop-i.i + 32) h.args.b.now)) in
+    let chunk = zip_with bit_and va vb in
+    let hva : length va ≡ 32 = length_slice32 h.args.a.now h.loop-i.i omega in
+    let hvb : length vb ≡ 32 = length_slice32 h.args.b.now h.loop-i.i omega in
+    let hclen : length chunk ≡ 32 = length_zw_eq bit_and va vb (omega (hva, hvb)) ∙ hva in
+    (omega,
+     length_simd32 h.loop-i.dst _ chunk h.loop-i.i h.args.n omega h.loop-i.invariant.1 hclen grind,
+     refl,
+     extend_elem_simd32 h.loop-i.dst _ chunk (drop 32 (drop h.loop-i.i (take (h.loop-i.i + 32) h.loop-i.dst)))
+         h.loop-i.i h.args.n (bit_and_u8_spec h.args.a.now h.args.b.now)
+         omega h.loop-i.invariant.1 hclen grind h.loop-i.invariant.3
+         (λ k hk. get_or_zw bit_and va vb k (omega (hk, hva)) (omega (hk, hvb))
+             ∙ ap (λ u. bit_and u (get_or vb k 0)) (get_or_slice32 h.args.a.now h.loop-i.i k hk)
+             ∙ ap (λ v. bit_and (get_or h.args.a.now (h.loop-i.i + k) 0) v) (get_or_slice32 h.args.b.now h.loop-i.i k hk)))
+
+pub bitwise_and_simd_u8-loop-i-2-preserved {𝓁} : needs.bitwise_and_simd_u8-loop-i-2-preserved-goal {𝓁}
+bitwise_and_simd_u8-loop-i-2-preserved h =
+    (omega, grind length-set, refl,
+     extend_elem _ _ _ _ _ omega h.i.is h.loop-i-2.invariant.3 (grind (get_elem?-eq-get_or {A = ℕ} _ 0)))
+
+pub bitwise_or_simd_u8-loop-i-preserved {𝓁} : needs.bitwise_or_simd_u8-loop-i-preserved-goal {𝓁}
+bitwise_or_simd_u8-loop-i-preserved h =
+    let va = take 32 (drop h.loop-i.i (take (h.loop-i.i + 32) h.args.a.now)) in
+    let vb = take 32 (drop h.loop-i.i (take (h.loop-i.i + 32) h.args.b.now)) in
+    let chunk = zip_with bit_or va vb in
+    let hva : length va ≡ 32 = length_slice32 h.args.a.now h.loop-i.i omega in
+    let hvb : length vb ≡ 32 = length_slice32 h.args.b.now h.loop-i.i omega in
+    let hclen : length chunk ≡ 32 = length_zw_eq bit_or va vb (omega (hva, hvb)) ∙ hva in
+    (omega,
+     length_simd32 h.loop-i.dst _ chunk h.loop-i.i h.args.n omega h.loop-i.invariant.1 hclen grind,
+     refl,
+     extend_elem_simd32 h.loop-i.dst _ chunk (drop 32 (drop h.loop-i.i (take (h.loop-i.i + 32) h.loop-i.dst)))
+         h.loop-i.i h.args.n (bit_or_u8_spec h.args.a.now h.args.b.now)
+         omega h.loop-i.invariant.1 hclen grind h.loop-i.invariant.3
+         (λ k hk. get_or_zw bit_or va vb k (omega (hk, hva)) (omega (hk, hvb))
+             ∙ ap (λ u. bit_or u (get_or vb k 0)) (get_or_slice32 h.args.a.now h.loop-i.i k hk)
+             ∙ ap (λ v. bit_or (get_or h.args.a.now (h.loop-i.i + k) 0) v) (get_or_slice32 h.args.b.now h.loop-i.i k hk)))
+
+pub bitwise_or_simd_u8-loop-i-2-preserved {𝓁} : needs.bitwise_or_simd_u8-loop-i-2-preserved-goal {𝓁}
+bitwise_or_simd_u8-loop-i-2-preserved h =
+    (omega, grind length-set, refl,
+     extend_elem _ _ _ _ _ omega h.i.is h.loop-i-2.invariant.3 (grind (get_elem?-eq-get_or {A = ℕ} _ 0)))
+
+pub bitwise_xor_simd_u8-loop-i-preserved {𝓁} : needs.bitwise_xor_simd_u8-loop-i-preserved-goal {𝓁}
+bitwise_xor_simd_u8-loop-i-preserved h =
+    let va = take 32 (drop h.loop-i.i (take (h.loop-i.i + 32) h.args.a.now)) in
+    let vb = take 32 (drop h.loop-i.i (take (h.loop-i.i + 32) h.args.b.now)) in
+    let chunk = zip_with bit_xor va vb in
+    let hva : length va ≡ 32 = length_slice32 h.args.a.now h.loop-i.i omega in
+    let hvb : length vb ≡ 32 = length_slice32 h.args.b.now h.loop-i.i omega in
+    let hclen : length chunk ≡ 32 = length_zw_eq bit_xor va vb (omega (hva, hvb)) ∙ hva in
+    (omega,
+     length_simd32 h.loop-i.dst _ chunk h.loop-i.i h.args.n omega h.loop-i.invariant.1 hclen grind,
+     refl,
+     extend_elem_simd32 h.loop-i.dst _ chunk (drop 32 (drop h.loop-i.i (take (h.loop-i.i + 32) h.loop-i.dst)))
+         h.loop-i.i h.args.n (bit_xor_u8_spec h.args.a.now h.args.b.now)
+         omega h.loop-i.invariant.1 hclen grind h.loop-i.invariant.3
+         (λ k hk. get_or_zw bit_xor va vb k (omega (hk, hva)) (omega (hk, hvb))
+             ∙ ap (λ u. bit_xor u (get_or vb k 0)) (get_or_slice32 h.args.a.now h.loop-i.i k hk)
+             ∙ ap (λ v. bit_xor (get_or h.args.a.now (h.loop-i.i + k) 0) v) (get_or_slice32 h.args.b.now h.loop-i.i k hk)))
+
+pub bitwise_xor_simd_u8-loop-i-2-preserved {𝓁} : needs.bitwise_xor_simd_u8-loop-i-2-preserved-goal {𝓁}
+bitwise_xor_simd_u8-loop-i-2-preserved h =
+    (omega, grind length-set, refl,
+     extend_elem _ _ _ _ _ omega h.i.is h.loop-i-2.invariant.3 (grind (get_elem?-eq-get_or {A = ℕ} _ 0)))
+
+pub bitwise_not_simd_u8-loop-i-preserved {𝓁} : needs.bitwise_not_simd_u8-loop-i-preserved-goal {𝓁}
+bitwise_not_simd_u8-loop-i-preserved h =
+    let va = take 32 (drop h.loop-i.i (take (h.loop-i.i + 32) h.args.a.now)) in
+    let chunk = map (λ x. 255 - x) va in
+    let hva : length va ≡ 32 = length_slice32 h.args.a.now h.loop-i.i omega in
+    let hclen : length chunk ≡ 32 = length_map (λ x. 255 - x) va ∙ hva in
+    (omega,
+     length_simd32 h.loop-i.dst _ chunk h.loop-i.i h.args.n omega h.loop-i.invariant.1 hclen grind,
+     refl,
+     extend_elem_simd32 h.loop-i.dst _ chunk (drop 32 (drop h.loop-i.i (take (h.loop-i.i + 32) h.loop-i.dst)))
+         h.loop-i.i h.args.n (bit_not_u8_spec h.args.a.now)
+         omega h.loop-i.invariant.1 hclen grind h.loop-i.invariant.3
+         (λ k hk. get_or_map (λ x. 255 - x) va k (omega (hk, hva))
+             ∙ ap (λ u. 255 - u) (get_or_slice32 h.args.a.now h.loop-i.i k hk)))
+
+pub bitwise_not_simd_u8-loop-i-2-preserved {𝓁} : needs.bitwise_not_simd_u8-loop-i-2-preserved-goal {𝓁}
+bitwise_not_simd_u8-loop-i-2-preserved h =
+    (omega, grind length-set, refl,
+     extend_elem _ _ _ _ _ omega h.i.is h.loop-i-2.invariant.3 (grind (get_elem?-eq-get_or {A = ℕ} _ 0)))
+
+pub min_simd_u8-loop-i-preserved {𝓁} : needs.min_simd_u8-loop-i-preserved-goal {𝓁}
+min_simd_u8-loop-i-preserved h =
+    let va = take 32 (drop h.loop-i.i (take (h.loop-i.i + 32) h.args.a.now)) in
+    let vb = take 32 (drop h.loop-i.i (take (h.loop-i.i + 32) h.args.b.now)) in
+    let chunk = zip_with min va vb in
+    let hva : length va ≡ 32 = length_slice32 h.args.a.now h.loop-i.i omega in
+    let hvb : length vb ≡ 32 = length_slice32 h.args.b.now h.loop-i.i omega in
+    let hclen : length chunk ≡ 32 = length_zw_eq min va vb (omega (hva, hvb)) ∙ hva in
+    (omega,
+     length_simd32 h.loop-i.dst _ chunk h.loop-i.i h.args.n omega h.loop-i.invariant.1 hclen grind,
+     refl,
+     extend_elem_simd32 h.loop-i.dst _ chunk (drop 32 (drop h.loop-i.i (take (h.loop-i.i + 32) h.loop-i.dst)))
+         h.loop-i.i h.args.n (min_u8_spec h.args.a.now h.args.b.now)
+         omega h.loop-i.invariant.1 hclen grind h.loop-i.invariant.3
+         (λ k hk. get_or_zw min va vb k (omega (hk, hva)) (omega (hk, hvb))
+             ∙ ap (λ u. min u (get_or vb k 0)) (get_or_slice32 h.args.a.now h.loop-i.i k hk)
+             ∙ ap (λ v. min (get_or h.args.a.now (h.loop-i.i + k) 0) v) (get_or_slice32 h.args.b.now h.loop-i.i k hk)))
+
+pub min_simd_u8-loop-i-2-preserved {𝓁} : needs.min_simd_u8-loop-i-2-preserved-goal {𝓁}
+min_simd_u8-loop-i-2-preserved h =
+    (omega, grind length-set, refl,
+     extend_elem _ _ _ _ _ omega h.i.is h.loop-i-2.invariant.3 (grind (get_elem?-eq-get_or {A = ℕ} _ 0)))
+
+pub max_simd_u8-loop-i-preserved {𝓁} : needs.max_simd_u8-loop-i-preserved-goal {𝓁}
+max_simd_u8-loop-i-preserved h =
+    let va = take 32 (drop h.loop-i.i (take (h.loop-i.i + 32) h.args.a.now)) in
+    let vb = take 32 (drop h.loop-i.i (take (h.loop-i.i + 32) h.args.b.now)) in
+    let chunk = zip_with max va vb in
+    let hva : length va ≡ 32 = length_slice32 h.args.a.now h.loop-i.i omega in
+    let hvb : length vb ≡ 32 = length_slice32 h.args.b.now h.loop-i.i omega in
+    let hclen : length chunk ≡ 32 = length_zw_eq max va vb (omega (hva, hvb)) ∙ hva in
+    (omega,
+     length_simd32 h.loop-i.dst _ chunk h.loop-i.i h.args.n omega h.loop-i.invariant.1 hclen grind,
+     refl,
+     extend_elem_simd32 h.loop-i.dst _ chunk (drop 32 (drop h.loop-i.i (take (h.loop-i.i + 32) h.loop-i.dst)))
+         h.loop-i.i h.args.n (max_u8_spec h.args.a.now h.args.b.now)
+         omega h.loop-i.invariant.1 hclen grind h.loop-i.invariant.3
+         (λ k hk. get_or_zw max va vb k (omega (hk, hva)) (omega (hk, hvb))
+             ∙ ap (λ u. max u (get_or vb k 0)) (get_or_slice32 h.args.a.now h.loop-i.i k hk)
+             ∙ ap (λ v. max (get_or h.args.a.now (h.loop-i.i + k) 0) v) (get_or_slice32 h.args.b.now h.loop-i.i k hk)))
+
+pub max_simd_u8-loop-i-2-preserved {𝓁} : needs.max_simd_u8-loop-i-2-preserved-goal {𝓁}
+max_simd_u8-loop-i-2-preserved h =
+    (omega, grind length-set, refl,
+     extend_elem _ _ _ _ _ omega h.i.is h.loop-i-2.invariant.3 (grind (get_elem?-eq-get_or {A = ℕ} _ 0)))
+
+pub masked_core_op_u8-loop-c-preserved {𝓁} : needs.masked_core_op_u8-loop-c-preserved-goal {𝓁}
+masked_core_op_u8-loop-c-preserved h =
+    let hidx : h.idx.result ≡ h.loop-i.i * h.args.ch + h.loop-c.c = omega (h.idx.is, h.base.is) in
+    let hdiv : (h.loop-i.i * h.args.ch + h.loop-c.c) / h.args.ch ≡ h.loop-i.i = omega in
+    (omega, grind length-set, refl,
+     extend_elem _ _ _ _ _ omega (omega (h.c.is, hidx)) h.loop-c.invariant.3
+         (grind (get_elem?-eq-get_or {A = ℕ} _ 0, hidx, hdiv)))
