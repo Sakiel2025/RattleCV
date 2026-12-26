@@ -1,0 +1,274 @@
+# RattleCV 如何实现三个 100% 验证覆盖率
+
+本文是实施计划。当前还没有通过逐项审计的完整功能证明计数。先冻结名单，再用同一套证据判定每个符号。**最先做的实验是把一个算子从 Python 入口到 Rattle 返回值的证明链跑通，并故意改错一次，确认 CI 会拒绝它。**
+
+## 1. 冻结三个分母
+
+基线取自 2026-12-26 的本地工作区，HEAD 为 `23dea0c`，包含未提交修改。[注册表](../python/rattlecv/_assets/algorithm_registry.json) 的原始文件 SHA-256 为 `77B4398FF7F2DF1579B434733E5D3397EC9C83F31A3F4DADD6192F156597BC58`。附录保存了按名称划分的完整快照。换行转换可能改变文件哈希，审计时也要比较成员。
+
+| 固定集合 | 原标签统计 | 目标 | 通过条件 |
+|---|---:|---:|---|
+| A，原先未标为 Python 组合的算子 | 29/266，10.9% | 266/266 | 每个公开算子的实际执行路径满足完整功能规格 |
+| A + B，全部算子 | 29/312，9.3% | 312/312 | 在 A 基础上再验证 46 个组合算子 |
+| A + B + C，全部公开符号 | 29/551，5.3% | 551/551 | 再完成 239 个其他符号各自适用的契约证明 |
+
+[注册表生成脚本](../scripts/sync_registry.py) 通过手工集合分配标签。29 是旧标签数，不能直接作为新标准下的起点。A 中另有 237 个算子标为安全与终止。设重审后原 29 项中有 k 项通过，若其他项尚未审计，待验收量依次为 266−k、312−k、551−k。**三个集合嵌套，同一个通过项只做一次证明。**
+
+1. 把附录导入版本控制下的基线清单，按公开名称分配稳定 ID。迁移后端时保持原组，重命名时保留映射。删除、禁用或失去映射都不能自动算通过。
+2. 每次构建另算当前版本的全部导出及全部算子。比较实际导出、类型存根和注册表，新增项必须登记。发布时固定基线和当前版本均要达标。
+3. 分开公布“全部公开契约验证率”和“算子功能正确性证明率”。前者包含常量和协议。若要求 551 项都对应算法定理，这个目标不适用于当前 API 结构。
+
+## 2. 先把一项做透
+
+### 试点一，精确 IoU 判定
+
+沿 [Python 包装](../python/rattlecv/_imgproc.py) 的 `rect32_iou_above` → [op 42](../extra_cli/src/main.rt) → [Rattle 内核](../vision/src/lib.rt) → [AnTT 规格](../vision/specs/Lib.antt) 逐层检查。
+
+1. 写独立规格。合法输入为两个非退化、坐标属于 u32 的轴对齐矩形及 u16 的 p、q，满足 0 ≤ p ≤ q 且 q > 0。用数学整数定义两轴重叠长度、交集面积 I 和并集面积 U。要求返回真当且仅当 I/U > p/q。
+2. 证明 I 的几何含义、I 不超过任一面积、U > 0，以及中间运算无溢出。每个面积小于 2⁶⁴，面积和小于 2⁶⁵，乘以 u16 后小于 2⁸¹。还要检查转成 u128 之前的计算。
+3. 证明交叉相乘与分数比较等价，将定理连接到生产函数的返回值。交换矩形对称性作为推论。不得用同一段实现同时定义规格与被证对象。
+4. 检查字段顺序、字节序、op 编号、合法矩形构造和布尔解码。分别规定 q=0、p>q、退化矩形和越界整数的公开失败行为。CLI 的 None 与 Python 异常之间也需要对应关系。
+5. 负控把严格大于改为大于等于。两个相同矩形且 p=q=1 时必须返回假。要求正确版本通过、错误版本因目标义务失败。语法错误、超时、缺依赖不算负控成功。
+
+若只证明了内核，先登记“内核通过，公开路径待证”。若现有工具无法表达 Python 语义，保留缺口，单独公布条件性内核结论。
+
+### 试点二，两阶段 ByteTrack 关联
+
+当前 [bytetrack_associate](../python/rattlecv/_imgproc.py) 在 Python 中划分置信度、计算代价、调用 Hungarian 并合并结果。先冻结输入类型、有限值要求、阈值顺序、相等时的分组、空输入和并列代价规则。
+
+1. 写两阶段参考规格。高分集合取 s ≥ high，低分集合取 low ≤ s < high。第一阶段使用全部轨迹，第二阶段只使用第一阶段剩余轨迹。明确返回的是未匹配高分检测。
+2. 查清 Hungarian 是先分配后过滤，还是直接做带约束优化。写明未匹配代价和并列解规则。若宣称最优，证明对应目标的最优性。不能用索引不重复代替最优性。
+3. 将决定结果的逻辑迁入可验证内核，或证明 Python 组合等价。证明代价矩阵、局部到全局索引、两阶段输出及剩余集合均符合参考规格。
+4. 负控分别引入轨迹重复使用、阈值错分和局部索引未映射。空匹配必须在存在明确可接受匹配的样例下被规格拒绝。
+
+验收范围限于单次关联。完整跟踪器的轨迹创建、失活和历史状态需要独立规格。
+
+## 3. 把试点扩展到全部算子
+
+按依赖顺序推进。先用每组最困难的一个实例验证工具能力，再批量复用。下面的分组用于安排工作，计数以附录唯一名称为准。
+
+1. **重审 29 项。** 给每个已有定理写出它实际约束的输出，特别检查 Hungarian、OBB IoU、WBF、run_batch。结果范围、合法索引、非空聚类只能作为局部性质。对每项尝试构造一个满足现有定理但明显错误的实现。
+2. **像素、布局和 SIMD。** 建立逐元素映射、饱和、舍入、通道、步长和边界引理。先验证 absdiff 和位运算。证明向量主体、尾部及每条生产分支等价于同一标量规格。覆盖长度 0、1、31、32、33 等边界用例。
+3. **滤波、变换和几何。** 为邻域、锚点、边界外推、插值及裁剪建立公共规格。证明每个输出像素的值。对连通分量允许标签重命名，对轮廓明确起点、方向及退化情形。
+4. **检测与跟踪。** 从矩形和排序引理推进到 NMS、OBB、融合与两阶段关联。既要证明每个保留项合法，也要证明每个丢弃项都有依据。区分稳定顺序与允许的多解。
+5. **数值、3D 和迭代算法。** 明确浮点运算顺序、舍入、NaN、无穷、奇异输入和失败状态。分别记录位级参考等价与实数误差界。误差界必须由输入条件和算法推出。RANSAC 等先固定随机源和停止规则，另证对外承诺的概率或收敛性质。
+6. **编解码与文件接口。** 按支持的格式子集证明解析、解码和错误处理。无损往返还要配合独立格式规格，避免编码器和解码器共享同一错误。JPEG 按量化与变换规则验收。
+7. **完成 B 组 46 项。** 逐项选择迁移核心逻辑、复用已证内核并证明组合、或验证序列化和环境协议。每次迁移同时核查 dtype、形状、异常、别名、返回顺序和旧版本兼容性。重新扫描 A 组中类似 ByteTrack 的混合路径。
+
+## 4. 完成 C 组 239 个公开契约
+
+| 类型 | 数量 | 每项需要证明的内容 |
+|---|---:|---|
+| 常量 | 163 | 独立规范中的值、类型和别名，导出映射及实际消费位置的解释一致 |
+| 类 | 33 | 构造条件、全部公开方法、状态不变量、失败后的状态和生命周期 |
+| GUI | 32 | 事件顺序、窗口状态、同步、缓冲区所有权和释放协议 |
+| 调试 | 8 | 差分统计、数据转换、记录内容和重放一致性，按接口选取 |
+| 管理接口 | 3 | algorithm_info、list_algorithms、nonfree_enabled 对注册表和配置的查询语义 |
+
+每个类必须展开方法清单，任一必需方法未证则整类待完成。常量可以用一个通用定理覆盖整张映射表，但要证明实际导出由该表生成且与独立规范相符。仅运行断言或检查生成文件相同，记录为测试证据。
+
+明确 GUI 的观察边界。例如证明发出的帧和事件序列，单列浏览器、驱动、文件系统及运行时假设。若某项行为无法在现有逻辑中表达，标为阻塞，记录最小复现和需要扩展的能力。
+
+## 5. 让 CI 根据证据计数
+
+以下文件和检查属于拟新增工作。第一批只做清单、证据检查器和两个试点，保留现有 [Linux 工作流](../.github/workflows/verify.yml)。
+
+1. `verification/baseline.json` 保存附录分组。`verification/obligations.json` 为每项记录独立规格、前置条件、返回与异常、全部实现分支、必需定理、允许的环境假设及负控。
+2. 构建时记录源码、规格、依赖、工具链、构建配置及产物摘要。校验实际检查器输出与目标声明一一对应。定理名称存在、手填标签或旧版本绿色日志均不够。
+3. 验证关键定理确实引用生产实现。检查不可满足的前置条件、恒真结论、未证假设及旁路。数学规格是否足够强要逐项复核，并记录复核版本。
+4. 对每个符号生成状态和缺失义务。分开保留内核、公开接口、机器码三个层次。没有证据时默认待证。只有所有必需路径都通过才增加分子。
+5. 输出可追溯的 `coverage.json` 和人可读报告。任何回退、证据过期或漏登记均使检查失败。建设期允许已登记的历史缺口，最终发布要求缺口为零。
+
+```text
+passed(s) = reviewed_spec(s)
+         AND complete_path_inventory(s)
+         AND nonempty_required_obligations(s)
+         AND all_required_proofs_checked_for_this_build(s)
+         AND public_behavior_refines_spec(s)
+         AND no_undeclared_assumptions(s)
+         AND required_negative_controls_passed(s)
+
+coverage(S) = count(s in S where passed(s)) / size(S)
+```
+
+逐项公布可信基础。若把 Python 包装、NumPy 运算或 IPC 正确性直接作为假设，只能报告相应条件下的内核结果。机器码模型样例对比、OpenCV 差分、性能基准和 Wheel 安装测试分别保留，均不能替代全称定理。
+
+## 6. 每批交付与最终验收
+
+- [ ] 第一批冻结 551 项，复核 29 项，跑通 op 42 正例和错误比较符负控，输出真实起点。
+- [ ] 第二批验证 ByteTrack 组合路径，选一个 SIMD、一个浮点和一个 GUI 状态接口试做。记录工具链限制后再估算剩余工期。
+- [ ] 后续按第 3、4 节分批完成。每批提交规格、实现、证明、负控和覆盖率差异，保留失败日志与未完成项。
+- [ ] 在临时分支对候选提交执行全量 Linux 验证。按 [CI 选择逻辑](../scripts/ci_plan.py) 显式确认模式为 full。修复后重新验证最终 SHA，检查必需作业和步骤没有被跳过。
+- [ ] 从干净检出重建证据。固定集合分别达到 266/266、312/312、551/551，当前版本无遗漏。按整数检查，不用四舍五入后的百分数判断。
+- [ ] 发布报告列出规格、证明链接、假设、例外和工具版本。若任一项只达到部分性质，公布实际计数和缺口，不声明三个 100%。
+
+## 附录：冻结的符号名单
+
+以下名单按原注册表分类，后续迁移不改变成员。A1 与 A2 合为 A，C 按类型拆分。
+
+### A1 原功能标签（29）
+
+`adaptive_classify`、`adaptive_detect`、`associate_greedy`、`bilinear_q8`、`box_blur_3x3`、`calc_hist`、`copy_make_border`、`detect`
+
+`dilate_3x3`、`diou_above`、`equalize_hist`、`erode_3x3`、`flip`、`gaussian_blur_3x3`、`giou_above`、`hungarian`
+
+`nms`、`obb_iou`、`obb_nms`、`otsu_threshold`、`resize`、`rgb_to_gray`、`rotate`、`run_batch`
+
+`sobel_mag_3x3`、`soft_nms_score`、`swap_rb`、`threshold_binary`、`wbf`
+
+
+### A2 原安全与终止标签（237）
+
+`absdiff`、`accumulate`、`accumulate_product`、`accumulate_square`、`accumulate_weighted`、`adaptive_threshold`、`add`、`add_weighted`
+
+`apply_color_map`、`approx_poly_dp`、`arc_length`、`arrowed_line`、`bilateral_filter`、`bitwise_and`、`bitwise_not`、`bitwise_or`
+
+`bitwise_xor`、`blob_from_image`、`blob_from_images`、`bounding_rect`、`box_blur`、`box_points`、`brief_descriptors`、`build_optical_flow_pyramid`
+
+`bytetrack_associate`、`calc_covar_matrix`、`calc_optical_flow_farneback`、`calibrate_camera`、`calibrate_hand_eye`、`cam_shift`、`canny`、`cart_to_polar`
+
+`ciou`、`clahe`、`clip_rect`、`compare_mask`、`compose_rt`、`connected_components`、`connected_components_with_stats`、`contour_area`
+
+`conv3x3_i32`、`convert_scale_abs`、`convex_hull`、`corner_harris`、`corner_min_eigen_val`、`corner_sub_pix`、`count_non_zero`、`create_akaze`
+
+`create_background_subtractor_knn`、`create_background_subtractor_mog2`、`create_brisk`、`create_kaze`、`create_mser`、`create_sift`、`create_stereo_bm`、`create_stereo_sgbm`
+
+`crop_roi`、`cvt_color`、`dct`、`decode_bmp`、`decode_exr`、`decode_jpeg`、`decode_png`、`decode_pnm`
+
+`decode_qoi`、`decode_tiff_multi`、`decode_webp_lossless`、`decompose_essential_mat`、`dehaze_dcp`、`detail_enhance`、`determinant`、`dft`
+
+`dilate`、`dilate_5x5`、`distance_transform`、`distance_transform_with_labels`、`divide`、`draw_chessboard_corners`、`draw_circle`、`draw_contours`
+
+`draw_ellipse`、`draw_keypoints`、`draw_line`、`draw_marker`、`draw_matches`、`draw_rect`、`draw_text`、`edge_preserving_filter`
+
+`eigen`、`encode_bmp`、`encode_exr`、`encode_jpeg`、`encode_png`、`encode_pnm`、`encode_qoi`、`encode_tiff_multi`
+
+`encode_webp_lossless`、`erode`、`erode_5x5`、`estimate_affine_2d`、`exp`、`fast_corners`、`fast_nl_means_denoising`、`fast_nl_means_denoising_colored`
+
+`fft_2d`、`fill_convex_poly`、`fill_poly`、`filter_2d`、`filter_speckles`、`find_chessboard_corners`、`find_contours`、`find_essential_mat`
+
+`find_fundamental_mat`、`find_homography`、`find_non_zero`、`find_transform_ecc`、`fisheye`、`fit_ellipse`、`fit_line`、`flood_fill`
+
+`gaussian_blur`、`gemm`、`get_affine_transform`、`get_gaussian_kernel`、`get_perspective_transform`、`get_rect_sub_pix`、`get_rotation_matrix_2d`、`get_structuring_element`
+
+`get_text_size`、`good_features_to_track`、`grabcut`、`guided_filter`、`harris_response`、`hough_circles`、`hough_lines`、`hough_lines_p`
+
+`hsv_to_rgb`、`hu_moments`、`idct`、`idft`、`ifft_2d`、`imdecode`、`imencode`、`imread`
+
+`imreadmulti`、`imwrite`、`imwritemulti`、`in_range`、`init_undistort_rectify_map`、`inpaint`、`integral`、`invert`
+
+`kmeans_pp`、`lab_to_rgb`、`laplacian`、`laplacian_blend`、`letterbox`、`letterbox_unmap_rect`、`log`、`lut`
+
+`magnitude`、`mahalanobis`、`marching_squares`、`match_hamming`、`match_shapes`、`match_template`、`mean_shift`、`mean_std_dev`
+
+`median_blur`、`median_blur_3x3`、`merge_mertens`、`min_area_rect`、`min_enclosing_circle`、`min_max_loc`、`moments`、`morphology_ex`
+
+`msrcr_retinex`、`mul_spectrums`、`mul_transposed`、`multiply`、`nms_boxes`、`normalize`、`nv12_to_rgb`、`optical_flow_bm`
+
+`optical_flow_lk`、`optical_flow_pyr_lk`、`orb_descriptors`、`orb_detect_and_compute`、`patch_nans`、`pca_compute`、`pca_project`、`pencil_sketch`
+
+`perspective_transform`、`phase`、`phase_correlate`、`pixel_max`、`pixel_min`、`point_polygon_test`、`polar_to_cart`、`polylines`
+
+`pow`、`project_points`、`pyr_down`、`pyr_up`、`quantize_colors`、`recover_pose`、`rect32_iou_above`、`remap`
+
+`rgb_to_hsv`、`rgb_to_lab`、`rgb_to_ycrcb`、`rodrigues`、`scale_add`、`scharr`、`seamless_clone`、`sep_filter_2d`
+
+`slic_superpixels`、`sobel`、`solve`、`solve_pnp`、`solve_pnp_ransac`、`sqrt`、`ssim`、`stylization`
+
+`subtract`、`svd`、`threshold`、`transform`、`triangulate_points`、`umap_embed`、`undistort`、`undistort_points`
+
+`warp_affine`、`warp_perspective`、`warp_polar`、`watershed`、`ycrcb_to_rgb`
+
+
+### B 原 Python 组合（46）
+
+`aruco_generate_marker`、`calc_back_project`、`calibration_matrix_values`、`check_range`、`clip_line`、`command`、`compare_hist`、`compute_correspond_epilines`
+
+`compute_ecc`、`convexity_defects`、`create_hanning_window`、`decompose_projection_matrix`、`ellipse2poly`、`encode`、`estimate_affine_partial_2d`、`extract_channel`
+
+`get_gabor_kernel`、`get_optimal_dft_size`、`get_optimal_new_camera_matrix`、`group_rectangles`、`have_image_reader`、`have_image_writer`、`hconcat`、`images_from_blob`
+
+`insert_channel`、`invert_affine_transform`、`is_contour_convex`、`mean`、`merge`、`mix_channels`、`norm`、`read_optical_flow`
+
+`reduce`、`reduce_arg_max`、`reduce_arg_min`、`repeat`、`reproject_image_to_3d`、`sampson_distance`、`sort`、`sort_idx`
+
+`split`、`stereo_rectify`、`sum_elems`、`transpose`、`vconcat`、`write_optical_flow`
+
+
+### C class（33）
+
+`AKAZE`、`ANN_MLP`、`ArUcoDetector`、`BFMatcher`、`BRISK`、`BackgroundSubtractorKNN`、`BackgroundSubtractorMOG2`、`Boost`
+
+`CascadeClassifier`、`DMatch`、`DTrees`、`EM`、`ExtraWorker`、`ExtraWorkerPool`、`FlannIndex`、`Frame`
+
+`HOGDescriptor`、`KAZE`、`KNearest`、`KalmanBox`、`KalmanFilter`、`KeyPoint`、`MSER`、`NonFreeAlgorithmError`
+
+`PipelineInspector`、`QRCodeDetector`、`RTrees`、`SIFT`、`SVM`、`StereoBM`、`StereoSGBM`、`Stitcher`
+
+`Worker`
+
+
+### C constant（163）
+
+`ADAPTIVE_THRESH_GAUSSIAN_C`、`ADAPTIVE_THRESH_MEAN_C`、`BORDER_CONSTANT`、`BORDER_REFLECT`、`BORDER_REFLECT_101`、`BORDER_REPLICATE`、`BORDER_WRAP`、`CHAIN_APPROX_NONE`
+
+`CHAIN_APPROX_SIMPLE`、`CMP_EQ`、`CMP_GE`、`CMP_GT`、`CMP_LE`、`CMP_LT`、`CMP_NE`、`COLORMAP_AUTUMN`
+
+`COLORMAP_BONE`、`COLORMAP_CIVIDIS`、`COLORMAP_COOL`、`COLORMAP_DEEPGREEN`、`COLORMAP_HOT`、`COLORMAP_HSV`、`COLORMAP_INFERNO`、`COLORMAP_JET`
+
+`COLORMAP_MAGMA`、`COLORMAP_OCEAN`、`COLORMAP_PARULA`、`COLORMAP_PINK`、`COLORMAP_PLASMA`、`COLORMAP_RAINBOW`、`COLORMAP_SPRING`、`COLORMAP_SUMMER`
+
+`COLORMAP_TURBO`、`COLORMAP_TWILIGHT`、`COLORMAP_TWILIGHT_SHIFTED`、`COLORMAP_VIRIDIS`、`COLORMAP_WINTER`、`COLOR_BGR2BGRA`、`COLOR_BGR2GRAY`、`COLOR_BGR2HSV`
+
+`COLOR_BGR2LAB`、`COLOR_BGR2RGB`、`COLOR_BGR2YCrCb`、`COLOR_BGRA2BGR`、`COLOR_BGRA2GRAY`、`COLOR_GRAY2RGB`、`COLOR_HLS2RGB`、`COLOR_HSV2BGR`
+
+`COLOR_HSV2RGB`、`COLOR_LAB2BGR`、`COLOR_LAB2RGB`、`COLOR_RGB2BGR`、`COLOR_RGB2GRAY`、`COLOR_RGB2HLS`、`COLOR_RGB2HSV`、`COLOR_RGB2LAB`
+
+`COLOR_RGB2RGBA`、`COLOR_RGB2XYZ`、`COLOR_RGB2YCrCb`、`COLOR_RGBA2GRAY`、`COLOR_RGBA2RGB`、`COLOR_XYZ2RGB`、`COLOR_YCrCb2BGR`、`COLOR_YCrCb2RGB`
+
+`CONTOURS_MATCH_I1`、`CONTOURS_MATCH_I2`、`CONTOURS_MATCH_I3`、`DICT_4X4_50`、`DICT_5X5_100`、`DICT_6X6_250`、`DIST_C`、`DIST_HUBER`
+
+`DIST_L1`、`DIST_L2`、`EVENT_LBUTTONDBLCLK`、`EVENT_LBUTTONDOWN`、`EVENT_LBUTTONUP`、`EVENT_MOUSEMOVE`、`EVENT_MOUSEWHEEL`、`EVENT_RBUTTONDOWN`
+
+`EVENT_RBUTTONUP`、`FONT_BITMAP`、`FONT_HERSHEY_SIMPLEX`、`GC_BGD`、`GC_FGD`、`GC_PR_BGD`、`GC_PR_FGD`、`HISTCMP_BHATTACHARYYA`
+
+`HISTCMP_CHISQR`、`HISTCMP_CORREL`、`HISTCMP_INTERSECT`、`IMREAD_COLOR`、`IMREAD_GRAYSCALE`、`IMREAD_UNCHANGED`、`INPAINT_NS`、`INPAINT_TELEA`
+
+`INTER_CUBIC`、`INTER_LINEAR`、`INTER_NEAREST`、`LINE_8`、`LINE_AA`、`LMEDS`、`MARKER_CROSS`、`MARKER_DIAMOND`
+
+`MARKER_SQUARE`、`MARKER_STAR`、`MARKER_TILTED_CROSS`、`MARKER_TRIANGLE_DOWN`、`MARKER_TRIANGLE_UP`、`MIXED_CLONE`、`MORPH_BLACKHAT`、`MORPH_CLOSE`
+
+`MORPH_CROSS`、`MORPH_ELLIPSE`、`MORPH_GRADIENT`、`MORPH_HITMISS`、`MORPH_OPEN`、`MORPH_RECT`、`MORPH_TOPHAT`、`NORMAL_CLONE`
+
+`NORM_INF`、`NORM_L1`、`NORM_L2`、`NORM_MINMAX`、`QT_CHECKBOX`、`QT_PUSH_BUTTON`、`RANSAC`、`REDUCE_AVG`
+
+`REDUCE_MAX`、`REDUCE_MIN`、`REDUCE_SUM`、`RETR_CCOMP`、`RETR_EXTERNAL`、`RETR_LIST`、`RETR_TREE`、`ROTATE_180`
+
+`ROTATE_90_CLOCKWISE`、`ROTATE_90_COUNTERCLOCKWISE`、`THRESH_BINARY`、`THRESH_BINARY_INV`、`THRESH_OTSU`、`THRESH_TOZERO`、`THRESH_TOZERO_INV`、`THRESH_TRIANGLE`
+
+`THRESH_TRUNC`、`TM_CCOEFF`、`TM_CCOEFF_NORMED`、`TM_CCORR`、`TM_CCORR_NORMED`、`TM_SQDIFF`、`TM_SQDIFF_NORMED`、`WARP_INVERSE_MAP`
+
+`WARP_POLAR_LINEAR`、`WARP_POLAR_LOG`、`WINDOW_AUTOSIZE`、`WINDOW_FULLSCREEN`、`WINDOW_NORMAL`、`WND_PROP_ASPECT_RATIO`、`WND_PROP_AUTOSIZE`、`WND_PROP_FULLSCREEN`
+
+`WND_PROP_TOPMOST`、`WND_PROP_VISIBLE`、`__version__`
+
+
+### C debug（8）
+
+`capture_on`、`compare`、`diff_heatmap`、`export_case`、`inspect_detections`、`pipeline`、`tensor_view`、`verify_case`
+
+
+### C gui（32）
+
+`create_button`、`create_trackbar`、`current_ui_framework`、`destroy_all_windows`、`destroy_window`、`display_overlay`、`display_status_bar`、`enable_history`
+
+`get_trackbar_pos`、`get_window_image_rect`、`get_window_property`、`imshow`、`load_window_parameters`、`move_window`、`named_window`、`poll_key`
+
+`resize_window`、`save_window_parameters`、`select_roi`、`select_rois`、`serve`、`set_inspect`、`set_mouse_callback`、`set_trackbar_max`
+
+`set_trackbar_min`、`set_trackbar_pos`、`set_window_property`、`set_window_title`、`start_window_thread`、`term_show`、`wait_key`、`wait_key_ex`
+
+
+### C nonfree_api（3）
+
+`algorithm_info`、`list_algorithms`、`nonfree_enabled`

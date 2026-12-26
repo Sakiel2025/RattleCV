@@ -1,6 +1,8 @@
 # OpenCV 5.1.0 Python API 完整归类清单（含 RattleCV 覆盖对照）
 
 > 本文档由脚本直接从本机安装的 **OpenCV 5.1.0**（`opencv-python-headless`）反射提取生成，完整收录全部 **503 个顶层函数**、**187 个顶层类**，以及主要子模块下的全部公开函数与类（不含 1893 个常量/枚举）。
+>
+> **最新覆盖说明（`main` / 预发布 `v0.7.0`，截至 `op 211`）**：下表中的逐项映射记录了 `v0.6.0a2` 时的初始基线；当前 `main` 分支已将公开导出扩展至 **551 个符号**（312 个算子、33 个类、32 个 GUI 接口、8 个调试工具、163 个常量、3 个合规查询接口），全面覆盖了 OpenCV CPU 端核心数学/线代/DFT·DCT、`calib3d`（含 `calibrate_camera`/`fisheye`/`calibrate_hand_eye`/双目 `StereoSGBM`）、`features2d`/`flann`（`ORB`/`SIFT`/`AKAZE`/`KAZE`/`BRISK`/`MSER`/`FlannIndex`）、`video`（`Farneback`/`PyrLK`/`MeanShift`/`CamShift`/`ECC`/`KalmanFilter`/`MOG2`/`KNN`）、`photo`/`stitching`（`inpaint`/`fastNlMeans`/`seamlessClone`/`Stitcher`）、`ml`（`SVM`/`KNearest`/`DTrees`/`RTrees`/`Boost`/`ANN_MLP`/`EM`）、`objdetect`/`aruco`/`QRCode` 与 `imgcodecs`（PNG/JPEG/BMP/QOI/PNM/Multi-Page TIFF/OpenEXR/Lossless WebP）。完整实时清单请见机器可读登记表 [`python/rattlecv/_assets/algorithm_registry.json`](../python/rattlecv/_assets/algorithm_registry.json) 与 [`python/rattlecv/__init__.pyi`](../python/rattlecv/__init__.pyi)。
 
 ## 一、总体统计
 

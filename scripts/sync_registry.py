@@ -77,7 +77,7 @@ PURE_PYTHON_HELPERS = {
     "create_hanning_window", "compare_hist", "calc_back_project", "clip_line",
     "ellipse2poly", "compute_ecc", "write_optical_flow", "read_optical_flow",
     "reproject_image_to_3d", "stereo_rectify", "group_rectangles", "images_from_blob",
-    "have_image_reader", "have_image_writer", "encode", "command",
+    "have_image_reader", "have_image_writer", "aruco_generate_marker", "encode", "command",
 }
 
 

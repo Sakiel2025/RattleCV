@@ -291,9 +291,15 @@ extra_payload = (
     + struct.pack("<3H", 204, 8, 8) + bytes(range(64))
     + struct.pack("<4H2d", 205, 2, 2, 5, 0.01, 0.1) + struct.pack("<6d", 1.0, 1.0, -1.0, -1.0, 1.0, -1.0)
     + struct.pack("<4H2I", 206, 4, 4, 2, 32, 128) + bytes([50] * 16) + bytes([50] * 16)
+    # op 207-211: flann_lsh, kaze_diffuse, dtree_train, fisheye_undistort_remap, packbits_encode
+    + struct.pack("<6H", 207, 3, 1, 2, 4, 1) + bytes([1, 2, 3, 4]) + bytes([1, 2, 3, 4, 9, 8, 7, 6])
+    + struct.pack("<5H2d9d", 208, 0, 3, 3, 1, 1.0, 0.1, *([10.0] * 9))
+    + struct.pack("<6H6d", 209, 0, 2, 1, 1, 0, 0.0, 1.0, 0.0, 1.0, 1.0, 1.0)
+    + struct.pack("<4H9d4d9d", 210, 3, 2, 2, 1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0)
+    + struct.pack("<2HI", 211, 2, 4) + bytes([1, 1, 1, 2])
     + struct.pack("<H", 0)
 )
 extra_out = run_and_compare("cvextra", cvextra, extra_payload)
 assert len(extra_out) >= 12, "unexpected tail length"
-print("x86-model passed: cvextra matched native output on GIoU/DIoU/Soft-NMS/Adaptive and op 33-88, 91-206.")
+print("x86-model passed: cvextra matched native output on GIoU/DIoU/Soft-NMS/Adaptive and op 33-88, 91-211.")
 PY
