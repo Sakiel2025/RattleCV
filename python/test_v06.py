@@ -1573,10 +1573,23 @@ def test_batch1_cpu_issues_parity():
         F, fmask = rcv.find_fundamental_mat(p7, q7, worker=ew)
         assert F.shape == (3, 3) and fmask.shape == (7,)
 
-        # op 191: copy_make_border all 5 border modes
+        # op 191: copy_make_border all 5 border modes (exact pixel values matching OpenCV)
         for bm in (rcv.BORDER_CONSTANT, rcv.BORDER_REPLICATE, rcv.BORDER_REFLECT, rcv.BORDER_REFLECT_101, rcv.BORDER_WRAP):
             pad = rcv.copy_make_border(a, 1, 2, 1, 2, border_type=bm, value=7, worker=ew)
             assert pad.shape == (6, 7) and np.array_equal(pad[1:4, 1:5], a)
+        r_101 = rcv.copy_make_border(a, 1, 1, 2, 2, border_type=rcv.BORDER_REFLECT_101, worker=ew)
+        r_ref = rcv.copy_make_border(a, 1, 1, 2, 2, border_type=rcv.BORDER_REFLECT, worker=ew)
+        assert r_101[1].tolist() == [2, 1, 0, 1, 2, 3, 2, 1]
+        assert r_ref[1].tolist() == [1, 0, 0, 1, 2, 3, 3, 2]
+        # Noiseless 5-point Essential Matrix scenes (must recover non-zero E with 5/5 inliers)
+        K_e = np.array([[500.0, 0.0, 320.0], [0.0, 500.0, 240.0], [0.0, 0.0, 1.0]])
+        for e_seed in (1, 2, 3):
+            rng_e = np.random.default_rng(e_seed)
+            Xe = rng_e.uniform([-2, -2, 4], [2, 2, 8], size=(5, 3))
+            pe1 = rcv.project_points(Xe, [0, 0, 0], [0, 0, 0], K_e, [0]*5, worker=ew)
+            pe2 = rcv.project_points(Xe, [0.05 * e_seed, -0.04 * e_seed, 0.02 * e_seed], [0.5, -0.1 * e_seed, 0.2], K_e, [0]*5, worker=ew)
+            Ee, me = rcv.find_essential_mat(pe1, pe2, K_e, worker=ew)
+            assert np.linalg.norm(Ee) > 0.5 and int(me.sum()) == 5
 
         # op 192: elemwise_f64 + float/scalar add/subtract/absdiff/min/max/add_weighted
         xf = np.array([[1.0, 2.0], [3.0, 4.0]], dtype=np.float32)
@@ -1873,6 +1886,9 @@ def test_batch3_stereo_features_objdetect_ml_stitching():
         disp = sbm.compute(left, right)
         assert disp.shape == (24, 32) and disp.dtype == np.int16
         assert int(disp[12, 16]) == 48  # 3 * 16 in Q4
+        sgbm = rcv.create_stereo_sgbm(num_disparities=16, block_size=5, worker=ew)
+        disp_sg = sgbm.compute(left, right)
+        assert disp_sg.shape == (24, 32) and disp_sg.dtype == np.int16 and int(disp_sg[12, 16]) == 48
         K = np.array([[500.0, 0.0, 16.0], [0.0, 500.0, 12.0], [0.0, 0.0, 1.0]])
         R1, R2, P1, P2, Q = rcv.stereo_rectify(K, [0]*5, K, [0]*5, (32, 24), np.eye(3), [0.1, 0.0, 0.0])
         pts3d = rcv.reproject_image_to_3d(disp, Q)
@@ -1887,6 +1903,8 @@ def test_batch3_stereo_features_objdetect_ml_stitching():
         sift = rcv.create_sift(nfeatures=20, worker=ew)
         kps, desc = sift.detectAndCompute(tex)
         assert len(kps) >= 4 and desc.shape == (len(kps), 128) and desc.dtype == np.float32
+        kps_z, desc_z = sift.detectAndCompute(tex, mask=np.zeros_like(tex))
+        assert len(kps_z) == 0 and desc_z.shape == (0, 128)
         bf = rcv.BFMatcher(cross_check=True, worker=ew)
         ms = bf.match(desc, desc)
         assert len(ms) >= 4 and all(m.distance < 1e-6 for m in ms)
@@ -1925,6 +1943,11 @@ def test_batch3_stereo_features_objdetect_ml_stitching():
         assert kp_pred.tolist() == [1.0, 0.0]
         assert rcv.have_image_reader("test.png") is True and rcv.have_image_writer("test.qoi") is True
         assert rcv.have_image_reader("test.unknown") is False
+        # Actual Stitcher.stitch() execution on two overlapping textured images
+        rng_st = np.random.default_rng(7)
+        big_tex = rng_st.integers(0, 255, size=(120, 200, 3), dtype=np.uint8)
+        st_code, pano_img = rcv.Stitcher(worker=ew).stitch([big_tex[:, :140].copy(), big_tex[:, 60:].copy()])
+        assert st_code == 0 and pano_img is not None and pano_img.shape[0] == 120 and pano_img.shape[1] >= 180
 
     print("  [PASS] Batch 3 Stereo, SIFT/FLANN/BFMatcher, HOG/DNN-prep, SVM/KNearest & Stitching (op 202-205)")
 

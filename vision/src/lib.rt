@@ -17309,6 +17309,162 @@ fn enforce_rank2_fe_f64(f_io: &mut [f64; 9], essential: bool) {
 }
 
 #[total]
+#[total]
+fn demazure_residual_f64(e: &[f64; 9]) -> f64 {
+    // R(E) = ||2 E E^T E - tr(E E^T) E||_F^2 + (det E)^2
+    let mut eet: [f64; 9] = [0.0; 9];
+    eet[0] = fadd(fadd(fmul(e[0], e[0]), fmul(e[1], e[1])), fmul(e[2], e[2]));
+    eet[1] = fadd(fadd(fmul(e[0], e[3]), fmul(e[1], e[4])), fmul(e[2], e[5]));
+    eet[2] = fadd(fadd(fmul(e[0], e[6]), fmul(e[1], e[7])), fmul(e[2], e[8]));
+    eet[3] = eet[1];
+    eet[4] = fadd(fadd(fmul(e[3], e[3]), fmul(e[4], e[4])), fmul(e[5], e[5]));
+    eet[5] = fadd(fadd(fmul(e[3], e[6]), fmul(e[4], e[7])), fmul(e[5], e[8]));
+    eet[6] = eet[2]; eet[7] = eet[5];
+    eet[8] = fadd(fadd(fmul(e[6], e[6]), fmul(e[7], e[7])), fmul(e[8], e[8]));
+    let tr = fadd(fadd(eet[0], eet[4]), eet[8]);
+    let mut res: f64 = 0.0;
+    let mut r: usize = 0;
+    while r < 3 {
+        let mut c: usize = 0;
+        while c < 3 {
+            let v = fadd(fadd(fmul(eet[r * 3], e[c]), fmul(eet[r * 3 + 1], e[3 + c])), fmul(eet[r * 3 + 2], e[6 + c]));
+            let diff = fsub(fmul(2.0, v), fmul(tr, e[r * 3 + c]));
+            res = fadd(res, fmul(diff, diff));
+            c += 1;
+        }
+        r += 1;
+    }
+    let det = fadd(
+        fsub(fmul(e[0], fsub(fmul(e[4], e[8]), fmul(e[5], e[7]))),
+             fmul(e[1], fsub(fmul(e[3], e[8]), fmul(e[5], e[6])))),
+        fmul(e[2], fsub(fmul(e[3], e[7]), fmul(e[4], e[6]))),
+    );
+    fadd(res, fmul(det, det))
+}
+
+#[total]
+fn mat3_det_f64(m: &[f64; 9]) -> f64 {
+    fadd(
+        fsub(fmul(m[0], fsub(fmul(m[4], m[8]), fmul(m[5], m[7]))),
+             fmul(m[1], fsub(fmul(m[3], m[8]), fmul(m[5], m[6])))),
+        fmul(m[2], fsub(fmul(m[3], m[7]), fmul(m[4], m[6]))),
+    )
+}
+
+#[total]
+fn solve_essential_5pt_nullspace_f64(
+    p1x: &[f64], p1y: &[f64], p2x: &[f64], p2y: &[f64],
+    idxs: &[usize], cnt: usize, out_e: &mut [f64; 9],
+) -> bool
+    requires {
+        (5 ≤ cnt) × (cnt ≤ 7) × (length idxs.now ≡ cnt)
+        × (length p1x.now ≡ length p1y.now) × (length p1x.now ≡ length p2x.now) × (length p1x.now ≡ length p2y.now)
+    }
+{
+    let n_pts = p1x.len();
+    if n_pts == 0 { return false; }
+    let mut ata: [f64; 81] = [0.0; 81];
+    let mut vv: [f64; 81] = [0.0; 81];
+    let mut i0: usize = 0;
+    while i0 < cnt {
+        prove! { i0 < cnt };
+        let k = idxs[i0];
+        if k < n_pts {
+            let x1 = p1x[k]; let y1 = p1y[k]; let x2 = p2x[k]; let y2 = p2y[k];
+            let row: [f64; 9] = [fmul(x2, x1), fmul(x2, y1), x2, fmul(y2, x1), fmul(y2, y1), y2, x1, y1, 1.0];
+            let mut r: usize = 0;
+            while r < 9 {
+                let mut c: usize = 0;
+                while c < 9 { ata[r * 9 + c] = fadd(ata[r * 9 + c], fmul(row[r], row[c])); c += 1; }
+                r += 1;
+            }
+        }
+        i0 += 1;
+    }
+    jacobi_sym_eigen_f64(&mut ata, &mut vv, 9);
+    // Select 4 eigenvectors with smallest |eigenvalue|
+    let mut used: [bool; 9] = [false; 9];
+    let mut basis: [f64; 36] = [0.0; 36];
+    let mut b_i: usize = 0;
+    while b_i < 4 {
+        let mut best_k: usize = 0;
+        let mut best_ev: f64 = 1e300;
+        let mut k: usize = 0;
+        while k < 9 {
+            if !used[k] {
+                let ev = fabs_f64(ata[k * 9 + k]);
+                if ev < best_ev { best_ev = ev; best_k = k; }
+            }
+            k += 1;
+        }
+        used[best_k] = true;
+        let mut j: usize = 0;
+        while j < 9 { basis[b_i * 9 + j] = vv[j * 9 + best_k]; j += 1; }
+        b_i += 1;
+    }
+    // Minimize Demazure residual R(sum_k c_k E_k) on S^3 from 8 deterministic starts
+    let starts: [f64; 32] = [
+        1.0, 0.0, 0.0, 0.0,   0.0, 1.0, 0.0, 0.0,   0.0, 0.0, 1.0, 0.0,   0.0, 0.0, 0.0, 1.0,
+        0.5, 0.5, 0.5, 0.5,   0.5, -0.5, 0.5, -0.5, 0.5, 0.5, -0.5, -0.5, 0.5, -0.5, -0.5, 0.5,
+    ];
+    let mut best_res: f64 = 1e300;
+    let mut best_e: [f64; 9] = [0.0; 9];
+    let mut st: usize = 0;
+    while st < 8 {
+        let mut c: [f64; 4] = [starts[st * 4], starts[st * 4 + 1], starts[st * 4 + 2], starts[st * 4 + 3]];
+        let mut step: f64 = 0.25;
+        let mut it: usize = 0;
+        while it < 64 {
+            let mut cur_e: [f64; 9] = [0.0; 9];
+            let mut j0: usize = 0;
+            while j0 < 9 {
+                cur_e[j0] = fadd(fadd(fmul(c[0], basis[j0]), fmul(c[1], basis[9 + j0])), fadd(fmul(c[2], basis[18 + j0]), fmul(c[3], basis[27 + j0])));
+                j0 += 1;
+            }
+            let cur_r = demazure_residual_f64(&cur_e);
+            if cur_r < best_res { best_res = cur_r; best_e = cur_e; }
+            if cur_r < 1e-18 { break; }
+            let mut improved = false;
+            let mut dim: usize = 0;
+            while dim < 4 {
+                let mut sgn: usize = 0;
+                while sgn < 2 {
+                    let delta = if sgn == 0 { step } else { fsub(0.0, step) };
+                    let mut cn = c;
+                    cn[dim] = fadd(cn[dim], delta);
+                    let nrm = fsqrt(fadd(fadd(fmul(cn[0], cn[0]), fmul(cn[1], cn[1])), fadd(fmul(cn[2], cn[2]), fmul(cn[3], cn[3]))));
+                    if nrm > 1e-12 {
+                        let inv = fdiv(1.0, nrm);
+                        cn[0] = fmul(cn[0], inv); cn[1] = fmul(cn[1], inv); cn[2] = fmul(cn[2], inv); cn[3] = fmul(cn[3], inv);
+                        let mut te: [f64; 9] = [0.0; 9];
+                        let mut j1: usize = 0;
+                        while j1 < 9 {
+                            te[j1] = fadd(fadd(fmul(cn[0], basis[j1]), fmul(cn[1], basis[9 + j1])), fadd(fmul(cn[2], basis[18 + j1]), fmul(cn[3], basis[27 + j1])));
+                            j1 += 1;
+                        }
+                        let tr = demazure_residual_f64(&te);
+                        if tr < cur_r {
+                            c = cn;
+                            improved = true;
+                            if tr < best_res { best_res = tr; best_e = te; }
+                        }
+                    }
+                    sgn += 1;
+                }
+                dim += 1;
+            }
+            if !improved { step = fmul(step, 0.5); }
+            it += 1;
+        }
+        st += 1;
+    }
+    enforce_rank2_fe_f64(&mut best_e, true);
+    let mut j2: usize = 0;
+    while j2 < 9 { out_e[j2] = best_e[j2]; j2 += 1; }
+    true
+}
+
+#[total]
 fn fit_fe_8pt_norm_f64(
     p1x: &[f64], p1y: &[f64], p2x: &[f64], p2y: &[f64],
     idxs: &[usize], cnt: usize, essential: bool, out_f: &mut [f64; 9],
@@ -17321,6 +17477,9 @@ fn fit_fe_8pt_norm_f64(
         × (length p1x.now ≡ length p2y.now)
     }
 {
+    if essential && cnt < 8 {
+        return solve_essential_5pt_nullspace_f64(p1x, p1y, p2x, p2y, idxs, cnt, out_f);
+    }
     let n_pts = p1x.len();
     if n_pts == 0 { return false; }
     let mut m1x: f64 = 0.0; let mut m1y: f64 = 0.0;
@@ -20225,13 +20384,13 @@ fn border_index_ext(p: i32, len: usize, border_type: usize) -> i32
         if r < 0 { r += n; }
         return r;
     }
-    if border_type == 2 { // REFLECT (fedcba|abcdefgh|hgfedcb)
+    if border_type == 3 { // REFLECT (fedcba|abcdefgh|hgfedcb)
         let period = 2 * n;
         let mut r = p % period;
         if r < 0 { r += period; }
         return if r < n { r } else { period - 1 - r };
     }
-    // REFLECT_101 (gfedcb|abcdefgh|gfedcba)
+    // border_type == 2: REFLECT_101 (gfedcb|abcdefgh|gfedcba)
     let period = 2 * (n - 1);
     let mut r = p % period;
     if r < 0 { r += period; }
@@ -21999,4 +22158,252 @@ pub fn svm_linear_train_f64(
         }
         ep += 1;
     }
+}
+
+// op 206: True Semi-Global Block Matching (4-path DP cost aggregation with P1/P2 penalties).
+#[total]
+pub fn stereo_sgbm_gray_u8(
+    left: &[u8],
+    right: &[u8],
+    w: usize,
+    h: usize,
+    max_disp: usize,
+    p1: u32,
+    p2: u32,
+    cost_vol: &mut [u32],
+    agg_vol: &mut [u32],
+    out_disp: &mut [i16],
+)
+    requires {
+        (4 ≤ w) × (w ≤ 512) × (4 ≤ h) × (h ≤ 512)
+        × (1 ≤ max_disp) × (max_disp ≤ 64)
+        × (p1 ≤ 10000) × (p2 ≤ 100000)
+        × (length left.now ≡ w * h) × (length right.now ≡ w * h)
+        × (length cost_vol.old ≡ w * h * max_disp)
+        × (length agg_vol.old ≡ w * h * max_disp)
+        × (length out_disp.old ≡ w * h)
+    }
+    ensures {
+        (length cost_vol.new ≡ w * h * max_disp)
+        × (length agg_vol.new ≡ w * h * max_disp)
+        × (length out_disp.new ≡ w * h)
+    }
+{
+    let n_vol = w * h * max_disp;
+    // 1. Compute 3x3 SAD matching cost volume
+    let mut y: usize = 0;
+    while y < h {
+        let mut x: usize = 0;
+        while x < w {
+            let mut d: usize = 0;
+            while d < max_disp {
+                let mut csum: u32 = 0;
+                if x >= d {
+                    let mut dy: usize = 0;
+                    while dy < 3 {
+                        let py = if y + dy == 0 { 0 } else if y + dy - 1 >= h { h - 1 } else { y + dy - 1 };
+                        let mut dx: usize = 0;
+                        while dx < 3 {
+                            let lx = if x + dx == 0 { 0 } else if x + dx - 1 >= w { w - 1 } else { x + dx - 1 };
+                            let rx = if lx >= d { lx - d } else { 0 };
+                            prove! { py * w + lx < w * h };
+                            prove! { py * w + rx < w * h };
+                            let lv = left[py * w + lx] as u32;
+                            let rv = right[py * w + rx] as u32;
+                            let d_px = if lv >= rv { lv - rv } else { rv - lv };
+                            if csum < 100000 { csum += d_px; }
+                            dx += 1;
+                        }
+                        dy += 1;
+                    }
+                } else {
+                    csum = 255 * 9;
+                }
+                let vidx = (y * w + x) * max_disp + d;
+                prove! { vidx < w * h * max_disp };
+                cost_vol[vidx] = csum;
+                agg_vol[vidx] = 0;
+                d += 1;
+            }
+            x += 1;
+        }
+        y += 1;
+    }
+    // 2. Horizontal DP paths (L->R and R->L)
+    let mut y1: usize = 0;
+    while y1 < h {
+        let mut prev_lr: [u32; 64] = [0; 64];
+        let mut x1: usize = 0;
+        while x1 < w {
+            let mut prev_min: u32 = 1000000000;
+            if x1 > 0 {
+                let mut dm: usize = 0;
+                while dm < max_disp {
+                    if prev_lr[dm] < prev_min { prev_min = prev_lr[dm]; }
+                    dm += 1;
+                }
+            }
+            let mut cur_lr: [u32; 64] = [0; 64];
+            let mut d1: usize = 0;
+            while d1 < max_disp {
+                let vidx = (y1 * w + x1) * max_disp + d1;
+                prove! { vidx < w * h * max_disp };
+                let c = cost_vol[vidx];
+                let val = if x1 == 0 {
+                    c
+                } else {
+                    let mut best = prev_lr[d1] as u64;
+                    if d1 > 0 && (prev_lr[d1 - 1] as u64) + (p1 as u64) < best { best = (prev_lr[d1 - 1] as u64) + (p1 as u64); }
+                    if d1 + 1 < max_disp && (prev_lr[d1 + 1] as u64) + (p1 as u64) < best { best = (prev_lr[d1 + 1] as u64) + (p1 as u64); }
+                    if (prev_min as u64) + (p2 as u64) < best { best = (prev_min as u64) + (p2 as u64); }
+                    let add_v64 = if best >= (prev_min as u64) { best - (prev_min as u64) } else { 0 };
+                    let add_v: u32 = if add_v64 > 100000000 { 100000000 } else { add_v64 as u32 };
+                    if c < 100000000 && add_v < 100000000 { c + add_v } else { 100000000 }
+                };
+                cur_lr[d1] = val;
+                if agg_vol[vidx] < 500000000 && val < 500000000 { agg_vol[vidx] += val; }
+                d1 += 1;
+            }
+            prev_lr = cur_lr;
+            x1 += 1;
+        }
+        let mut prev_rl: [u32; 64] = [0; 64];
+        let mut xr: usize = 0;
+        while xr < w {
+            let x2 = w - 1 - xr;
+            let mut prev_min: u32 = 1000000000;
+            if xr > 0 {
+                let mut dm2: usize = 0;
+                while dm2 < max_disp {
+                    if prev_rl[dm2] < prev_min { prev_min = prev_rl[dm2]; }
+                    dm2 += 1;
+                }
+            }
+            let mut cur_rl: [u32; 64] = [0; 64];
+            let mut d2: usize = 0;
+            while d2 < max_disp {
+                let vidx = (y1 * w + x2) * max_disp + d2;
+                prove! { vidx < w * h * max_disp };
+                let c = cost_vol[vidx];
+                let val = if xr == 0 {
+                    c
+                } else {
+                    let mut best = prev_rl[d2] as u64;
+                    if d2 > 0 && (prev_rl[d2 - 1] as u64) + (p1 as u64) < best { best = (prev_rl[d2 - 1] as u64) + (p1 as u64); }
+                    if d2 + 1 < max_disp && (prev_rl[d2 + 1] as u64) + (p1 as u64) < best { best = (prev_rl[d2 + 1] as u64) + (p1 as u64); }
+                    if (prev_min as u64) + (p2 as u64) < best { best = (prev_min as u64) + (p2 as u64); }
+                    let add_v64 = if best >= (prev_min as u64) { best - (prev_min as u64) } else { 0 };
+                    let add_v: u32 = if add_v64 > 100000000 { 100000000 } else { add_v64 as u32 };
+                    if c < 100000000 && add_v < 100000000 { c + add_v } else { 100000000 }
+                };
+                cur_rl[d2] = val;
+                if agg_vol[vidx] < 500000000 && val < 500000000 { agg_vol[vidx] += val; }
+                d2 += 1;
+            }
+            prev_rl = cur_rl;
+            xr += 1;
+        }
+        y1 += 1;
+    }
+    // 3. Vertical DP paths (T->B and B->T)
+    let mut x3: usize = 0;
+    while x3 < w {
+        let mut prev_tb: [u32; 64] = [0; 64];
+        let mut y3: usize = 0;
+        while y3 < h {
+            let mut prev_min: u32 = 1000000000;
+            if y3 > 0 {
+                let mut dm3: usize = 0;
+                while dm3 < max_disp {
+                    if prev_tb[dm3] < prev_min { prev_min = prev_tb[dm3]; }
+                    dm3 += 1;
+                }
+            }
+            let mut cur_tb: [u32; 64] = [0; 64];
+            let mut d3: usize = 0;
+            while d3 < max_disp {
+                let vidx = (y3 * w + x3) * max_disp + d3;
+                prove! { vidx < w * h * max_disp };
+                let c = cost_vol[vidx];
+                let val = if y3 == 0 {
+                    c
+                } else {
+                    let mut best = prev_tb[d3] as u64;
+                    if d3 > 0 && (prev_tb[d3 - 1] as u64) + (p1 as u64) < best { best = (prev_tb[d3 - 1] as u64) + (p1 as u64); }
+                    if d3 + 1 < max_disp && (prev_tb[d3 + 1] as u64) + (p1 as u64) < best { best = (prev_tb[d3 + 1] as u64) + (p1 as u64); }
+                    if (prev_min as u64) + (p2 as u64) < best { best = (prev_min as u64) + (p2 as u64); }
+                    let add_v64 = if best >= (prev_min as u64) { best - (prev_min as u64) } else { 0 };
+                    let add_v: u32 = if add_v64 > 100000000 { 100000000 } else { add_v64 as u32 };
+                    if c < 100000000 && add_v < 100000000 { c + add_v } else { 100000000 }
+                };
+                cur_tb[d3] = val;
+                if agg_vol[vidx] < 500000000 && val < 500000000 { agg_vol[vidx] += val; }
+                d3 += 1;
+            }
+            prev_tb = cur_tb;
+            y3 += 1;
+        }
+        let mut prev_bt: [u32; 64] = [0; 64];
+        let mut yr: usize = 0;
+        while yr < h {
+            let y4 = h - 1 - yr;
+            let mut prev_min: u32 = 1000000000;
+            if yr > 0 {
+                let mut dm4: usize = 0;
+                while dm4 < max_disp {
+                    if prev_bt[dm4] < prev_min { prev_min = prev_bt[dm4]; }
+                    dm4 += 1;
+                }
+            }
+            let mut cur_bt: [u32; 64] = [0; 64];
+            let mut d4: usize = 0;
+            while d4 < max_disp {
+                let vidx = (y4 * w + x3) * max_disp + d4;
+                prove! { vidx < w * h * max_disp };
+                let c = cost_vol[vidx];
+                let val = if yr == 0 {
+                    c
+                } else {
+                    let mut best = prev_bt[d4] as u64;
+                    if d4 > 0 && (prev_bt[d4 - 1] as u64) + (p1 as u64) < best { best = (prev_bt[d4 - 1] as u64) + (p1 as u64); }
+                    if d4 + 1 < max_disp && (prev_bt[d4 + 1] as u64) + (p1 as u64) < best { best = (prev_bt[d4 + 1] as u64) + (p1 as u64); }
+                    if (prev_min as u64) + (p2 as u64) < best { best = (prev_min as u64) + (p2 as u64); }
+                    let add_v64 = if best >= (prev_min as u64) { best - (prev_min as u64) } else { 0 };
+                    let add_v: u32 = if add_v64 > 100000000 { 100000000 } else { add_v64 as u32 };
+                    if c < 100000000 && add_v < 100000000 { c + add_v } else { 100000000 }
+                };
+                cur_bt[d4] = val;
+                if agg_vol[vidx] < 500000000 && val < 500000000 { agg_vol[vidx] += val; }
+                d4 += 1;
+            }
+            prev_bt = cur_bt;
+            yr += 1;
+        }
+        x3 += 1;
+    }
+    // 4. Winner-takes-all disparity selection (Q4 fixed-point)
+    let mut yo: usize = 0;
+    while yo < h {
+        let mut xo: usize = 0;
+        while xo < w {
+            let mut best_d: usize = 0;
+            let mut best_v: u32 = 4294967295;
+            let mut d5: usize = 0;
+            while d5 < max_disp {
+                let vidx = (yo * w + xo) * max_disp + d5;
+                prove! { vidx < w * h * max_disp };
+                if agg_vol[vidx] < best_v {
+                    best_v = agg_vol[vidx];
+                    best_d = d5;
+                }
+                d5 += 1;
+            }
+            let pidx = yo * w + xo;
+            prove! { pidx < w * h };
+            out_disp[pidx] = (best_d * 16) as i16;
+            xo += 1;
+        }
+        yo += 1;
+    }
+    let _ = n_vol;
 }

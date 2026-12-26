@@ -5986,12 +5986,28 @@ class StereoBM:
         return out.astype(np.int16, copy=False)
 
 
-class StereoSGBM(StereoBM):
-    """StereoSGBM-compatible interface backed by verified pure-Rattle stereo matcher (op 202)."""
+class StereoSGBM:
+    """Verified Semi-Global Block Matching (4-path DP with P1/P2 smoothness penalties, op 206)."""
 
-    def __init__(self, min_disparity=0, num_disparities=16, block_size=5, *, worker=None):
-        super().__init__(num_disparities=num_disparities, block_size=block_size, worker=worker)
+    def __init__(self, min_disparity=0, num_disparities=16, block_size=5, p1=None, p2=None, *, worker=None):
         self.min_disparity = int(min_disparity)
+        self.num_disparities = max(1, min(64, int(num_disparities)))
+        self.block_size = int(block_size)
+        self.p1 = int(p1) if p1 is not None else min(10000, 8 * self.block_size * self.block_size)
+        self.p2 = int(p2) if p2 is not None else min(100000, 32 * self.block_size * self.block_size)
+        self.worker = worker
+
+    def compute(self, left, right):
+        np = _import_numpy()
+        l, lw, lh = _check_u8_hw_or_hwc(np, left, allow_channels=(1,))
+        r, rw, rh = _check_u8_hw_or_hwc(np, right, allow_channels=(1,))
+        if (lw, lh) != (rw, rh):
+            raise ValueError("left and right images must have identical size")
+        lp = np.ascontiguousarray(l if l.ndim == 2 else l[:, :, 0])
+        rp = np.ascontiguousarray(r if r.ndim == 2 else r[:, :, 0])
+        out = np.empty((lh, lw), dtype="<i2")
+        _exec(struct.pack("<4H2I", 206, lw, lh, self.num_disparities, self.p1, self.p2) + lp.tobytes() + rp.tobytes(), out, self.worker)
+        return out.astype(np.int16, copy=False)
 
 
 def create_stereo_bm(num_disparities=16, block_size=15, *, worker=None):
@@ -6094,7 +6110,17 @@ class SIFT:
         np = _import_numpy()
         gray = rgb_to_gray(image, worker=self.worker) if np.asarray(image).ndim == 3 else np.asarray(image, dtype=np.uint8)
         h, w = gray.shape
-        pts = good_features_to_track(gray, max_corners=self.nfeatures, quality_level=0.01, min_distance=5.0, worker=self.worker)
+        m_arr = None
+        if mask is not None:
+            m_arr = np.ascontiguousarray(mask, dtype=np.uint8)
+            if m_arr.shape != (h, w):
+                raise ValueError("SIFT mask must match image (H, W)")
+            if not np.any(m_arr):
+                return [], np.empty((0, 128), dtype=np.float32)
+        pts = good_features_to_track(gray, max_corners=self.nfeatures, quality_level=0.01, min_distance=5.0, mask=m_arr, worker=self.worker)
+        if m_arr is not None and len(pts) > 0:
+            keep = [i for i, p in enumerate(pts) if m_arr[min(h - 1, max(0, int(round(p[1])))), min(w - 1, max(0, int(round(p[0]))))] != 0]
+            pts = pts[keep] if keep else np.empty((0, 2), dtype=np.float64)
         if len(pts) == 0:
             return [], np.empty((0, 128), dtype=np.float32)
         kps = [KeyPoint(float(p[0]), float(p[1]), size=16.0) for p in pts]
@@ -6393,11 +6419,11 @@ class Stitcher:
             im2 = np.asarray(nxt, dtype=np.uint8)
             g1 = rgb_to_gray(pano, worker=self.worker) if pano.ndim == 3 else pano
             g2 = rgb_to_gray(im2, worker=self.worker) if im2.ndim == 3 else im2
-            kp1, d1 = orb_detect_and_compute(g1, max_features=300, worker=self.worker)
-            kp2, d2 = orb_detect_and_compute(g2, max_features=300, worker=self.worker)
+            kp1, d1 = orb_detect_and_compute(g1, nfeatures=500, worker=self.worker)
+            kp2, d2 = orb_detect_and_compute(g2, nfeatures=500, worker=self.worker)
             if len(kp1) < 4 or len(kp2) < 4:
                 return 1, None
-            m_idx, m_dist = match_hamming(d2, d1, max_distance=64, worker=self.worker)
+            m_idx, m_dist = match_hamming(d2, d1, max_dist=64, worker=self.worker)
             valid = m_idx != 65535
             if int(np.sum(valid)) < 4:
                 return 1, None

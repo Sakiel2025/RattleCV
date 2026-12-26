@@ -67,6 +67,7 @@ use vision::{
     knn_l2_f64,
     sift_descriptors_f64,
     stereo_bm_gray_u8,
+    stereo_sgbm_gray_u8,
     svm_linear_train_f64,
     measure_text_size,
     perspective_transform_pts_f64,
@@ -4895,6 +4896,29 @@ fn handle_v06(op: u16, input: &mut Input, scratch: &mut Scratch) -> Option<()> {
         svm_linear_train_f64(x.as_slice(), y.as_slice(), n, dim, c_reg, lr, epochs, wb.as_mut_slice());
         let mut out_b: Vec<u8> = Vec::with_capacity((dim + 1) * 8);
         let mut k: usize = 0; while k <= dim { for bt in wb[k].to_bits().to_le_bytes() { out_b.push(bt); } k += 1; }
+        let Ok(()) = io::write_all(1, out_b.as_slice()) else { return None; };
+        return Some(());
+    }
+    // op 206: stereo_sgbm_gray_u8 (4-path DP SGBM)
+    if op == 206 {
+        let w = input.word()? as usize;
+        let h = input.word()? as usize;
+        let max_d = input.word()? as usize;
+        let p1 = input.u32_word()?;
+        let p2 = input.u32_word()?;
+        if w < 4 || h < 4 || w > 512 || h > 512 || max_d == 0 || max_d > 64 || p1 > 10000 || p2 > 100000 { return None; }
+        let left = input.read_bytes(w * h)?;
+        let right = input.read_bytes(w * h)?;
+        let n_vol = w * h * max_d;
+        let mut cost_v: Vec<u32> = Vec::with_capacity(n_vol);
+        let mut agg_v: Vec<u32> = Vec::with_capacity(n_vol);
+        let mut zv: usize = 0; while zv < n_vol { cost_v.push(0); agg_v.push(0); zv += 1; }
+        let mut out_d: Vec<i16> = Vec::with_capacity(w * h);
+        let mut zd: usize = 0; while zd < w * h { out_d.push(0); zd += 1; }
+        if left.len() != w * h || right.len() != w * h || cost_v.len() != n_vol || agg_v.len() != n_vol || out_d.len() != w * h { return None; }
+        stereo_sgbm_gray_u8(left.as_slice(), right.as_slice(), w, h, max_d, p1, p2, cost_v.as_mut_slice(), agg_v.as_mut_slice(), out_d.as_mut_slice());
+        let mut out_b: Vec<u8> = Vec::with_capacity(w * h * 2);
+        let mut k: usize = 0; while k < w * h { for bt in out_d[k].to_le_bytes() { out_b.push(bt); } k += 1; }
         let Ok(()) = io::write_all(1, out_b.as_slice()) else { return None; };
         return Some(());
     }
