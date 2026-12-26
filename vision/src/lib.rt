@@ -2658,44 +2658,90 @@ pub fn gaussian_blur_3x3_hwc3(src: &[u8], w: usize, h: usize, dst: &mut [u8])
 }
 
 #[total]
+fn erode_3x3_hwc3_at(src: &[u8], w: usize, h: usize, x: usize, y: usize, c: usize) -> u8
+    requires {
+        (0 < w) × (0 < h) × (w ≤ 8192) × (h ≤ 8192)
+        × (x < w) × (y < h) × (c < 3)
+        × (length src.now ≡ 3 * w * h)
+    }
+    ensures { result ≡ specs.erode_3x3_hwc3 src.now w h x y c }
+{
+    let ym = if y > 0 { y - 1 } else { 0 };
+    let yp = if y + 1 < h { y + 1 } else { h - 1 };
+    let xm = if x > 0 { x - 1 } else { 0 };
+    let xp = if x + 1 < w { x + 1 } else { w - 1 };
+    let r0 = ym * w;
+    let r1 = y * w;
+    let r2 = yp * w;
+    let i00 = (r0 + xm) * 3 + c; let i01 = (r0 + x) * 3 + c; let i02 = (r0 + xp) * 3 + c;
+    let i10 = (r1 + xm) * 3 + c; let i11 = (r1 + x) * 3 + c; let i12 = (r1 + xp) * 3 + c;
+    let i20 = (r2 + xm) * 3 + c; let i21 = (r2 + x) * 3 + c; let i22 = (r2 + xp) * 3 + c;
+    prove! {
+        i00 < 3 * w * h × i01 < 3 * w * h × i02 < 3 * w * h
+        × i10 < 3 * w * h × i11 < 3 * w * h × i12 < 3 * w * h
+        × i20 < 3 * w * h × i21 < 3 * w * h × i22 < 3 * w * h
+    };
+    let m0 = min_u8(min_u8(src[i00], src[i01]), src[i02]);
+    let m1 = min_u8(min_u8(src[i10], src[i11]), src[i12]);
+    let m2 = min_u8(min_u8(src[i20], src[i21]), src[i22]);
+    min_u8(min_u8(m0, m1), m2)
+}
+
+#[total]
 pub fn erode_3x3_hwc3(src: &[u8], w: usize, h: usize, dst: &mut [u8])
     requires {
         (0 < w) × (0 < h) × (w ≤ 8192) × (h ≤ 8192)
         × (length src.now ≡ 3 * w * h) × (length dst.old ≡ 3 * w * h)
     }
-    ensures { length dst.new ≡ 3 * w * h }
+    ensures {
+        (length dst.new ≡ 3 * w * h)
+        × specs.PixelsHwc3Val dst.new w (w * h) (specs.erode_3x3_hwc3 src.now w h)
+    }
 {
     let mut y: usize = 0;
     while y < h {
-        let ym = if y > 0 { y - 1 } else { 0 };
-        let yp = if y + 1 < h { y + 1 } else { h - 1 };
-        let r0 = ym * w;
         let r1 = y * w;
-        let r2 = yp * w;
         let mut x: usize = 0;
         while x < w {
-            let xm = if x > 0 { x - 1 } else { 0 };
-            let xp = if x + 1 < w { x + 1 } else { w - 1 };
-            let b00 = (r0 + xm) * 3; let b01 = (r0 + x) * 3; let b02 = (r0 + xp) * 3;
-            let b10 = (r1 + xm) * 3; let b11 = (r1 + x) * 3; let b12 = (r1 + xp) * 3;
-            let b20 = (r2 + xm) * 3; let b21 = (r2 + x) * 3; let b22 = (r2 + xp) * 3;
-            prove! {
-                b00 + 2 < 3 * w * h × b01 + 2 < 3 * w * h × b02 + 2 < 3 * w * h
-                × b10 + 2 < 3 * w * h × b11 + 2 < 3 * w * h × b12 + 2 < 3 * w * h
-                × b20 + 2 < 3 * w * h × b21 + 2 < 3 * w * h × b22 + 2 < 3 * w * h
-            };
-            let mut c: usize = 0;
-            while c < 3 {
-                let m0 = min_u8(min_u8(src[b00 + c], src[b01 + c]), src[b02 + c]);
-                let m1 = min_u8(min_u8(src[b10 + c], src[b11 + c]), src[b12 + c]);
-                let m2 = min_u8(min_u8(src[b20 + c], src[b21 + c]), src[b22 + c]);
-                dst[b11 + c] = min_u8(min_u8(m0, m1), m2);
-                c += 1;
-            }
+            let b11 = (r1 + x) * 3;
+            prove! { b11 + 2 < 3 * w * h };
+            dst[b11] = erode_3x3_hwc3_at(src, w, h, x, y, 0);
+            dst[b11 + 1] = erode_3x3_hwc3_at(src, w, h, x, y, 1);
+            dst[b11 + 2] = erode_3x3_hwc3_at(src, w, h, x, y, 2);
             x += 1;
         }
         y += 1;
     }
+}
+
+#[total]
+fn dilate_3x3_hwc3_at(src: &[u8], w: usize, h: usize, x: usize, y: usize, c: usize) -> u8
+    requires {
+        (0 < w) × (0 < h) × (w ≤ 8192) × (h ≤ 8192)
+        × (x < w) × (y < h) × (c < 3)
+        × (length src.now ≡ 3 * w * h)
+    }
+    ensures { result ≡ specs.dilate_3x3_hwc3 src.now w h x y c }
+{
+    let ym = if y > 0 { y - 1 } else { 0 };
+    let yp = if y + 1 < h { y + 1 } else { h - 1 };
+    let xm = if x > 0 { x - 1 } else { 0 };
+    let xp = if x + 1 < w { x + 1 } else { w - 1 };
+    let r0 = ym * w;
+    let r1 = y * w;
+    let r2 = yp * w;
+    let i00 = (r0 + xm) * 3 + c; let i01 = (r0 + x) * 3 + c; let i02 = (r0 + xp) * 3 + c;
+    let i10 = (r1 + xm) * 3 + c; let i11 = (r1 + x) * 3 + c; let i12 = (r1 + xp) * 3 + c;
+    let i20 = (r2 + xm) * 3 + c; let i21 = (r2 + x) * 3 + c; let i22 = (r2 + xp) * 3 + c;
+    prove! {
+        i00 < 3 * w * h × i01 < 3 * w * h × i02 < 3 * w * h
+        × i10 < 3 * w * h × i11 < 3 * w * h × i12 < 3 * w * h
+        × i20 < 3 * w * h × i21 < 3 * w * h × i22 < 3 * w * h
+    };
+    let m0 = max_u8(max_u8(src[i00], src[i01]), src[i02]);
+    let m1 = max_u8(max_u8(src[i10], src[i11]), src[i12]);
+    let m2 = max_u8(max_u8(src[i20], src[i21]), src[i22]);
+    max_u8(max_u8(m0, m1), m2)
 }
 
 #[total]
@@ -2704,35 +2750,21 @@ pub fn dilate_3x3_hwc3(src: &[u8], w: usize, h: usize, dst: &mut [u8])
         (0 < w) × (0 < h) × (w ≤ 8192) × (h ≤ 8192)
         × (length src.now ≡ 3 * w * h) × (length dst.old ≡ 3 * w * h)
     }
-    ensures { length dst.new ≡ 3 * w * h }
+    ensures {
+        (length dst.new ≡ 3 * w * h)
+        × specs.PixelsHwc3Val dst.new w (w * h) (specs.dilate_3x3_hwc3 src.now w h)
+    }
 {
     let mut y: usize = 0;
     while y < h {
-        let ym = if y > 0 { y - 1 } else { 0 };
-        let yp = if y + 1 < h { y + 1 } else { h - 1 };
-        let r0 = ym * w;
         let r1 = y * w;
-        let r2 = yp * w;
         let mut x: usize = 0;
         while x < w {
-            let xm = if x > 0 { x - 1 } else { 0 };
-            let xp = if x + 1 < w { x + 1 } else { w - 1 };
-            let b00 = (r0 + xm) * 3; let b01 = (r0 + x) * 3; let b02 = (r0 + xp) * 3;
-            let b10 = (r1 + xm) * 3; let b11 = (r1 + x) * 3; let b12 = (r1 + xp) * 3;
-            let b20 = (r2 + xm) * 3; let b21 = (r2 + x) * 3; let b22 = (r2 + xp) * 3;
-            prove! {
-                b00 + 2 < 3 * w * h × b01 + 2 < 3 * w * h × b02 + 2 < 3 * w * h
-                × b10 + 2 < 3 * w * h × b11 + 2 < 3 * w * h × b12 + 2 < 3 * w * h
-                × b20 + 2 < 3 * w * h × b21 + 2 < 3 * w * h × b22 + 2 < 3 * w * h
-            };
-            let mut c: usize = 0;
-            while c < 3 {
-                let m0 = max_u8(max_u8(src[b00 + c], src[b01 + c]), src[b02 + c]);
-                let m1 = max_u8(max_u8(src[b10 + c], src[b11 + c]), src[b12 + c]);
-                let m2 = max_u8(max_u8(src[b20 + c], src[b21 + c]), src[b22 + c]);
-                dst[b11 + c] = max_u8(max_u8(m0, m1), m2);
-                c += 1;
-            }
+            let b11 = (r1 + x) * 3;
+            prove! { b11 + 2 < 3 * w * h };
+            dst[b11] = dilate_3x3_hwc3_at(src, w, h, x, y, 0);
+            dst[b11 + 1] = dilate_3x3_hwc3_at(src, w, h, x, y, 1);
+            dst[b11 + 2] = dilate_3x3_hwc3_at(src, w, h, x, y, 2);
             x += 1;
         }
         y += 1;
@@ -5143,7 +5175,7 @@ pub fn decode_qoi(buf: &[u8], dst: &mut [u8]) -> Option<(usize, usize, usize)>
 #[total]
 pub fn threshold_binary_simd_u8(src: &[u8], n: usize, thresh: u8, maxval: u8, dst: &mut [u8])
     requires { (n ≤ 67108864) × (length src.now ≡ n) × (length dst.old ≡ n) }
-    ensures { length dst.new ≡ n }
+    ensures { (length dst.new ≡ n) × specs.ElemSpec dst.new n (specs.thresh_bin src.now thresh maxval) }
 {
     let v_thresh = u8x32::splat(thresh);
     let v_max = u8x32::splat(maxval);
@@ -8240,21 +8272,26 @@ pub fn mean_std_dev_u8(src: &[u8], n: usize) -> (u64, u64)
     (sum, sum_sq)
 }
 
+#[total]
+fn convert_scale_abs_pix(s: i32, alpha_q8: i32, beta_q8: i32) -> u8
+    ensures { result ≡ specs.convert_scale_abs_val s alpha_q8 beta_q8 }
+{
+    let v = (s as i64) * (alpha_q8 as i64) + (beta_q8 as i64);
+    let av: u64 = if v < 0 { (-v) as u64 } else { v as u64 };
+    let q = (av + 128) / 256;
+    if q >= 255 { 255 } else { q as u8 }
+}
+
 // Verified Q8 fixed-point convertScaleAbs: dst[i] = clamp_u8(round(|src[i]*alpha_q8 + beta_q8| / 256)).
 #[total]
 pub fn convert_scale_abs_i32(src: &[i32], n: usize, alpha_q8: i32, beta_q8: i32, dst: &mut [u8])
     requires { (n ≤ 201326592) × (length src.now ≡ n) × (length dst.old ≡ n) }
-    ensures { length dst.new ≡ n }
+    ensures { (length dst.new ≡ n) × specs.ElemSpec dst.new n (specs.convert_scale_abs_spec src.now alpha_q8 beta_q8) }
 {
-    let aq = alpha_q8 as i64;
-    let bq = beta_q8 as i64;
     let mut i: usize = 0;
     while i < n {
         prove! { i < n };
-        let v = (src[i] as i64) * aq + bq;
-        let av = if v < 0 { -v } else { v };
-        let q = (av + 128) / 256;
-        dst[i] = if q >= 255 { 255 } else { q as u8 };
+        dst[i] = convert_scale_abs_pix(src[i], alpha_q8, beta_q8);
         i += 1;
     }
 }

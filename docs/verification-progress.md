@@ -3,23 +3,22 @@
 - **Branch**: `verify/functional-coverage-100`
 - **Base commit (`main`)**: `23dea0c54d90cc5d6b48016689f342da3f88eda2`
 - **Last 100% Green Full CI Run**: [51945739497](https://github.com/Sakiel2025/RattleCV/actions/runs/51945739497) (`dd4fb93`, `mode=full`: `plan` ✅, `verify` ✅, `negative (0/1/2)` ✅, `wheel` ✅, `verify-x86-model` ✅, `ci-result` ✅)
-- **Phase 2 Batch 5 + Pilot 3 SIMD CI Run**: [51955362491](https://github.com/Sakiel2025/RattleCV/actions/runs/51955362491) (`2df0413`, in progress)
-- **Current Phase**: Phase 2 Batch 6 (complete multi-path L4 proofs for `bitwise_and`, `bitwise_or`, `bitwise_xor`, `bitwise_not` across both AVX2 `u8x32` SIMD `bitwise_op_simd_u8` and masked `masked_core_op_u8`, plus `min_max_simd_u8` SIMD equivalence and `wrong_bitwise_simd` negative control).
+- **Current Phase**: Phase 2 Batch 7 (fixed `h.at_u8-v.result`; added AVX2 `u8x32` SIMD proof for `threshold_binary_simd_u8` → `threshold_binary` complete 3-path L4; added `convert_scale_abs_i32` single-path L4; added `erode_3x3_hwc3` & `dilate_3x3_hwc3` L4; added `wrong_thresh_simd` & `wrong_convert_scale_abs` negative controls).
 
 ## Coverage Snapshot (Exact Integers)
 
 | Frozen Set | Kernel L4 Proved | Public End-to-End Complete | Target |
 | --- | ---: | ---: | ---: |
-| A (Original non-Python ops) | 26/266 | 0/266 | 266/266 |
-| A + B (All operators) | 26/312 | 0/312 | 312/312 |
-| A + B + C (All public symbols) | 26/551 | 163/551 | 551/551 |
+| A (Original non-Python ops) | 28/266 | 0/266 | 266/266 |
+| A + B (All operators) | 28/312 | 0/312 | 312/312 |
+| A + B + C (All public symbols) | 28/551 | 163/551 | 551/551 |
 
 - **Group C Contract Verification (separate from algorithm proofs)**: `C_constant`: **163/163**, `C_class`: 0/33, `C_gui`: 0/32, `C_debug`: 0/8, `C_nonfree_api`: 0/3.
 
-### Audited Kernel L4 Symbols (26)
+### Audited Kernel L4 Symbols (28)
 - **Original A1 audited & verified L4 (11)**: `adaptive_classify`, `bilinear_q8`, `box_blur_3x3`, `detect`, `diou_above` *(strengthened with `diou_gt` + `inclusive_diou`)*, `giou_above`, `nms`, `rgb_to_gray`, `sobel_mag_3x3`, `soft_nms_score`, `swap_rb`.
 - **Phase 1 Pilots (2, full CI green on `51941369095`)**: `rect32_iou_above`, `clip_rect`.
-- **Phase 2 Batches 1–6 (13 new complete multi-path L4)**: `conv3x3_i32`, `lut` (1ch+3ch), `crop_roi` (u8+u16), `flip` (gray/HWC3/u16), `rotate` (gray/HWC3/u16), `in_range` (1ch+3ch), `count_non_zero`, `letterbox_unmap_rect`, `gaussian_blur_3x3` (gray + HWC3 + selectable border), `bitwise_and`, `bitwise_or`, `bitwise_xor`, `bitwise_not` (AVX2 `u8x32` SIMD + masked).
+- **Phase 2 Batches 1–7 (15 new complete multi-path L4)**: `conv3x3_i32`, `lut` (1ch+3ch), `crop_roi` (u8+u16), `flip` (gray/HWC3/u16), `rotate` (gray/HWC3/u16), `in_range` (1ch+3ch), `count_non_zero`, `letterbox_unmap_rect`, `gaussian_blur_3x3` (gray + HWC3 + selectable border), `bitwise_and`, `bitwise_or`, `bitwise_xor`, `bitwise_not` (AVX2 `u8x32` SIMD + masked), `threshold_binary` (gray + u16 + AVX2 `u8x32` SIMD), `convert_scale_abs`.
 
 ### Reusable Lemma Library
 - `rect32_inter`, `rect32_union`, `rect32_iou_above_spec` (`vision/specs/Lib.antt`)

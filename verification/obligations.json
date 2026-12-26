@@ -5355,31 +5355,30 @@
       "spec_ref": "vision/specs/Lib.antt::conv3x3_i32"
     },
     "convert_scale_abs": {
-      "audit_notes": "Pending Phase 1-7 formal audit and proof.",
+      "audit_notes": "Phase 2 Batch 7: complete L4 proof on single Rattle path convert_scale_abs_i32 (op 106) matching clamp_u8(round(|s*alpha_q8 + beta_q8|/256)), with wrong_convert_scale_abs negative control.",
       "backend": "cvextra",
       "baseline_group": "A2",
-      "complete_path_inventory": false,
+      "complete_path_inventory": true,
       "id": "SYM-256",
-      "kernel_level": "L2",
+      "kernel_level": "L4",
       "kind": "operator",
       "missing_obligations": [
-        "independent_math_spec",
-        "kernel_L4_functional_proof",
-        "dedicated_negative_control",
         "public_python_ipc_contract_refinement"
       ],
-      "negative_controls": [],
+      "negative_controls": [
+        "wrong_convert_scale_abs"
+      ],
       "public_api_level": "L0",
       "python_module": "rattlecv._imgproc",
-      "rattle_impl_ref": null,
+      "rattle_impl_ref": "vision/src/lib.rt::convert_scale_abs_i32",
       "required_obligations": [
         "independent_math_spec",
         "kernel_L4_functional_proof",
         "dedicated_negative_control",
         "public_python_ipc_contract_refinement"
       ],
-      "reviewed_spec": false,
-      "spec_ref": null
+      "reviewed_spec": true,
+      "spec_ref": "vision/specs/Lib.antt::convert_scale_abs_spec"
     },
     "convex_hull": {
       "audit_notes": "Pending Phase 1-7 formal audit and proof.",
@@ -12625,29 +12624,29 @@
       "spec_ref": null
     },
     "threshold_binary": {
-      "audit_notes": "Scalar gray & u16 proved, but SIMD u8x32 path needs SIMD-to-scalar equivalence proof.",
+      "audit_notes": "Phase 2 Batch 7: complete L4 proof across all 3 dispatch paths: gray scalar (threshold_binary_gray), uint16 (threshold_binary_u16), and AVX2 u8x32 SIMD + scalar tail (threshold_binary_simd_u8), with wrong_thresh_simd negative control.",
       "backend": "cvextra",
       "baseline_group": "A1",
-      "complete_path_inventory": false,
+      "complete_path_inventory": true,
       "id": "SYM-534",
-      "kernel_level": "L3",
+      "kernel_level": "L4",
       "kind": "operator",
       "missing_obligations": [
-        "kernel_L4_functional_proof (currently L3)",
-        "dedicated_negative_control",
         "public_python_ipc_contract_refinement"
       ],
-      "negative_controls": [],
+      "negative_controls": [
+        "wrong_thresh_simd"
+      ],
       "public_api_level": "L0",
       "python_module": "rattlecv._imgproc",
-      "rattle_impl_ref": "vision/src/lib.rt::threshold_binary_gray",
+      "rattle_impl_ref": "vision/src/lib.rt::threshold_binary_simd_u8",
       "required_obligations": [
         "independent_math_spec",
         "kernel_L4_functional_proof",
         "dedicated_negative_control",
         "public_python_ipc_contract_refinement"
       ],
-      "reviewed_spec": false,
+      "reviewed_spec": true,
       "spec_ref": "vision/specs/Lib.antt::thresh_bin"
     },
     "transform": {

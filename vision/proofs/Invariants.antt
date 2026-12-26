@@ -6,7 +6,7 @@ from RattleIntegers.Integer use pos, neg_ℤ, ◌≤ℤ◌
 from native.List use length, get_or
 from std.Path use ◌≡◌
 from Prim.Native.Nat use ◌+◌
-from Rattle.vision.specs use Pixels, PixelsI32, ElemSpec, SwapRB, HsvSpec, Hwc3Nearest, Hwc4Nearest, sum_list, nearest, linear, linear_center, border_const, flip_h, flip_v, thresh_bin, bt601_gray, gaussian_3x3, erode_3x3, dilate_3x3, sobel_mag_3x3, rot90_cw, rot90_ccw, rot180, box_blur_3x3, conv3x3_i32, roi_byte, HungarianRange, HungarianInjective, HungarianCostGated, DistinctValidIndices, NonEmptyClusters, lut_spec, Lut3Ch, PixelsHwc3, flip_h_idx, flip_v_idx, rot90_cw_idx, rot90_ccw_idx, rot180_idx, in_range_pix, count_nz_prefix, MinMaxBound, PixelsHwc3Val, gaussian_3x3_hwc3, gaussian_3x3_border, absdiff_u8_spec, sat_sub_u8_spec, sat_add_u8_spec, bit_and_u8_spec, bit_or_u8_spec, bit_xor_u8_spec, bit_not_u8_spec, min_u8_spec, max_u8_spec, masked_core_spec
+from Rattle.vision.specs use Pixels, PixelsI32, ElemSpec, SwapRB, HsvSpec, Hwc3Nearest, Hwc4Nearest, sum_list, nearest, linear, linear_center, border_const, flip_h, flip_v, thresh_bin, bt601_gray, gaussian_3x3, erode_3x3, dilate_3x3, sobel_mag_3x3, rot90_cw, rot90_ccw, rot180, box_blur_3x3, conv3x3_i32, roi_byte, HungarianRange, HungarianInjective, HungarianCostGated, DistinctValidIndices, NonEmptyClusters, lut_spec, Lut3Ch, PixelsHwc3, flip_h_idx, flip_v_idx, rot90_cw_idx, rot90_ccw_idx, rot180_idx, in_range_pix, count_nz_prefix, MinMaxBound, PixelsHwc3Val, gaussian_3x3_hwc3, gaussian_3x3_border, absdiff_u8_spec, sat_sub_u8_spec, sat_add_u8_spec, bit_and_u8_spec, bit_or_u8_spec, bit_xor_u8_spec, bit_not_u8_spec, min_u8_spec, max_u8_spec, masked_core_spec, convert_scale_abs_spec, erode_3x3_hwc3, dilate_3x3_hwc3
 
 abbrev pub resize_nearest_gray {𝓁} : resize_nearest_gray-given {𝓁, _}
 resize_nearest_gray = record {
@@ -498,22 +498,26 @@ gaussian_blur_3x3_hwc3 = record {
 
 abbrev pub erode_3x3_hwc3 {𝓁} : erode_3x3_hwc3-given {𝓁, _}
 erode_3x3_hwc3 = record {
-    loop-y = λ now. (now.y ≤ now.h) × (length now.dst.old ≡ 3 * now.w * now.h);
+    loop-y = λ now. (now.y ≤ now.h) × (length now.dst.old ≡ 3 * now.w * now.h)
+        × (now.dst.new ≡ now.args.dst.new)
+        × PixelsHwc3Val now.dst.old now.w (now.y * now.w) (erode_3x3_hwc3 now.src.now now.w now.h);
     loop-y-measure = λ now. now.h - now.y;
-    loop-x = λ now. (now.x ≤ now.w) × (length now.dst.old ≡ 3 * now.w * now.h);
+    loop-x = λ now. (now.x ≤ now.w) × (length now.dst.old ≡ 3 * now.w * now.h)
+        × (now.dst.new ≡ now.args.dst.new)
+        × PixelsHwc3Val now.dst.old now.w (now.y * now.w + now.x) (erode_3x3_hwc3 now.src.now now.w now.h);
     loop-x-measure = λ now. now.w - now.x;
-    loop-c = λ now. (now.c ≤ 3) × (length now.dst.old ≡ 3 * now.w * now.h);
-    loop-c-measure = λ now. 3 - now.c;
 }
 
 abbrev pub dilate_3x3_hwc3 {𝓁} : dilate_3x3_hwc3-given {𝓁, _}
 dilate_3x3_hwc3 = record {
-    loop-y = λ now. (now.y ≤ now.h) × (length now.dst.old ≡ 3 * now.w * now.h);
+    loop-y = λ now. (now.y ≤ now.h) × (length now.dst.old ≡ 3 * now.w * now.h)
+        × (now.dst.new ≡ now.args.dst.new)
+        × PixelsHwc3Val now.dst.old now.w (now.y * now.w) (dilate_3x3_hwc3 now.src.now now.w now.h);
     loop-y-measure = λ now. now.h - now.y;
-    loop-x = λ now. (now.x ≤ now.w) × (length now.dst.old ≡ 3 * now.w * now.h);
+    loop-x = λ now. (now.x ≤ now.w) × (length now.dst.old ≡ 3 * now.w * now.h)
+        × (now.dst.new ≡ now.args.dst.new)
+        × PixelsHwc3Val now.dst.old now.w (now.y * now.w + now.x) (dilate_3x3_hwc3 now.src.now now.w now.h);
     loop-x-measure = λ now. now.w - now.x;
-    loop-c = λ now. (now.c ≤ 3) × (length now.dst.old ≡ 3 * now.w * now.h);
-    loop-c-measure = λ now. 3 - now.c;
 }
 
 abbrev pub median_blur_3x3_gray {𝓁} : median_blur_3x3_gray-given {𝓁, _}
@@ -860,9 +864,13 @@ decode_qoi = record {
 
 abbrev pub threshold_binary_simd_u8 {𝓁} : threshold_binary_simd_u8-given {𝓁, _}
 threshold_binary_simd_u8 = record {
-    loop-i = λ now. (now.i ≤ now.n) × (length now.dst.old ≡ now.n);
+    loop-i = λ now. (now.i ≤ now.n) × (length now.dst.old ≡ now.n)
+        × (now.dst.new ≡ now.args.dst.new)
+        × ElemSpec now.dst.old now.i (thresh_bin now.src.now now.thresh now.maxval);
     loop-i-measure = λ now. now.n - now.i;
-    loop-i-2 = λ now. (now.i ≤ now.n) × (length now.dst.old ≡ now.n);
+    loop-i-2 = λ now. (now.i ≤ now.n) × (length now.dst.old ≡ now.n)
+        × (now.dst.new ≡ now.args.dst.new)
+        × ElemSpec now.dst.old now.i (thresh_bin now.src.now now.thresh now.maxval);
     loop-i-2-measure = λ now. now.n - now.i;
 }
 
@@ -1282,7 +1290,9 @@ mean_std_dev_u8 = record {
 
 abbrev pub convert_scale_abs_i32 {𝓁} : convert_scale_abs_i32-given {𝓁, _}
 convert_scale_abs_i32 = record {
-    loop-i = λ now. (now.i ≤ now.n) × (length now.dst.old ≡ now.n);
+    loop-i = λ now. (now.i ≤ now.n) × (length now.dst.old ≡ now.n)
+        × (now.dst.new ≡ now.args.dst.new)
+        × ElemSpec now.dst.old now.i (convert_scale_abs_spec now.src.now now.alpha_q8 now.beta_q8);
     loop-i-measure = λ now. now.n - now.i;
 }
 

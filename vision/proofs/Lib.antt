@@ -4,12 +4,16 @@ pub from Rattle.core.specs.Lemmas.Auto use auto as default_tactic
 use Rattle.vision.crate.needs as needs
 from Prim.Native.Nat use ℕ, min, max, bit_and, bit_or, bit_xor, ◌*◌, ◌/◌, ◌≤◌, ◌-◌, zero, suc
 from Prim.Native.Nat use ◌+◌, ◌<◌
-from native.List use get_elem?-eq-get_or, get_or, get_or-set-ne, get_or-set_same, length-set, length, set, take, drop
+from native.List use get_elem?-eq-get_or, get_or, get_or-set-ne, get_or-set_same, length-set, length, set, take, drop, replicate, get_or-replicate
+from native.Bool use ltb
+from std.Bool use Bool, cond, false
 from std.List use List, [], ◌∷◌, ◌++◌, zip_with, map
 from std.Path use ◌≡◌, refl, ap, ◌∙◌
 from std.Logic use inl, inr, ◌⊎◌
+from RattleOwnership.Slice.Masks use select_lanes
+from Rattle.core.specs.Lemmas.Numbers.Simd use get_or-select_lanes, length-select_lanes, get_or-zip_with
 use Rattle.vision.specs as specs
-from Rattle.vision.specs use Pixels, PixelsI32, ElemSpec, SwapRB, HsvSpec, Hwc3Nearest, Hwc4Nearest, sum_prefix, sum_list, f64_zero, Lut3Ch, PixelsHwc3, flip_h_idx, flip_v_idx, rot90_cw_idx, rot90_ccw_idx, rot180_idx, count_nz_prefix, MinMaxBound, PixelsHwc3Val, gaussian_3x3_hwc3, gaussian_3x3_border, absdiff_u8_spec, sat_sub_u8_spec, sat_add_u8_spec, bit_and_u8_spec, bit_or_u8_spec, bit_xor_u8_spec, bit_not_u8_spec, min_u8_spec, max_u8_spec, masked_core_spec
+from Rattle.vision.specs use Pixels, PixelsI32, ElemSpec, SwapRB, HsvSpec, Hwc3Nearest, Hwc4Nearest, sum_prefix, sum_list, f64_zero, Lut3Ch, PixelsHwc3, flip_h_idx, flip_v_idx, rot90_cw_idx, rot90_ccw_idx, rot180_idx, count_nz_prefix, MinMaxBound, PixelsHwc3Val, gaussian_3x3_hwc3, gaussian_3x3_border, absdiff_u8_spec, sat_sub_u8_spec, sat_add_u8_spec, bit_and_u8_spec, bit_or_u8_spec, bit_xor_u8_spec, bit_not_u8_spec, min_u8_spec, max_u8_spec, masked_core_spec, thresh_bin, convert_scale_abs_spec, erode_3x3_hwc3, dilate_3x3_hwc3
 from RattleIntegers.Integer use ℤ, pos, neg_ℤ, ◌≤ℤ◌, ◌+ℤ◌
 from RattleIeee.Float use Float
 
@@ -859,16 +863,16 @@ min_max_loc_gray-loop-y-init h =
 pub min_max_loc_gray-loop-x-preserved {𝓁} : needs.min_max_loc_gray-loop-x-preserved-goal {𝓁}
 min_max_loc_gray-loop-x-preserved h =
     let hidx : h.idx.result ≡ h.loop-y.y * h.args.w + h.loop-x.x = omega (h.idx.is, h.row.is) in
-    let hv : h.v.result ≡ get_or h.args.src.now (h.loop-y.y * h.args.w + h.loop-x.x) 0 =
+    let hv : h.at_u8-v.result ≡ get_or h.args.src.now (h.loop-y.y * h.args.w + h.loop-x.x) 0 =
         grind hidx in
-    let hmn_ok : (h.if-v-mn.mn ≤ h.loop-x.mn) × (h.if-v-mn.mn ≤ h.v.result)
+    let hmn_ok : (h.if-v-mn.mn ≤ h.loop-x.mn) × (h.if-v-mn.mn ≤ h.at_u8-v.result)
         × (get_or h.args.src.now (h.if-v-mn.mny * h.args.w + h.if-v-mn.mnx) 0 ≡ h.if-v-mn.mn)
         × (h.if-v-mn.mnx < h.args.w) × (h.if-v-mn.mny < h.args.h) =
         elim h.if-v-mn.branch [
             inl _ ↦ (omega, omega, grind hv, omega, omega)
           | inr _ ↦ (omega, omega, grind h.loop-x.invariant.5, omega, omega)
         ] in
-    let hmx_ok : (h.loop-x.mx ≤ h.if-v-mx.mx) × (h.v.result ≤ h.if-v-mx.mx)
+    let hmx_ok : (h.loop-x.mx ≤ h.if-v-mx.mx) × (h.at_u8-v.result ≤ h.if-v-mx.mx)
         × (get_or h.args.src.now (h.if-v-mx.mxy * h.args.w + h.if-v-mx.mxx) 0 ≡ h.if-v-mx.mx)
         × (h.if-v-mx.mxx < h.args.w) × (h.if-v-mx.mxy < h.args.h) =
         elim h.if-v-mx.branch [
@@ -877,7 +881,7 @@ min_max_loc_gray-loop-x-preserved h =
         ] in
     (omega, hmn_ok.3, hmn_ok.4, hmx_ok.3, hmx_ok.4, hmn_ok.2, hmx_ok.2,
      extend_minmax h.args.src.now (h.loop-y.y * h.args.w + h.loop-x.x) h.loop-x.mn h.loop-x.mx
-         h.if-v-mn.mn h.if-v-mx.mx h.v.result
+         h.if-v-mn.mn h.if-v-mx.mx h.at_u8-v.result
          h.loop-x.invariant.7 hv hmn_ok.0 hmn_ok.1 hmx_ok.0 hmx_ok.1)
 
 extend_pixels_hwc3_val : (dst : List ℕ) (w x y next d v0 v1 v2 : ℕ) (f : ℕ → ℕ → ℕ → ℕ)
@@ -1265,3 +1269,76 @@ masked_core_op_u8-loop-c-preserved h =
      extend_elem _ _ _ _ _ omega (omega (h.c.is, hidx))
          (λ k hk. h.loop-c.invariant.3 k (omega (hk, hidx)))
          (grind (get_elem?-eq-get_or {A = ℕ} _ 0, hidx, hdiv)))
+
+length_rep : (m x : ℕ) → length (replicate m x) ≡ m
+unfolding replicate
+length_rep zero _ = refl
+length_rep (suc m) x = ap suc (length_rep m x)
+
+length_zw_bool : (f : ℕ → ℕ → Bool) (xs ys : List ℕ) → length xs ≡ length ys → length (zip_with f xs ys) ≡ length xs
+unfolding zip_with
+length_zw_bool _ [] [] _ = refl
+length_zw_bool _ [] (_ ∷ _) h = absurd (omega only h)
+length_zw_bool _ (_ ∷ _) [] h = absurd (omega only h)
+length_zw_bool f (_ ∷ xs) (_ ∷ ys) h = ap suc (length_zw_bool f xs ys (omega only h))
+
+pub threshold_binary_simd_u8-loop-i-preserved {𝓁} : needs.threshold_binary_simd_u8-loop-i-preserved-goal {𝓁}
+threshold_binary_simd_u8-loop-i-preserved h =
+    let v_src = take 32 (drop h.loop-i.i (take (h.loop-i.i + 32) h.args.src.now)) in
+    let vt = replicate 32 h.args.thresh in
+    let vm = replicate 32 h.args.maxval in
+    let vz = replicate 32 0 in
+    let mask = zip_with ltb vt v_src in
+    let chunk = select_lanes mask vm vz in
+    let hv : length v_src ≡ 32 = length_slice32 h.args.src.now h.loop-i.i omega in
+    let hvt : length vt ≡ 32 = length_rep 32 h.args.thresh in
+    let hvm : length vm ≡ 32 = length_rep 32 h.args.maxval in
+    let hvz : length vz ≡ 32 = length_rep 32 0 in
+    let hmask : length mask ≡ 32 = length_zw_bool ltb vt v_src (omega (hvt, hv)) ∙ hvt in
+    let hclen : length chunk ≡ 32 = length-select_lanes mask vm vz (omega (hvm, hmask)) (omega (hvz, hmask)) ∙ hmask in
+    (omega,
+     length_simd32 h.loop-i.dst h.borrow-index.new chunk h.loop-i.i h.args.n omega h.loop-i.invariant.1 hclen grind,
+     refl,
+     extend_elem_simd32 h.loop-i.dst h.borrow-index.new chunk (drop 32 (drop h.loop-i.i (take (h.loop-i.i + 32) h.loop-i.dst)))
+         h.loop-i.i h.i.result h.args.n (thresh_bin h.args.src.now h.args.thresh h.args.maxval)
+         omega h.i.is h.loop-i.invariant.1 hclen grind h.loop-i.invariant.3
+         (λ k hk.
+             let hsel = get_or-select_lanes mask vm vz k 0 (omega (hk, hmask)) (omega (hk, hvm)) (omega (hk, hvz)) in
+             let hm = get_or-zip_with ltb vt v_src k 0 0 false (omega (hk, hvt)) (omega (hk, hv)) in
+             let ht = get_or-replicate 32 h.args.thresh k 0 hk in
+             let hmx = get_or-replicate 32 h.args.maxval k 0 hk in
+             let hz = get_or-replicate 32 0 k 0 hk in
+             let hs = get_or_slice32 h.args.src.now h.loop-i.i k hk in
+             hsel ∙ grind (hm, ht, hmx, hz, hs)))
+
+pub threshold_binary_simd_u8-loop-i-2-preserved {𝓁} : needs.threshold_binary_simd_u8-loop-i-2-preserved-goal {𝓁}
+threshold_binary_simd_u8-loop-i-2-preserved h =
+    (omega, grind length-set, refl,
+     extend_elem _ _ _ _ _ omega h.i.is h.loop-i-2.invariant.3 (grind (get_elem?-eq-get_or {A = ℕ} _ 0)))
+
+pub convert_scale_abs_i32-loop-i-preserved {𝓁} : needs.convert_scale_abs_i32-loop-i-preserved-goal {𝓁}
+convert_scale_abs_i32-loop-i-preserved h =
+    (omega, grind length-set, refl,
+     extend_elem _ _ _ _ _ omega h.i.is h.loop-i.invariant.3 (grind (get_elem?-eq-get_or {A = ℤ} _ (pos 0))))
+
+pub erode_3x3_hwc3_at-returns {𝓁} : needs.erode_3x3_hwc3_at-returns-goal {𝓁}
+erode_3x3_hwc3_at-returns h = grind (get_elem?-eq-get_or {A = ℕ} _ 0)
+
+pub erode_3x3_hwc3-loop-x-preserved {𝓁} : needs.erode_3x3_hwc3-loop-x-preserved-goal {𝓁}
+erode_3x3_hwc3-loop-x-preserved h =
+    (omega, grind length-set, refl,
+     extend_pixels_hwc3_val h.loop-x.dst h.args.w h.loop-x.x h.loop-y.y h.x.result h.b11.result _ _ _
+         (erode_3x3_hwc3 h.args.src.now h.args.w h.args.h)
+         h.loop-x-test.is (grind (h.b11.is, h.r1.is)) omega h.x.is h.loop-x.invariant.3
+         grind grind grind)
+
+pub dilate_3x3_hwc3_at-returns {𝓁} : needs.dilate_3x3_hwc3_at-returns-goal {𝓁}
+dilate_3x3_hwc3_at-returns h = grind (get_elem?-eq-get_or {A = ℕ} _ 0)
+
+pub dilate_3x3_hwc3-loop-x-preserved {𝓁} : needs.dilate_3x3_hwc3-loop-x-preserved-goal {𝓁}
+dilate_3x3_hwc3-loop-x-preserved h =
+    (omega, grind length-set, refl,
+     extend_pixels_hwc3_val h.loop-x.dst h.args.w h.loop-x.x h.loop-y.y h.x.result h.b11.result _ _ _
+         (dilate_3x3_hwc3 h.args.src.now h.args.w h.args.h)
+         h.loop-x-test.is (grind (h.b11.is, h.r1.is)) omega h.x.is h.loop-x.invariant.3
+         grind grind grind)

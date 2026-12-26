@@ -144,6 +144,8 @@ if [[ ${1:-} == --negative || ${1:-} == --negative-only ]]; then
     reject wrong_gaussian_hwc3 's/dst\[b11\] = gaussian_3x3_hwc3_at(src, w, h, x, y, 0);/dst[b11] = gaussian_3x3_hwc3_at(src, w, h, x, y, 1);/' 'gaussian_3x3_hwc3|PixelsHwc3Val|loop-x-preserved|goal|grind' vision vision
     reject wrong_absdiff_simd 's/va\.saturating_sub(vb)\.simd_max(vb\.saturating_sub(va))/va.saturating_sub(vb)/' 'absdiff_u8_spec|absdiff_simd_u8|loop-i-preserved|goal|grind' vision vision
     reject wrong_bitwise_simd 's/(va \& vb)\.copy_to_slice/(va | vb).copy_to_slice/' 'bit_and_u8_spec|bitwise_and_simd_u8|loop-i-preserved|goal|grind' vision vision
+    reject wrong_thresh_simd 's/v\.simd_gt(v_thresh)\.select(v_max, v_zero)/v.simd_gt(v_thresh).select(v_zero, v_max)/' 'thresh_bin|threshold_binary_simd_u8|loop-i-preserved|goal|grind' vision vision
+    reject wrong_convert_scale_abs 's/if q >= 255 { 255 } else { q as u8 }/255/' 'convert_scale_abs_val|goal returns|grind' vision vision
     reject duplicate_track 's/used\[j\] = true;/used[j] = false;/' 'expected type|grind|omega' tracker tracker
     reject kalman_var_grow 's/if raw > 0 { raw } else { 1 }/var_p + 1/' 'goal returns|overflow' tracker tracker
     (( count > 0 )) || exit 1
