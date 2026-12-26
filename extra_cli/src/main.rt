@@ -51,6 +51,18 @@ use vision::{
     linalg_gemm_f64,
     linalg_inv_det_f64,
     lut_u8_3ch,
+    decompose_essential_mat_f64,
+    dense_optical_flow_f64,
+    fit_ellipse_direct_f64,
+    harris_map_f64_gray,
+    hough_lines_std_gray,
+    init_undistort_rectify_map_f64,
+    inpaint_telea_u8,
+    meanshift_step_f64,
+    mog2_update_u8,
+    nlm_denoise_gray_u8,
+    poisson_blend_f64,
+    warp_polar_f64,
     measure_text_size,
     perspective_transform_pts_f64,
     solve_linear_f64,
@@ -4535,6 +4547,246 @@ fn handle_v06(op: u16, input: &mut Input, scratch: &mut Scratch) -> Option<()> {
             fit_line_3d_f64(pts.as_slice(), n, dist_type, &mut out6);
             let mut out_b: Vec<u8> = Vec::with_capacity(48);
             let mut k: usize = 0; while k < 6 { for bt in out6[k].to_bits().to_le_bytes() { out_b.push(bt); } k += 1; }
+            let Ok(()) = io::write_all(1, out_b.as_slice()) else { return None; };
+            return Some(());
+        }
+        return None;
+    }
+    // op 198: calib3d (sub 0 = decompose_essential_mat, sub 1 = init_undistort_rectify_map)
+    if op == 198 {
+        let sub = input.word()? as usize;
+        if sub == 0 {
+            let mut e: [f64; 9] = [0.0; 9];
+            let mut i: usize = 0; while i < 9 { e[i] = f64::from_bits(input.u64_word()?); i += 1; }
+            let mut r1: [f64; 9] = [0.0; 9];
+            let mut r2: [f64; 9] = [0.0; 9];
+            let mut t_out: [f64; 3] = [0.0; 3];
+            decompose_essential_mat_f64(&e, &mut r1, &mut r2, &mut t_out);
+            let mut out_b: Vec<u8> = Vec::with_capacity(21 * 8);
+            let mut k1: usize = 0; while k1 < 9 { for bt in r1[k1].to_bits().to_le_bytes() { out_b.push(bt); } k1 += 1; }
+            let mut k2: usize = 0; while k2 < 9 { for bt in r2[k2].to_bits().to_le_bytes() { out_b.push(bt); } k2 += 1; }
+            let mut k3: usize = 0; while k3 < 3 { for bt in t_out[k3].to_bits().to_le_bytes() { out_b.push(bt); } k3 += 1; }
+            let Ok(()) = io::write_all(1, out_b.as_slice()) else { return None; };
+            return Some(());
+        }
+        if sub == 1 {
+            let w = input.word()? as usize;
+            let h = input.word()? as usize;
+            if w == 0 || h == 0 || w > 4096 || h > 4096 { return None; }
+            let mut km: [f64; 9] = [0.0; 9];
+            let mut dist8: [f64; 8] = [0.0; 8];
+            let mut r_inv: [f64; 9] = [0.0; 9];
+            let mut p_inv: [f64; 9] = [0.0; 9];
+            let mut i1: usize = 0; while i1 < 9 { km[i1] = f64::from_bits(input.u64_word()?); i1 += 1; }
+            let mut i2: usize = 0; while i2 < 8 { dist8[i2] = f64::from_bits(input.u64_word()?); i2 += 1; }
+            let mut i3: usize = 0; while i3 < 9 { r_inv[i3] = f64::from_bits(input.u64_word()?); i3 += 1; }
+            let mut i4: usize = 0; while i4 < 9 { p_inv[i4] = f64::from_bits(input.u64_word()?); i4 += 1; }
+            let n = w * h;
+            let mut mx: Vec<f64> = Vec::with_capacity(n);
+            let mut my: Vec<f64> = Vec::with_capacity(n);
+            let mut z: usize = 0; while z < n { mx.push(0.0); my.push(0.0); z += 1; }
+            if mx.len() != n || my.len() != n { return None; }
+            init_undistort_rectify_map_f64(w, h, &km, &dist8, &r_inv, &p_inv, mx.as_mut_slice(), my.as_mut_slice());
+            let mut out_b: Vec<u8> = Vec::with_capacity(n * 16);
+            let mut k1: usize = 0; while k1 < n { for bt in mx[k1].to_bits().to_le_bytes() { out_b.push(bt); } k1 += 1; }
+            let mut k2: usize = 0; while k2 < n { for bt in my[k2].to_bits().to_le_bytes() { out_b.push(bt); } k2 += 1; }
+            let Ok(()) = io::write_all(1, out_b.as_slice()) else { return None; };
+            return Some(());
+        }
+        return None;
+    }
+    // op 199: imgproc (sub 0 = hough_lines_std, sub 1 = warp_polar, sub 2 = fit_ellipse, sub 3 = harris_map)
+    if op == 199 {
+        let sub = input.word()? as usize;
+        if sub == 0 {
+            let w = input.word()? as usize;
+            let h = input.word()? as usize;
+            let n_theta = input.word()? as usize;
+            let n_rho = input.word()? as usize;
+            let thresh = input.word()? as usize;
+            let max_lines = input.word()? as usize;
+            let rho_step = f64::from_bits(input.u64_word()?);
+            if w == 0 || h == 0 || w > 2048 || h > 2048 || n_theta == 0 || n_theta > 360 || n_rho == 0 || n_rho > 8192 || max_lines == 0 || max_lines > 1024 { return None; }
+            let edges = input.read_bytes(w * h)?;
+            let mut acc: Vec<u32> = Vec::with_capacity(n_theta * n_rho);
+            let mut za: usize = 0; while za < n_theta * n_rho { acc.push(0); za += 1; }
+            let mut out_r: Vec<f64> = Vec::with_capacity(max_lines);
+            let mut out_t: Vec<f64> = Vec::with_capacity(max_lines);
+            let mut zm: usize = 0; while zm < max_lines { out_r.push(0.0); out_t.push(0.0); zm += 1; }
+            if edges.len() != w * h || acc.len() != n_theta * n_rho || out_r.len() != max_lines || out_t.len() != max_lines { return None; }
+            let cnt = hough_lines_std_gray(edges.as_slice(), w, h, rho_step, n_theta, n_rho, thresh, max_lines, acc.as_mut_slice(), out_r.as_mut_slice(), out_t.as_mut_slice());
+            let mut out_b: Vec<u8> = Vec::with_capacity(4 + cnt * 16);
+            for bt in (cnt as u32).to_le_bytes() { out_b.push(bt); }
+            let mut k: usize = 0;
+            while k < cnt {
+                for bt in out_r[k].to_bits().to_le_bytes() { out_b.push(bt); }
+                for bt in out_t[k].to_bits().to_le_bytes() { out_b.push(bt); }
+                k += 1;
+            }
+            let Ok(()) = io::write_all(1, out_b.as_slice()) else { return None; };
+            return Some(());
+        }
+        if sub == 1 {
+            let sw = input.word()? as usize;
+            let sh = input.word()? as usize;
+            let dw = input.word()? as usize;
+            let dh = input.word()? as usize;
+            let flags = input.word()? as usize;
+            let cx = f64::from_bits(input.u64_word()?);
+            let cy = f64::from_bits(input.u64_word()?);
+            let max_r = f64::from_bits(input.u64_word()?);
+            if sw == 0 || sh == 0 || sw > 4096 || sh > 4096 || dw == 0 || dh == 0 || dw > 4096 || dh > 4096 { return None; }
+            let mut src: Vec<f64> = Vec::with_capacity(sw * sh);
+            let mut dst: Vec<f64> = Vec::with_capacity(dw * dh);
+            let mut i1: usize = 0; while i1 < sw * sh { src.push(f64::from_bits(input.u64_word()?)); i1 += 1; }
+            let mut i2: usize = 0; while i2 < dw * dh { dst.push(0.0); i2 += 1; }
+            if src.len() != sw * sh || dst.len() != dw * dh { return None; }
+            warp_polar_f64(src.as_slice(), sw, sh, dst.as_mut_slice(), dw, dh, cx, cy, max_r, (flags & 1) != 0, (flags & 2) != 0);
+            let mut out_b: Vec<u8> = Vec::with_capacity(dw * dh * 8);
+            let mut k: usize = 0; while k < dw * dh { for bt in dst[k].to_bits().to_le_bytes() { out_b.push(bt); } k += 1; }
+            let Ok(()) = io::write_all(1, out_b.as_slice()) else { return None; };
+            return Some(());
+        }
+        if sub == 2 {
+            let n = input.word()? as usize;
+            if n < 5 || n > 4096 { return None; }
+            let mut px: Vec<f64> = Vec::with_capacity(n);
+            let mut py: Vec<f64> = Vec::with_capacity(n);
+            let mut i1: usize = 0; while i1 < n { px.push(f64::from_bits(input.u64_word()?)); i1 += 1; }
+            let mut i2: usize = 0; while i2 < n { py.push(f64::from_bits(input.u64_word()?)); i2 += 1; }
+            if px.len() != n || py.len() != n { return None; }
+            let mut out5: [f64; 5] = [0.0; 5];
+            fit_ellipse_direct_f64(px.as_slice(), py.as_slice(), n, &mut out5);
+            let mut out_b: Vec<u8> = Vec::with_capacity(40);
+            let mut k: usize = 0; while k < 5 { for bt in out5[k].to_bits().to_le_bytes() { out_b.push(bt); } k += 1; }
+            let Ok(()) = io::write_all(1, out_b.as_slice()) else { return None; };
+            return Some(());
+        }
+        if sub == 3 {
+            let w = input.word()? as usize;
+            let h = input.word()? as usize;
+            let min_eig = input.word()? != 0;
+            let k_h = f64::from_bits(input.u64_word()?);
+            if w < 3 || h < 3 || w > 4096 || h > 4096 { return None; }
+            let src = input.read_bytes(w * h)?;
+            let mut dst: Vec<f64> = Vec::with_capacity(w * h);
+            let mut z: usize = 0; while z < w * h { dst.push(0.0); z += 1; }
+            if src.len() != w * h || dst.len() != w * h { return None; }
+            harris_map_f64_gray(src.as_slice(), w, h, k_h, min_eig, dst.as_mut_slice());
+            let mut out_b: Vec<u8> = Vec::with_capacity(w * h * 8);
+            let mut k: usize = 0; while k < w * h { for bt in dst[k].to_bits().to_le_bytes() { out_b.push(bt); } k += 1; }
+            let Ok(()) = io::write_all(1, out_b.as_slice()) else { return None; };
+            return Some(());
+        }
+        return None;
+    }
+    // op 200: video/tracking (sub 0 = dense_optical_flow, sub 1 = meanshift, sub 2 = mog2_update)
+    if op == 200 {
+        let sub = input.word()? as usize;
+        if sub == 0 {
+            let w = input.word()? as usize;
+            let h = input.word()? as usize;
+            let win_r = input.word()? as usize;
+            if w < 3 || h < 3 || w > 1024 || h > 1024 || win_r == 0 || win_r > 8 { return None; }
+            let prev = input.read_bytes(w * h)?;
+            let curr = input.read_bytes(w * h)?;
+            let mut out_u: Vec<f64> = Vec::with_capacity(w * h);
+            let mut out_v: Vec<f64> = Vec::with_capacity(w * h);
+            let mut z: usize = 0; while z < w * h { out_u.push(0.0); out_v.push(0.0); z += 1; }
+            if prev.len() != w * h || curr.len() != w * h || out_u.len() != w * h || out_v.len() != w * h { return None; }
+            dense_optical_flow_f64(prev.as_slice(), curr.as_slice(), w, h, win_r, out_u.as_mut_slice(), out_v.as_mut_slice());
+            let mut out_b: Vec<u8> = Vec::with_capacity(w * h * 16);
+            let mut k1: usize = 0; while k1 < w * h { for bt in out_u[k1].to_bits().to_le_bytes() { out_b.push(bt); } k1 += 1; }
+            let mut k2: usize = 0; while k2 < w * h { for bt in out_v[k2].to_bits().to_le_bytes() { out_b.push(bt); } k2 += 1; }
+            let Ok(()) = io::write_all(1, out_b.as_slice()) else { return None; };
+            return Some(());
+        }
+        if sub == 1 {
+            let w = input.word()? as usize;
+            let h = input.word()? as usize;
+            let x0 = input.word()? as usize;
+            let y0 = input.word()? as usize;
+            let rw = input.word()? as usize;
+            let rh = input.word()? as usize;
+            let max_it = input.word()? as usize;
+            if w == 0 || h == 0 || w > 4096 || h > 4096 || rw == 0 || rw > w || rh == 0 || rh > h || max_it == 0 || max_it > 100 { return None; }
+            let mut prob: Vec<f64> = Vec::with_capacity(w * h);
+            let mut i1: usize = 0; while i1 < w * h { prob.push(f64::from_bits(input.u64_word()?)); i1 += 1; }
+            if prob.len() != w * h { return None; }
+            let mut out8: [f64; 8] = [0.0; 8];
+            meanshift_step_f64(prob.as_slice(), w, h, x0, y0, rw, rh, max_it, &mut out8);
+            let mut out_b: Vec<u8> = Vec::with_capacity(64);
+            let mut k: usize = 0; while k < 8 { for bt in out8[k].to_bits().to_le_bytes() { out_b.push(bt); } k += 1; }
+            let Ok(()) = io::write_all(1, out_b.as_slice()) else { return None; };
+            return Some(());
+        }
+        if sub == 2 {
+            let n = input.u32_word()? as usize;
+            let alpha = f64::from_bits(input.u64_word()?);
+            let vthresh = f64::from_bits(input.u64_word()?);
+            if n == 0 || n > 16777216 { return None; }
+            let frame = input.read_bytes(n)?;
+            let mut bg_m: Vec<f64> = Vec::with_capacity(n);
+            let mut bg_v: Vec<f64> = Vec::with_capacity(n);
+            let mut i1: usize = 0; while i1 < n { bg_m.push(f64::from_bits(input.u64_word()?)); i1 += 1; }
+            let mut i2: usize = 0; while i2 < n { bg_v.push(f64::from_bits(input.u64_word()?)); i2 += 1; }
+            let mut fg = alloc_zeros_u8(n)?;
+            if frame.len() != n || bg_m.len() != n || bg_v.len() != n || fg.len() != n { return None; }
+            mog2_update_u8(frame.as_slice(), n, alpha, vthresh, bg_m.as_mut_slice(), bg_v.as_mut_slice(), fg.as_mut_slice());
+            let mut out_b: Vec<u8> = Vec::with_capacity(n * 17);
+            let mut k0: usize = 0; while k0 < n { out_b.push(fg[k0]); k0 += 1; }
+            let mut k1: usize = 0; while k1 < n { for bt in bg_m[k1].to_bits().to_le_bytes() { out_b.push(bt); } k1 += 1; }
+            let mut k2: usize = 0; while k2 < n { for bt in bg_v[k2].to_bits().to_le_bytes() { out_b.push(bt); } k2 += 1; }
+            let Ok(()) = io::write_all(1, out_b.as_slice()) else { return None; };
+            return Some(());
+        }
+        return None;
+    }
+    // op 201: photo (sub 0 = inpaint_telea, sub 1 = nlm_denoise, sub 2 = poisson_blend)
+    if op == 201 {
+        let sub = input.word()? as usize;
+        if sub == 0 {
+            let w = input.word()? as usize;
+            let h = input.word()? as usize;
+            let rad = input.word()? as usize;
+            if w == 0 || h == 0 || w > 2048 || h > 2048 || rad == 0 || rad > 8 { return None; }
+            let src = input.read_bytes(w * h)?;
+            let mask = input.read_bytes(w * h)?;
+            let mut dst = alloc_zeros_u8(w * h)?;
+            if src.len() != w * h || mask.len() != w * h || dst.len() != w * h { return None; }
+            inpaint_telea_u8(src.as_slice(), mask.as_slice(), w, h, rad, dst.as_mut_slice());
+            let Ok(()) = io::write_all(1, dst.as_slice()) else { return None; };
+            return Some(());
+        }
+        if sub == 1 {
+            let w = input.word()? as usize;
+            let h = input.word()? as usize;
+            let pr = input.word()? as usize;
+            let sr = input.word()? as usize;
+            let hp = f64::from_bits(input.u64_word()?);
+            if w == 0 || h == 0 || w > 1024 || h > 1024 || pr == 0 || pr > 3 || sr == 0 || sr > 8 { return None; }
+            let src = input.read_bytes(w * h)?;
+            let mut dst = alloc_zeros_u8(w * h)?;
+            if src.len() != w * h || dst.len() != w * h { return None; }
+            nlm_denoise_gray_u8(src.as_slice(), w, h, hp, pr, sr, dst.as_mut_slice());
+            let Ok(()) = io::write_all(1, dst.as_slice()) else { return None; };
+            return Some(());
+        }
+        if sub == 2 {
+            let w = input.word()? as usize;
+            let h = input.word()? as usize;
+            let iters = input.word()? as usize;
+            if w < 3 || h < 3 || w > 2048 || h > 2048 || iters == 0 || iters > 200 { return None; }
+            let mut src: Vec<f64> = Vec::with_capacity(w * h);
+            let mut bg: Vec<f64> = Vec::with_capacity(w * h);
+            let mut out: Vec<f64> = Vec::with_capacity(w * h);
+            let mut i1: usize = 0; while i1 < w * h { src.push(f64::from_bits(input.u64_word()?)); out.push(0.0); i1 += 1; }
+            let mut i2: usize = 0; while i2 < w * h { bg.push(f64::from_bits(input.u64_word()?)); i2 += 1; }
+            let mask = input.read_bytes(w * h)?;
+            if src.len() != w * h || bg.len() != w * h || out.len() != w * h || mask.len() != w * h { return None; }
+            poisson_blend_f64(src.as_slice(), bg.as_slice(), mask.as_slice(), w, h, iters, out.as_mut_slice());
+            let mut out_b: Vec<u8> = Vec::with_capacity(w * h * 8);
+            let mut k: usize = 0; while k < w * h { for bt in out[k].to_bits().to_le_bytes() { out_b.push(bt); } k += 1; }
             let Ok(()) = io::write_all(1, out_b.as_slice()) else { return None; };
             return Some(());
         }

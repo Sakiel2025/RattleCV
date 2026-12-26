@@ -1703,6 +1703,161 @@ def test_batch1_cpu_issues_parity():
     print("  [PASS] Batch 1 CPU issues parity (all 4 Section-17 reproducers + op 191-197 + array/linalg/color/DFT/DCT)")
 
 
+def test_batch2_calib3d_imgproc_video_photo():
+    import os
+    import tempfile
+    import numpy as np
+    import rattlecv as rcv
+
+    with rcv.ExtraWorker() as ew:
+        # 1. calib3d (op 198): decompose_essential_mat, recover_pose, epilines, sampson, init_undistort_rectify_map,
+        #    get_optimal_new_camera_matrix, estimate_affine_partial_2d, decompose_projection_matrix, compose_rt, calib values, calibrate_camera
+        t_true = np.array([1.0, 0.0, 0.0])
+        tx = np.array([[0.0, 0.0, 0.0], [0.0, 0.0, -1.0], [0.0, 1.0, 0.0]])
+        E = tx @ np.eye(3)
+        R1, R2, t_dec = rcv.decompose_essential_mat(E, worker=ew)
+        assert R1.shape == (3, 3) and R2.shape == (3, 3) and t_dec.shape == (3, 1)
+        assert np.allclose(R1 @ R1.T, np.eye(3), atol=1e-6)
+        K = np.array([[500.0, 0.0, 320.0], [0.0, 500.0, 240.0], [0.0, 0.0, 1.0]])
+        pts3d = np.array([[0.0, 0.0, 5.0], [1.0, 0.0, 5.0], [0.0, 1.0, 5.0], [1.0, 1.0, 6.0], [-1.0, 0.5, 5.5], [0.5, -0.5, 4.5]])
+        p1 = rcv.project_points(pts3d, [0.0, 0.0, 0.0], [0.0, 0.0, 0.0], K, [0]*5, worker=ew)
+        p2 = rcv.project_points(pts3d, [0.0, 0.0, 0.0], [1.0, 0.0, 0.0], K, [0]*5, worker=ew)
+        inl_n, R_rec, t_rec, _ = rcv.recover_pose(E, p1, p2, K, worker=ew)
+        assert inl_n == len(pts3d) and np.allclose(R_rec, np.eye(3), atol=1e-4)
+        lines = rcv.compute_correspond_epilines(p1, 1, np.linalg.inv(K).T @ E @ np.linalg.inv(K))
+        assert lines.shape == (len(pts3d), 3)
+        sd = rcv.sampson_distance(p1[0], p2[0], np.linalg.inv(K).T @ E @ np.linalg.inv(K))
+        assert sd < 1e-6
+        mx, my = rcv.init_undistort_rectify_map(K, [0.0]*8, np.eye(3), K, (16, 12), worker=ew)
+        assert mx.shape == (12, 16) and np.allclose(mx[5, 7], 7.0, atol=1e-4) and np.allclose(my[5, 7], 5.0, atol=1e-4)
+        new_K, roi = rcv.get_optimal_new_camera_matrix(K, [0.0]*5, (640, 480), 0.5, worker=ew)
+        assert new_K.shape == (3, 3) and len(roi) == 4
+        s_pts = np.array([[0.0, 0.0], [10.0, 0.0], [0.0, 10.0], [10.0, 10.0]])
+        d_pts = s_pts * 2.0 + np.array([5.0, -3.0])
+        M_sim, _ = rcv.estimate_affine_partial_2d(s_pts, d_pts)
+        assert np.allclose(M_sim, [[2.0, 0.0, 5.0], [0.0, 2.0, -3.0]], atol=1e-6)
+        P_proj = K @ np.hstack([np.eye(3), np.array([[1.0], [2.0], [3.0]])])
+        Kd, Rd, th = rcv.decompose_projection_matrix(P_proj)
+        assert np.allclose(Kd, K, atol=1e-5) and np.allclose(Rd, np.eye(3), atol=1e-5) and th.shape == (4, 1)
+        rv3, tv3 = rcv.compose_rt([0.0, 0.0, 0.0], [1.0, 0.0, 0.0], [0.0, 0.0, 0.0], [0.0, 2.0, 0.0], worker=ew)
+        assert np.allclose(tv3, [1.0, 2.0, 0.0], atol=1e-6)
+        fovx, fovy, focal, pp, ar = rcv.calibration_matrix_values(K, (640, 480))
+        assert fovx > 50.0 and abs(ar - 1.0) < 1e-9
+        # Synthetic 3-view calibrate_camera
+        obj_grid = np.array([[float(x), float(y), 0.0] for y in range(4) for x in range(4)])
+        img_views = [
+            rcv.project_points(obj_grid, [0.1, 0.05, 0.0], [-1.5, -1.5, 10.0], K, [0]*5, worker=ew),
+            rcv.project_points(obj_grid, [-0.1, 0.15, 0.1], [-1.0, -1.0, 12.0], K, [0]*5, worker=ew),
+            rcv.project_points(obj_grid, [0.15, -0.1, -0.1], [-2.0, -1.0, 11.0], K, [0]*5, worker=ew),
+        ]
+        rms, Kc, dc, rvs, tvs = rcv.calibrate_camera([obj_grid]*3, img_views, (640, 480), worker=ew)
+        assert rms < 5.0 and Kc.shape == (3, 3) and len(rvs) == 3
+
+        # 2. imgproc (op 199): hough_lines, warp_polar, fit_ellipse, corner_harris, corner_min_eigen_val,
+        #    convexity, match_shapes, invert_affine, get_rect_sub_pix, sep_filter_2d, gabor, hanning, hist, accum, draw
+        edges = np.zeros((32, 32), dtype=np.uint8)
+        edges[10, :] = 255
+        hl = rcv.hough_lines(edges, rho=1.0, theta=np.pi / 180.0, threshold=20, worker=ew)
+        assert len(hl) >= 1
+        wp = rcv.warp_polar(edges, (16, 32), (16.0, 16.0), 16.0, flags=rcv.WARP_POLAR_LINEAR, worker=ew)
+        assert wp.shape == (32, 16)
+        ang = np.linspace(0, 2 * np.pi, 24, endpoint=False)
+        epts = np.column_stack([20.0 + 10.0 * np.cos(ang), 15.0 + 5.0 * np.sin(ang)])
+        (ecx, ecy), (ew_a, eh_a), _ = rcv.fit_ellipse(epts, worker=ew)
+        assert abs(ecx - 20.0) < 0.5 and abs(ecy - 15.0) < 0.5
+        box_im = np.zeros((24, 24), dtype=np.uint8)
+        box_im[8:16, 8:16] = 255
+        hmap = rcv.corner_harris(box_im, worker=ew)
+        emap = rcv.corner_min_eigen_val(box_im, worker=ew)
+        assert hmap.shape == (24, 24) and float(hmap.max()) > 0.0 and float(emap.max()) > 0.0
+        sq = np.array([[0, 0], [10, 0], [10, 10], [0, 10]], dtype=np.int32)
+        conc = np.array([[0, 0], [10, 0], [5, 4], [10, 10], [0, 10]], dtype=np.int32)
+        assert rcv.is_contour_convex(sq) is True and rcv.is_contour_convex(conc) is False
+        defects = rcv.convexity_defects(conc, [0, 1, 3, 4])
+        assert defects.shape[0] >= 1 and defects[0, 0, 2] == 2
+        assert rcv.match_shapes(sq, sq, worker=ew) < 1e-6
+        M_inv = rcv.invert_affine_transform([[2.0, 0.0, 4.0], [0.0, 2.0, 6.0]])
+        assert np.allclose(M_inv, [[0.5, 0.0, -2.0], [0.0, 0.5, -3.0]])
+        patch = rcv.get_rect_sub_pix(box_im, (5, 5), (12.0, 12.0), worker=ew)
+        assert patch.shape == (5, 5) and int(patch[2, 2]) == 255
+        sf = rcv.sep_filter_2d(box_im, [0.25, 0.5, 0.25], [0.25, 0.5, 0.25], worker=ew)
+        assert sf.shape == (24, 24)
+        assert rcv.get_gabor_kernel((7, 7), 2.0, 0.0, 4.0, 0.5).shape == (7, 7)
+        assert rcv.create_hanning_window((8, 6)).shape == (6, 8)
+        h_a = np.array([1.0, 2.0, 3.0, 4.0])
+        assert abs(rcv.compare_hist(h_a, h_a, rcv.HISTCMP_CORREL) - 1.0) < 1e-9
+        assert rcv.calc_back_project(box_im, np.arange(256, dtype=np.float64)).shape == (24, 24)
+        acc = rcv.accumulate_weighted(np.ones((4, 4)), np.zeros((4, 4)), 0.25, worker=ew)
+        assert np.allclose(acc, 0.25)
+        canvas = np.zeros((32, 32, 3), dtype=np.uint8)
+        canvas = rcv.arrowed_line(canvas, (4, 4), (24, 24), (255, 0, 0), worker=ew)
+        canvas = rcv.draw_marker(canvas, (16, 16), (0, 255, 0), rcv.MARKER_STAR, 10, worker=ew)
+        assert int(canvas.sum()) > 0
+        ok_cl, cp1, cp2 = rcv.clip_line((10, 10), (-5, 5), (15, 5))
+        assert ok_cl and cp1 == (0, 5) and cp2 == (9, 5)
+        assert rcv.ellipse2poly((10, 10), (5, 3), 0, 0, 360, 45).shape[1] == 2
+
+        # 3. video/tracking (op 200): dense flow, .flo IO, meanshift, camshift, ECC, KalmanFilter, MOG2/KNN
+        f0 = np.zeros((24, 24), dtype=np.uint8)
+        f0[8:16, 8:16] = 200
+        f1 = np.zeros((24, 24), dtype=np.uint8)
+        f1[8:16, 9:17] = 200
+        flow = rcv.calc_optical_flow_farneback(f0, f1, win_size=7, worker=ew)
+        assert flow.shape == (24, 24, 2) and flow.dtype == np.float32
+        pyr = rcv.build_optical_flow_pyramid(f0, max_level=2, worker=ew)
+        assert len(pyr) == 3
+        with tempfile.TemporaryDirectory() as td:
+            fp = os.path.join(td, "test.flo")
+            rcv.write_optical_flow(fp, flow)
+            assert np.allclose(rcv.read_optical_flow(fp), flow)
+        prob = np.zeros((32, 32), dtype=np.float64)
+        prob[14:22, 16:24] = 1.0
+        _, mwin = rcv.mean_shift(prob, (10, 10, 8, 8), worker=ew)
+        assert abs(mwin[0] - 16) <= 2 and abs(mwin[1] - 14) <= 2
+        rrect, cwin = rcv.cam_shift(prob, (10, 10, 8, 8), worker=ew)
+        assert len(rrect) == 3 and len(cwin) == 4
+        assert abs(rcv.compute_ecc(f0, f0) - 1.0) < 1e-9
+        cc, W_ecc = rcv.find_transform_ecc(f0, f1, worker=ew)
+        assert cc > 0.8 and W_ecc.shape == (2, 3)
+        kf = rcv.KalmanFilter(2, 1, worker=ew)
+        kf.transition_matrix = np.array([[1.0, 1.0], [0.0, 1.0]])
+        kf.measurement_matrix = np.array([[1.0, 0.0]])
+        kf.predict()
+        st = kf.correct([5.0])
+        assert st.shape == (2, 1) and float(st[0, 0]) > 0.0
+        mog = rcv.create_background_subtractor_mog2(history=10, var_threshold=16.0, worker=ew)
+        bg = np.full((16, 16), 100, dtype=np.uint8)
+        mog.apply(bg); mog.apply(bg)
+        fg_im = bg.copy(); fg_im[6:10, 6:10] = 250
+        fg_mask = mog.apply(fg_im)
+        assert int(fg_mask[7, 7]) == 255 and int(fg_mask[0, 0]) == 0
+
+        # 4. photo (op 201): inpaint, fast_nl_means_denoising, seamless_clone, merge_mertens, stylized filters
+        hole_im = np.full((24, 24), 120, dtype=np.uint8)
+        hole_im[10:14, 10:14] = 0
+        hmask = np.zeros((24, 24), dtype=np.uint8); hmask[10:14, 10:14] = 255
+        inp = rcv.inpaint(hole_im, hmask, 3, worker=ew)
+        assert abs(int(inp[12, 12]) - 120) <= 5
+        noisy = np.full((20, 20), 128, dtype=np.uint8)
+        noisy[10, 10] = 220
+        den = rcv.fast_nl_means_denoising(noisy, h=20.0, template_window_size=3, search_window_size=7, worker=ew)
+        assert abs(int(den[10, 10]) - 128) < abs(220 - 128)
+        dst_bg = np.full((24, 24, 3), 100, dtype=np.uint8)
+        src_fg = np.full((12, 12, 3), 180, dtype=np.uint8)
+        smask = np.full((12, 12), 255, dtype=np.uint8)
+        cloned = rcv.seamless_clone(src_fg, dst_bg, smask, (12, 12), iters=30, worker=ew)
+        assert cloned.shape == (24, 24, 3) and cloned.dtype == np.uint8
+        fused = rcv.merge_mertens([dst_bg, np.full((24, 24, 3), 200, dtype=np.uint8)], worker=ew)
+        assert fused.shape == (24, 24, 3) and fused.dtype == np.float32
+        assert rcv.edge_preserving_filter(dst_bg, worker=ew).shape == (24, 24, 3)
+        assert rcv.detail_enhance(dst_bg, worker=ew).shape == (24, 24, 3)
+        gs, cs = rcv.pencil_sketch(dst_bg, worker=ew)
+        assert gs.shape == (24, 24) and cs.shape == (24, 24, 3)
+        assert rcv.stylization(dst_bg, worker=ew).shape == (24, 24, 3)
+
+    print("  [PASS] Batch 2 calib3d, imgproc, video/tracking & photo pure-Rattle suite (op 198-201)")
+
+
 if __name__ == "__main__":
     test_brief_orb_and_hamming()
     test_optical_flow_bm_and_lk()
@@ -1721,4 +1876,5 @@ if __name__ == "__main__":
     test_advanced_modern_cv_suite()
     test_last_mile_cpu_helpers()
     test_batch1_cpu_issues_parity()
+    test_batch2_calib3d_imgproc_video_photo()
     print("ALL v0.6 TESTS PASSED")

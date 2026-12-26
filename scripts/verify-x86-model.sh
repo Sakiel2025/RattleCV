@@ -280,9 +280,14 @@ extra_payload = (
     + struct.pack("<4H", 195, 2, 3, 3) + struct.pack("<9d", 1.0, 2.0, 3.0, 4.0, 5.0, 6.0, 7.0, 8.0, 9.0)
     + struct.pack("<HIH", 196, 2, 0) + bytes([255, 0, 0, 0, 255, 0])
     + struct.pack("<4H", 197, 2, 3, 0) + struct.pack("<9d", 0.0, 0.0, 0.0, 1.0, 1.0, 1.0, 2.0, 2.0, 2.0)
+    # op 198-201: decompose_essential_mat, harris_map, meanshift, inpaint_telea
+    + struct.pack("<2H9d", 198, 0, 0.0, 0.0, 0.0, 0.0, 0.0, -1.0, 0.0, 1.0, 0.0)
+    + struct.pack("<5Hd", 199, 3, 4, 4, 0, 0.04) + bytes([50] * 16)
+    + struct.pack("<9H16d", 200, 1, 4, 4, 0, 0, 2, 2, 5, *([1.0] * 16))
+    + struct.pack("<5H", 201, 0, 4, 4, 1) + bytes([100] * 16) + bytes([0] * 5 + [255] + [0] * 10)
     + struct.pack("<H", 0)
 )
 extra_out = run_and_compare("cvextra", cvextra, extra_payload)
 assert len(extra_out) >= 12, "unexpected tail length"
-print("x86-model passed: cvextra matched native output on GIoU/DIoU/Soft-NMS/Adaptive and op 33-88, 91-197.")
+print("x86-model passed: cvextra matched native output on GIoU/DIoU/Soft-NMS/Adaptive and op 33-88, 91-201.")
 PY

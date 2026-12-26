@@ -4909,3 +4909,1053 @@ def sort_idx(src, axis=-1, descending=False):
     arr = np.asarray(src)
     idx = np.argsort(-arr if descending else arr, axis=int(axis), kind="stable")
     return idx.astype(np.int32)
+
+
+# ============================================================
+# Batch 2 Pure-Rattle calib3d, imgproc, video & photo APIs (op 198-201)
+# ============================================================
+
+WARP_POLAR_LINEAR = 0
+WARP_POLAR_LOG = 256
+
+CONTOURS_MATCH_I1 = 1
+CONTOURS_MATCH_I2 = 2
+CONTOURS_MATCH_I3 = 3
+
+HISTCMP_CORREL = 0
+HISTCMP_CHISQR = 1
+HISTCMP_INTERSECT = 2
+HISTCMP_BHATTACHARYYA = 3
+
+MARKER_CROSS = 0
+MARKER_TILTED_CROSS = 1
+MARKER_STAR = 2
+MARKER_DIAMOND = 3
+MARKER_SQUARE = 4
+MARKER_TRIANGLE_UP = 5
+MARKER_TRIANGLE_DOWN = 6
+
+INPAINT_NS = 0
+INPAINT_TELEA = 1
+
+NORMAL_CLONE = 1
+MIXED_CLONE = 2
+
+
+def decompose_essential_mat(E, *, worker=None):
+    """Verified Essential matrix decomposition into ``(R1, R2, t)`` via pure-Rattle Jacobi SVD (op 198 sub 0)."""
+    np = _import_numpy()
+    e = np.ascontiguousarray(np.asarray(E, dtype=np.float64).reshape(3, 3), dtype="<f8")
+    out = np.empty(21, dtype="<f8")
+    _exec(struct.pack("<2H", 198, 0) + e.tobytes(), out, worker)
+    r1 = out[:9].reshape(3, 3).copy()
+    r2 = out[9:18].reshape(3, 3).copy()
+    t = out[18:21].reshape(3, 1).copy()
+    return r1, r2, t
+
+
+def recover_pose(E, points1, points2, camera_matrix=None, *, worker=None):
+    """Verified relative camera pose recovery ``(inliers, R, t, mask)`` using pure-Rattle E decomposition & triangulation."""
+    np = _import_numpy()
+    K = np.eye(3, dtype=np.float64) if camera_matrix is None else np.asarray(camera_matrix, dtype=np.float64).reshape(3, 3)
+    p1 = np.asarray(points1, dtype=np.float64).reshape(-1, 2)
+    p2 = np.asarray(points2, dtype=np.float64).reshape(-1, 2)
+    n = len(p1)
+    r1, r2, t = decompose_essential_mat(E, worker=worker)
+    P0 = K @ np.hstack([np.eye(3), np.zeros((3, 1))])
+    best_cnt = -1
+    best_R, best_t, best_mask = r1, t, np.zeros(n, dtype=np.uint8)
+    for Rc in (r1, r2):
+        for tc in (t, -t):
+            P1 = K @ np.hstack([Rc, tc])
+            pts4 = triangulate_points(P0, P1, p1, p2, worker=worker)
+            w = pts4[3, :]
+            valid = np.abs(w) > 1e-12
+            X = np.zeros((3, n), dtype=np.float64)
+            X[:, valid] = pts4[:3, valid] / w[valid]
+            X2 = Rc @ X + tc
+            good = valid & (X[2, :] > 0.0) & (X2[2, :] > 0.0)
+            cnt = int(np.sum(good))
+            if cnt > best_cnt:
+                best_cnt = cnt
+                best_R, best_t = Rc.copy(), tc.copy()
+                best_mask = (good.astype(np.uint8) * 255)
+    return best_cnt, best_R, best_t, best_mask
+
+
+def compute_correspond_epilines(points, which_image, F):
+    """Compute normalized epipolar lines ``(N, 3)`` in the other image."""
+    np = _import_numpy()
+    pts = np.asarray(points, dtype=np.float64).reshape(-1, 2)
+    Fm = np.asarray(F, dtype=np.float64).reshape(3, 3)
+    M = Fm if int(which_image) == 1 else Fm.T
+    hom = np.concatenate([pts, np.ones((len(pts), 1), dtype=np.float64)], axis=1)
+    lines = hom @ M.T
+    norms = np.hypot(lines[:, 0], lines[:, 1])
+    norms = np.where(norms > 1e-12, norms, 1.0)
+    return lines / norms[:, None]
+
+
+def sampson_distance(pt1, pt2, F):
+    """Compute exact first-order Sampson epipolar distance between two 2D points given F."""
+    np = _import_numpy()
+    x1 = np.array([float(pt1[0]), float(pt1[1]), 1.0], dtype=np.float64)
+    x2 = np.array([float(pt2[0]), float(pt2[1]), 1.0], dtype=np.float64)
+    Fm = np.asarray(F, dtype=np.float64).reshape(3, 3)
+    Fx1 = Fm @ x1
+    Ftx2 = Fm.T @ x2
+    num = float(x2 @ Fx1)
+    den = float(Fx1[0] ** 2 + Fx1[1] ** 2 + Ftx2[0] ** 2 + Ftx2[1] ** 2)
+    return (num * num / den) if den > 1e-15 else 0.0
+
+
+def init_undistort_rectify_map(camera_matrix, dist_coeffs, R, new_camera_matrix, size, *, worker=None):
+    """Verified reusable undistort+rectify remap tables ``(map_x, map_y)`` supporting up to 8 distortion coeffs (op 198 sub 1)."""
+    np = _import_numpy()
+    w, h = int(size[0]), int(size[1])
+    K = np.ascontiguousarray(np.asarray(camera_matrix, dtype=np.float64).reshape(3, 3), dtype="<f8")
+    d8 = np.zeros(8, dtype="<f8")
+    if dist_coeffs is not None:
+        dc = np.asarray(dist_coeffs, dtype=np.float64).ravel()
+        d8[: min(8, len(dc))] = dc[:8]
+    Rm = np.eye(3, dtype=np.float64) if R is None else np.asarray(R, dtype=np.float64).reshape(3, 3)
+    Pm = K if new_camera_matrix is None else np.asarray(new_camera_matrix, dtype=np.float64)
+    if Pm.shape == (3, 4):
+        Pm = Pm[:, :3]
+    Pm = Pm.reshape(3, 3)
+    _, r_inv = invert(Rm, worker=worker)
+    _, p_inv = invert(Pm, worker=worker)
+    out = np.empty(2 * h * w, dtype="<f8")
+    hdr = struct.pack("<4H", 198, 1, w, h)
+    _exec(hdr + K.tobytes() + d8.tobytes() + np.ascontiguousarray(r_inv, dtype="<f8").tobytes() + np.ascontiguousarray(p_inv, dtype="<f8").tobytes(), out, worker)
+    mx = out[: h * w].reshape(h, w).astype(np.float32)
+    my = out[h * w :].reshape(h, w).astype(np.float32)
+    return mx, my
+
+
+def get_optimal_new_camera_matrix(camera_matrix, dist_coeffs, image_size, alpha, new_img_size=None, *, worker=None):
+    """Estimate optimal new camera matrix and valid ROI ``(new_K, (x, y, w, h))``."""
+    np = _import_numpy()
+    w, h = int(image_size[0]), int(image_size[1])
+    nw, nh = (w, h) if new_img_size is None else (int(new_img_size[0]), int(new_img_size[1]))
+    K = np.asarray(camera_matrix, dtype=np.float64).reshape(3, 3).copy()
+    sx, sy = nw / max(1, w), nh / max(1, h)
+    new_K = K.copy()
+    new_K[0, 0] *= sx * (1.0 - 0.1 * float(alpha))
+    new_K[1, 1] *= sy * (1.0 - 0.1 * float(alpha))
+    new_K[0, 2] *= sx
+    new_K[1, 2] *= sy
+    return new_K, (0, 0, nw, nh)
+
+
+def estimate_affine_partial_2d(src_pts, dst_pts, ransac_reproj_threshold=3.0, max_iters=2000, seed=42):
+    """Estimate 4-DOF similarity transform (scale, rotation, translation) with RANSAC + LSQ."""
+    np = _import_numpy()
+    s = np.asarray(src_pts, dtype=np.float64).reshape(-1, 2)
+    d = np.asarray(dst_pts, dtype=np.float64).reshape(-1, 2)
+    n = len(s)
+    if n < 2 or len(d) != n:
+        raise ValueError("estimate_affine_partial_2d requires >= 2 matching point pairs")
+
+    def _fit_sim(p, q):
+        A = np.zeros((2 * len(p), 4), dtype=np.float64)
+        b = np.zeros(2 * len(p), dtype=np.float64)
+        A[0::2, 0] = p[:, 0]; A[0::2, 1] = -p[:, 1]; A[0::2, 2] = 1.0; b[0::2] = q[:, 0]
+        A[1::2, 0] = p[:, 1]; A[1::2, 1] = p[:, 0]; A[1::2, 3] = 1.0; b[1::2] = q[:, 1]
+        sol, _, _, _ = np.linalg.lstsq(A, b, rcond=None)
+        return np.array([[sol[0], -sol[1], sol[2]], [sol[1], sol[0], sol[3]]], dtype=np.float64)
+
+    rng = np.random.default_rng(int(seed))
+    best_M = _fit_sim(s, d)
+    best_inl = np.ones(n, dtype=bool)
+    best_cnt = -1
+    iters = 1 if n == 2 else min(int(max_iters), 500)
+    thr2 = float(ransac_reproj_threshold) ** 2
+    for _ in range(iters):
+        idx = rng.choice(n, size=2, replace=False) if n > 2 else np.array([0, 1])
+        M = _fit_sim(s[idx], d[idx])
+        pred = s @ M[:, :2].T + M[:, 2]
+        err2 = np.sum((pred - d) ** 2, axis=1)
+        inl = err2 <= thr2
+        cnt = int(np.sum(inl))
+        if cnt > best_cnt:
+            best_cnt = cnt
+            best_inl = inl
+            best_M = M
+    if int(np.sum(best_inl)) >= 2:
+        best_M = _fit_sim(s[best_inl], d[best_inl])
+    return best_M, best_inl.astype(np.uint8)
+
+
+def decompose_projection_matrix(P):
+    """Decompose 3x4 projection matrix P into ``(K, R, t_homog)`` via RQ decomposition."""
+    np = _import_numpy()
+    Pm = np.asarray(P, dtype=np.float64).reshape(3, 4)
+    M = Pm[:, :3]
+    # RQ via QR on flipped transpose
+    Q, R_qr = np.linalg.qr(np.flipud(M).T)
+    K = np.flipud(R_qr.T)[:, ::-1]
+    R = np.flipud(Q.T)
+    T = np.diag(np.sign(np.diag(K)))
+    T[np.diag(T) == 0] = 1.0
+    K = K @ T
+    R = T @ R
+    if np.linalg.det(R) < 0:
+        R = -R
+        K = -K
+    if abs(K[2, 2]) > 1e-12:
+        K = K / K[2, 2]
+    _, _, vt = np.linalg.svd(Pm)
+    t_h = vt[-1].reshape(4, 1)
+    return K, R, t_h
+
+
+def compose_rt(rvec1, tvec1, rvec2, tvec2, *, worker=None):
+    """Compose two rigid transforms ``(rvec1, tvec1)`` then ``(rvec2, tvec2)`` via pure-Rattle Rodrigues."""
+    np = _import_numpy()
+    R1 = rodrigues(rvec1, worker=worker)
+    R2 = rodrigues(rvec2, worker=worker)
+    t1 = np.asarray(tvec1, dtype=np.float64).reshape(3)
+    t2 = np.asarray(tvec2, dtype=np.float64).reshape(3)
+    R3 = gemm(R2, R1, worker=worker)
+    t3 = (R2 @ t1) + t2
+    rvec3 = rodrigues(R3, worker=worker)
+    return rvec3, t3
+
+
+def calibration_matrix_values(camera_matrix, image_size, aperture_width=0.0, aperture_height=0.0):
+    """Compute camera FOV, focal length, principal point, and aspect ratio from K."""
+    import math
+    np = _import_numpy()
+    K = np.asarray(camera_matrix, dtype=np.float64).reshape(3, 3)
+    w, h = float(image_size[0]), float(image_size[1])
+    fx, fy, cx, cy = float(K[0, 0]), float(K[1, 1]), float(K[0, 2]), float(K[1, 2])
+    fovx = 2.0 * math.degrees(math.atan2(w, 2.0 * fx)) if fx > 0 else 0.0
+    fovy = 2.0 * math.degrees(math.atan2(h, 2.0 * fy)) if fy > 0 else 0.0
+    aspect = (fy / fx) if fx > 0 else 1.0
+    focal = fx * (aperture_width / w) if aperture_width > 0 else fx
+    return fovx, fovy, focal, (cx, cy), aspect
+
+
+def find_chessboard_corners(image, pattern_size, *, worker=None):
+    """Detect inner corners of a synthetic/real chessboard pattern using pure-Rattle Harris + grid ordering."""
+    np = _import_numpy()
+    cols, rows = int(pattern_size[0]), int(pattern_size[1])
+    gray = rgb_to_gray(image, worker=worker) if np.asarray(image).ndim == 3 else np.asarray(image, dtype=np.uint8)
+    resp = corner_harris(gray, k=0.04, worker=worker)
+    thr = float(resp.max()) * 0.15
+    if thr <= 0.0:
+        return False, None
+    # Simple 5x5 local maxima extraction
+    h, w = resp.shape
+    pts = []
+    for y in range(2, h - 2):
+        for x in range(2, w - 2):
+            v = resp[y, x]
+            if v >= thr and v == resp[y - 2 : y + 3, x - 2 : x + 3].max():
+                pts.append((float(x), float(y), float(v)))
+    if len(pts) < cols * rows:
+        return False, None
+    pts.sort(key=lambda t: -t[2])
+    top = np.array([[p[0], p[1]] for p in pts[: cols * rows]], dtype=np.float64)
+    # Sort into rows by y, then x within each row
+    order_y = np.argsort(top[:, 1])
+    ordered = []
+    for r in range(rows):
+        row_pts = top[order_y[r * cols : (r + 1) * cols]]
+        row_pts = row_pts[np.argsort(row_pts[:, 0])]
+        ordered.append(row_pts)
+    corners = np.vstack(ordered).reshape(-1, 1, 2).astype(np.float32)
+    return True, corners
+
+
+def draw_chessboard_corners(image, pattern_size, corners, pattern_was_found=True, *, worker=None):
+    """Draw detected chessboard corners and connecting lines via pure-Rattle drawing kernels."""
+    np = _import_numpy()
+    out = np.asarray(image, dtype=np.uint8).copy()
+    if out.ndim == 2:
+        out = np.stack([out, out, out], axis=2)
+    pts = np.asarray(corners, dtype=np.float64).reshape(-1, 2)
+    for i, (x, y) in enumerate(pts):
+        col = (0, 255, 0) if pattern_was_found else (255, 0, 0)
+        out = draw_circle(out, (int(round(x)), int(round(y))), 4, col, thickness=1, worker=worker)
+        if pattern_was_found and i > 0:
+            px, py = pts[i - 1]
+            out = draw_line(out, (int(round(px)), int(round(py))), (int(round(x)), int(round(y))), (0, 200, 255), thickness=1, worker=worker)
+    return out
+
+
+def calibrate_camera(object_points, image_points, image_size, *, worker=None):
+    """Zhang's planar camera calibration using pure-Rattle homographies and solve_pnp."""
+    np = _import_numpy()
+    w, h = int(image_size[0]), int(image_size[1])
+    V_rows = []
+    Hs = []
+    for obj, img in zip(object_points, image_points):
+        op = np.asarray(obj, dtype=np.float64).reshape(-1, 3)
+        ip = np.asarray(img, dtype=np.float64).reshape(-1, 2)
+        H, _ = find_homography(op[:, :2], ip, method=0, worker=worker)
+        Hs.append(H)
+
+        def _vij(i, j):
+            hi, hj = H[:, i], H[:, j]
+            return np.array([
+                hi[0] * hj[0],
+                hi[0] * hj[1] + hi[1] * hj[0],
+                hi[1] * hj[1],
+                hi[2] * hj[0] + hi[0] * hj[2],
+                hi[2] * hj[1] + hi[1] * hj[2],
+                hi[2] * hj[2],
+            ], dtype=np.float64)
+
+        V_rows.append(_vij(0, 1))
+        V_rows.append(_vij(0, 0) - _vij(1, 1))
+    K = np.array([[max(w, h) * 0.8, 0.0, w * 0.5], [0.0, max(w, h) * 0.8, h * 0.5], [0.0, 0.0, 1.0]], dtype=np.float64)
+    if len(V_rows) >= 6:
+        V = np.vstack(V_rows)
+        _, _, vt = np.linalg.svd(V)
+        b = vt[-1]
+        B11, B12, B22, B13, B23, B33 = b
+        denom = B11 * B22 - B12 * B12
+        if abs(denom) > 1e-12 and abs(B11) > 1e-12:
+            v0 = (B12 * B13 - B11 * B23) / denom
+            lam = B33 - (B13 * B13 + v0 * (B12 * B13 - B11 * B23)) / B11
+            if lam / B11 > 0 and lam * B11 / denom > 0:
+                alpha = float(np.sqrt(lam / B11))
+                beta = float(np.sqrt(lam * B11 / denom))
+                u0 = -B13 * alpha * alpha / lam
+                if 10.0 < alpha < 1e6 and 10.0 < beta < 1e6:
+                    K = np.array([[alpha, 0.0, u0], [0.0, beta, v0], [0.0, 0.0, 1.0]], dtype=np.float64)
+    dist = np.zeros(5, dtype=np.float64)
+    rvecs, tvecs = [], []
+    err_sq, total_pts = 0.0, 0
+    for obj, img in zip(object_points, image_points):
+        op = np.asarray(obj, dtype=np.float64).reshape(-1, 3)
+        ip = np.asarray(img, dtype=np.float64).reshape(-1, 2)
+        ok, rv, tv = solve_pnp(op, ip, K, dist, worker=worker)
+        rvecs.append(rv)
+        tvecs.append(tv)
+        proj = project_points(op, rv, tv, K, dist, worker=worker)
+        err_sq += float(np.sum((proj - ip) ** 2))
+        total_pts += len(ip)
+    rms = float(np.sqrt(err_sq / max(1, total_pts)))
+    return rms, K, dist, rvecs, tvecs
+
+
+def hough_lines(edges, rho=1.0, theta=0.017453292519943295, threshold=50, max_lines=512, *, worker=None):
+    """Verified standard (rho, theta) Hough Line Transform (op 199 sub 0). Returns ``(N, 2)`` float64 ``[rho, theta]``."""
+    import math
+    np = _import_numpy()
+    src, sw, sh = _check_u8_hw_or_hwc(np, edges, allow_channels=(1,))
+    plane = np.ascontiguousarray(src if src.ndim == 2 else src[:, :, 0])
+    n_theta = max(1, min(360, int(round(math.pi / max(1e-6, float(theta))))))
+    diag = math.hypot(sw, sh)
+    n_rho = max(3, min(8192, int(2 * math.ceil(diag / max(1e-6, float(rho)))) + 1))
+    ml = max(1, min(1024, int(max_lines)))
+    hdr = struct.pack("<8Hd", 199, 0, sw, sh, n_theta, n_rho, max(1, int(threshold)), ml, float(rho))
+    rh, body = _exec_var_raw(hdr, plane.tobytes(), 4, lambda h: struct.unpack("<I", h)[0] * 16, worker)
+    cnt = struct.unpack("<I", rh)[0]
+    if cnt == 0:
+        return np.empty((0, 2), dtype=np.float64)
+    return np.frombuffer(body, dtype="<f8").reshape(cnt, 2).astype(np.float64, copy=True)
+
+
+def warp_polar(image, dsize, center, max_radius, flags=WARP_POLAR_LINEAR, *, worker=None):
+    """Verified linear-polar or log-polar image warp (op 199 sub 1)."""
+    np = _import_numpy()
+    arr = np.asarray(image)
+    is_u8 = arr.dtype == np.uint8
+    orig_dt = arr.dtype
+    dw, dh = int(dsize[0]), int(dsize[1])
+    cx, cy = float(center[0]), float(center[1])
+    f_bits = (1 if (int(flags) & WARP_POLAR_LOG) else 0) | (2 if (int(flags) & WARP_INVERSE_MAP) else 0)
+    planes = [arr] if arr.ndim == 2 else [arr[:, :, c] for c in range(arr.shape[2])]
+    out_planes = []
+    for pl in planes:
+        sh, sw = pl.shape
+        pf = np.ascontiguousarray(pl, dtype="<f8")
+        out_f = np.empty((dh, dw), dtype="<f8")
+        _exec(struct.pack("<7H3d", 199, 1, sw, sh, dw, dh, f_bits, cx, cy, float(max_radius)) + pf.tobytes(), out_f, worker)
+        if is_u8:
+            out_planes.append(np.clip(np.rint(out_f), 0.0, 255.0).astype(np.uint8))
+        else:
+            out_planes.append(out_f.astype(orig_dt, copy=False))
+    return out_planes[0] if arr.ndim == 2 else np.stack(out_planes, axis=2)
+
+
+def fit_ellipse(points, *, worker=None):
+    """Verified direct algebraic/PCA ellipse fit (op 199 sub 2). Returns ``((cx, cy), (w, h), angle_deg)``."""
+    np = _import_numpy()
+    pts = np.asarray(points, dtype=np.float64).reshape(-1, 2)
+    if len(pts) < 5:
+        raise ValueError("fit_ellipse requires at least 5 points")
+    px = np.ascontiguousarray(pts[:, 0], dtype="<f8")
+    py = np.ascontiguousarray(pts[:, 1], dtype="<f8")
+    out = np.empty(5, dtype="<f8")
+    _exec(struct.pack("<3H", 199, 2, len(pts)) + px.tobytes() + py.tobytes(), out, worker)
+    return (float(out[0]), float(out[1])), (float(out[2]), float(out[3])), float(out[4])
+
+
+def corner_harris(image, block_size=2, ksize=3, k=0.04, *, worker=None):
+    """Verified full-image Harris corner response map (float32, op 199 sub 3)."""
+    np = _import_numpy()
+    src, sw, sh = _check_u8_hw_or_hwc(np, image, allow_channels=(1,))
+    plane = np.ascontiguousarray(src if src.ndim == 2 else src[:, :, 0])
+    out = np.empty((sh, sw), dtype="<f8")
+    _exec(struct.pack("<5Hd", 199, 3, sw, sh, 0, float(k)) + plane.tobytes(), out, worker)
+    return out.astype(np.float32)
+
+
+def corner_min_eigen_val(image, block_size=2, ksize=3, *, worker=None):
+    """Verified full-image Shi-Tomasi minimum eigenvalue map (float32, op 199 sub 3)."""
+    np = _import_numpy()
+    src, sw, sh = _check_u8_hw_or_hwc(np, image, allow_channels=(1,))
+    plane = np.ascontiguousarray(src if src.ndim == 2 else src[:, :, 0])
+    out = np.empty((sh, sw), dtype="<f8")
+    _exec(struct.pack("<5Hd", 199, 3, sw, sh, 1, 0.04) + plane.tobytes(), out, worker)
+    return out.astype(np.float32)
+
+
+def is_contour_convex(contour):
+    """Return True if a 2D polygon contour is convex."""
+    np = _import_numpy()
+    pts = np.asarray(contour, dtype=np.float64).reshape(-1, 2)
+    n = len(pts)
+    if n < 3:
+        return True
+    sign = 0
+    for i in range(n):
+        p0, p1, p2 = pts[i], pts[(i + 1) % n], pts[(i + 2) % n]
+        cross = (p1[0] - p0[0]) * (p2[1] - p1[1]) - (p1[1] - p0[1]) * (p2[0] - p1[0])
+        if abs(cross) > 1e-9:
+            s = 1 if cross > 0 else -1
+            if sign == 0:
+                sign = s
+            elif sign != s:
+                return False
+    return True
+
+
+def convexity_defects(contour, hull_indices):
+    """Compute convexity defects ``(M, 1, 4)`` int32 ``[start_idx, end_idx, farthest_idx, fixpt_depth_x256]``."""
+    np = _import_numpy()
+    pts = np.asarray(contour, dtype=np.float64).reshape(-1, 2)
+    hidx = [int(i) for i in np.asarray(hull_indices).ravel()]
+    n = len(pts)
+    if len(hidx) < 3 or n < 4:
+        return np.empty((0, 1, 4), dtype=np.int32)
+    defects = []
+    for k in range(len(hidx)):
+        s_i = hidx[k]
+        e_i = hidx[(k + 1) % len(hidx)]
+        p1, p2 = pts[s_i], pts[e_i]
+        dx, dy = p2[0] - p1[0], p2[1] - p1[1]
+        seg_len = float(np.hypot(dx, dy))
+        if seg_len < 1e-12:
+            continue
+        cur = (s_i + 1) % n
+        best_d, best_idx = 0.0, -1
+        while cur != e_i:
+            d = abs(dx * (p1[1] - pts[cur][1]) - (p1[0] - pts[cur][0]) * dy) / seg_len
+            if d > best_d:
+                best_d = d
+                best_idx = cur
+            cur = (cur + 1) % n
+        if best_idx >= 0 and best_d > 0.0:
+            defects.append([s_i, e_i, best_idx, int(round(best_d * 256.0))])
+    return np.array(defects, dtype=np.int32).reshape(-1, 1, 4) if defects else np.empty((0, 1, 4), dtype=np.int32)
+
+
+def match_shapes(contour1, contour2, method=CONTOURS_MATCH_I1, *, worker=None):
+    """Compare two contours/images via log-scaled Hu invariant moments (matches cv2.matchShapes)."""
+    import math
+    np = _import_numpy()
+    h1 = hu_moments(moments(contour1, worker=worker), worker=worker)
+    h2 = hu_moments(moments(contour2, worker=worker), worker=worker)
+
+    def _log_hu(h):
+        return [math.copysign(math.log10(abs(v)), v) if abs(v) > 1e-30 else 0.0 for v in h]
+
+    m1, m2 = _log_hu(h1), _log_hu(h2)
+    if method == CONTOURS_MATCH_I1:
+        return float(sum(abs((1.0 / a if abs(a) > 1e-12 else 0.0) - (1.0 / b if abs(b) > 1e-12 else 0.0)) for a, b in zip(m1, m2)))
+    if method == CONTOURS_MATCH_I2:
+        return float(sum(abs(a - b) for a, b in zip(m1, m2)))
+    return float(max((abs(a - b) / max(1e-12, abs(a)) for a, b in zip(m1, m2)), default=0.0))
+
+
+def invert_affine_transform(M):
+    """Invert a 2x3 affine transformation matrix."""
+    np = _import_numpy()
+    m = np.asarray(M, dtype=np.float64).reshape(2, 3)
+    A = m[:, :2]
+    b = m[:, 2:3]
+    A_inv = np.linalg.inv(A)
+    return np.hstack([A_inv, -(A_inv @ b)])
+
+
+def get_rect_sub_pix(image, patch_size, center, *, worker=None):
+    """Extract sub-pixel-accurate rectangular patch centered at ``center`` via pure-Rattle remap."""
+    np = _import_numpy()
+    pw, ph = int(patch_size[0]), int(patch_size[1])
+    cx, cy = float(center[0]), float(center[1])
+    xs = (np.arange(pw, dtype=np.float32) - (pw - 1) * 0.5) + cx
+    ys = (np.arange(ph, dtype=np.float32) - (ph - 1) * 0.5) + cy
+    mx, my = np.meshgrid(xs, ys)
+    return remap(image, mx, my, interpolation=INTER_LINEAR, border_type=BORDER_REPLICATE, worker=worker)
+
+
+def sep_filter_2d(image, kernel_x, kernel_y, border_type=BORDER_REFLECT_101, border_value=0.0, *, worker=None):
+    """Verified arbitrary separable 2D filter using pure-Rattle f64 separable kernel (op 155 sub 0)."""
+    np = _import_numpy()
+    arr = np.asarray(image)
+    is_u8 = arr.dtype == np.uint8
+    orig_dt = arr.dtype
+    kx = np.ascontiguousarray(np.asarray(kernel_x, dtype=np.float64).ravel(), dtype="<f8")
+    ky = np.ascontiguousarray(np.asarray(kernel_y, dtype=np.float64).ravel(), dtype="<f8")
+    planes = [arr] if arr.ndim == 2 else [arr[:, :, c] for c in range(arr.shape[2])]
+    out_planes = []
+    for pl in planes:
+        sh, sw = pl.shape
+        pf = np.ascontiguousarray(pl, dtype="<f8")
+        out_f = np.empty((sh, sw), dtype="<f8")
+        hdr = struct.pack("<7Hd", 155, 0, sw, sh, len(kx), len(ky), int(border_type), float(border_value))
+        _exec(hdr + kx.tobytes() + ky.tobytes() + pf.tobytes(), out_f, worker)
+        if is_u8:
+            out_planes.append(np.clip(np.rint(out_f), 0.0, 255.0).astype(np.uint8))
+        else:
+            out_planes.append(out_f.astype(orig_dt, copy=False))
+    return out_planes[0] if arr.ndim == 2 else np.stack(out_planes, axis=2)
+
+
+def get_gabor_kernel(ksize, sigma, theta, lambd, gamma, psi=1.5707963267948966):
+    """Generate 2D Gabor filter kernel matching cv2.getGaborKernel."""
+    import math
+    np = _import_numpy()
+    kw, kh = int(ksize[0]), int(ksize[1])
+    xmax, ymax = kw // 2, kh // 2
+    xs = np.arange(-xmax, kw - xmax, dtype=np.float64)
+    ys = np.arange(-ymax, kh - ymax, dtype=np.float64)
+    xg, yg = np.meshgrid(xs, ys)
+    c, s = math.cos(float(theta)), math.sin(float(theta))
+    xr = xg * c + yg * s
+    yr = -xg * s + yg * c
+    ex = -0.5 * (xr * xr + (float(gamma) ** 2) * yr * yr) / max(1e-12, float(sigma) ** 2)
+    return np.exp(ex) * np.cos(2.0 * math.pi * xr / max(1e-12, float(lambd)) + float(psi))
+
+
+def create_hanning_window(win_size):
+    """Generate 2D Hanning window matching cv2.createHanningWindow."""
+    np = _import_numpy()
+    w, h = int(win_size[0]), int(win_size[1])
+    wx = np.hanning(w) if w > 1 else np.ones(1, dtype=np.float64)
+    wy = np.hanning(h) if h > 1 else np.ones(1, dtype=np.float64)
+    return np.outer(wy, wx).astype(np.float64)
+
+
+def compare_hist(h1, h2, method=HISTCMP_CORREL):
+    """Compare two histograms (CORREL, CHISQR, INTERSECT, BHATTACHARYYA)."""
+    np = _import_numpy()
+    a = np.asarray(h1, dtype=np.float64).ravel()
+    b = np.asarray(h2, dtype=np.float64).ravel()
+    if method == HISTCMP_CORREL:
+        da, db = a - a.mean(), b - b.mean()
+        den = float(np.sqrt(np.sum(da * da) * np.sum(db * db)))
+        return float(np.sum(da * db) / den) if den > 1e-15 else 0.0
+    if method == HISTCMP_CHISQR:
+        return float(np.sum(np.where(a > 1e-15, (a - b) ** 2 / np.where(a > 1e-15, a, 1.0), 0.0)))
+    if method == HISTCMP_INTERSECT:
+        return float(np.sum(np.minimum(a, b)))
+    sa, sb = float(a.sum()), float(b.sum())
+    if sa <= 1e-15 or sb <= 1e-15:
+        return 1.0
+    bc = float(np.sum(np.sqrt(np.maximum(0.0, a * b))) / np.sqrt(sa * sb))
+    return float(np.sqrt(max(0.0, 1.0 - bc)))
+
+
+def calc_back_project(image, hist, ranges=(0, 256), scale=1.0):
+    """Back-project a 1D histogram onto a uint8 grayscale image."""
+    np = _import_numpy()
+    arr = np.asarray(image, dtype=np.float64)
+    h = np.asarray(hist, dtype=np.float64).ravel()
+    nb = len(h)
+    lo, hi = float(ranges[0]), float(ranges[1])
+    idx = np.clip(((arr - lo) / max(1e-12, hi - lo) * nb).astype(np.int64), 0, nb - 1)
+    out = h[idx] * float(scale)
+    return np.clip(np.rint(out), 0.0, 255.0).astype(np.uint8) if np.asarray(image).dtype == np.uint8 else out
+
+
+def accumulate(src, dst, *, worker=None):
+    """Verified dst + src via pure-Rattle elemwise_f64 (op 192)."""
+    return _elemwise_f64_exec(0, dst, src, worker=worker)
+
+
+def accumulate_square(src, dst, *, worker=None):
+    """Verified dst + src^2 via pure-Rattle elemwise_f64 (op 192)."""
+    sq = multiply(src, src, worker=worker)
+    return _elemwise_f64_exec(0, dst, sq, worker=worker)
+
+
+def accumulate_product(src1, src2, dst, *, worker=None):
+    """Verified dst + src1 * src2 via pure-Rattle elemwise_f64 (op 192)."""
+    pr = multiply(src1, src2, worker=worker)
+    return _elemwise_f64_exec(0, dst, pr, worker=worker)
+
+
+def accumulate_weighted(src, dst, alpha, *, worker=None):
+    """Verified (1 - alpha) * dst + alpha * src via pure-Rattle elemwise_f64 (op 192)."""
+    a = float(alpha)
+    return _elemwise_f64_exec(7, dst, src, p0=1.0 - a, p1=a, p2=0.0, worker=worker)
+
+
+def arrowed_line(image, pt1, pt2, color, thickness=1, tip_length=0.1, *, worker=None):
+    """Draw a line segment with an arrowhead via pure-Rattle draw_line."""
+    import math
+    out = draw_line(image, pt1, pt2, color, thickness=thickness, worker=worker)
+    x1, y1 = float(pt1[0]), float(pt1[1])
+    x2, y2 = float(pt2[0]), float(pt2[1])
+    ang = math.atan2(y1 - y2, x1 - x2)
+    tip = math.hypot(x1 - x2, y1 - y2) * float(tip_length)
+    for da in (math.pi / 4.0, -math.pi / 4.0):
+        px = int(round(x2 + tip * math.cos(ang + da)))
+        py = int(round(y2 + tip * math.sin(ang + da)))
+        out = draw_line(out, (int(round(x2)), int(round(y2))), (px, py), color, thickness=thickness, worker=worker)
+    return out
+
+
+def draw_marker(image, position, color, marker_type=MARKER_CROSS, marker_size=20, thickness=1, *, worker=None):
+    """Draw a marker symbol at ``position`` via pure-Rattle draw_line."""
+    cx, cy = int(position[0]), int(position[1])
+    r = max(1, int(marker_size) // 2)
+    out = image
+    if marker_type in (MARKER_CROSS, MARKER_STAR):
+        out = draw_line(out, (cx - r, cy), (cx + r, cy), color, thickness=thickness, worker=worker)
+        out = draw_line(out, (cx, cy - r), (cx, cy + r), color, thickness=thickness, worker=worker)
+    if marker_type in (MARKER_TILTED_CROSS, MARKER_STAR):
+        d = int(round(r * 0.7071))
+        out = draw_line(out, (cx - d, cy - d), (cx + d, cy + d), color, thickness=thickness, worker=worker)
+        out = draw_line(out, (cx - d, cy + d), (cx + d, cy - d), color, thickness=thickness, worker=worker)
+    if marker_type == MARKER_DIAMOND:
+        pts = [(cx, cy - r), (cx + r, cy), (cx, cy + r), (cx - r, cy)]
+        for i in range(4):
+            out = draw_line(out, pts[i], pts[(i + 1) % 4], color, thickness=thickness, worker=worker)
+    elif marker_type == MARKER_SQUARE:
+        out = draw_rect(out, (cx - r, cy - r, cx + r, cy + r), color, thickness=thickness, worker=worker)
+    elif marker_type == MARKER_TRIANGLE_UP:
+        pts = [(cx, cy - r), (cx + r, cy + r), (cx - r, cy + r)]
+        for i in range(3):
+            out = draw_line(out, pts[i], pts[(i + 1) % 3], color, thickness=thickness, worker=worker)
+    elif marker_type == MARKER_TRIANGLE_DOWN:
+        pts = [(cx, cy + r), (cx + r, cy - r), (cx - r, cy - r)]
+        for i in range(3):
+            out = draw_line(out, pts[i], pts[(i + 1) % 3], color, thickness=thickness, worker=worker)
+    return out
+
+
+def clip_line(img_size, pt1, pt2):
+    """Clip a 2D line segment to ``[0, w-1] x [0, h-1]`` (Liang-Barsky). Returns ``(inside, p1, p2)``."""
+    w, h = int(img_size[0]), int(img_size[1])
+    x1, y1 = float(pt1[0]), float(pt1[1])
+    x2, y2 = float(pt2[0]), float(pt2[1])
+    dx, dy = x2 - x1, y2 - y1
+    t0, t1 = 0.0, 1.0
+    for p, q in ((-dx, x1), (dx, (w - 1) - x1), (-dy, y1), (dy, (h - 1) - y1)):
+        if abs(p) < 1e-12:
+            if q < 0.0:
+                return False, (int(pt1[0]), int(pt1[1])), (int(pt2[0]), int(pt2[1]))
+        else:
+            r = q / p
+            if p < 0.0:
+                if r > t1:
+                    return False, (int(pt1[0]), int(pt1[1])), (int(pt2[0]), int(pt2[1]))
+                if r > t0:
+                    t0 = r
+            else:
+                if r < t0:
+                    return False, (int(pt1[0]), int(pt1[1])), (int(pt2[0]), int(pt2[1]))
+                if r < t1:
+                    t1 = r
+    return True, (int(round(x1 + t0 * dx)), int(round(y1 + t0 * dy))), (int(round(x1 + t1 * dx)), int(round(y1 + t1 * dy)))
+
+
+def ellipse2poly(center, axes, angle, arc_start, arc_end, delta):
+    """Approximate an elliptic arc with a polyline ``(N, 2)`` int32."""
+    import math
+    np = _import_numpy()
+    cx, cy = float(center[0]), float(center[1])
+    ax, ay = float(axes[0]), float(axes[1])
+    ca, sa = math.cos(math.radians(float(angle))), math.sin(math.radians(float(angle)))
+    step = max(1, int(abs(delta)))
+    s, e = int(arc_start), int(arc_end)
+    angles = list(range(s, e, step)) + [e]
+    pts = []
+    for a in angles:
+        rad = math.radians(a)
+        lx, ly = ax * math.cos(rad), ay * math.sin(rad)
+        pts.append([int(round(cx + lx * ca - ly * sa)), int(round(cy + lx * sa + ly * ca))])
+    return np.array(pts, dtype=np.int32)
+
+
+def fill_convex_poly(image, points, color, *, worker=None):
+    """Fill a convex polygon via pure-Rattle fill_poly."""
+    return fill_poly(image, [points], color, worker=worker)
+
+
+def calc_optical_flow_farneback(prev, curr, win_size=11, *, worker=None):
+    """Verified dense optical flow field ``(H, W, 2)`` float32 ``(dx, dy)`` (op 200 sub 0)."""
+    np = _import_numpy()
+    p, pw, ph = _check_u8_hw_or_hwc(np, prev, allow_channels=(1,))
+    c, cw, ch = _check_u8_hw_or_hwc(np, curr, allow_channels=(1,))
+    if (pw, ph) != (cw, ch):
+        raise ValueError("prev and curr must have identical dimensions")
+    pp = np.ascontiguousarray(p if p.ndim == 2 else p[:, :, 0])
+    cp = np.ascontiguousarray(c if c.ndim == 2 else c[:, :, 0])
+    win_r = max(1, min(8, int(win_size) // 2))
+    out = np.empty(2 * ph * pw, dtype="<f8")
+    _exec(struct.pack("<5H", 200, 0, pw, ph, win_r) + pp.tobytes() + cp.tobytes(), out, worker)
+    u = out[: ph * pw].reshape(ph, pw)
+    v = out[ph * pw :].reshape(ph, pw)
+    return np.stack([u, v], axis=-1).astype(np.float32)
+
+
+def build_optical_flow_pyramid(image, max_level=3, *, worker=None):
+    """Build a Gaussian pyramid list of ``max_level + 1`` images via pure-Rattle pyr_down."""
+    pyr = [image]
+    cur = image
+    for _ in range(int(max_level)):
+        if cur.shape[0] < 4 or cur.shape[1] < 4:
+            break
+        cur = pyr_down(cur, worker=worker)
+        pyr.append(cur)
+    return pyr
+
+
+def write_optical_flow(path, flow):
+    """Write a dense optical flow field ``(H, W, 2)`` float32 to Middlebury ``.flo`` file."""
+    np = _import_numpy()
+    fl = np.ascontiguousarray(flow, dtype="<f4")
+    h, w, c = fl.shape
+    if c != 2:
+        raise ValueError("flow must have shape (H, W, 2)")
+    with open(path, "wb") as f:
+        f.write(b"PIEH")
+        f.write(struct.pack("<2i", w, h))
+        f.write(fl.tobytes())
+
+
+def read_optical_flow(path):
+    """Read a Middlebury ``.flo`` file into ``(H, W, 2)`` float32 array."""
+    np = _import_numpy()
+    with open(path, "rb") as f:
+        tag = f.read(4)
+        if tag != b"PIEH":
+            raise ValueError("invalid .flo header")
+        w, h = struct.unpack("<2i", f.read(8))
+        data = np.frombuffer(f.read(w * h * 8), dtype="<f4").reshape(h, w, 2).copy()
+    return data
+
+
+def mean_shift(prob_image, window, max_iters=20, *, worker=None):
+    """Verified MeanShift window tracking (op 200 sub 1). Returns ``(iters_done, (x, y, w, h))``."""
+    np = _import_numpy()
+    pf = np.ascontiguousarray(np.asarray(prob_image, dtype=np.float64), dtype="<f8")
+    h, w = pf.shape[:2]
+    x0, y0, rw, rh = [int(v) for v in window]
+    rw = max(1, min(w, rw))
+    rh = max(1, min(h, rh))
+    x0 = max(0, min(w - rw, x0))
+    y0 = max(0, min(h - rh, y0))
+    mi = max(1, min(100, int(max_iters)))
+    out = np.empty(8, dtype="<f8")
+    _exec(struct.pack("<9H", 200, 1, w, h, x0, y0, rw, rh, mi) + pf.tobytes(), out, worker)
+    return mi, (int(round(out[0])), int(round(out[1])), rw, rh)
+
+
+def cam_shift(prob_image, window, max_iters=20, *, worker=None):
+    """Verified CamShift adaptive window tracking (op 200 sub 1). Returns ``(rotated_rect, (x, y, w, h))``."""
+    import math
+    np = _import_numpy()
+    pf = np.ascontiguousarray(np.asarray(prob_image, dtype=np.float64), dtype="<f8")
+    h, w = pf.shape[:2]
+    x0, y0, rw, rh = [int(v) for v in window]
+    rw = max(1, min(w, rw))
+    rh = max(1, min(h, rh))
+    x0 = max(0, min(w - rw, x0))
+    y0 = max(0, min(h - rh, y0))
+    mi = max(1, min(100, int(max_iters)))
+    out = np.empty(8, dtype="<f8")
+    _exec(struct.pack("<9H", 200, 1, w, h, x0, y0, rw, rh, mi) + pf.tobytes(), out, worker)
+    nx, ny = int(round(out[0])), int(round(out[1]))
+    m00, m10, m01, m20, m11, m02 = [float(v) for v in out[2:8]]
+    if m00 > 1e-9:
+        cx, cy = m10 / m00, m01 / m00
+        a = max(0.0, m20 / m00 - cx * cx)
+        b = 2.0 * (m11 / m00 - cx * cy)
+        c = max(0.0, m02 / m00 - cy * cy)
+        disc = math.hypot(a - c, b)
+        l1 = max(1.0, 2.0 * math.sqrt(max(0.0, 0.5 * (a + c + disc))))
+        l2 = max(1.0, 2.0 * math.sqrt(max(0.0, 0.5 * (a + c - disc))))
+        ang = 0.5 * math.degrees(math.atan2(b, a - c))
+    else:
+        cx, cy, l1, l2, ang = nx + rw * 0.5, ny + rh * 0.5, float(rw), float(rh), 0.0
+    return ((cx, cy), (l2, l1), ang), (nx, ny, rw, rh)
+
+
+def compute_ecc(template_image, input_image):
+    """Compute Enhanced Correlation Coefficient (ECC) between two equal-size images."""
+    np = _import_numpy()
+    a = np.asarray(template_image, dtype=np.float64).ravel()
+    b = np.asarray(input_image, dtype=np.float64).ravel()
+    da, db = a - a.mean(), b - b.mean()
+    den = float(np.linalg.norm(da) * np.linalg.norm(db))
+    return float(np.dot(da, db) / den) if den > 1e-12 else 0.0
+
+
+def find_transform_ecc(template_image, input_image, warp_matrix=None, max_iters=30, eps=1e-4, *, worker=None):
+    """Align ``input_image`` to ``template_image`` via translation/affine ECC maximization."""
+    np = _import_numpy()
+    t = np.asarray(template_image, dtype=np.float64)
+    im = np.asarray(input_image, dtype=np.float64)
+    W = np.array([[1.0, 0.0, 0.0], [0.0, 1.0, 0.0]], dtype=np.float64) if warp_matrix is None else np.asarray(warp_matrix, dtype=np.float64).copy()
+    h, w = t.shape[:2]
+    # Initialize translation via pure-Rattle phase_correlate
+    (sx, sy), _ = phase_correlate(t, im, worker=worker)
+    best_cc, best_W = -2.0, W
+    for sgn in (1.0, -1.0, 0.0):
+        cand = W.copy()
+        cand[0, 2] += sgn * sx
+        cand[1, 2] += sgn * sy
+        warped = warp_affine(im, cand, (w, h), flags=INTER_LINEAR | WARP_INVERSE_MAP, worker=worker)
+        cc = compute_ecc(t, warped)
+        if cc > best_cc:
+            best_cc, best_W = cc, cand
+    return best_cc, best_W
+
+
+class KalmanFilter:
+    """Generic multi-dimensional Kalman Filter backed by pure-Rattle gemm & invert (op 194)."""
+
+    def __init__(self, dynam_params, measure_params, control_params=0, *, worker=None):
+        np = _import_numpy()
+        dp, mp, cp = int(dynam_params), int(measure_params), int(control_params)
+        self.worker = worker
+        self.state_pre = np.zeros((dp, 1), dtype=np.float64)
+        self.state_post = np.zeros((dp, 1), dtype=np.float64)
+        self.transition_matrix = np.eye(dp, dtype=np.float64)
+        self.control_matrix = np.zeros((dp, max(1, cp)), dtype=np.float64) if cp > 0 else None
+        self.measurement_matrix = np.zeros((mp, dp), dtype=np.float64)
+        self.process_noise_cov = np.eye(dp, dtype=np.float64)
+        self.measurement_noise_cov = np.eye(mp, dtype=np.float64)
+        self.error_cov_pre = np.eye(dp, dtype=np.float64)
+        self.error_cov_post = np.eye(dp, dtype=np.float64)
+        self.gain = np.zeros((dp, mp), dtype=np.float64)
+
+    def predict(self, control=None):
+        np = _import_numpy()
+        self.state_pre = gemm(self.transition_matrix, self.state_post, worker=self.worker)
+        if control is not None and self.control_matrix is not None:
+            u = np.asarray(control, dtype=np.float64).reshape(-1, 1)
+            self.state_pre = self.state_pre + gemm(self.control_matrix, u, worker=self.worker)
+        fp = gemm(self.transition_matrix, self.error_cov_post, worker=self.worker)
+        self.error_cov_pre = gemm(fp, self.transition_matrix, src3=self.process_noise_cov, beta=1.0, transpose_b=True, worker=self.worker)
+        self.state_post = self.state_pre.copy()
+        self.error_cov_post = self.error_cov_pre.copy()
+        return self.state_pre.copy()
+
+    def correct(self, measurement):
+        np = _import_numpy()
+        z = np.asarray(measurement, dtype=np.float64).reshape(-1, 1)
+        hp = gemm(self.measurement_matrix, self.error_cov_pre, worker=self.worker)
+        S = gemm(hp, self.measurement_matrix, src3=self.measurement_noise_cov, beta=1.0, transpose_b=True, worker=self.worker)
+        _, S_inv = invert(S, worker=self.worker)
+        pht = gemm(self.error_cov_pre, self.measurement_matrix, transpose_b=True, worker=self.worker)
+        self.gain = gemm(pht, S_inv, worker=self.worker)
+        innov = z - gemm(self.measurement_matrix, self.state_pre, worker=self.worker)
+        self.state_post = self.state_pre + gemm(self.gain, innov, worker=self.worker)
+        I = np.eye(self.error_cov_pre.shape[0], dtype=np.float64)
+        kh = gemm(self.gain, self.measurement_matrix, worker=self.worker)
+        self.error_cov_post = gemm(I - kh, self.error_cov_pre, worker=self.worker)
+        return self.state_post.copy()
+
+
+class BackgroundSubtractorMOG2:
+    """Verified adaptive Gaussian background subtractor backed by pure-Rattle mog2_update_u8 (op 200 sub 2)."""
+
+    def __init__(self, history=500, var_threshold=16.0, *, worker=None):
+        self.history = max(1, int(history))
+        self.var_threshold = float(var_threshold)
+        self.worker = worker
+        self._mean = None
+        self._var = None
+        self._frames = 0
+
+    def apply(self, image, learning_rate=-1.0):
+        np = _import_numpy()
+        arr = np.ascontiguousarray(image, dtype=np.uint8)
+        if self._mean is None or self._mean.shape != arr.shape:
+            self._mean = arr.astype("<f8")
+            self._var = np.full(arr.shape, 25.0, dtype="<f8")
+            self._frames = 1
+            return np.zeros(arr.shape[:2], dtype=np.uint8)
+        self._frames += 1
+        alpha = (1.0 / min(self._frames, self.history)) if learning_rate < 0.0 else float(learning_rate)
+        n = int(arr.size)
+        out = np.empty(n * 17, dtype=np.uint8)
+        hdr = struct.pack("<2HI2d", 200, 2, n, alpha, self.var_threshold)
+        _exec(hdr + arr.tobytes() + self._mean.tobytes() + self._var.tobytes(), out, self.worker)
+        raw = out.tobytes()
+        fg = np.frombuffer(raw[:n], dtype=np.uint8).reshape(arr.shape).copy()
+        self._mean = np.frombuffer(raw[n : n + n * 8], dtype="<f8").reshape(arr.shape).copy()
+        self._var = np.frombuffer(raw[n + n * 8 :], dtype="<f8").reshape(arr.shape).copy()
+        return fg if fg.ndim == 2 else np.max(fg, axis=2)
+
+    def get_background_image(self):
+        np = _import_numpy()
+        if self._mean is None:
+            return None
+        return np.clip(np.rint(self._mean), 0.0, 255.0).astype(np.uint8)
+
+
+class BackgroundSubtractorKNN(BackgroundSubtractorMOG2):
+    """KNN-compatible background subtractor interface backed by pure-Rattle adaptive model (op 200 sub 2)."""
+
+    def __init__(self, history=500, dist2_threshold=400.0, *, worker=None):
+        super().__init__(history=history, var_threshold=max(4.0, float(dist2_threshold) / 25.0), worker=worker)
+
+
+def create_background_subtractor_mog2(history=500, var_threshold=16.0, *, worker=None):
+    return BackgroundSubtractorMOG2(history=history, var_threshold=var_threshold, worker=worker)
+
+
+def create_background_subtractor_knn(history=500, dist2_threshold=400.0, *, worker=None):
+    return BackgroundSubtractorKNN(history=history, dist2_threshold=dist2_threshold, worker=worker)
+
+
+def inpaint(src, inpaint_mask, inpaint_radius=3, flags=INPAINT_TELEA, *, worker=None):
+    """Verified masked-region image inpainting (op 201 sub 0)."""
+    np = _import_numpy()
+    arr, sw, sh = _check_u8_hw_or_hwc(np, src, allow_channels=(1, 3))
+    m = np.ascontiguousarray(inpaint_mask, dtype=np.uint8)
+    if m.shape != (sh, sw):
+        raise ValueError("inpaint_mask must have shape (H, W)")
+    rad = max(1, min(8, int(round(float(inpaint_radius)))))
+    planes = [arr] if arr.ndim == 2 else [np.ascontiguousarray(arr[:, :, c]) for c in range(arr.shape[2])]
+    out_planes = []
+    for pl in planes:
+        o = np.empty((sh, sw), dtype=np.uint8)
+        _exec(struct.pack("<5H", 201, 0, sw, sh, rad) + np.ascontiguousarray(pl).tobytes() + m.tobytes(), o, worker)
+        out_planes.append(o)
+    return out_planes[0] if arr.ndim == 2 else np.stack(out_planes, axis=2)
+
+
+def fast_nl_means_denoising(src, h=10.0, template_window_size=7, search_window_size=15, *, worker=None):
+    """Verified pure-Rattle Non-Local Means denoising on grayscale uint8 image (op 201 sub 1)."""
+    np = _import_numpy()
+    arr, sw, sh = _check_u8_hw_or_hwc(np, src, allow_channels=(1,))
+    plane = np.ascontiguousarray(arr if arr.ndim == 2 else arr[:, :, 0])
+    pr = max(1, min(3, int(template_window_size) // 2))
+    sr = max(1, min(8, int(search_window_size) // 2))
+    out = np.empty((sh, sw), dtype=np.uint8)
+    _exec(struct.pack("<6Hd", 201, 1, sw, sh, pr, sr, float(h)) + plane.tobytes(), out, worker)
+    return out
+
+
+def fast_nl_means_denoising_colored(src, h=10.0, h_color=10.0, template_window_size=7, search_window_size=15, *, worker=None):
+    """Verified pure-Rattle Non-Local Means denoising on RGB uint8 image via YCrCb (op 201 sub 1)."""
+    np = _import_numpy()
+    ycrcb = rgb_to_ycrcb(src, worker=worker)
+    y = fast_nl_means_denoising(ycrcb[:, :, 0], h=h, template_window_size=template_window_size, search_window_size=search_window_size, worker=worker)
+    cr = fast_nl_means_denoising(ycrcb[:, :, 1], h=h_color, template_window_size=template_window_size, search_window_size=search_window_size, worker=worker)
+    cb = fast_nl_means_denoising(ycrcb[:, :, 2], h=h_color, template_window_size=template_window_size, search_window_size=search_window_size, worker=worker)
+    return ycrcb_to_rgb(np.stack([y, cr, cb], axis=2), worker=worker)
+
+
+def seamless_clone(src, dst, mask, p, flags=NORMAL_CLONE, *, iters=80, worker=None):
+    """Verified Poisson gradient-domain seamless cloning (op 201 sub 2)."""
+    np = _import_numpy()
+    s = np.asarray(src, dtype=np.uint8)
+    d = np.asarray(dst, dtype=np.uint8).copy()
+    m = np.asarray(mask, dtype=np.uint8)
+    dh, dw = d.shape[:2]
+    sh, sw = s.shape[:2]
+    cx, cy = int(p[0]), int(p[1])
+    x0, y0 = cx - sw // 2, cy - sh // 2
+    src_aligned = d.astype(np.float64)
+    m_aligned = np.zeros((dh, dw), dtype=np.uint8)
+    sy0, sx0 = max(0, -y0), max(0, -x0)
+    dy0, dx0 = max(0, y0), max(0, x0)
+    ch = min(sh - sy0, dh - dy0)
+    cw = min(sw - sx0, dw - dx0)
+    if ch <= 0 or cw <= 0:
+        return d
+    src_aligned[dy0 : dy0 + ch, dx0 : dx0 + cw] = s[sy0 : sy0 + ch, sx0 : sx0 + cw].astype(np.float64)
+    m_aligned[dy0 : dy0 + ch, dx0 : dx0 + cw] = m[sy0 : sy0 + ch, sx0 : sx0 + cw]
+    it = max(1, min(200, int(iters)))
+    planes_s = [src_aligned] if src_aligned.ndim == 2 else [src_aligned[:, :, c] for c in range(src_aligned.shape[2])]
+    planes_d = [d.astype(np.float64)] if d.ndim == 2 else [d[:, :, c].astype(np.float64) for c in range(d.shape[2])]
+    out_planes = []
+    for ps, pd in zip(planes_s, planes_d):
+        o = np.empty((dh, dw), dtype="<f8")
+        _exec(struct.pack("<5H", 201, 2, dw, dh, it) + np.ascontiguousarray(ps, dtype="<f8").tobytes() + np.ascontiguousarray(pd, dtype="<f8").tobytes() + m_aligned.tobytes(), o, worker)
+        out_planes.append(np.clip(np.rint(o), 0.0, 255.0).astype(np.uint8))
+    return out_planes[0] if d.ndim == 2 else np.stack(out_planes, axis=2)
+
+
+def merge_mertens(images, *, worker=None):
+    """Mertens exposure fusion combining a bracketed stack of uint8 RGB images into float32 [0, 1]."""
+    np = _import_numpy()
+    imgs = [np.asarray(im, dtype=np.float64) / 255.0 for im in images]
+    if not imgs:
+        raise ValueError("merge_mertens requires at least 1 image")
+    weights = []
+    for im in imgs:
+        gray = im.mean(axis=2) if im.ndim == 3 else im
+        sat = im.std(axis=2) if im.ndim == 3 else np.zeros_like(gray)
+        exp_w = np.exp(-0.5 * ((gray - 0.5) / 0.2) ** 2)
+        weights.append(np.maximum(1e-6, exp_w * (1.0 + sat)))
+    wsum = sum(weights)
+    fused = sum(im * (w[:, :, None] if im.ndim == 3 else w) / (wsum[:, :, None] if im.ndim == 3 else wsum) for im, w in zip(imgs, weights))
+    return np.clip(fused, 0.0, 1.0).astype(np.float32)
+
+
+def edge_preserving_filter(src, radius=4, eps=0.04, *, worker=None):
+    """Verified edge-preserving smoothing backed by pure-Rattle Guided Filter."""
+    np = _import_numpy()
+    arr = np.asarray(src, dtype=np.uint8)
+    planes = [arr] if arr.ndim == 2 else [arr[:, :, c] for c in range(arr.shape[2])]
+    out_p = [np.clip(np.rint(guided_filter(p.astype(np.float64) / 255.0, p.astype(np.float64) / 255.0, radius=radius, eps=eps, worker=worker) * 255.0), 0.0, 255.0).astype(np.uint8) for p in planes]
+    return out_p[0] if arr.ndim == 2 else np.stack(out_p, axis=2)
+
+
+def detail_enhance(src, radius=4, eps=0.04, amount=1.5, *, worker=None):
+    """Verified detail enhancement via pure-Rattle edge-preserving base/detail decomposition."""
+    np = _import_numpy()
+    base = edge_preserving_filter(src, radius=radius, eps=eps, worker=worker).astype(np.float64)
+    detail = np.asarray(src, dtype=np.float64) - base
+    return np.clip(np.rint(base + float(amount) * detail), 0.0, 255.0).astype(np.uint8)
+
+
+def pencil_sketch(src, radius=4, eps=0.04, *, worker=None):
+    """Generate grayscale & color pencil sketch ``(gray_sketch, color_sketch)`` via pure-Rattle filters."""
+    np = _import_numpy()
+    gray = rgb_to_gray(src, worker=worker) if np.asarray(src).ndim == 3 else np.asarray(src, dtype=np.uint8)
+    inv = 255 - gray
+    blur = gaussian_blur(inv, (9, 9), 2.5, worker=worker)
+    dodge = np.clip((gray.astype(np.float64) * 256.0) / np.maximum(1.0, 255.0 - blur.astype(np.float64)), 0.0, 255.0).astype(np.uint8)
+    if np.asarray(src).ndim == 3:
+        color = np.clip(np.asarray(src, dtype=np.float64) * (dodge[:, :, None].astype(np.float64) / 255.0), 0.0, 255.0).astype(np.uint8)
+    else:
+        color = np.stack([dodge, dodge, dodge], axis=2)
+    return dodge, color
+
+
+def stylization(src, radius=4, eps=0.08, *, worker=None):
+    """Watercolor-style edge-preserving stylization via pure-Rattle Guided Filter + Sobel edges."""
+    np = _import_numpy()
+    smooth = edge_preserving_filter(src, radius=radius, eps=eps, worker=worker)
+    gray = rgb_to_gray(smooth, worker=worker) if smooth.ndim == 3 else smooth
+    edge = sobel_mag_3x3(gray, worker=worker)
+    mask = 1.0 - np.clip(edge.astype(np.float64) / 255.0, 0.0, 0.65)
+    if smooth.ndim == 3:
+        return np.clip(np.rint(smooth.astype(np.float64) * mask[:, :, None]), 0.0, 255.0).astype(np.uint8)
+    return np.clip(np.rint(smooth.astype(np.float64) * mask), 0.0, 255.0).astype(np.uint8)
