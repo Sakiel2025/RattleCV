@@ -6530,6 +6530,14 @@ pub fn count_non_zero_u8(src: &[u8], n: usize) -> u64
     cnt
 }
 
+#[total]
+fn at_u8(src: &[u8], idx: usize) -> u8
+    requires { idx < length src.now }
+    ensures { result ≡ get_or src.now idx 0 }
+{
+    src[idx]
+}
+
 // Verified min/max value and first-occurrence (x, y) coordinates on grayscale image.
 // Returns (min_val, max_val, min_x, min_y, max_x, max_y).
 #[total]
@@ -6542,7 +6550,7 @@ pub fn min_max_loc_gray(src: &[u8], w: usize, h: usize) -> (u8, u8, usize, usize
         × specs.MinMaxBound src.now (w * h) result.0 result.1
     }
 {
-    let first = src[0];
+    let first = at_u8(src, 0);
     let mut mn: u8 = first;
     let mut mx: u8 = first;
     let mut mnx: usize = 0;
@@ -6556,7 +6564,7 @@ pub fn min_max_loc_gray(src: &[u8], w: usize, h: usize) -> (u8, u8, usize, usize
         while x < w {
             let idx = row + x;
             prove! { idx < w * h };
-            let v = src[idx];
+            let v = at_u8(src, idx);
             if v < mn {
                 mn = v;
                 mnx = x;
@@ -15454,11 +15462,7 @@ pub fn masked_core_op_u8(
         while c < ch {
             let idx = base + c;
             prove! { idx < n * ch };
-            if !on {
-                dst[idx] = 0;
-            } else {
-                dst[idx] = masked_core_pix(a[idx], b[idx], sub_op);
-            }
+            dst[idx] = if !on { 0 } else { masked_core_pix(a[idx], b[idx], sub_op) };
             c += 1;
         }
         i += 1;

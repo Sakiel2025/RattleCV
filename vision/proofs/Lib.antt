@@ -846,26 +846,29 @@ extend_minmax src n mn mx mn' mx' v prev hv hmn1 hmn2 hmx1 hmx2 k hk =
       | inr same ↦ (grind (hv, hmn2, same), grind (hv, hmx2, same))
     ]
 
+pub at_u8-returns {𝓁} : needs.at_u8-returns-goal {𝓁}
+at_u8-returns h = grind (get_elem?-eq-get_or {A = ℕ} _ 0)
+
 pub min_max_loc_gray-loop-y-init {𝓁} : needs.min_max_loc_gray-loop-y-init-goal {𝓁}
 min_max_loc_gray-loop-y-init h =
     (omega, omega, omega, omega, omega,
-     grind (get_elem?-eq-get_or {A = ℕ} _ 0),
-     grind (get_elem?-eq-get_or {A = ℕ} _ 0),
+     grind,
+     grind,
      λ k hk. omega)
 
 pub min_max_loc_gray-loop-x-preserved {𝓁} : needs.min_max_loc_gray-loop-x-preserved-goal {𝓁}
 min_max_loc_gray-loop-x-preserved h =
     let hidx : h.idx.result ≡ h.loop-y.y * h.args.w + h.loop-x.x = omega (h.idx.is, h.row.is) in
-    let hv : h.element-src.value ≡ get_or h.args.src.now (h.loop-y.y * h.args.w + h.loop-x.x) 0 =
-        grind (get_elem?-eq-get_or {A = ℕ} _ 0, hidx) in
-    let hmn_ok : (h.if-v-mn.mn ≤ h.loop-x.mn) × (h.if-v-mn.mn ≤ h.element-src.value)
+    let hv : h.v.result ≡ get_or h.args.src.now (h.loop-y.y * h.args.w + h.loop-x.x) 0 =
+        grind hidx in
+    let hmn_ok : (h.if-v-mn.mn ≤ h.loop-x.mn) × (h.if-v-mn.mn ≤ h.v.result)
         × (get_or h.args.src.now (h.if-v-mn.mny * h.args.w + h.if-v-mn.mnx) 0 ≡ h.if-v-mn.mn)
         × (h.if-v-mn.mnx < h.args.w) × (h.if-v-mn.mny < h.args.h) =
         elim h.if-v-mn.branch [
             inl _ ↦ (omega, omega, grind hv, omega, omega)
           | inr _ ↦ (omega, omega, grind h.loop-x.invariant.5, omega, omega)
         ] in
-    let hmx_ok : (h.loop-x.mx ≤ h.if-v-mx.mx) × (h.element-src.value ≤ h.if-v-mx.mx)
+    let hmx_ok : (h.loop-x.mx ≤ h.if-v-mx.mx) × (h.v.result ≤ h.if-v-mx.mx)
         × (get_or h.args.src.now (h.if-v-mx.mxy * h.args.w + h.if-v-mx.mxx) 0 ≡ h.if-v-mx.mx)
         × (h.if-v-mx.mxx < h.args.w) × (h.if-v-mx.mxy < h.args.h) =
         elim h.if-v-mx.branch [
@@ -874,7 +877,7 @@ min_max_loc_gray-loop-x-preserved h =
         ] in
     (omega, hmn_ok.3, hmn_ok.4, hmx_ok.3, hmx_ok.4, hmn_ok.2, hmx_ok.2,
      extend_minmax h.args.src.now (h.loop-y.y * h.args.w + h.loop-x.x) h.loop-x.mn h.loop-x.mx
-         h.if-v-mn.mn h.if-v-mx.mx h.element-src.value
+         h.if-v-mn.mn h.if-v-mx.mx h.v.result
          h.loop-x.invariant.7 hv hmn_ok.0 hmn_ok.1 hmx_ok.0 hmx_ok.1)
 
 extend_pixels_hwc3_val : (dst : List ℕ) (w x y next d v0 v1 v2 : ℕ) (f : ℕ → ℕ → ℕ → ℕ)
@@ -952,7 +955,7 @@ length_drop (suc m) (_ ∷ xs) = length_drop m xs ∙ omega
 
 length_app : (xs ys : List ℕ) → length (xs ++ ys) ≡ length xs + length ys
 length_app [] _ = omega
-length_app (_ ∷ xs) ys = ap suc (length_app xs ys)
+length_app (_ ∷ xs) ys = omega (length_app xs ys)
 
 get_or_slice32 : (xs : List ℕ) (i k : ℕ) → k < 32 → get_or (take 32 (drop i (take (i + 32) xs))) k 0 ≡ get_or xs (i + k) 0
 get_or_slice32 xs i k hk =
@@ -1256,7 +1259,7 @@ max_simd_u8-loop-i-2-preserved h =
 pub masked_core_op_u8-loop-c-preserved {𝓁} : needs.masked_core_op_u8-loop-c-preserved-goal {𝓁}
 masked_core_op_u8-loop-c-preserved h =
     let hidx : h.idx.result ≡ h.loop-i.i * h.args.ch + h.loop-c.c = omega (h.idx.is, h.base.is) in
-    let hdiv : (h.loop-i.i * h.args.ch + h.loop-c.c) / h.args.ch ≡ h.loop-i.i = omega in
+    let hdiv : (h.loop-i.i * h.args.ch + h.loop-c.c) / h.args.ch ≡ h.loop-i.i = grind in
     (omega, grind length-set, refl,
      extend_elem _ _ _ _ _ omega (omega (h.c.is, hidx)) h.loop-c.invariant.3
          (grind (get_elem?-eq-get_or {A = ℕ} _ 0, hidx, hdiv)))
