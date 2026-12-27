@@ -3746,7 +3746,10 @@ def obb_nms(boxes, scores, iou_threshold=0.5, *, worker=None):
 
 
 def hungarian(cost_matrix, *, max_cost=1e12, worker=None):
-    """Verified exact O(N^3) Hungarian linear sum assignment (op 174).
+    """Hungarian linear sum assignment with zero padding (op 174).
+
+    The kernel checks index range, uniqueness and the cost gate. It applies
+    the gate after assignment. Global optimality is not a proved postcondition.
     Returns ``col_for_row`` int32 array of length ``n_rows`` (``-1`` if unmatched or cost > ``max_cost``).
     """
     np = _import_numpy()

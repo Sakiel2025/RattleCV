@@ -20,6 +20,22 @@ class ByteTrackContractTests(unittest.TestCase):
     B = (20, 0, 30, 10)
     C = (40, 0, 50, 10)
 
+    def test_assignment_precedes_gate(self):
+        # Diagonal IoUs sum to 1 + 1/9, off-diagonal to 6/7.
+        # Gating before assignment would instead admit both off-diagonal edges.
+        result = rcv.bytetrack_associate(
+            [self.A, (4, 0, 14, 10)], [self.A, (-4, 0, 6, 10)],
+            [0.8, 0.9], iou_thresh=0.4)
+        self.assertEqual(result, ([(0, 0)], [1], [1]))
+
+    def test_equal_cost_and_padding(self):
+        for rows, cols in [(1, 2), (2, 1), (2, 2)]:
+            with self.subTest(rows=rows, cols=cols):
+                n = min(rows, cols)
+                self.assertEqual(
+                    rcv.bytetrack_associate([self.A] * rows, [self.A] * cols, [0.5] * cols),
+                    ([(i, i) for i in range(n)], list(range(n, rows)), list(range(n, cols))))
+
     def test_empty_partitions(self):
         self.assertEqual(rcv.bytetrack_associate([], [], []), ([], [], []))
         self.assertEqual(rcv.bytetrack_associate([self.A], [], []), ([], [0], []))

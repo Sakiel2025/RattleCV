@@ -166,9 +166,11 @@ pub enum AdaptiveVerdict {
 
 #[total]
 fn inter_span_bounds(l1: u16, r1: u16, l2: u16, r2: u16) -> (u64, u64)
-    ensures { (result.0 ≤ result.1) × (result.1 ≤ 65536)
+    ensures {
+        (result.0 ≤ result.1) × (result.1 ≤ 65536)
         × (result.0 ≡ specs.span_lo l1 r1 l2 r2)
-        × (result.1 ≡ specs.span_hi l1 r1 l2 r2) }
+        × (result.1 ≡ specs.span_hi l1 r1 l2 r2)
+    }
 {
     let lo = (if l1 > l2 { l1 } else { l2 }) as u64;
     let hi = (if r1 < r2 { r1 } else { r2 }) as u64;
