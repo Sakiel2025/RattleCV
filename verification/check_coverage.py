@@ -7,6 +7,7 @@ import re
 import sys
 import subprocess
 from audit_run import INPUTS, input_digest
+from constant_bindings import load_spec, verify as verify_bindings
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -129,7 +130,7 @@ def compute_coverage() -> tuple[dict, list[str]]:
     # 2b. Machine-verify all 163 C_constant symbols against independent constants_spec.json, __all__, and __init__.pyi
     const_verified: set[str] = set()
     if CONSTANTS_SPEC_PATH.is_file() and PYI_STUB_PATH.is_file():
-        const_spec = json.loads(CONSTANTS_SPEC_PATH.read_text(encoding="utf-8")).get("constants", {})
+        const_spec = load_spec(CONSTANTS_SPEC_PATH)
         pyi_text = PYI_STUB_PATH.read_text(encoding="utf-8")
         for cname in groups["C_constant"]:
             if cname not in const_spec:
@@ -296,6 +297,11 @@ def render_report(cov: dict) -> str:
 
 def main() -> int:
     from wire_proof import verify as verify_wire
+    from bytetrack_partition import verify as verify_partition
+    verify_partition()
+    print("ByteTrack order proof and six controls passed")
+    verify_bindings()
+    print("163 constant binding derivations and three mutations passed")
     verify_wire()
     print("op 42 symbolic frame identity and three mutations passed")
     cov, errors = compute_coverage()

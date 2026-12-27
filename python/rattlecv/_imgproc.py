@@ -3898,14 +3898,23 @@ def bytetrack_associate(
 
     Python computes IoU and remaps indices. The Rattle contract covers the
     Hungarian kernel (op 174), not this two-stage composition.
+    Boxes and scores must be finite, with one score per detection. Thresholds
+    must be in [0, 1] and low_thresh must not exceed high_thresh.
     Returns ``(matches_list_of_tuples, unmatched_tracks, unmatched_high_dets)``.
     """
     np = _import_numpy()
     tb = np.asarray(track_boxes, dtype=np.float64).reshape(-1, 4)
     db = np.asarray(det_boxes, dtype=np.float64).reshape(-1, 4)
     ds = np.asarray(det_scores, dtype=np.float64).ravel()
-    high_idx = np.flatnonzero(ds >= float(high_thresh))
-    low_idx = np.flatnonzero((ds >= float(low_thresh)) & (ds < float(high_thresh)))
+    if len(ds) != len(db):
+        raise ValueError("each detection must have exactly one score")
+    if not all(np.isfinite(x).all() for x in (tb, db, ds)):
+        raise ValueError("boxes and scores must be finite")
+    low_thresh, high_thresh, iou_thresh = map(float, (low_thresh, high_thresh, iou_thresh))
+    if not (0 <= low_thresh <= high_thresh <= 1 and 0 <= iou_thresh <= 1):
+        raise ValueError("expected 0 <= low_thresh <= high_thresh <= 1 and iou_thresh in [0, 1]")
+    high_idx = np.flatnonzero(ds >= high_thresh)
+    low_idx = np.flatnonzero((ds >= low_thresh) & (ds < high_thresh))
 
     def _iou_cost(a, b):
         ix1 = np.maximum(a[:, None, 0], b[None, :, 0])

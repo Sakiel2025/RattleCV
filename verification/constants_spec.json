@@ -650,9 +650,9 @@
     },
     "__version__": {
       "type": "str",
-      "value": "0.6.0"
+      "source": "pyproject.toml:project.version"
     }
   },
   "count": 163,
-  "schema_version": 1
+  "schema_version": 2
 }

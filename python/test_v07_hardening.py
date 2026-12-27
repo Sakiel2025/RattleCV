@@ -56,6 +56,18 @@ class ByteTrackContractTests(unittest.TestCase):
     B = (20, 0, 30, 10)
     C = (40, 0, 50, 10)
 
+    def test_partition_domain(self):
+        for scores, options in [([], {}), ([0.1, 0.2], {}), ([np.nan], {}),
+                                ([0.5], {"low_thresh": 0.6}),
+                                ([0.5], {"iou_thresh": np.inf}),
+                                ([0.5], {"high_thresh": np.nan})]:
+            with self.subTest(scores=scores, options=options), self.assertRaises(ValueError):
+                rcv.bytetrack_associate([], [self.A], scores, **options)
+        with self.assertRaises(ValueError):
+            rcv.bytetrack_associate([(0, 0, np.inf, 1)], [], [])
+        self.assertEqual(rcv.bytetrack_associate([], [self.A], [0.5], low_thresh=0.5),
+                         ([], [], [0]))
+
     def test_assignment_precedes_gate(self):
         # Diagonal IoUs sum to 1 + 1/9, off-diagonal to 6/7.
         # Gating before assignment would instead admit both off-diagonal edges.
