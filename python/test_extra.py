@@ -81,6 +81,28 @@ class ExtraKernelTests(unittest.TestCase):
         self.assertEqual(ext.adaptive_classify((0, 0, 100, 100), (500, 500, 600, 600), 1, 2), "keep")
         self.assertEqual(ext.adaptive_classify((0, 0, 4, 4), (2, 0, 6, 4), 1, 3), "refine")
 
+    def test_soft_nms_exact_score(self):
+        full = (0, 0, 65535, 65535, 65535, 65535)
+        kept = (0, 0, 4, 4, 2, 101)
+        overlap = (2, 0, 6, 4, 2, 101)
+        cases = [
+            (kept, overlap, 1, 4),  # non-integral decay, round down
+            (kept, overlap, 1, 3),  # equal threshold
+            (kept, overlap[:4] + (3, 101), 0, 1),
+            (kept, (4, 0, 8, 4, 2, 91), 0, 1),
+            (full, full, 65534, 65535),
+            (full, full, 65535, 65535),
+            (full, full[:5] + (0,), 0, 1),
+        ]
+        for a, b, p, q in cases:
+            with self.subTest(a=a, b=b, p=p, q=q):
+                i = inter_area(a, b)
+                iou = Fraction(i, rect_area(a) + rect_area(b) - i)
+                score = b[5]
+                if a[4] == b[4] and iou > Fraction(p, q):
+                    score = int(score * (1 - iou))
+                self.assertEqual(ext.soft_nms_score(a, b, p, q), score)
+
     def test_tracker_differential(self):
         rng = random.Random(7)
         for _ in range(8):

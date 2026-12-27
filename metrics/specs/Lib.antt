@@ -1,9 +1,9 @@
-from Rattle.rattlecv.types use Rect
-from Prim.Native.Nat use ℕ, min, max, ◌*◌, ◌+◌, ◌-◌, ◌<◌, ◌≤◌
+from Rattle.rattlecv.types use Rect, Detection
+from Prim.Native.Nat use ℕ, min, max, ◌*◌, ◌/◌, ◌+◌, ◌-◌, ◌<◌, ◌≤◌
 from std.List use List
 from native.List use get_or
-from std.Bool use Bool, cond
-from native.Bool use ltb, leb
+from std.Bool use Bool, cond, ◌&&◌
+from native.Bool use ltb, leb, eqb
 from std.Path use ◌≡◌
 
 abbrev pub inter_area : Rect → Rect → ℕ
@@ -12,6 +12,15 @@ inter_area a b = (min a.x2 b.x2 - max a.x1 b.x1) * (min a.y2 b.y2 - max a.y1 b.y
 abbrev pub union_area : Rect → Rect → ℕ
 union_area a b =
     (a.x2 - a.x1) * (a.y2 - a.y1) + (b.x2 - b.x1) * (b.y2 - b.y1) - inter_area a b
+
+-- A single linear Soft-NMS step. Equality at the threshold keeps the original score.
+abbrev pub linear_soft_score : Detection → Detection → ℕ → ℕ → ℕ
+linear_soft_score kept cand p q =
+    let i = inter_area kept.rect cand.rect in
+    let u = union_area kept.rect cand.rect in
+    cond (eqb kept.class_id cand.class_id && ltb (u * p) (i * q))
+        ((cand.score * (u - i)) / u)
+        cand.score
 
 abbrev pub enc_area : Rect → Rect → ℕ
 enc_area a b = (max a.x2 b.x2 - min a.x1 b.x1) * (max a.y2 b.y2 - min a.y1 b.y1)

@@ -2,10 +2,11 @@
 
 - **Branch**: `verify/functional-coverage-100`
 - **Base commit (`main`)**: `23dea0c54d90cc5d6b48016689f342da3f88eda2`
-- **Last 100% Green Full CI Run**: [51945739497](https://github.com/Sakiel2025/RattleCV/actions/runs/51945739497) (`dd4fb93`, #103: `18/266` Kernel L4 verified)
+- **Last 100% Green Full CI Run**: [#117](https://github.com/Sakiel2025/RattleCV/actions/runs/51978722249) (`7c6a79c`, 12 shards and 47 distinct controls audited against the log archive). The inventory now counts 18 kernel candidates with full-run references.
+- **Next proof**: linear Soft-NMS score (op 3), including class mismatch and strict threshold behavior. Pending CI.
 - **Batch 7**: [#115](https://github.com/Sakiel2025/RattleCV/actions/runs/51968958196) passed verify, wheel and x86 checks. Negative shard 5 failed at wrong_convert_scale_abs. Its edit also rewrote sep_filter_1d_q15_gray and caused a parse error. The replacement now targets saturation in convert_scale_abs_pix only.
 - **Revalidation**: 44 prior controls plus independent OR, XOR and NOT mutations. Every control must change exactly one line. Restore the source after each rejection.
-- **Coverage**: see [generated inventory](../verification/reports/latest.md). Ten historical L4 labels lack a complete path inventory or negative control. Keep those out of the totals pending review. The 163 constant consistency checks are separate from public contract proofs.
+- **Coverage**: see [generated inventory](../verification/reports/latest.md). Nine other historical L4 labels lack a complete path inventory or negative control. Keep those out of the totals pending review. The 163 constant consistency checks are separate from public contract proofs.
 
 - **[#116](https://github.com/Sakiel2025/RattleCV/actions/runs/51972943605)**: the three new SIMD controls triggered theorem failures. The compiler printed locations in vision/proofs/Lib.antt without the theorem names. Match the enclosing declaration and proof diagnostic together. Replaying each log identified only its own theorem. Split the same 47 mutations across 12 Linux jobs to reduce timeout risk.
 

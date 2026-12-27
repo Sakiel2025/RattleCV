@@ -139,7 +139,10 @@ pub fn soft_nms_decay(score: u16, i: u64, u: u64) -> u16
 #[total]
 pub fn soft_nms_score(kept: &Detection, cand: &Detection, p: u16, q: u16) -> u16
     requires { (0 < q) × (p ≤ q) }
-    ensures { result ≤ cand.now.score }
+    ensures {
+        (result ≤ cand.now.score)
+        × (result ≡ specs.linear_soft_score kept.now cand.now p q)
+    }
 {
     if kept.class_id == cand.class_id && above(&kept.rect, &cand.rect, p, q) {
         let (i, u) = ratio(&kept.rect, &cand.rect);
