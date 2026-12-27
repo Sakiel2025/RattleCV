@@ -4493,7 +4493,7 @@
       ],
       "public_api_level": "L0",
       "python_module": "rattlecv._imgproc",
-      "rattle_impl_ref": "vision/src/lib.rt::arith_f64",
+      "rattle_impl_ref": "vision/src/lib.rt::elemwise_f64",
       "required_obligations": [
         "independent_math_spec",
         "kernel_L4_functional_proof",
@@ -4715,7 +4715,7 @@
       ],
       "public_api_level": "L0",
       "python_module": "rattlecv._imgproc",
-      "rattle_impl_ref": "vision/src/lib.rt::arith_f64",
+      "rattle_impl_ref": "vision/src/lib.rt::elemwise_f64",
       "required_obligations": [
         "independent_math_spec",
         "kernel_L4_functional_proof",
@@ -4743,7 +4743,7 @@
       ],
       "public_api_level": "L0",
       "python_module": "rattlecv._imgproc",
-      "rattle_impl_ref": "vision/src/lib.rt::arith_f64",
+      "rattle_impl_ref": "vision/src/lib.rt::elemwise_f64",
       "required_obligations": [
         "independent_math_spec",
         "kernel_L4_functional_proof",
@@ -5884,32 +5884,31 @@
       "spec_ref": null
     },
     "compare_mask": {
-      "audit_notes": "Pending Phase 1-7 formal audit and proof.",
+      "audit_notes": "Sub 18 through 23 implement IEEE eq, gt, ge, lt, le, ne. Each output is binary64 255 or 0; Python uint8 conversion remains outside the kernel.",
       "backend": "cvextra",
       "baseline_group": "A2",
       "ci_status": "pending",
-      "complete_path_inventory": false,
+      "complete_path_inventory": true,
       "id": "SYM-248",
-      "kernel_level": "L2",
+      "kernel_level": "L4",
       "kind": "operator",
       "missing_obligations": [
-        "independent_math_spec",
-        "kernel_L4_functional_proof",
-        "dedicated_negative_control",
         "public_python_ipc_contract_refinement"
       ],
-      "negative_controls": [],
+      "negative_controls": [
+        "wrong_compare_eq"
+      ],
       "public_api_level": "L0",
       "python_module": "rattlecv._linalg_core",
-      "rattle_impl_ref": null,
+      "rattle_impl_ref": "vision/src/lib.rt::elemwise_f64",
       "required_obligations": [
         "independent_math_spec",
         "kernel_L4_functional_proof",
         "dedicated_negative_control",
         "public_python_ipc_contract_refinement"
       ],
-      "reviewed_spec": false,
-      "spec_ref": null
+      "reviewed_spec": true,
+      "spec_ref": "vision/specs/Lib.antt::compare_value"
     },
     "compose_rt": {
       "audit_notes": "Pending Phase 1-7 formal audit and proof.",
@@ -7464,32 +7463,31 @@
       "spec_ref": null
     },
     "divide": {
-      "audit_notes": "Pending Phase 1-7 formal audit and proof.",
+      "audit_notes": "Sub 3 returns +0 unless abs(b) > 1e-300; otherwise multiply then divide, modulo NaN payloads.",
       "backend": "cvextra",
       "baseline_group": "A2",
       "ci_status": "pending",
-      "complete_path_inventory": false,
+      "complete_path_inventory": true,
       "id": "SYM-306",
-      "kernel_level": "L2",
+      "kernel_level": "L4",
       "kind": "operator",
       "missing_obligations": [
-        "independent_math_spec",
-        "kernel_L4_functional_proof",
-        "dedicated_negative_control",
         "public_python_ipc_contract_refinement"
       ],
-      "negative_controls": [],
+      "negative_controls": [
+        "wrong_divide_cutoff"
+      ],
       "public_api_level": "L0",
       "python_module": "rattlecv._linalg_core",
-      "rattle_impl_ref": null,
+      "rattle_impl_ref": "vision/src/lib.rt::elemwise_f64",
       "required_obligations": [
         "independent_math_spec",
         "kernel_L4_functional_proof",
         "dedicated_negative_control",
         "public_python_ipc_contract_refinement"
       ],
-      "reviewed_spec": false,
-      "spec_ref": null
+      "reviewed_spec": true,
+      "spec_ref": "vision/specs/Lib.antt::arith_sample"
     },
     "draw_chessboard_corners": {
       "audit_notes": "Pending Phase 1-7 formal audit and proof.",
@@ -10618,7 +10616,7 @@
       ],
       "public_api_level": "L0",
       "python_module": "rattlecv._linalg_core",
-      "rattle_impl_ref": "vision/src/lib.rt::arith_f64",
+      "rattle_impl_ref": "vision/src/lib.rt::elemwise_f64",
       "required_obligations": [
         "independent_math_spec",
         "kernel_L4_functional_proof",
@@ -11255,7 +11253,7 @@
       ],
       "public_api_level": "L0",
       "python_module": "rattlecv._linalg_core",
-      "rattle_impl_ref": "vision/src/lib.rt::arith_f64",
+      "rattle_impl_ref": "vision/src/lib.rt::elemwise_f64",
       "required_obligations": [
         "independent_math_spec",
         "kernel_L4_functional_proof",
@@ -11690,11 +11688,12 @@
         "public_python_ipc_contract_refinement"
       ],
       "negative_controls": [
-        "wrong_nan_replacement"
+        "wrong_nan_replacement",
+        "wrong_float_dispatch"
       ],
       "public_api_level": "L0",
       "python_module": "rattlecv._linalg_core",
-      "rattle_impl_ref": "vision/src/lib.rt::patch_nans_f64",
+      "rattle_impl_ref": "vision/src/lib.rt::elemwise_f64",
       "required_obligations": [
         "independent_math_spec",
         "kernel_L4_functional_proof",
@@ -11912,7 +11911,7 @@
       ],
       "public_api_level": "L0",
       "python_module": "rattlecv._imgproc",
-      "rattle_impl_ref": "vision/src/lib.rt::extrema_f64",
+      "rattle_impl_ref": "vision/src/lib.rt::elemwise_f64",
       "required_obligations": [
         "independent_math_spec",
         "kernel_L4_functional_proof",
@@ -11940,7 +11939,7 @@
       ],
       "public_api_level": "L0",
       "python_module": "rattlecv._imgproc",
-      "rattle_impl_ref": "vision/src/lib.rt::extrema_f64",
+      "rattle_impl_ref": "vision/src/lib.rt::elemwise_f64",
       "required_obligations": [
         "independent_math_spec",
         "kernel_L4_functional_proof",
@@ -12762,7 +12761,7 @@
       ],
       "public_api_level": "L0",
       "python_module": "rattlecv._linalg_core",
-      "rattle_impl_ref": "vision/src/lib.rt::arith_f64",
+      "rattle_impl_ref": "vision/src/lib.rt::elemwise_f64",
       "required_obligations": [
         "independent_math_spec",
         "kernel_L4_functional_proof",
@@ -13358,32 +13357,31 @@
       "spec_ref": null
     },
     "sqrt": {
-      "audit_notes": "Pending Phase 1-7 formal audit and proof.",
+      "audit_notes": "Sub 14 computes binary64 square root on positive values and +0 otherwise, including NaN.",
       "backend": "cvextra",
       "baseline_group": "A2",
       "ci_status": "pending",
-      "complete_path_inventory": false,
+      "complete_path_inventory": true,
       "id": "SYM-522",
-      "kernel_level": "L2",
+      "kernel_level": "L4",
       "kind": "operator",
       "missing_obligations": [
-        "independent_math_spec",
-        "kernel_L4_functional_proof",
-        "dedicated_negative_control",
         "public_python_ipc_contract_refinement"
       ],
-      "negative_controls": [],
+      "negative_controls": [
+        "wrong_sqrt_fallback"
+      ],
       "public_api_level": "L0",
       "python_module": "rattlecv._linalg_core",
-      "rattle_impl_ref": null,
+      "rattle_impl_ref": "vision/src/lib.rt::elemwise_f64",
       "required_obligations": [
         "independent_math_spec",
         "kernel_L4_functional_proof",
         "dedicated_negative_control",
         "public_python_ipc_contract_refinement"
       ],
-      "reviewed_spec": false,
-      "spec_ref": null
+      "reviewed_spec": true,
+      "spec_ref": "vision/specs/Lib.antt::arith_sample"
     },
     "ssim": {
       "audit_notes": "Pending Phase 1-7 formal audit and proof.",
@@ -13508,7 +13506,7 @@
       ],
       "public_api_level": "L0",
       "python_module": "rattlecv._imgproc",
-      "rattle_impl_ref": "vision/src/lib.rt::arith_f64",
+      "rattle_impl_ref": "vision/src/lib.rt::elemwise_f64",
       "required_obligations": [
         "independent_math_spec",
         "kernel_L4_functional_proof",

@@ -17,6 +17,21 @@ import rattlecv as rcv
 
 
 class FloatPatchTests(unittest.TestCase):
+    def test_division_cutoff_sqrt_and_comparisons(self):
+        d = np.array([0., -0., 1e-300, -1e-300, np.nextafter(1e-300, np.inf),
+                      np.nextafter(-1e-300, -np.inf), np.inf, -np.inf, np.nan, 4.])
+        x = d[::-1].copy()
+        with rcv.ExtraWorker() as worker, np.errstate(all="ignore"):
+            div = np.where(np.abs(d) > 1e-300, (0.5 * x) / d, 0.)
+            root = np.where(d > 0., np.sqrt(d), 0.)
+            np.testing.assert_array_equal(rcv.divide(x, d, 0.5, worker=worker), div)
+            np.testing.assert_array_equal(rcv.sqrt(d, worker=worker).view("<u8"), root.view("<u8"))
+            for i, predicate in enumerate((np.equal, np.greater, np.greater_equal,
+                                           np.less, np.less_equal, np.not_equal)):
+                for rhs in (d, x):
+                    mask = rcv.compare_mask(d, rhs, i, worker=worker)
+                    np.testing.assert_array_equal(mask, predicate(d, rhs).astype(np.uint8)*255)
+
     def test_binary64_rounding_order(self):
         x = np.array([1., -1., -0., 1e-170, 1e308, np.inf, np.nan, 2.**53])
         y = np.array([0.5, 0., 0., -1e-170, -2., -np.inf, 4., 1.])

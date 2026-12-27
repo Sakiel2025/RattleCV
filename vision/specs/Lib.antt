@@ -4,7 +4,7 @@ from std.Bool use Bool, cond, ◌&&◌, true, false
 from std.Logic use ◌⊎◌
 from RattleIeee.Float use Float, binary64, canonicalize, with_sign
 use RattleIeee.Arithmetic
-from RattleIeee.Compare use le, eq, lt
+from RattleIeee.Compare use le, eq, lt, ne
 from RattleIeee.Bits use of_bits
 from native.Bool use eqb, ltb, leb
 from std.List use List
@@ -547,10 +547,20 @@ patched_sample src replacement i =
 abbrev pub FloatPrefix : List Float → ℕ → (ℕ → Float) → Type 0
 FloatPrefix dst n f = (i : ℕ) → i < n → get_or dst i f64_zero ≡ f i
 
+abbrev pub compare_value : Float → Float → ℕ → Float
+compare_value x y mode =
+    let flag = cond (eqb mode 18) (eq x y)
+              (cond (eqb mode 19) (lt y x)
+              (cond (eqb mode 20) (le y x)
+              (cond (eqb mode 21) (lt x y)
+              (cond (eqb mode 22) (le x y) (ne x y))))) in
+    cond flag (of_bits binary64 4643176031446892544) f64_zero
+
 -- Strict comparison selects the right operand on ties and unordered inputs.
 abbrev pub extremum_value : Float → Float → ℕ → Float
 extremum_value x y mode =
-    cond (eqb mode 5) (cond (lt x y) x y) (cond (lt y x) x y)
+    cond (eqb mode 5) (cond (lt x y) x y)
+        (cond (eqb mode 6) (cond (lt y x) x y) (compare_value x y mode))
 
 abbrev pub extremum_sample : List Float → List Float → ℕ → ℕ → Float
 extremum_sample a b mode i =
@@ -572,7 +582,13 @@ arith_value op a b alpha beta bias =
       (cond (eqb op 4) (with_sign false (Arithmetic.sub binary64 x y))
       (cond (eqb op 7) (plus (plus (times p x) (times t y)) z)
       (cond (eqb op 8) (plus (times p x) y)
-        (Arithmetic.sqrt binary64 (plus (times x x) (times y y))))))))
+      (cond (eqb op 14) (cond (lt f64_zero a) (Arithmetic.sqrt binary64 x) f64_zero)
+      (cond (eqb op 3)
+        (cond (lt (of_bits binary64 118622047889322841) b)
+            (Arithmetic.div binary64 (times p x) y)
+            (cond (lt b (of_bits binary64 9341994084744098649))
+                (Arithmetic.div binary64 (times p x) y) f64_zero))
+        (Arithmetic.sqrt binary64 (plus (times x x) (times y y))))))))))
 
 abbrev pub arith_sample : ℕ → List Float → List Float → Float → Float → Float → ℕ → Float
 arith_sample op a b p q r i =

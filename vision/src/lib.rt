@@ -20780,8 +20780,20 @@ fn extremum_sample_f64(x: f64, y: f64, mode: usize) -> f64
 {
     if mode == 5 {
         if x < y { x } else { y }
-    } else {
+    } else if mode == 6 {
         if x > y { x } else { y }
+    } else if mode == 18 {
+        if x == y { 255.0 } else { 0.0 }
+    } else if mode == 19 {
+        if x > y { 255.0 } else { 0.0 }
+    } else if mode == 20 {
+        if x >= y { 255.0 } else { 0.0 }
+    } else if mode == 21 {
+        if x < y { 255.0 } else { 0.0 }
+    } else if mode == 22 {
+        if x <= y { 255.0 } else { 0.0 }
+    } else {
+        if x != y { 255.0 } else { 0.0 }
     }
 }
 
@@ -20810,6 +20822,15 @@ fn arith_sample_f64(op: usize, a: f64, b: f64, alpha: f64, beta: f64, bias: f64)
     let p = std::num::MaybeNan::new(alpha);
     let t = std::num::MaybeNan::new(beta);
     let z = std::num::MaybeNan::new(bias);
+    if op == 14 {
+        return if a > 0.0 { f64::from_bits(x.sqrt().to_bits()) } else { 0.0 };
+    }
+    if op == 3 {
+        if b > 1e-300 || b < -1e-300 {
+            return f64::from_bits(((p * x) / y).to_bits());
+        }
+        return 0.0;
+    }
     let v = if op == 0 {
         x + y
     } else if op == 1 {
@@ -20864,13 +20885,20 @@ pub fn elemwise_f64(
         × (length b.now ≡ n)
         × (length out.old ≡ n)
     }
-    ensures { length out.new ≡ n }
+    ensures {
+        (length out.new ≡ n)
+        × (sub_op ≡ 15 → specs.FloatPrefix out.new n (specs.patched_sample a.now p0))
+        × (((sub_op ≡ 5) ⊎ (sub_op ≡ 6) ⊎ ((18 ≤ sub_op) × (sub_op ≤ 23)))
+           → specs.FloatPrefix out.new n (specs.extremum_sample a.now b.now sub_op))
+        × (((sub_op ≤ 4) ⊎ ((7 ≤ sub_op) × (sub_op ≤ 9)) ⊎ (sub_op ≡ 14))
+           → specs.RoundedPrefix out.new n (specs.arith_sample sub_op a.now b.now p0 p1 p2))
+    }
 {
-    if sub_op <= 2 || sub_op == 4 || sub_op == 7 || sub_op == 8 || sub_op == 9 {
+    if sub_op <= 4 || sub_op == 14 || sub_op == 7 || sub_op == 8 || sub_op == 9 {
         arith_f64(sub_op, a, b, n, p0, p1, p2, out);
         return;
     }
-    if sub_op == 5 || sub_op == 6 {
+    if sub_op == 5 || sub_op == 6 || (sub_op >= 18 && sub_op != 24) {
         extrema_f64(a, b, n, sub_op, out);
         return;
     }
@@ -20895,9 +20923,7 @@ pub fn elemwise_f64(
         prove! { i < n };
         let av = a[i];
         let bv = b[i];
-        let res = if sub_op == 3 {
-            if fabs_f64(bv) > 1e-300 { fdiv(fmul(p0, av), bv) } else { 0.0 }
-        } else if sub_op == 10 {
+        let res = if sub_op == 10 {
             let mut ang = fatan2_f64(bv, av);
             if ang < 0.0 { ang = fadd(ang, 6.283185307179586); }
             if p0 != 0.0 { fmul(ang, 57.29577951308232) } else { ang }
@@ -20908,24 +20934,10 @@ pub fn elemwise_f64(
         } else if sub_op == 13 {
             let ax = fabs_f64(av);
             if ax <= 1e-300 { if p0 == 0.0 { 1.0 } else { 0.0 } } else { fexp_f64(fmul(p0, flog_pos_f64(ax))) }
-        } else if sub_op == 14 {
-            if av > 0.0 { fsqrt(av) } else { 0.0 }
         } else if sub_op == 16 {
             fmul(av, fcos_f64(fmul(bv, p0)))
-        } else if sub_op == 17 {
-            fmul(av, fsin_f64(fmul(bv, p0)))
-        } else if sub_op == 18 {
-            if av == bv { 255.0 } else { 0.0 }
-        } else if sub_op == 19 {
-            if av > bv { 255.0 } else { 0.0 }
-        } else if sub_op == 20 {
-            if av >= bv { 255.0 } else { 0.0 }
-        } else if sub_op == 21 {
-            if av < bv { 255.0 } else { 0.0 }
-        } else if sub_op == 22 {
-            if av <= bv { 255.0 } else { 0.0 }
         } else {
-            if av != bv { 255.0 } else { 0.0 }
+            fmul(av, fsin_f64(fmul(bv, p0)))
         };
         out[i] = res;
         i += 1;

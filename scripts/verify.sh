@@ -166,8 +166,8 @@ if [[ ${1:-} == --negative || ${1:-} == --negative-only ]]; then
     reject wrong_dilate_simd 's/let m2 = p20.simd_max(p21).simd_max(p22);/let m2 = p20.simd_max(p20).simd_max(p22);/' 'theorem:dilate_3x3_simd_gray-loop-x-preserved' vision vision
     reject wrong_dilate '/fn dilate_3x3_at(/,/^}/s/max_u8(max_u8(m0, m1), m2)/min_u8(min_u8(m0, m1), m2)/' 'theorem:dilate_3x3_at-returns' vision vision
     reject wrong_nan_replacement '/fn patch_nan_sample(/,/^}/s/if x == x { x } else { replacement }/if x == x { replacement } else { x }/' 'goal returns' vision vision
-    reject wrong_float_min '/fn extremum_sample_f64(/,/^}/s/if x < y/if x <= y/' 'goal returns' vision vision
-    reject wrong_float_max '/fn extremum_sample_f64(/,/^}/s/if x > y/if x >= y/' 'goal returns' vision vision
+    reject wrong_float_min '/fn extremum_sample_f64(/,/^}/s/if x < y { x }/if x <= y { x }/' 'goal returns' vision vision
+    reject wrong_float_max '/fn extremum_sample_f64(/,/^}/s/if x > y { x }/if x >= y { x }/' 'goal returns' vision vision
     reject wrong_min_lane '/fn min_simd_u8(/,/^}/s/va\.simd_min(vb)/va.simd_max(vb)/' 'theorem:min_simd_u8-loop-i-preserved' vision vision
     reject wrong_max_lane '/fn max_simd_u8(/,/^}/s/va\.simd_max(vb)/va.simd_min(vb)/' 'theorem:max_simd_u8-loop-i-preserved' vision vision
     reject wrong_ieee_sum '/fn arith_sample_f64(/,/^}/s/^        x + y$/        x - y/' 'goal returns' vision vision
@@ -178,6 +178,10 @@ if [[ ${1:-} == --negative || ${1:-} == --negative-only ]]; then
     reject wrong_ieee_scale_add '/fn arith_sample_f64(/,/^}/s/^        (p \* x) + y$/        (p * x) - y/' 'goal returns' vision vision
     reject wrong_ieee_magnitude '/fn arith_sample_f64(/,/^}/s/^        ((x \* x) + (y \* y))\.sqrt()$/        ((x * x) + (x * y)).sqrt()/' 'goal returns' vision vision
     reject wrong_q8_round '/fn blend_q8_pixel(/,/^}/s/+ 128;/+ 127;/' 'goal returns' vision vision
+    reject wrong_divide_cutoff '/fn arith_sample_f64(/,/^}/s/if b > 1e-300/if b >= 1e-300/' 'goal returns' vision vision
+    reject wrong_sqrt_fallback '/fn arith_sample_f64(/,/^}/s/if a > 0.0/if a < 0.0/' 'goal returns' vision vision
+    reject wrong_compare_eq '/fn extremum_sample_f64(/,/^}/s/if x == y { 255.0 }/if x != y { 255.0 }/' 'goal returns' vision vision
+    reject wrong_float_dispatch '/pub fn elemwise_f64(/,/^}/s/patch_nans_f64(a, n, p0, out)/patch_nans_f64(b, n, p0, out)/' 'goal returns' vision vision
     (( count > 0 )) || exit 1
     echo "Negative shard $shard/$shards: $count of $index controls"
 fi

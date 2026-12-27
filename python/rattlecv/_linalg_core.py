@@ -42,7 +42,7 @@ def multiply(src1, src2, scale=1.0, *, worker=None):
 
 
 def divide(src1, src2, scale=1.0, *, worker=None):
-    """Verified safe elementwise division ``scale * src1 / src2`` (0 where denom == 0, op 192 sub 3)."""
+    """Return (scale * src1) / src2 where abs(src2) > 1e-300, otherwise zero."""
     return _elemwise_f64_exec(3, src1, src2, p0=scale, worker=worker)
 
 
@@ -88,7 +88,7 @@ def pow(src, power, *, worker=None):
 
 
 def sqrt(src, *, worker=None):
-    """Verified elementwise square root (op 192 sub 14)."""
+    """Return the square root for positive inputs and +0.0 otherwise, including NaN."""
     return _elemwise_f64_exec(14, src, worker=worker)
 
 
