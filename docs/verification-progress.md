@@ -2,6 +2,22 @@
 
 - **Branch**: `verify/functional-coverage-100`
 - **Base commit (`main`)**: `23dea0c54d90cc5d6b48016689f342da3f88eda2`
+
+## Coverage snapshot for `61bd652` (2026-12-27)
+
+| Run | Revision | L4 kernels out of 266 | Negative controls | Evidence |
+|---|---|---:|---:|---|
+| [#121](https://github.com/Sakiel2025/RattleCV/actions/runs/52063491709) | `4aa1414` | 28 | 49 | Historical baseline |
+| [#129](https://github.com/Sakiel2025/RattleCV/actions/runs/52106433656) | `7fc07af` | 33 | 57 | Full run and log audit passed |
+| [#130](https://github.com/Sakiel2025/RattleCV/actions/runs/52107154750) | `9125fff` | 40 | 65 | Full run and log audit passed |
+| [#132](https://github.com/Sakiel2025/RattleCV/actions/runs/52108904262) | `61bd652` | 43 | 70 | Pending full validation and audit |
+
+The 43 candidates cover 16.17% of the 266 non-composite operators and 13.78% of all 312 operators. The [generated report](../verification/reports/latest.md) keeps all 43 pending because the inputs have changed since the archived run.
+
+Complete public contracts remain at 0/266 non-composite operators, 0/312 operators and 1/551 public symbols (`list_algorithms`). Four [local GUI contracts](../verification/gui-contract.md) await validation. Kernel counts exclude the Python and transport obligations required for end-to-end acceptance.
+
+## Historical evidence
+
 - **Historical full run**: [#121](https://github.com/Sakiel2025/RattleCV/actions/runs/52063491709) at `4aa1414`, 12 shards, 49 distinct mutations. [#117](https://github.com/Sakiel2025/RattleCV/actions/runs/51978722249) passed 47 controls at `7c6a79c`.
 - **Kernel review at #121**: 28/266, 28/312. Eight historical paths were traced through the CLI, including the full pipeline for NumPy NMS. Soft-NMS now specifies the class gate, strict overlap comparison and integer decay. CLI op 4 now uses adaptive_classify_code with an exact grid decision contract. Run #120 failed to parse a multiline contract. Run #121 passed after formatting it correctly.
 - **Public contracts**: [#127](https://github.com/Sakiel2025/RattleCV/actions/runs/52073753176) checked the stable registry query and its three mutations. See the [proof scope](../verification/registry-contract.md). The 163 constant checks cover value, type and export consistency only. ByteTrack tests cover thresholds, both stages, index mapping and unmatched outputs. A composition proof is still open.
