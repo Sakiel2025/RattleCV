@@ -110,6 +110,12 @@ def main():
                              logs.get("verify", ""), re.M)
         require(len(markers) == 1, "Missing or repeated registry proof result")
         evidence["registry_digest"] = markers[0]
+    if subprocess.check_output(["git", "ls-tree", "-r", "--name-only", revision,
+                                "verification/gui_proof.py"], cwd=ROOT):
+        markers = re.findall(r"^\S+Z GUI_PROOF local_state 4 ([0-9a-f]{64})\s*$",
+                             logs.get("verify", ""), re.M)
+        require(len(markers) == 1, "Missing or repeated GUI proof result")
+        evidence["gui_digest"] = markers[0]
     print(json.dumps(evidence, indent=2, sort_keys=True))
 
 

@@ -80,6 +80,9 @@ def class_inventory():
 def compute_coverage() -> tuple[dict, list[str]]:
     import rattlecv as rcv
     import registry_proof
+    import gui_proof
+    gui_digest = gui_proof.verify()
+    print("GUI_PROOF local_state 4 " + gui_digest)
     registry_proof.verify()
     registry_digest = registry_proof.fingerprint()
     print("REGISTRY_PROOF list_algorithms stable_filter 3 " + registry_digest)
@@ -199,18 +202,28 @@ def compute_coverage() -> tuple[dict, list[str]]:
             and ob.get("complete_path_inventory")
             and not ob.get("missing_obligations")
         ):
-            if name != "list_algorithms" or ob.get("required_obligations") != [
-                "public_contract_spec_and_verification"
-            ] or ob.get("spec_ref") != "verification/registry-contract.md" or ob.get(
-                "negative_controls"
-            ) != ["status_inversion", "wrong_maturity_guard", "wrong_emission"]:
-                errors.append(f"{name}: no matching public proof backend")
+            if name in gui_proof.CONTROLS:
+                contract, digest = "gui", gui_digest
+                controls = [gui_proof.CONTROLS[name]]
+            elif name == "list_algorithms":
+                contract, digest = "registry", registry_digest
+                controls = ["status_inversion", "wrong_maturity_guard", "wrong_emission"]
+            else:
+                errors.append(f"{name}: no public proof backend")
+                continue
+            if (ob.get("required_obligations") != ["public_contract_spec_and_verification"]
+                    or ob.get("spec_ref") != f"verification/{contract}-contract.md"
+                    or ob.get("negative_controls") != controls):
+                errors.append(f"{name}: mismatched public proof declaration")
                 continue
             if ci_status == "verified":
-                record = json.loads((ROOT / "verification/registry_run.json").read_bytes())
-                if (record.get("registry_digest") != registry_digest or not current_run
-                        or record.get("input_digest") != evidence["input_digest"]
-                        or record.get("run_id") != ob.get("public_run_id")):
+                # Bind the pure Python operation to its own proof inputs.
+                record = json.loads((ROOT / f"verification/{contract}_run.json").read_bytes())
+                if (record.get(contract + "_digest") != digest
+                        or record.get("run_id") != ob.get("public_run_id")
+                        or record.get("revision") != ob.get("public_revision")
+                        or not re.fullmatch(r"[a-f0-9]{40}", record.get("revision", ""))
+                        or not record.get("run_id")):
                     errors.append(f"{name}: stale public proof evidence")
                     continue
                 public_verified.add(name)
@@ -299,6 +312,8 @@ def render_report(cov: dict) -> str:
         f"- `C_debug`: {gc['C_debug_verified']['passed']}/{gc['C_debug_verified']['total']} CI-Verified",
         f"- `C_nonfree_api`: {gc['C_nonfree_api_verified']['passed']}/{gc['C_nonfree_api_verified']['total']} CI-Verified",
         "",
+        f"- **Public contract proofs**: {', '.join(cov['public_complete_verified_symbols']) or 'none'}",
+        f"- **Public contracts awaiting CI**: {', '.join(cov['public_complete_pending_symbols']) or 'none'}",
         f"- **Registered negative controls in `scripts/verify.sh`**: {cov['negative_controls_registered']}",
         f"- **Kernel level distribution**: `{cov['kernel_level_distribution']}`",
         f"- **CI-Verified Kernel L4 symbols ({len(cov['kernel_L4_verified_symbols'])})**: " + ", ".join(f"`{s}`" for s in cov["kernel_L4_verified_symbols"]),

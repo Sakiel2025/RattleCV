@@ -10,7 +10,7 @@ Constant value, type and export checks: 163/163. These checks do not establish p
 | --- | ---: | ---: | ---: | ---: | ---: |
 | A (Original non-Python ops) | 0/266 | 43 | 0/266 | 0 | 266/266 |
 | A + B (All operators) | 0/312 | 43 | 0/312 | 0 | 312/312 |
-| A + B + C (All public symbols) | 0/551 | 43 | 0/551 | 1 | 551/551 |
+| A + B + C (All public symbols) | 0/551 | 43 | 1/551 | 4 | 551/551 |
 
 ## Group C Contract Verification Breakdown (Separate from Algorithm Mathematical Proofs)
 
@@ -18,8 +18,10 @@ Constant value, type and export checks: 163/163. These checks do not establish p
 - `C_class`: 0/33 CI-Verified
 - `C_gui`: 0/32 CI-Verified
 - `C_debug`: 0/8 CI-Verified
-- `C_nonfree_api`: 0/3 CI-Verified
+- `C_nonfree_api`: 1/3 CI-Verified
 
+- **Public contract proofs**: list_algorithms
+- **Public contracts awaiting CI**: current_ui_framework, get_trackbar_pos, get_window_image_rect, set_mouse_callback
 - **Registered negative controls in `scripts/verify.sh`**: 69
 - **Kernel level distribution**: `{'L0': 224, 'L1': 0, 'L2': 272, 'L3': 12, 'L4': 43, 'L5': 0}`
 - **CI-Verified Kernel L4 symbols (0)**:

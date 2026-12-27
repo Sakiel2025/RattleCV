@@ -16,13 +16,13 @@
       "total": 551
     },
     "public_complete_pending": {
-      "passed": 1,
-      "ratio": 0.001815,
+      "passed": 4,
+      "ratio": 0.00726,
       "total": 551
     },
     "public_complete_verified": {
-      "passed": 0,
-      "ratio": 0.0,
+      "passed": 1,
+      "ratio": 0.001815,
       "total": 551
     },
     "total_live_exports": 551
@@ -40,13 +40,13 @@
         "total": 551
       },
       "public_complete_pending": {
-        "passed": 1,
-        "ratio": 0.001815,
+        "passed": 4,
+        "ratio": 0.00726,
         "total": 551
       },
       "public_complete_verified": {
-        "passed": 0,
-        "ratio": 0.0,
+        "passed": 1,
+        "ratio": 0.001815,
         "total": 551
       }
     },
@@ -122,8 +122,8 @@
       "total": 32
     },
     "C_nonfree_api_verified": {
-      "passed": 0,
-      "ratio": 0.0,
+      "passed": 1,
+      "ratio": 0.333333,
       "total": 3
     }
   },
@@ -188,8 +188,13 @@
   },
   "negative_controls_registered": 69,
   "public_complete_pending_symbols": [
+    "current_ui_framework",
+    "get_trackbar_pos",
+    "get_window_image_rect",
+    "set_mouse_callback"
+  ],
+  "public_complete_verified_symbols": [
     "list_algorithms"
   ],
-  "public_complete_verified_symbols": [],
   "schema_version": 4
 }

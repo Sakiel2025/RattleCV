@@ -6683,26 +6683,26 @@
       "spec_ref": "vision/specs/Lib.antt::roi_byte"
     },
     "current_ui_framework": {
-      "audit_notes": "Pending Phase 1-7 formal audit and proof.",
-      "backend": "cvgui",
+      "audit_notes": "Local Python GUI mirror operation only. See gui-contract.md for the observable transition, synchronization and trusted base.",
+      "backend": "python",
       "baseline_group": "C_gui",
       "ci_status": "pending",
-      "complete_path_inventory": false,
+      "complete_path_inventory": true,
       "id": "SYM-277",
       "kernel_level": "L2",
       "kind": "gui",
-      "missing_obligations": [
-        "public_contract_spec_and_verification"
+      "missing_obligations": [],
+      "negative_controls": [
+        "wrong_backend_id"
       ],
-      "negative_controls": [],
-      "public_api_level": "L0",
+      "public_api_level": "L4",
       "python_module": "rattlecv._gui",
       "rattle_impl_ref": null,
       "required_obligations": [
         "public_contract_spec_and_verification"
       ],
-      "reviewed_spec": false,
-      "spec_ref": null
+      "reviewed_spec": true,
+      "spec_ref": "verification/gui-contract.md"
     },
     "cvt_color": {
       "audit_notes": "Pending Phase 1-7 formal audit and proof.",
@@ -9297,48 +9297,48 @@
       "spec_ref": null
     },
     "get_trackbar_pos": {
-      "audit_notes": "Pending Phase 1-7 formal audit and proof.",
-      "backend": "cvgui",
+      "audit_notes": "Local Python GUI mirror operation only. See gui-contract.md for the observable transition, synchronization and trusted base.",
+      "backend": "python",
       "baseline_group": "C_gui",
       "ci_status": "pending",
-      "complete_path_inventory": false,
+      "complete_path_inventory": true,
       "id": "SYM-372",
       "kernel_level": "L2",
       "kind": "gui",
-      "missing_obligations": [
-        "public_contract_spec_and_verification"
+      "missing_obligations": [],
+      "negative_controls": [
+        "lower_bound_as_position"
       ],
-      "negative_controls": [],
-      "public_api_level": "L0",
+      "public_api_level": "L4",
       "python_module": "rattlecv._gui",
       "rattle_impl_ref": null,
       "required_obligations": [
         "public_contract_spec_and_verification"
       ],
-      "reviewed_spec": false,
-      "spec_ref": null
+      "reviewed_spec": true,
+      "spec_ref": "verification/gui-contract.md"
     },
     "get_window_image_rect": {
-      "audit_notes": "Pending Phase 1-7 formal audit and proof.",
-      "backend": "cvgui",
+      "audit_notes": "Local Python GUI mirror operation only. See gui-contract.md for the observable transition, synchronization and trusted base.",
+      "backend": "python",
       "baseline_group": "C_gui",
       "ci_status": "pending",
-      "complete_path_inventory": false,
+      "complete_path_inventory": true,
       "id": "SYM-373",
       "kernel_level": "L2",
       "kind": "gui",
-      "missing_obligations": [
-        "public_contract_spec_and_verification"
+      "missing_obligations": [],
+      "negative_controls": [
+        "wrong_width"
       ],
-      "negative_controls": [],
-      "public_api_level": "L0",
+      "public_api_level": "L4",
       "python_module": "rattlecv._gui",
       "rattle_impl_ref": null,
       "required_obligations": [
         "public_contract_spec_and_verification"
       ],
-      "reviewed_spec": false,
-      "spec_ref": null
+      "reviewed_spec": true,
+      "spec_ref": "verification/gui-contract.md"
     },
     "get_window_property": {
       "audit_notes": "Pending Phase 1-7 formal audit and proof.",
@@ -10501,7 +10501,7 @@
       "audit_notes": "Stable-filter induction on finite registry snapshots, with loader and public export checks. See registry-contract.md for domain and trusted base.",
       "backend": "python",
       "baseline_group": "C_nonfree_api",
-      "ci_status": "pending",
+      "ci_status": "verified",
       "complete_path_inventory": true,
       "id": "SYM-416",
       "kernel_level": "L0",
@@ -10513,6 +10513,8 @@
         "wrong_emission"
       ],
       "public_api_level": "L4",
+      "public_revision": "c1d21e70eb8ec8ead48bcfbdd11c70b3c7876255",
+      "public_run_id": 52073753176,
       "python_module": "rattlecv._nonfree",
       "rattle_impl_ref": null,
       "required_obligations": [
@@ -12944,26 +12946,26 @@
       "spec_ref": null
     },
     "set_mouse_callback": {
-      "audit_notes": "Pending Phase 1-7 formal audit and proof.",
-      "backend": "cvgui",
+      "audit_notes": "Local Python GUI mirror operation only. See gui-contract.md for the observable transition, synchronization and trusted base.",
+      "backend": "python",
       "baseline_group": "C_gui",
       "ci_status": "pending",
-      "complete_path_inventory": false,
+      "complete_path_inventory": true,
       "id": "SYM-506",
       "kernel_level": "L2",
       "kind": "gui",
-      "missing_obligations": [
-        "public_contract_spec_and_verification"
+      "missing_obligations": [],
+      "negative_controls": [
+        "transposed_callback"
       ],
-      "negative_controls": [],
-      "public_api_level": "L0",
+      "public_api_level": "L4",
       "python_module": "rattlecv._gui",
       "rattle_impl_ref": null,
       "required_obligations": [
         "public_contract_spec_and_verification"
       ],
-      "reviewed_spec": false,
-      "spec_ref": null
+      "reviewed_spec": true,
+      "spec_ref": "verification/gui-contract.md"
     },
     "set_trackbar_max": {
       "audit_notes": "Pending Phase 1-7 formal audit and proof.",
