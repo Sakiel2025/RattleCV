@@ -20,3 +20,29 @@ This document explicitly records what is inside vs. outside the formal proof bou
 Therefore, `verification/coverage.json` strictly separates:
 - **`kernel_L4`**: Complete functional correctness proved in Rattle/AnTT for the production kernel.
 - **`public_complete`**: End-to-end public Python API contract verified (including bindings, IPC framing, and error behavior).
+## 4. Reproducing the public refinement gap
+
+Run this from the checkout with PYTHONPATH=python. No binary is required.
+
+```python
+import rattlecv as cv
+
+class IncorrectWorker:
+    def exchange(self, payload, size):
+        return bytes([1])
+
+r = (0, 0, 1, 1)
+assert cv.rect32_iou_above(r, r, 1, 1, worker=IncorrectWorker()) is True
+```
+
+The exact mathematical answer is false. A well-formed reply can still encode the wrong answer. This example supplies a deliberately incorrect transport. It shows why a theorem quantified over arbitrary workers is false. It does not demonstrate a defect in the shipped worker.
+
+For op 42 the Python preconditions now reject invalid shapes, coordinates and fractions before transport. Both paths require a single 0 or 1 byte. The tests check one independent 38-byte frame and malformed responses. The production CLI still reads the words inside an unconfined handle function in extra_cli/src/main.rt. Neither the Python call nor that dispatch is part of the Rect32 return theorem.
+
+A public proof needs a relation between each valid input tuple and its little-endian byte frame, a checked decoder and dispatch theorem, and a correspondence between responses and Python values or exceptions. Prove the relation for the shipped worker and the subprocess path. State the same relation as an explicit precondition for third-party workers. Do not count the conditional result for a custom worker as a proof of the shipped transports.
+
+## 5. Evidence recorded on the verification branch
+
+- [Full run 121](https://github.com/Sakiel2025/RattleCV/actions/runs/52063491709) checked the grid decision and six ByteTrack cases. The audited kernel evidence covers 49 controls.
+- [Full run 122](https://github.com/Sakiel2025/RattleCV/actions/runs/52066552212) checked the class inventory and coverage checker. The [inventory](class_inventory.json) enumerates project methods and declared fields. Built-in runtime methods and dynamically assigned instance attributes are outside this inventory.
+- [Incremental run 123](https://github.com/Sakiel2025/RattleCV/actions/runs/52067191156) checked both op 42 wire tests. Negative controls and the x86 model were skipped for the Python-only change.
