@@ -295,6 +295,9 @@ def render_report(cov: dict) -> str:
 
 
 def main() -> int:
+    from wire_proof import verify as verify_wire
+    verify_wire()
+    print("op 42 symbolic frame identity and three mutations passed")
     cov, errors = compute_coverage()
     if errors:
         for e in errors:

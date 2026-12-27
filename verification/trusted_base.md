@@ -46,3 +46,9 @@ A public proof needs a relation between each valid input tuple and its little-en
 - [Full run 121](https://github.com/Sakiel2025/RattleCV/actions/runs/52063491709) checked the grid decision and six ByteTrack cases. The audited kernel evidence covers 49 controls.
 - [Full run 122](https://github.com/Sakiel2025/RattleCV/actions/runs/52066552212) checked the class inventory and coverage checker. The [inventory](class_inventory.json) enumerates project methods and declared fields. Built-in runtime methods and dynamically assigned instance attributes are outside this inventory.
 - [Incremental run 123](https://github.com/Sakiel2025/RattleCV/actions/runs/52067191156) checked both op 42 wire tests. Negative controls and the x86 model were skipped for the Python-only change.
+
+## 6. Symbolic frame lemma for op 42
+
+Run `python verification/wire_proof.py`. The coverage check invokes the same proof on every CI run that checks the inventory. The checker models a validated pair of four-coordinate u32 tuples and two u16 integers at the pack statement. It represents each input bit by its own variable and uses the little-endian pack and word rules to normalize the CLI constructor arguments. The equality check on the 288 free bits proves field preservation for every input in this domain. It also checks the literal opcode and the mapping of the two possible kernel Booleans. Three in-memory negative controls target coordinate order, fraction order and response coding.
+
+The checker trusts Python AST parsing, its restricted translation of the CLI fragment, standard pack semantics and the interpreter. It assumes that the op 42 block is reached with the frame unchanged and that the returned byte is delivered unchanged. It does not verify name resolution, the input validation prefix, the surrounding dispatch, I/O, failures or worker behavior. The result is conditional and contributes zero public-complete symbols.
