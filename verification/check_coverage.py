@@ -331,7 +331,7 @@ def main() -> int:
     verify_bindings()
     print("163 constant binding derivations and three mutations passed")
     verify_wire()
-    print("op 42 symbolic frame identity and three mutations passed")
+    print("op 42 guards, dispatch, stream identity, bridge slices and twelve mutations passed")
     cov, errors = compute_coverage()
     if errors:
         for e in errors:

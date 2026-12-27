@@ -16,6 +16,10 @@ The 43 audited kernel proofs cover 16.17% of the 266 non-composite operators and
 
 Complete public contracts remain at 0/266 non-composite operators, 0/312 operators and 5/551 public symbols (`list_algorithms` and four [local GUI contracts](../verification/gui-contract.md)). Kernel counts exclude the Python and transport obligations required for end-to-end acceptance.
 
+## Op 42 refinement
+
+The [wire checker](../verification/wire_proof.py) now checks integer guards, opcode reachability, one-shot framing, all positive read partitions and C buffer offsets for the 38-byte request and one-byte reply. Twelve local mutations were rejected. See the [remaining assumptions](../verification/trusted_base.md#6-symbolic-frame-lemma-for-op-42). This adds no public-complete operator.
+
 ## Historical evidence
 
 - **Historical full run**: [#121](https://github.com/Sakiel2025/RattleCV/actions/runs/52063491709) at `4aa1414`, 12 shards, 49 distinct mutations. [#117](https://github.com/Sakiel2025/RattleCV/actions/runs/51978722249) passed 47 controls at `7c6a79c`.
