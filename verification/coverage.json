@@ -6,23 +6,23 @@
   },
   "dynamic_current": {
     "kernel_L4_pending": {
-      "passed": 43,
-      "ratio": 0.07804,
-      "total": 551
-    },
-    "kernel_L4_verified": {
       "passed": 0,
       "ratio": 0.0,
       "total": 551
     },
+    "kernel_L4_verified": {
+      "passed": 43,
+      "ratio": 0.07804,
+      "total": 551
+    },
     "public_complete_pending": {
-      "passed": 4,
-      "ratio": 0.00726,
+      "passed": 0,
+      "ratio": 0.0,
       "total": 551
     },
     "public_complete_verified": {
-      "passed": 1,
-      "ratio": 0.001815,
+      "passed": 5,
+      "ratio": 0.009074,
       "total": 551
     },
     "total_live_exports": 551
@@ -30,35 +30,35 @@
   "frozen_baseline": {
     "ABC_all_symbols": {
       "kernel_L4_pending": {
-        "passed": 43,
-        "ratio": 0.07804,
-        "total": 551
-      },
-      "kernel_L4_verified": {
         "passed": 0,
         "ratio": 0.0,
         "total": 551
       },
+      "kernel_L4_verified": {
+        "passed": 43,
+        "ratio": 0.07804,
+        "total": 551
+      },
       "public_complete_pending": {
-        "passed": 4,
-        "ratio": 0.00726,
+        "passed": 0,
+        "ratio": 0.0,
         "total": 551
       },
       "public_complete_verified": {
-        "passed": 1,
-        "ratio": 0.001815,
+        "passed": 5,
+        "ratio": 0.009074,
         "total": 551
       }
     },
     "AB_all_ops": {
       "kernel_L4_pending": {
-        "passed": 43,
-        "ratio": 0.137821,
+        "passed": 0,
+        "ratio": 0.0,
         "total": 312
       },
       "kernel_L4_verified": {
-        "passed": 0,
-        "ratio": 0.0,
+        "passed": 43,
+        "ratio": 0.137821,
         "total": 312
       },
       "public_complete_pending": {
@@ -74,13 +74,13 @@
     },
     "A_non_python_ops": {
       "kernel_L4_pending": {
-        "passed": 43,
-        "ratio": 0.161654,
+        "passed": 0,
+        "ratio": 0.0,
         "total": 266
       },
       "kernel_L4_verified": {
-        "passed": 0,
-        "ratio": 0.0,
+        "passed": 43,
+        "ratio": 0.161654,
         "total": 266
       },
       "public_complete_pending": {
@@ -117,8 +117,8 @@
       "total": 8
     },
     "C_gui_verified": {
-      "passed": 0,
-      "ratio": 0.0,
+      "passed": 4,
+      "ratio": 0.125,
       "total": 32
     },
     "C_nonfree_api_verified": {
@@ -127,7 +127,8 @@
       "total": 3
     }
   },
-  "kernel_L4_pending_symbols": [
+  "kernel_L4_pending_symbols": [],
+  "kernel_L4_verified_symbols": [
     "absdiff",
     "adaptive_classify",
     "add",
@@ -172,10 +173,9 @@
     "swap_rb",
     "threshold_binary"
   ],
-  "kernel_L4_verified_symbols": [],
   "kernel_evidence": {
-    "matches_inputs": false,
-    "reference": "52063491709 (4aa1414)"
+    "matches_inputs": true,
+    "reference": "52108904262 (61bd652)"
   },
   "kernel_incomplete_evidence": [],
   "kernel_level_distribution": {
@@ -187,14 +187,13 @@
     "L5": 0
   },
   "negative_controls_registered": 70,
-  "public_complete_pending_symbols": [
+  "public_complete_pending_symbols": [],
+  "public_complete_verified_symbols": [
     "current_ui_framework",
     "get_trackbar_pos",
     "get_window_image_rect",
+    "list_algorithms",
     "set_mouse_callback"
-  ],
-  "public_complete_verified_symbols": [
-    "list_algorithms"
   ],
   "schema_version": 4
 }

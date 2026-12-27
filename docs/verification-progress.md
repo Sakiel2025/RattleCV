@@ -10,11 +10,11 @@
 | [#121](https://github.com/Sakiel2025/RattleCV/actions/runs/52063491709) | `4aa1414` | 28 | 49 | Historical baseline |
 | [#129](https://github.com/Sakiel2025/RattleCV/actions/runs/52106433656) | `7fc07af` | 33 | 57 | Full run and log audit passed |
 | [#130](https://github.com/Sakiel2025/RattleCV/actions/runs/52107154750) | `9125fff` | 40 | 65 | Full run and log audit passed |
-| [#132](https://github.com/Sakiel2025/RattleCV/actions/runs/52108904262) | `61bd652` | 43 | 70 | Pending full validation and audit |
+| [#132](https://github.com/Sakiel2025/RattleCV/actions/runs/52108904262) | `61bd652` | 43 | 70 | Full run and log audit passed |
 
-The 43 candidates cover 16.17% of the 266 non-composite operators and 13.78% of all 312 operators. The [generated report](../verification/reports/latest.md) keeps all 43 pending because the inputs have changed since the archived run.
+The 43 audited kernel proofs cover 16.17% of the 266 non-composite operators and 13.78% of all 312 operators. The [generated report](../verification/reports/latest.md) matches the archived inputs for #132. [#131](https://github.com/Sakiel2025/RattleCV/actions/runs/52108359376) also passed its audit with 69 controls.
 
-Complete public contracts remain at 0/266 non-composite operators, 0/312 operators and 1/551 public symbols (`list_algorithms`). Four [local GUI contracts](../verification/gui-contract.md) await validation. Kernel counts exclude the Python and transport obligations required for end-to-end acceptance.
+Complete public contracts remain at 0/266 non-composite operators, 0/312 operators and 5/551 public symbols (`list_algorithms` and four [local GUI contracts](../verification/gui-contract.md)). Kernel counts exclude the Python and transport obligations required for end-to-end acceptance.
 
 ## Historical evidence
 

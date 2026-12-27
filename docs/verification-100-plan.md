@@ -8,9 +8,9 @@
 |---|---:|---:|---:|
 | 非 Python 组合算子 | 0/266 | 0 | 266 |
 | 全部算子 | 0/312 | 0 | 312 |
-| 全部公开符号 | 1/551（0.18%） | 4 | 550 |
+| 全部公开符号 | 5/551（0.91%） | 0 | 546 |
 
-已验收的是 `list_algorithms`。待验收的四项是 `current_ui_framework`、`get_trackbar_pos`、`get_window_image_rect` 和 `set_mouse_callback`，范围限于本地 GUI 状态。163 项常量一致性检查另计。
+已验收 `list_algorithms` 和四项本地 GUI 契约。后四项为 `current_ui_framework`、`get_trackbar_pos`、`get_window_image_rect` 和 `set_mouse_callback`，范围限于本地 GUI 状态。163 项常量一致性检查另计。
 
 ### 内核证明进展
 
@@ -19,9 +19,9 @@
 | [#121](https://github.com/Sakiel2025/RattleCV/actions/runs/52063491709) | 28/266（10.53%） | 28/312（8.97%） | 49 | 历史版本已验收 |
 | [#129](https://github.com/Sakiel2025/RattleCV/actions/runs/52106433656) | 33/266（12.41%） | 33/312（10.58%） | 57 | 全量通过，已核验日志 |
 | [#130](https://github.com/Sakiel2025/RattleCV/actions/runs/52107154750) | 40/266（15.04%） | 40/312（12.82%） | 65 | 全量通过，已核验日志 |
-| [#132](https://github.com/Sakiel2025/RattleCV/actions/runs/52108904262) | 43/266（16.17%） | 43/312（13.78%） | 70 | 候选，待全量验收 |
+| [#132](https://github.com/Sakiel2025/RattleCV/actions/runs/52108904262) | 43/266（16.17%） | 43/312（13.78%） | 70 | 全量通过，已核验日志 |
 
-第 1 节的 29 是旧注册表标签数。第 121 轮的 28 是通过审查的内核项数，分母为 266 或 312。最新提交比第 121 轮多 15 项候选。内核或验证脚本变更后，历史证据只适用于原提交，因此[自动生成的覆盖率报告](../verification/reports/latest.md)将当前 43 项全部列为待验收。
+第 1 节的 29 是旧注册表标签数。第 121 轮的 28 是通过审查的内核项数，分母为 266 或 312。最新提交比第 121 轮多 15 项已验收内核证明。内核或验证脚本变更后，历史证据只适用于原提交，[自动生成的覆盖率报告](../verification/reports/latest.md)已匹配第 132 轮的验证输入。
 
 下一步优先跑通一个算子从 Python 入口到 Rattle 返回值的完整证明链，并故意改错一次，确认 CI 会拒绝它。
 
