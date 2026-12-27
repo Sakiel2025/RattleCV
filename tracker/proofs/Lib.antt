@@ -101,3 +101,92 @@ associate_greedy-loop-i-preserved known =
            rw (known.i.is, known.len-n.ensures.value) (step_unique known.args.prev.now known.args.curr.now known.loop-i.used known.loop-i.assign known.args.p known.args.q known.loop-i.i known.best_match-j.result
              omega known.loop-i.invariant.3 (rw (sym known.len-n.ensures.value) known.loop-i.invariant.4)
              (λ lt. (known.best_match-j.ensures.value.1 lt).0))) ]
+
+-- A relation is indexed by original track and detection identifiers.
+-- The two Hungarian assignments are assumed to have been mapped back to
+-- those identifiers; this theorem does not assume optimality.
+abbrev pub OneToOne : (ℕ → ℕ → Type 0) → Type 0
+OneToOne m =
+    ((t a b : ℕ) → m t a → m t b → a ≡ b)
+    × ((a b d : ℕ) → m a d → m b d → a ≡ b)
+
+abbrev pub UnusedTrack : (ℕ → ℕ → Type 0) → ℕ → Type 0
+UnusedTrack m t = (d : ℕ) → m t d → ⊥
+
+abbrev pub UnusedDetection : (ℕ → ℕ → Type 0) → ℕ → Type 0
+UnusedDetection m d = (t : ℕ) → m t d → ⊥
+
+abbrev pub BothStages : (ℕ → ℕ → Type 0) → (ℕ → ℕ → Type 0) → ℕ → ℕ → Type 0
+BothStages first second t d = first t d ⊎ second t d
+
+pub stages_injective :
+    (first second : ℕ → ℕ → Type 0)
+    → OneToOne first → OneToOne second
+    → ((t d : ℕ) → second t d → UnusedTrack first t)
+    → ((t d : ℕ) → second t d → UnusedDetection first d)
+    → OneToOne (BothStages first second)
+stages_injective first second h1 h2 tracks detections =
+    (λ t a b left right. elim left [
+        inl x ↦ elim right [
+            inl y ↦ h1.0 t a b x y
+          | inr y ↦ absurd (tracks t b y a x) ]
+      | inr x ↦ elim right [
+            inl y ↦ absurd (tracks t a x b y)
+          | inr y ↦ h2.0 t a b x y ] ],
+     λ a b d left right. elim left [
+        inl x ↦ elim right [
+            inl y ↦ h1.1 a b d x y
+          | inr y ↦ absurd (detections b d y a x) ]
+      | inr x ↦ elim right [
+            inl y ↦ absurd (detections a d x b y)
+          | inr y ↦ h2.1 a b d x y ] ])
+
+pub stages_remainder :
+    (first second : ℕ → ℕ → Type 0) (t : ℕ)
+    → (UnusedTrack first t × UnusedTrack second t)
+    → UnusedTrack (BothStages first second) t
+stages_remainder first second t unused d edge = elim edge [
+    inl x ↦ unused.0 d x | inr y ↦ unused.1 d y ]
+
+pub stages_remainder_converse :
+    (first second : ℕ → ℕ → Type 0) (t : ℕ)
+    → UnusedTrack (BothStages first second) t
+    → (UnusedTrack first t × UnusedTrack second t)
+stages_remainder_converse first second t unused =
+    (λ d x. unused d (inl x), λ d y. unused d (inr y))
+
+-- A local matching can only give an edge a global endpoint in the
+-- corresponding inverse image. The rank maps are injective on used indices.
+pub remapped_one_to_one :
+    (local_edges global_edges : ℕ → ℕ → Type 0) (row col : ℕ → ℕ)
+    → OneToOne local_edges
+    → ((t d : ℕ) → global_edges t d → local_edges (row t) (col d))
+    → ((a b i j : ℕ) → global_edges a i → global_edges b j → row a ≡ row b → a ≡ b)
+    → ((a b i j : ℕ) → global_edges a i → global_edges b j → col i ≡ col j → i ≡ j)
+    → OneToOne global_edges
+remapped_one_to_one local_edges global_edges row col local_ok mapped rows cols =
+    (λ t i j x y. cols t t i j x y
+        (local_ok.0 (row t) (col i) (col j) (mapped t i x) (mapped t j y)),
+     λ a b d x y. rows a b d d x y
+        (local_ok.1 (row a) (row b) (col d) (mapped a d x) (mapped b d y)))
+
+-- The ranks are relative to the high threshold; no real-number rounding
+-- assumption is required once the finite score ordering is fixed.
+pub ranked_stages_injective :
+    (first second : ℕ → ℕ → Type 0) (rank : ℕ → ℕ) (high : ℕ)
+    → OneToOne first → OneToOne second
+    → ((t d : ℕ) → second t d → UnusedTrack first t)
+    → ((t d : ℕ) → first t d → high ≤ rank d)
+    → ((t d : ℕ) → second t d → rank d < high)
+    → OneToOne (BothStages first second)
+ranked_stages_injective first second rank high h1 h2 tracks upper lower =
+    stages_injective first second h1 h2 tracks
+        (λ t d y a x. omega (upper a d x, lower t d y))
+
+pub high_remainder :
+    (first second : ℕ → ℕ → Type 0) (rank : ℕ → ℕ) (high d : ℕ)
+    → high ≤ rank d
+    → ((t i : ℕ) → second t i → rank i < high)
+    → UnusedDetection first d → UnusedDetection (BothStages first second) d
+high_remainder first second rank high d hi lower unused t edge = elim edge [
+    inl x ↦ unused t x | inr y ↦ omega (lower t d y) ]

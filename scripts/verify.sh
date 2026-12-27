@@ -89,12 +89,13 @@ if [[ ${1:-} == --negative || ${1:-} == --negative-only ]]; then
     cp -R rattlecv sort pipeline metrics vision tracker "$stage/"
     reject() {
         local label=$1 edit=$2 diagnostic=$3 module=${4:-rattlecv} target=${5:-rattlecv} rc=0
+        local file=${6:-src/lib.rt}
         index=$((index + 1))
         if (( (index - 1) % shards != shard )); then return 0; fi
         count=$((count + 1))
-        sed "$edit" "$repo/$module/src/lib.rt" > "$stage/$module/src/lib.rt"
+        sed "$edit" "$repo/$module/$file" > "$stage/$module/$file"
         local changes
-        changes=$(git diff --no-index --numstat -- "$repo/$module/src/lib.rt" "$stage/$module/src/lib.rt" || test "$?" = 1)
+        changes=$(git diff --no-index --numstat -- "$repo/$module/$file" "$stage/$module/$file" || test "$?" = 1)
         if [[ $changes != $'1\t1\t'* ]]; then
             echo "Negative control must replace exactly one line: $label ($changes)" >&2
             exit 1
@@ -110,7 +111,7 @@ if [[ ${1:-} == --negative || ${1:-} == --negative-only ]]; then
             cat "$stage/report" >&2
             exit 1
         fi
-        cp "$repo/$module/src/lib.rt" "$stage/$module/src/lib.rt"
+        cp "$repo/$module/$file" "$stage/$module/$file"
         echo "Expected rejection: $label"
     }
     reject invalid_rect 's/if x1 < x2/if x1 <= x2/' 'goal invariant_of-result'
@@ -182,6 +183,7 @@ if [[ ${1:-} == --negative || ${1:-} == --negative-only ]]; then
     reject wrong_sqrt_fallback '/fn arith_sample_f64(/,/^}/s/if a > 0.0/if a < 0.0/' 'goal returns' vision vision
     reject wrong_compare_eq '/fn extremum_sample_f64(/,/^}/s/if x == y { 255.0 }/if x != y { 255.0 }/' 'goal returns' vision vision
     reject wrong_float_dispatch '/pub fn elemwise_f64(/,/^}/s/patch_nans_f64(a, n, p0, out)/patch_nans_f64(b, n, p0, out)/' 'goal returns' vision vision
+    reject overlapping_bytetrack_scores 's/rank d < high/rank d ≤ high/' 'error: `omega`: the goal does not follow.*`high` = 0.*`rank d` = 0' tracker tracker proofs/Lib.antt
     (( count > 0 )) || exit 1
     echo "Negative shard $shard/$shards: $count of $index controls"
 fi

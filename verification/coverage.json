@@ -186,7 +186,7 @@
     "L4": 43,
     "L5": 0
   },
-  "negative_controls_registered": 69,
+  "negative_controls_registered": 70,
   "public_complete_pending_symbols": [
     "current_ui_framework",
     "get_trackbar_pos",

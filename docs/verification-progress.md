@@ -2,10 +2,10 @@
 
 - **Branch**: `verify/functional-coverage-100`
 - **Base commit (`main`)**: `23dea0c54d90cc5d6b48016689f342da3f88eda2`
-- **Audited full run**: [#121](https://github.com/Sakiel2025/RattleCV/actions/runs/52063491709) at `4aa1414`, 12 shards, 49 distinct mutations. [#117](https://github.com/Sakiel2025/RattleCV/actions/runs/51978722249) passed 47 controls at `7c6a79c`.
-- **Kernel review**: 28/266, 28/312. Eight historical paths were traced through the CLI, including the full pipeline for NumPy NMS. Soft-NMS now specifies the class gate, strict overlap comparison and integer decay. CLI op 4 now uses adaptive_classify_code with an exact grid decision contract. Run #120 failed to parse a multiline contract. Run #121 passed after formatting it correctly.
-- **Public contracts**: 0/551. The 163 constant checks cover value, type and export consistency only. ByteTrack tests cover thresholds, both stages, index mapping and unmatched outputs. A composition proof is still open.
-- **Evidence**: run `python verification/audit_run.py RUN.json JOBS.json LOGS.zip --revision 4aa1414` against the GitHub archive to reproduce kernel_run.json. Recompute coverage with `python verification/check_coverage.py`. Changing a tracked kernel, proof, build rule or verification workflow invalidates the archived kernel counts until a new full run is audited. The report trusts the reviewed archive and does not authenticate its origin.
+- **Historical full run**: [#121](https://github.com/Sakiel2025/RattleCV/actions/runs/52063491709) at `4aa1414`, 12 shards, 49 distinct mutations. [#117](https://github.com/Sakiel2025/RattleCV/actions/runs/51978722249) passed 47 controls at `7c6a79c`.
+- **Kernel review at #121**: 28/266, 28/312. Eight historical paths were traced through the CLI, including the full pipeline for NumPy NMS. Soft-NMS now specifies the class gate, strict overlap comparison and integer decay. CLI op 4 now uses adaptive_classify_code with an exact grid decision contract. Run #120 failed to parse a multiline contract. Run #121 passed after formatting it correctly.
+- **Public contracts**: [#127](https://github.com/Sakiel2025/RattleCV/actions/runs/52073753176) checked the stable registry query and its three mutations. See the [proof scope](../verification/registry-contract.md). The 163 constant checks cover value, type and export consistency only. ByteTrack tests cover thresholds, both stages, index mapping and unmatched outputs. A composition proof is still open.
+- **Evidence**: run `python verification/audit_run.py RUN.json JOBS.json LOGS.zip --revision 4aa1414` with the historical checker from that revision to reproduce its archived record. Recompute coverage with `python verification/check_coverage.py`. Changing a tracked kernel, proof, build rule or verification workflow invalidates the archived kernel counts until a new full run is audited. The report trusts the reviewed archive and does not authenticate its origin.
 
 - **Batch 7**: [#115](https://github.com/Sakiel2025/RattleCV/actions/runs/51968958196) passed verify, wheel and x86 checks. Negative shard 5 failed at wrong_convert_scale_abs. Its edit also rewrote sep_filter_1d_q15_gray and caused a parse error. The replacement now targets saturation in convert_scale_abs_pix only.
 - **Revalidation**: 44 prior controls plus independent OR, XOR and NOT mutations. Every control must change exactly one line. Restore the source after each rejection.
@@ -28,8 +28,16 @@
 - `unmap_coord_spec`, `MinMaxBound` + `extend_minmax`
 - `border_oob_3x3`, `border_coord_3x3`, `sample_border_3x3`, `gaussian_3x3_hwc3`, `gaussian_3x3_border`
 
+## Current work
+
+- The latest [coverage report](../verification/reports/latest.md) distinguishes audited results and unconfirmed candidates.
+- The morphological SIMD proof covers replicated edges, interior windows, short rows and scalar tails. Independent sliding-window tests exercise both gray and color inputs.
+- Op 192 now exposes postconditions for sub-operations 0 through 9, 14, 15 and 18 through 23. Arithmetic follows ordered binary64 operations, modulo NaN payloads. Selectors preserve the chosen operand. The Q8 branch of add_weighted has a separate integer specification.
+- ByteTrack has conditional injection and remainder theorems. Its full functional proof stays open. See the [contract](bytetrack-contract.md).
+- The [GUI scope](../verification/gui-contract.md) describes four local state operations. Browser event delivery and external I/O remain open.
+
 ## Next checks
 
-1. Prove the two-stage ByteTrack composition. Six Linux cases passed, including gating after assignment and tied costs.
+1. Prove the two-stage ByteTrack composition. Connect original-index mapping and assignment completeness to the conditional lemmas.
 2. Establish public argument and IPC refinement for the interval decision.
 3. Keep Python orchestration, IPC and GUI protocol obligations open until verified.

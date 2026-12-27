@@ -5336,7 +5336,7 @@
       "spec_ref": null
     },
     "bytetrack_associate": {
-      "audit_notes": "Python partitions detections, computes IoU, invokes op 174 twice, and remaps indices. Only hungarian_f64 has a native contract. Boundary tests cannot prove the two-stage composition.",
+      "audit_notes": "Threshold order proof and conditional two-stage injection/remainder lemmas. Python realization, floating costs, full assignment and index mapping remain open.",
       "backend": "cvextra",
       "baseline_group": "A2",
       "ci_status": "pending",
@@ -5345,12 +5345,22 @@
       "kernel_level": "L2",
       "kind": "operator",
       "missing_obligations": [
-        "independent_math_spec",
         "kernel_L4_functional_proof",
-        "dedicated_negative_control",
-        "public_python_ipc_contract_refinement"
+        "public_python_ipc_contract_refinement",
+        "hungarian_assignment_and_tie_breaking",
+        "float_cost_and_index_mapping",
+        "composition_negative_controls"
       ],
-      "negative_controls": [],
+      "negative_controls": [
+        "overlapping_bytetrack_scores"
+      ],
+      "partial_theorems": [
+        "tracker/proofs/Lib.antt::remapped_one_to_one",
+        "tracker/proofs/Lib.antt::ranked_stages_injective",
+        "tracker/proofs/Lib.antt::stages_remainder",
+        "tracker/proofs/Lib.antt::stages_remainder_converse",
+        "tracker/proofs/Lib.antt::high_remainder"
+      ],
       "public_api_level": "L0",
       "python_module": "rattlecv._imgproc",
       "rattle_impl_ref": null,
@@ -5360,8 +5370,8 @@
         "dedicated_negative_control",
         "public_python_ipc_contract_refinement"
       ],
-      "reviewed_spec": false,
-      "spec_ref": null
+      "reviewed_spec": true,
+      "spec_ref": "docs/bytetrack-contract.md"
     },
     "calc_back_project": {
       "audit_notes": "Pending Phase 1-7 formal audit and proof.",

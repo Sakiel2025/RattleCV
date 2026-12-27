@@ -21,7 +21,8 @@ def require(condition, message):
 ROOT = Path(__file__).resolve().parents[1]
 INPUTS = ("*.rt", "*.antt", "*.bzl", "BUILD.bazel", "*/BUILD.bazel", ".bazelrc",
           ".bazelversion", "MODULE.bazel", "MODULE.bazel.lock", "scripts/verify.sh",
-          "scripts/setup-ci.sh", ".github/workflows/verify.yml")
+          "scripts/setup-ci.sh", "scripts/check_theorem_rejection.py",
+          ".github/workflows/verify.yml")
 
 
 def input_digest(revision):

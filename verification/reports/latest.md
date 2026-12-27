@@ -22,7 +22,7 @@ Constant value, type and export checks: 163/163. These checks do not establish p
 
 - **Public contract proofs**: list_algorithms
 - **Public contracts awaiting CI**: current_ui_framework, get_trackbar_pos, get_window_image_rect, set_mouse_callback
-- **Registered negative controls in `scripts/verify.sh`**: 69
+- **Registered negative controls in `scripts/verify.sh`**: 70
 - **Kernel level distribution**: `{'L0': 224, 'L1': 0, 'L2': 272, 'L3': 12, 'L4': 43, 'L5': 0}`
 - **CI-Verified Kernel L4 symbols (0)**:
 - **Pending CI Kernel L4 symbols (43)**: `absdiff`, `adaptive_classify`, `add`, `add_weighted`, `bilinear_q8`, `bitwise_and`, `bitwise_not`, `bitwise_or`, `bitwise_xor`, `box_blur_3x3`, `clip_rect`, `compare_mask`, `conv3x3_i32`, `convert_scale_abs`, `count_non_zero`, `crop_roi`, `detect`, `dilate_3x3`, `diou_above`, `divide`, `erode_3x3`, `flip`, `gaussian_blur_3x3`, `giou_above`, `in_range`, `letterbox_unmap_rect`, `lut`, `magnitude`, `multiply`, `nms`, `patch_nans`, `pixel_max`, `pixel_min`, `rect32_iou_above`, `rgb_to_gray`, `rotate`, `scale_add`, `sobel_mag_3x3`, `soft_nms_score`, `sqrt`, `subtract`, `swap_rb`, `threshold_binary`
