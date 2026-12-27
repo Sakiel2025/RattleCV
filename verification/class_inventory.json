@@ -1,0 +1,539 @@
+{
+  "AKAZE": {
+    "declared_fields_and_properties": [],
+    "methods": [
+      "detectAndCompute"
+    ],
+    "module": "rattlecv._features_ext",
+    "required": [
+      "construction",
+      "state_invariants",
+      "failure_state",
+      "lifecycle",
+      "method:detectAndCompute"
+    ]
+  },
+  "ANN_MLP": {
+    "declared_fields_and_properties": [],
+    "methods": [
+      "predict",
+      "train"
+    ],
+    "module": "rattlecv._ml",
+    "required": [
+      "construction",
+      "state_invariants",
+      "failure_state",
+      "lifecycle",
+      "method:predict",
+      "method:train"
+    ]
+  },
+  "ArUcoDetector": {
+    "declared_fields_and_properties": [],
+    "methods": [
+      "detectMarkers"
+    ],
+    "module": "rattlecv._markers",
+    "required": [
+      "construction",
+      "state_invariants",
+      "failure_state",
+      "lifecycle",
+      "method:detectMarkers"
+    ]
+  },
+  "BFMatcher": {
+    "declared_fields_and_properties": [],
+    "methods": [
+      "knnMatch",
+      "match",
+      "radiusMatch"
+    ],
+    "module": "rattlecv._features_ext",
+    "required": [
+      "construction",
+      "state_invariants",
+      "failure_state",
+      "lifecycle",
+      "method:knnMatch",
+      "method:match",
+      "method:radiusMatch"
+    ]
+  },
+  "BRISK": {
+    "declared_fields_and_properties": [],
+    "methods": [
+      "detectAndCompute"
+    ],
+    "module": "rattlecv._features_ext",
+    "required": [
+      "construction",
+      "state_invariants",
+      "failure_state",
+      "lifecycle",
+      "method:detectAndCompute"
+    ]
+  },
+  "BackgroundSubtractorKNN": {
+    "declared_fields_and_properties": [],
+    "methods": [
+      "apply",
+      "get_background_image"
+    ],
+    "module": "rattlecv._video_photo",
+    "required": [
+      "construction",
+      "state_invariants",
+      "failure_state",
+      "lifecycle",
+      "method:apply",
+      "method:get_background_image"
+    ]
+  },
+  "BackgroundSubtractorMOG2": {
+    "declared_fields_and_properties": [],
+    "methods": [
+      "apply",
+      "get_background_image"
+    ],
+    "module": "rattlecv._video_photo",
+    "required": [
+      "construction",
+      "state_invariants",
+      "failure_state",
+      "lifecycle",
+      "method:apply",
+      "method:get_background_image"
+    ]
+  },
+  "Boost": {
+    "declared_fields_and_properties": [],
+    "methods": [
+      "predict",
+      "train"
+    ],
+    "module": "rattlecv._ml",
+    "required": [
+      "construction",
+      "state_invariants",
+      "failure_state",
+      "lifecycle",
+      "method:predict",
+      "method:train"
+    ]
+  },
+  "CascadeClassifier": {
+    "declared_fields_and_properties": [],
+    "methods": [
+      "detectMultiScale"
+    ],
+    "module": "rattlecv._markers",
+    "required": [
+      "construction",
+      "state_invariants",
+      "failure_state",
+      "lifecycle",
+      "method:detectMultiScale"
+    ]
+  },
+  "DMatch": {
+    "declared_fields_and_properties": [],
+    "methods": [],
+    "module": "rattlecv._features_ext",
+    "required": [
+      "construction",
+      "state_invariants",
+      "failure_state",
+      "lifecycle"
+    ]
+  },
+  "DTrees": {
+    "declared_fields_and_properties": [],
+    "methods": [
+      "predict",
+      "train"
+    ],
+    "module": "rattlecv._ml",
+    "required": [
+      "construction",
+      "state_invariants",
+      "failure_state",
+      "lifecycle",
+      "method:predict",
+      "method:train"
+    ]
+  },
+  "EM": {
+    "declared_fields_and_properties": [],
+    "methods": [
+      "predict",
+      "trainEM"
+    ],
+    "module": "rattlecv._ml",
+    "required": [
+      "construction",
+      "state_invariants",
+      "failure_state",
+      "lifecycle",
+      "method:predict",
+      "method:trainEM"
+    ]
+  },
+  "ExtraWorker": {
+    "declared_fields_and_properties": [
+      "has_shm"
+    ],
+    "methods": [
+      "__enter__",
+      "__exit__",
+      "can_use_shm",
+      "close",
+      "exchange",
+      "exchange_hdr_into",
+      "exchange_into",
+      "exchange_shm_into",
+      "exchange_var"
+    ],
+    "module": "native_worker",
+    "required": [
+      "construction",
+      "state_invariants",
+      "failure_state",
+      "lifecycle",
+      "method:__enter__",
+      "method:__exit__",
+      "method:can_use_shm",
+      "method:close",
+      "method:exchange",
+      "method:exchange_hdr_into",
+      "method:exchange_into",
+      "method:exchange_shm_into",
+      "method:exchange_var"
+    ]
+  },
+  "ExtraWorkerPool": {
+    "declared_fields_and_properties": [],
+    "methods": [
+      "__enter__",
+      "__exit__",
+      "close",
+      "dilate_3x3",
+      "erode_3x3",
+      "gaussian_blur_3x3",
+      "letterbox_batch",
+      "map",
+      "median_blur_3x3",
+      "resize_batch",
+      "rgb_to_gray",
+      "sobel_mag_3x3",
+      "threshold_binary"
+    ],
+    "module": "native_worker",
+    "required": [
+      "construction",
+      "state_invariants",
+      "failure_state",
+      "lifecycle",
+      "method:__enter__",
+      "method:__exit__",
+      "method:close",
+      "method:dilate_3x3",
+      "method:erode_3x3",
+      "method:gaussian_blur_3x3",
+      "method:letterbox_batch",
+      "method:map",
+      "method:median_blur_3x3",
+      "method:resize_batch",
+      "method:rgb_to_gray",
+      "method:sobel_mag_3x3",
+      "method:threshold_binary"
+    ]
+  },
+  "FlannIndex": {
+    "declared_fields_and_properties": [],
+    "methods": [
+      "knnSearch",
+      "radiusSearch"
+    ],
+    "module": "rattlecv._features_ext",
+    "required": [
+      "construction",
+      "state_invariants",
+      "failure_state",
+      "lifecycle",
+      "method:knnSearch",
+      "method:radiusSearch"
+    ]
+  },
+  "Frame": {
+    "declared_fields_and_properties": [
+      "minimum",
+      "p",
+      "q",
+      "rows"
+    ],
+    "methods": [],
+    "module": "rattlecv._core",
+    "required": [
+      "construction",
+      "state_invariants",
+      "failure_state",
+      "lifecycle"
+    ]
+  },
+  "HOGDescriptor": {
+    "declared_fields_and_properties": [],
+    "methods": [
+      "compute"
+    ],
+    "module": "rattlecv._features_ext",
+    "required": [
+      "construction",
+      "state_invariants",
+      "failure_state",
+      "lifecycle",
+      "method:compute"
+    ]
+  },
+  "KAZE": {
+    "declared_fields_and_properties": [],
+    "methods": [
+      "detectAndCompute"
+    ],
+    "module": "rattlecv._features_ext",
+    "required": [
+      "construction",
+      "state_invariants",
+      "failure_state",
+      "lifecycle",
+      "method:detectAndCompute"
+    ]
+  },
+  "KNearest": {
+    "declared_fields_and_properties": [],
+    "methods": [
+      "findNearest",
+      "train"
+    ],
+    "module": "rattlecv._ml",
+    "required": [
+      "construction",
+      "state_invariants",
+      "failure_state",
+      "lifecycle",
+      "method:findNearest",
+      "method:train"
+    ]
+  },
+  "KalmanBox": {
+    "declared_fields_and_properties": [],
+    "methods": [
+      "step"
+    ],
+    "module": "rattlecv._imgproc",
+    "required": [
+      "construction",
+      "state_invariants",
+      "failure_state",
+      "lifecycle",
+      "method:step"
+    ]
+  },
+  "KalmanFilter": {
+    "declared_fields_and_properties": [],
+    "methods": [
+      "correct",
+      "predict"
+    ],
+    "module": "rattlecv._video_photo",
+    "required": [
+      "construction",
+      "state_invariants",
+      "failure_state",
+      "lifecycle",
+      "method:correct",
+      "method:predict"
+    ]
+  },
+  "KeyPoint": {
+    "declared_fields_and_properties": [],
+    "methods": [],
+    "module": "rattlecv._features_ext",
+    "required": [
+      "construction",
+      "state_invariants",
+      "failure_state",
+      "lifecycle"
+    ]
+  },
+  "MSER": {
+    "declared_fields_and_properties": [],
+    "methods": [
+      "detectRegions"
+    ],
+    "module": "rattlecv._features_ext",
+    "required": [
+      "construction",
+      "state_invariants",
+      "failure_state",
+      "lifecycle",
+      "method:detectRegions"
+    ]
+  },
+  "NonFreeAlgorithmError": {
+    "declared_fields_and_properties": [],
+    "methods": [],
+    "module": "rattlecv._nonfree",
+    "required": [
+      "construction",
+      "state_invariants",
+      "failure_state",
+      "lifecycle"
+    ]
+  },
+  "PipelineInspector": {
+    "declared_fields_and_properties": [],
+    "methods": [
+      "__enter__",
+      "__exit__",
+      "step",
+      "summary"
+    ],
+    "module": "rattlecv._debug",
+    "required": [
+      "construction",
+      "state_invariants",
+      "failure_state",
+      "lifecycle",
+      "method:__enter__",
+      "method:__exit__",
+      "method:step",
+      "method:summary"
+    ]
+  },
+  "QRCodeDetector": {
+    "declared_fields_and_properties": [],
+    "methods": [
+      "detect",
+      "detectAndDecode"
+    ],
+    "module": "rattlecv._markers",
+    "required": [
+      "construction",
+      "state_invariants",
+      "failure_state",
+      "lifecycle",
+      "method:detect",
+      "method:detectAndDecode"
+    ]
+  },
+  "RTrees": {
+    "declared_fields_and_properties": [],
+    "methods": [
+      "predict",
+      "train"
+    ],
+    "module": "rattlecv._ml",
+    "required": [
+      "construction",
+      "state_invariants",
+      "failure_state",
+      "lifecycle",
+      "method:predict",
+      "method:train"
+    ]
+  },
+  "SIFT": {
+    "declared_fields_and_properties": [],
+    "methods": [
+      "detectAndCompute"
+    ],
+    "module": "rattlecv._features_ext",
+    "required": [
+      "construction",
+      "state_invariants",
+      "failure_state",
+      "lifecycle",
+      "method:detectAndCompute"
+    ]
+  },
+  "SVM": {
+    "declared_fields_and_properties": [],
+    "methods": [
+      "predict",
+      "train"
+    ],
+    "module": "rattlecv._ml",
+    "required": [
+      "construction",
+      "state_invariants",
+      "failure_state",
+      "lifecycle",
+      "method:predict",
+      "method:train"
+    ]
+  },
+  "StereoBM": {
+    "declared_fields_and_properties": [],
+    "methods": [
+      "compute"
+    ],
+    "module": "rattlecv._video_photo",
+    "required": [
+      "construction",
+      "state_invariants",
+      "failure_state",
+      "lifecycle",
+      "method:compute"
+    ]
+  },
+  "StereoSGBM": {
+    "declared_fields_and_properties": [],
+    "methods": [
+      "compute"
+    ],
+    "module": "rattlecv._video_photo",
+    "required": [
+      "construction",
+      "state_invariants",
+      "failure_state",
+      "lifecycle",
+      "method:compute"
+    ]
+  },
+  "Stitcher": {
+    "declared_fields_and_properties": [],
+    "methods": [
+      "stitch"
+    ],
+    "module": "rattlecv._features_ext",
+    "required": [
+      "construction",
+      "state_invariants",
+      "failure_state",
+      "lifecycle",
+      "method:stitch"
+    ]
+  },
+  "Worker": {
+    "declared_fields_and_properties": [],
+    "methods": [
+      "__enter__",
+      "__exit__",
+      "close",
+      "detect"
+    ],
+    "module": "native_worker",
+    "required": [
+      "construction",
+      "state_invariants",
+      "failure_state",
+      "lifecycle",
+      "method:__enter__",
+      "method:__exit__",
+      "method:close",
+      "method:detect"
+    ]
+  }
+}

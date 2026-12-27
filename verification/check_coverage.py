@@ -1,6 +1,7 @@
 """Audit the coverage inventory. Formal proof checking runs separately in Linux CI."""
 from __future__ import annotations
 
+import inspect
 import json
 import re
 import sys
@@ -43,6 +44,36 @@ def _check_ref_exists(ref: str | None) -> tuple[bool, str]:
         if not re.search(r"(?<![\w-])" + re.escape(sym) + r"(?![\w-])", txt):
             return False, f"symbol {sym!r} not found in {rel_path}"
     return True, "ok"
+
+
+def class_inventory():
+    """Enumerate the project API without executing descriptors or constructors."""
+    import rattlecv as rcv
+
+    names = json.loads(BASELINE_PATH.read_bytes())["groups"]["C_class"]
+    result = {}
+    for name in names:
+        cls = getattr(rcv, name)
+        if not inspect.isclass(cls):
+            raise TypeError(f"{name} no longer exports a class")
+        methods, fields = set(), set()
+        # Runtime-owned methods (e.g. BaseException.add_note) vary by Python version.
+        for owner in cls.__mro__:
+            if owner.__module__ == "builtins":
+                continue
+            for key, value in vars(owner).items():
+                if key in {"__enter__", "__exit__", "__call__", "__iter__", "__next__",
+                           "__getitem__", "__setitem__", "__len__", "__del__"} or not key.startswith("_"):
+                    if callable(value) or isinstance(value, (staticmethod, classmethod)):
+                        methods.add(key)
+                    else:
+                        fields.add(key)
+            fields.update(k for k in vars(owner).get("__annotations__", {}) if not k.startswith("_"))
+        result[name] = {"module": cls.__module__, "methods": sorted(methods),
+                        "declared_fields_and_properties": sorted(fields - methods),
+                        "required": ["construction", "state_invariants", "failure_state", "lifecycle"]
+                                    + ["method:" + m for m in sorted(methods)]}
+    return result
 
 
 def compute_coverage() -> tuple[dict, list[str]]:
@@ -112,8 +143,9 @@ def compute_coverage() -> tuple[dict, list[str]]:
             if cname not in rcv.__all__:
                 errors.append(f"Constant {cname!r} missing from rattlecv.__all__")
                 continue
-            if f"{cname}:" not in pyi_text:
-                errors.append(f"Constant {cname!r} missing from python/rattlecv/__init__.pyi")
+            annotations = re.findall(r"^" + re.escape(cname) + r":[ \t]*([^#\n]+)", pyi_text, re.M)
+            if not annotations or any(t.strip() != s["type"] for t in annotations):
+                errors.append(f"Constant {cname!r} missing or mistyped in python/rattlecv/__init__.pyi")
                 continue
             const_verified.add(cname)
     else:
@@ -162,13 +194,14 @@ def compute_coverage() -> tuple[dict, list[str]]:
             and ob.get("complete_path_inventory")
             and not ob.get("missing_obligations")
         ):
-            if name in groups["C_constant"]:
-                errors.append(f"{name}: constant consistency checks alone cannot prove a public contract")
-            elif ci_status == "verified":
-                public_verified.add(name)
+            # kernel_run.json attests kernel inputs only. No public proof
+            # backend has yet linked Python, IPC or class semantics to this build.
+            if not ob.get("required_obligations"):
+                errors.append(f"{name}: empty public obligation set")
+            if ci_status == "verified":
+                errors.append(f"{name}: kernel CI cannot attest public contract refinement")
             else:
                 public_pending.add(name)
-
 
     def _stat(target: set[str], passed: set[str]) -> dict:
         n = len(target)
@@ -269,8 +302,13 @@ def main() -> int:
         return 1
     rendered_json = json.dumps(cov, indent=2, sort_keys=True) + "\n"
     rendered_md = render_report(cov)
+    inventory_path = ROOT / "verification" / "class_inventory.json"
+    inventory = json.dumps(class_inventory(), indent=2, sort_keys=True) + "\n"
     fb = cov["frozen_baseline"]
     if "--check" in sys.argv:
+        if not inventory_path.is_file() or inventory_path.read_text(encoding="utf-8") != inventory:
+            print("Class API changed. Review and regenerate verification/class_inventory.json.", file=sys.stderr)
+            return 1
         if not COVERAGE_PATH.is_file() or COVERAGE_PATH.read_text(encoding="utf-8") != rendered_json:
             print("verification/coverage.json is out of sync; run `python3 verification/check_coverage.py`.", file=sys.stderr)
             return 1
@@ -284,6 +322,7 @@ def main() -> int:
             f"(+{fb['ABC_all_symbols']['public_complete_pending']['passed']} pending)."
         )
         return 0
+    inventory_path.write_text(inventory, encoding="utf-8")
     COVERAGE_PATH.write_text(rendered_json, encoding="utf-8")
     REPORT_PATH.parent.mkdir(parents=True, exist_ok=True)
     REPORT_PATH.write_text(rendered_md, encoding="utf-8")
