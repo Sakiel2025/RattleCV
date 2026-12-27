@@ -4476,24 +4476,24 @@
       "spec_ref": "verification/constants_spec.json"
     },
     "absdiff": {
-      "audit_notes": "Phase 1 Pilot 3: full AVX2 u8x32 SIMD + scalar tail equivalence proof on absdiff_simd_u8 (with wrong_absdiff_simd negative control); masked op 156 and f64 op 192 paths still pending so overall kernel level is honestly L3.",
+      "audit_notes": "Op 192 sub 4: arith_f64 with separately rounded IEEE operations modulo NaN payloads. Op 79 absdiff_simd_u8 and masked op 156 sub 8.",
       "backend": "cvextra",
       "baseline_group": "A2",
       "ci_status": "pending",
       "complete_path_inventory": true,
       "id": "SYM-197",
-      "kernel_level": "L3",
+      "kernel_level": "L4",
       "kind": "operator",
       "missing_obligations": [
-        "kernel_L4_functional_proof_masked_and_f64_paths",
         "public_python_ipc_contract_refinement"
       ],
       "negative_controls": [
+        "wrong_ieee_absdiff",
         "wrong_absdiff_simd"
       ],
       "public_api_level": "L0",
       "python_module": "rattlecv._imgproc",
-      "rattle_impl_ref": "vision/src/lib.rt::absdiff_simd_u8",
+      "rattle_impl_ref": "vision/src/lib.rt::arith_f64",
       "required_obligations": [
         "independent_math_spec",
         "kernel_L4_functional_proof",
@@ -4501,7 +4501,7 @@
         "public_python_ipc_contract_refinement"
       ],
       "reviewed_spec": true,
-      "spec_ref": "vision/specs/Lib.antt::absdiff_u8_spec"
+      "spec_ref": "vision/specs/Lib.antt::arith_sample"
     },
     "accumulate": {
       "audit_notes": "Pending Phase 1-7 formal audit and proof.",
@@ -4699,60 +4699,59 @@
       "spec_ref": null
     },
     "add": {
-      "audit_notes": "Pending Phase 1-7 formal audit and proof.",
+      "audit_notes": "Op 192 sub 0: arith_f64 with separately rounded IEEE operations modulo NaN payloads. Op 103 sat_add_simd_u8 and masked op 156 sub 0.",
       "backend": "cvextra",
       "baseline_group": "A2",
       "ci_status": "pending",
-      "complete_path_inventory": false,
+      "complete_path_inventory": true,
       "id": "SYM-205",
-      "kernel_level": "L2",
+      "kernel_level": "L4",
       "kind": "operator",
       "missing_obligations": [
-        "independent_math_spec",
-        "kernel_L4_functional_proof",
-        "dedicated_negative_control",
         "public_python_ipc_contract_refinement"
       ],
-      "negative_controls": [],
+      "negative_controls": [
+        "wrong_ieee_sum"
+      ],
       "public_api_level": "L0",
       "python_module": "rattlecv._imgproc",
-      "rattle_impl_ref": null,
+      "rattle_impl_ref": "vision/src/lib.rt::arith_f64",
       "required_obligations": [
         "independent_math_spec",
         "kernel_L4_functional_proof",
         "dedicated_negative_control",
         "public_python_ipc_contract_refinement"
       ],
-      "reviewed_spec": false,
-      "spec_ref": null
+      "reviewed_spec": true,
+      "spec_ref": "vision/specs/Lib.antt::arith_sample"
     },
     "add_weighted": {
-      "audit_notes": "Pending Phase 1-7 formal audit and proof.",
+      "audit_notes": "Op 192 sub 7: arith_f64 with separately rounded IEEE operations modulo NaN payloads. Op 83 add_weighted_q8_u8 specifies signed Q8 rounding with saturation via blend_sample.",
       "backend": "cvextra",
       "baseline_group": "A2",
       "ci_status": "pending",
-      "complete_path_inventory": false,
+      "complete_path_inventory": true,
       "id": "SYM-206",
-      "kernel_level": "L2",
+      "kernel_level": "L4",
       "kind": "operator",
       "missing_obligations": [
-        "independent_math_spec",
-        "kernel_L4_functional_proof",
-        "dedicated_negative_control",
         "public_python_ipc_contract_refinement"
       ],
-      "negative_controls": [],
+      "negative_controls": [
+        "wrong_ieee_weighted",
+        "wrong_q8_round"
+      ],
       "public_api_level": "L0",
       "python_module": "rattlecv._imgproc",
-      "rattle_impl_ref": null,
+      "rattle_impl_ref": "vision/src/lib.rt::arith_f64",
       "required_obligations": [
         "independent_math_spec",
         "kernel_L4_functional_proof",
         "dedicated_negative_control",
         "public_python_ipc_contract_refinement"
       ],
-      "reviewed_spec": false,
-      "spec_ref": null
+      "reviewed_spec": true,
+      "spec_ref": "vision/specs/Lib.antt::arith_sample"
     },
     "algorithm_info": {
       "audit_notes": "Pending Phase 1-7 formal audit and proof.",
@@ -10603,32 +10602,31 @@
       "spec_ref": "vision/specs/Lib.antt::lut_spec"
     },
     "magnitude": {
-      "audit_notes": "Pending Phase 1-7 formal audit and proof.",
+      "audit_notes": "Op 192 sub 9: arith_f64 with separately rounded IEEE operations modulo NaN payloads. Two squares, sum, square root. No rescaling to avoid intermediate overflow.",
       "backend": "cvextra",
       "baseline_group": "A2",
       "ci_status": "pending",
-      "complete_path_inventory": false,
+      "complete_path_inventory": true,
       "id": "SYM-420",
-      "kernel_level": "L2",
+      "kernel_level": "L4",
       "kind": "operator",
       "missing_obligations": [
-        "independent_math_spec",
-        "kernel_L4_functional_proof",
-        "dedicated_negative_control",
         "public_python_ipc_contract_refinement"
       ],
-      "negative_controls": [],
+      "negative_controls": [
+        "wrong_ieee_magnitude"
+      ],
       "public_api_level": "L0",
       "python_module": "rattlecv._linalg_core",
-      "rattle_impl_ref": null,
+      "rattle_impl_ref": "vision/src/lib.rt::arith_f64",
       "required_obligations": [
         "independent_math_spec",
         "kernel_L4_functional_proof",
         "dedicated_negative_control",
         "public_python_ipc_contract_refinement"
       ],
-      "reviewed_spec": false,
-      "spec_ref": null
+      "reviewed_spec": true,
+      "spec_ref": "vision/specs/Lib.antt::arith_sample"
     },
     "mahalanobis": {
       "audit_notes": "Pending Phase 1-7 formal audit and proof.",
@@ -11241,32 +11239,31 @@
       "spec_ref": null
     },
     "multiply": {
-      "audit_notes": "Pending Phase 1-7 formal audit and proof.",
+      "audit_notes": "Op 192 sub 2: arith_f64 with separately rounded IEEE operations modulo NaN payloads. Product rounded before scaling.",
       "backend": "cvextra",
       "baseline_group": "A2",
       "ci_status": "pending",
-      "complete_path_inventory": false,
+      "complete_path_inventory": true,
       "id": "SYM-443",
-      "kernel_level": "L2",
+      "kernel_level": "L4",
       "kind": "operator",
       "missing_obligations": [
-        "independent_math_spec",
-        "kernel_L4_functional_proof",
-        "dedicated_negative_control",
         "public_python_ipc_contract_refinement"
       ],
-      "negative_controls": [],
+      "negative_controls": [
+        "wrong_ieee_product"
+      ],
       "public_api_level": "L0",
       "python_module": "rattlecv._linalg_core",
-      "rattle_impl_ref": null,
+      "rattle_impl_ref": "vision/src/lib.rt::arith_f64",
       "required_obligations": [
         "independent_math_spec",
         "kernel_L4_functional_proof",
         "dedicated_negative_control",
         "public_python_ipc_contract_refinement"
       ],
-      "reviewed_spec": false,
-      "spec_ref": null
+      "reviewed_spec": true,
+      "spec_ref": "vision/specs/Lib.antt::arith_sample"
     },
     "named_window": {
       "audit_notes": "Pending Phase 1-7 formal audit and proof.",
@@ -12749,32 +12746,31 @@
       "spec_ref": null
     },
     "scale_add": {
-      "audit_notes": "Pending Phase 1-7 formal audit and proof.",
+      "audit_notes": "Op 192 sub 8: arith_f64 with separately rounded IEEE operations modulo NaN payloads. Multiply then add, without fusion.",
       "backend": "cvextra",
       "baseline_group": "A2",
       "ci_status": "pending",
-      "complete_path_inventory": false,
+      "complete_path_inventory": true,
       "id": "SYM-498",
-      "kernel_level": "L2",
+      "kernel_level": "L4",
       "kind": "operator",
       "missing_obligations": [
-        "independent_math_spec",
-        "kernel_L4_functional_proof",
-        "dedicated_negative_control",
         "public_python_ipc_contract_refinement"
       ],
-      "negative_controls": [],
+      "negative_controls": [
+        "wrong_ieee_scale_add"
+      ],
       "public_api_level": "L0",
       "python_module": "rattlecv._linalg_core",
-      "rattle_impl_ref": null,
+      "rattle_impl_ref": "vision/src/lib.rt::arith_f64",
       "required_obligations": [
         "independent_math_spec",
         "kernel_L4_functional_proof",
         "dedicated_negative_control",
         "public_python_ipc_contract_refinement"
       ],
-      "reviewed_spec": false,
-      "spec_ref": null
+      "reviewed_spec": true,
+      "spec_ref": "vision/specs/Lib.antt::arith_sample"
     },
     "scharr": {
       "audit_notes": "Pending Phase 1-7 formal audit and proof.",
@@ -13496,32 +13492,31 @@
       "spec_ref": null
     },
     "subtract": {
-      "audit_notes": "Pending Phase 1-7 formal audit and proof.",
+      "audit_notes": "Op 192 sub 1: arith_f64 with separately rounded IEEE operations modulo NaN payloads. Op 71 saturating_sub_simd_u8 and masked op 156 sub 1.",
       "backend": "cvextra",
       "baseline_group": "A2",
       "ci_status": "pending",
-      "complete_path_inventory": false,
+      "complete_path_inventory": true,
       "id": "SYM-527",
-      "kernel_level": "L2",
+      "kernel_level": "L4",
       "kind": "operator",
       "missing_obligations": [
-        "independent_math_spec",
-        "kernel_L4_functional_proof",
-        "dedicated_negative_control",
         "public_python_ipc_contract_refinement"
       ],
-      "negative_controls": [],
+      "negative_controls": [
+        "wrong_ieee_difference"
+      ],
       "public_api_level": "L0",
       "python_module": "rattlecv._imgproc",
-      "rattle_impl_ref": null,
+      "rattle_impl_ref": "vision/src/lib.rt::arith_f64",
       "required_obligations": [
         "independent_math_spec",
         "kernel_L4_functional_proof",
         "dedicated_negative_control",
         "public_python_ipc_contract_refinement"
       ],
-      "reviewed_spec": false,
-      "spec_ref": null
+      "reviewed_spec": true,
+      "spec_ref": "vision/specs/Lib.antt::arith_sample"
     },
     "sum_elems": {
       "audit_notes": "Pending Phase 1-7 formal audit and proof.",

@@ -6,8 +6,8 @@
   },
   "dynamic_current": {
     "kernel_L4_pending": {
-      "passed": 33,
-      "ratio": 0.059891,
+      "passed": 40,
+      "ratio": 0.072595,
       "total": 551
     },
     "kernel_L4_verified": {
@@ -30,8 +30,8 @@
   "frozen_baseline": {
     "ABC_all_symbols": {
       "kernel_L4_pending": {
-        "passed": 33,
-        "ratio": 0.059891,
+        "passed": 40,
+        "ratio": 0.072595,
         "total": 551
       },
       "kernel_L4_verified": {
@@ -52,8 +52,8 @@
     },
     "AB_all_ops": {
       "kernel_L4_pending": {
-        "passed": 33,
-        "ratio": 0.105769,
+        "passed": 40,
+        "ratio": 0.128205,
         "total": 312
       },
       "kernel_L4_verified": {
@@ -74,8 +74,8 @@
     },
     "A_non_python_ops": {
       "kernel_L4_pending": {
-        "passed": 33,
-        "ratio": 0.12406,
+        "passed": 40,
+        "ratio": 0.150376,
         "total": 266
       },
       "kernel_L4_verified": {
@@ -128,7 +128,10 @@
     }
   },
   "kernel_L4_pending_symbols": [
+    "absdiff",
     "adaptive_classify",
+    "add",
+    "add_weighted",
     "bilinear_q8",
     "bitwise_and",
     "bitwise_not",
@@ -150,6 +153,8 @@
     "in_range",
     "letterbox_unmap_rect",
     "lut",
+    "magnitude",
+    "multiply",
     "nms",
     "patch_nans",
     "pixel_max",
@@ -157,8 +162,10 @@
     "rect32_iou_above",
     "rgb_to_gray",
     "rotate",
+    "scale_add",
     "sobel_mag_3x3",
     "soft_nms_score",
+    "subtract",
     "swap_rb",
     "threshold_binary"
   ],
@@ -171,12 +178,12 @@
   "kernel_level_distribution": {
     "L0": 224,
     "L1": 0,
-    "L2": 281,
-    "L3": 13,
-    "L4": 33,
+    "L2": 275,
+    "L3": 12,
+    "L4": 40,
     "L5": 0
   },
-  "negative_controls_registered": 57,
+  "negative_controls_registered": 65,
   "public_complete_pending_symbols": [
     "list_algorithms"
   ],

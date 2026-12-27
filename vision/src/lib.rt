@@ -6517,6 +6517,15 @@ pub fn lut_u8(src: &[u8], n: usize, table: &[u8], dst: &mut [u8])
     }
 }
 
+#[total]
+fn blend_q8_pixel(x: u8, y: u8, p: i32, q: i32, r: i32) -> u8
+    ensures { result ≡ specs.blend_value x y p q r }
+{
+    let sum = (x as i64) * (p as i64) + (y as i64) * (q as i64) + (r as i64) + 128;
+    let value = if sum >= 0 { (sum as u64) / 256 } else { 0 };
+    if value >= 255 { 255 } else { value as u8 }
+}
+
 // Verified Q8 fixed-point saturating weighted sum:
 // dst[i] = clamp_u8(round((a[i] * alpha_q8 + b[i] * beta_q8 + gamma_q8) / 256)).
 #[total]
@@ -6530,23 +6539,15 @@ pub fn add_weighted_q8_u8(
     dst: &mut [u8],
 )
     requires { (n ≤ 201326592) × (length a.now ≡ n) × (length b.now ≡ n) × (length dst.old ≡ n) }
-    ensures { length dst.new ≡ n }
+    ensures {
+        (length dst.new ≡ n)
+        × specs.ElemSpec dst.new n (specs.blend_sample a.now b.now alpha_q8 beta_q8 gamma_q8)
+    }
 {
-    let aq = alpha_q8 as i64;
-    let bq = beta_q8 as i64;
-    let gq = gamma_q8 as i64;
     let mut i: usize = 0;
     while i < n {
         prove! { i < n };
-        let sum = (a[i] as i64) * aq + (b[i] as i64) * bq + gq + 128;
-        let q = if sum >= 0 { sum / 256 } else { 0 };
-        dst[i] = if q <= 0 {
-            0
-        } else if q >= 255 {
-            255
-        } else {
-            q as u8
-        };
+        dst[i] = blend_q8_pixel(a[i], b[i], alpha_q8, beta_q8, gamma_q8);
         i += 1;
     }
 }
@@ -20799,6 +20800,49 @@ fn extrema_f64(a: &[f64], b: &[f64], n: usize, mode: usize, dst: &mut [f64])
     }
 }
 
+// Each operator rounds independently. NaN payload selection occurs at the final store.
+#[total]
+fn arith_sample_f64(op: usize, a: f64, b: f64, alpha: f64, beta: f64, bias: f64) -> f64
+    ensures { specs.normalized result ≡ specs.arith_value op a b alpha beta bias }
+{
+    let x = std::num::MaybeNan::new(a);
+    let y = std::num::MaybeNan::new(b);
+    let p = std::num::MaybeNan::new(alpha);
+    let t = std::num::MaybeNan::new(beta);
+    let z = std::num::MaybeNan::new(bias);
+    let v = if op == 0 {
+        x + y
+    } else if op == 1 {
+        x - y
+    } else if op == 2 {
+        p * (x * y)
+    } else if op == 4 {
+        (x - y).abs()
+    } else if op == 7 {
+        ((p * x) + (t * y)) + z
+    } else if op == 8 {
+        (p * x) + y
+    } else {
+        ((x * x) + (y * y)).sqrt()
+    };
+    f64::from_bits(v.to_bits())
+}
+
+#[total]
+fn arith_f64(op: usize, a: &[f64], b: &[f64], n: usize, p: f64, q: f64, r: f64, dst: &mut [f64])
+    requires {
+        (n ≤ 16777216) × (length a.now ≡ n) × (length b.now ≡ n) × (length dst.old ≡ n)
+    }
+    ensures { (length dst.new ≡ n) × specs.RoundedPrefix dst.new n (specs.arith_sample op a.now b.now p q r) }
+{
+    let mut i: usize = 0;
+    while i < n {
+        prove! { i < n };
+        dst[i] = arith_sample_f64(op, a[i], b[i], p, q, r);
+        i += 1;
+    }
+}
+
 // sub_op: 0=add, 1=sub, 2=mul(p0*a*b), 3=div(p0*a/b), 4=absdiff, 5=min, 6=max,
 // 7=add_weighted(p0*a+p1*b+p2), 8=scale_add(p0*a+b), 9=magnitude, 10=phase(p0!=0 deg),
 // 11=exp, 12=log, 13=pow(a^p0), 14=sqrt, 15=patch_nans(p0), 16=polar_x(a*cos(b*p0)),
@@ -20822,6 +20866,10 @@ pub fn elemwise_f64(
     }
     ensures { length out.new ≡ n }
 {
+    if sub_op <= 2 || sub_op == 4 || sub_op == 7 || sub_op == 8 || sub_op == 9 {
+        arith_f64(sub_op, a, b, n, p0, p1, p2, out);
+        return;
+    }
     if sub_op == 5 || sub_op == 6 {
         extrema_f64(a, b, n, sub_op, out);
         return;
@@ -20847,22 +20895,8 @@ pub fn elemwise_f64(
         prove! { i < n };
         let av = a[i];
         let bv = b[i];
-        let res = if sub_op == 0 {
-            fadd(av, bv)
-        } else if sub_op == 1 {
-            fsub(av, bv)
-        } else if sub_op == 2 {
-            fmul(p0, fmul(av, bv))
-        } else if sub_op == 3 {
+        let res = if sub_op == 3 {
             if fabs_f64(bv) > 1e-300 { fdiv(fmul(p0, av), bv) } else { 0.0 }
-        } else if sub_op == 4 {
-            fabs_f64(fsub(av, bv))
-        } else if sub_op == 7 {
-            fadd(fadd(fmul(p0, av), fmul(p1, bv)), p2)
-        } else if sub_op == 8 {
-            fadd(fmul(p0, av), bv)
-        } else if sub_op == 9 {
-            fsqrt(fadd(fmul(av, av), fmul(bv, bv)))
         } else if sub_op == 10 {
             let mut ang = fatan2_f64(bv, av);
             if ang < 0.0 { ang = fadd(ang, 6.283185307179586); }

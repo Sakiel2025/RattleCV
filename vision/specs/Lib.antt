@@ -1,8 +1,9 @@
 from Prim.Native.Nat use ℕ, min, max, bit_and, bit_or, bit_xor, ◌*◌, ◌+◌, ◌-◌, ◌/◌, ◌%◌, ◌<◌, ◌≤◌, zero, suc
-from RattleIntegers.Integer use ℤ, pos, neg_ℤ, magnitude, ◌*ℤ◌, ◌+ℤ◌, ◌≤ℤ◌
-from std.Bool use Bool, cond, ◌&&◌, true
+from RattleIntegers.Integer use ℤ, pos, neg_ℤ, positive_part, magnitude, ◌*ℤ◌, ◌+ℤ◌, ◌≤ℤ◌
+from std.Bool use Bool, cond, ◌&&◌, true, false
 from std.Logic use ◌⊎◌
-from RattleIeee.Float use Float, binary64
+from RattleIeee.Float use Float, binary64, canonicalize, with_sign
+use RattleIeee.Arithmetic
 from RattleIeee.Compare use le, eq, lt
 from RattleIeee.Bits use of_bits
 from native.Bool use eqb, ltb, leb
@@ -554,3 +555,38 @@ extremum_value x y mode =
 abbrev pub extremum_sample : List Float → List Float → ℕ → ℕ → Float
 extremum_sample a b mode i =
     extremum_value (get_or a i f64_zero) (get_or b i f64_zero) mode
+
+-- Binary64 model with separate rounding at each operation, modulo NaN payloads.
+abbrev pub arith_value : ℕ → Float → Float → Float → Float → Float → Float
+arith_value op a b alpha beta bias =
+    let x = canonicalize a in
+    let y = canonicalize b in
+    let p = canonicalize alpha in
+    let t = canonicalize beta in
+    let z = canonicalize bias in
+    let plus = Arithmetic.add binary64 in
+    let times = Arithmetic.mul binary64 in
+    cond (eqb op 0) (plus x y)
+      (cond (eqb op 1) (Arithmetic.sub binary64 x y)
+      (cond (eqb op 2) (times p (times x y))
+      (cond (eqb op 4) (with_sign false (Arithmetic.sub binary64 x y))
+      (cond (eqb op 7) (plus (plus (times p x) (times t y)) z)
+      (cond (eqb op 8) (plus (times p x) y)
+        (Arithmetic.sqrt binary64 (plus (times x x) (times y y))))))))
+
+abbrev pub arith_sample : ℕ → List Float → List Float → Float → Float → Float → ℕ → Float
+arith_sample op a b p q r i =
+    arith_value op (get_or a i f64_zero) (get_or b i f64_zero) p q r
+
+abbrev pub RoundedPrefix : List Float → ℕ → (ℕ → Float) → Type 0
+RoundedPrefix dst n f = (i : ℕ) → i < n → canonicalize (get_or dst i f64_zero) ≡ f i
+
+abbrev pub normalized : Float → Float
+normalized = canonicalize
+
+abbrev pub blend_value : ℕ → ℕ → ℤ → ℤ → ℤ → ℕ
+blend_value x y p q r =
+    min (positive_part ((pos x *ℤ p) +ℤ (pos y *ℤ q) +ℤ r +ℤ pos 128) / 256) 255
+
+abbrev pub blend_sample : List ℕ → List ℕ → ℤ → ℤ → ℤ → ℕ → ℕ
+blend_sample a b p q r i = blend_value (get_or a i 0) (get_or b i 0) p q r

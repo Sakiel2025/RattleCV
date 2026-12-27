@@ -170,6 +170,14 @@ if [[ ${1:-} == --negative || ${1:-} == --negative-only ]]; then
     reject wrong_float_max '/fn extremum_sample_f64(/,/^}/s/if x > y/if x >= y/' 'goal returns' vision vision
     reject wrong_min_lane '/fn min_simd_u8(/,/^}/s/va\.simd_min(vb)/va.simd_max(vb)/' 'theorem:min_simd_u8-loop-i-preserved' vision vision
     reject wrong_max_lane '/fn max_simd_u8(/,/^}/s/va\.simd_max(vb)/va.simd_min(vb)/' 'theorem:max_simd_u8-loop-i-preserved' vision vision
+    reject wrong_ieee_sum '/fn arith_sample_f64(/,/^}/s/^        x + y$/        x - y/' 'goal returns' vision vision
+    reject wrong_ieee_difference '/fn arith_sample_f64(/,/^}/s/^        x - y$/        y - x/' 'goal returns' vision vision
+    reject wrong_ieee_product '/fn arith_sample_f64(/,/^}/s/^        p \* (x \* y)$/        p * (x + y)/' 'goal returns' vision vision
+    reject wrong_ieee_absdiff '/fn arith_sample_f64(/,/^}/s/^        (x - y)\.abs()$/        (x + y).abs()/' 'goal returns' vision vision
+    reject wrong_ieee_weighted '/fn arith_sample_f64(/,/^}/s/^        ((p \* x) + (t \* y)) + z$/        ((p * x) + (t * y)) - z/' 'goal returns' vision vision
+    reject wrong_ieee_scale_add '/fn arith_sample_f64(/,/^}/s/^        (p \* x) + y$/        (p * x) - y/' 'goal returns' vision vision
+    reject wrong_ieee_magnitude '/fn arith_sample_f64(/,/^}/s/^        ((x \* x) + (y \* y))\.sqrt()$/        ((x * x) + (x * y)).sqrt()/' 'goal returns' vision vision
+    reject wrong_q8_round '/fn blend_q8_pixel(/,/^}/s/+ 128;/+ 127;/' 'goal returns' vision vision
     (( count > 0 )) || exit 1
     echo "Negative shard $shard/$shards: $count of $index controls"
 fi

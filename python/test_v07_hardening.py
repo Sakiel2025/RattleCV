@@ -17,6 +17,36 @@ import rattlecv as rcv
 
 
 class FloatPatchTests(unittest.TestCase):
+    def test_binary64_rounding_order(self):
+        x = np.array([1., -1., -0., 1e-170, 1e308, np.inf, np.nan, 2.**53])
+        y = np.array([0.5, 0., 0., -1e-170, -2., -np.inf, 4., 1.])
+        with rcv.ExtraWorker() as worker, np.errstate(all="ignore"):
+            for op, args, expected in [
+                (rcv.add, (x, y), x + y),
+                (rcv.subtract, (x, y), x - y),
+                (rcv.multiply, (x, y, 0.25), 0.25 * (x * y)),
+                (rcv.absdiff, (x, y), np.abs(x - y)),
+                (rcv.add_weighted, (x, 0.25, y, -2., 1.), (0.25*x + (-2.)*y) + 1.),
+                (rcv.scale_add, (x, 0.25, y), 0.25*x + y),
+                (rcv.magnitude, (x, y), np.sqrt(x*x + y*y)),
+            ]:
+                with self.subTest(op=op.__name__):
+                    out = op(*args, worker=worker)
+                    np.testing.assert_array_equal(np.isnan(out), np.isnan(expected))
+                    keep = ~np.isnan(expected)
+                    np.testing.assert_array_equal(out[keep].view("<u8"), expected[keep].view("<u8"))
+
+    def test_blend_q8_saturation_and_half_steps(self):
+        a = np.arange(256, dtype=np.uint8)
+        b = a[::-1].copy()
+        with rcv.ExtraWorker() as worker:
+            for p, q, r in [(128, 0, 0), (-256, 512, -128), (0, 0, 255 * 256 - 128),
+                            (2147483647, -2147483648, 127)]:
+                expected = np.clip((a.astype(np.int64)*p + b.astype(np.int64)*q + r + 128)//256,
+                                   0, 255).astype(np.uint8)
+                out = rcv.add_weighted(a, p/256, b, q/256, r/256, worker=worker)
+                np.testing.assert_array_equal(out, expected)
+
     def test_extrema_ties_unordered_and_lane_boundaries(self):
         raw = np.array([0, 0x8000000000000000, 0x7ff8000000000051,
                         0xfff8000000000062, 0x7ff0000000000000, 0xfff0000000000000], dtype="<u8")
