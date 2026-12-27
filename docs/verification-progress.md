@@ -2,10 +2,10 @@
 
 - **Branch**: `verify/functional-coverage-100`
 - **Base commit (`main`)**: `23dea0c54d90cc5d6b48016689f342da3f88eda2`
-- **Audited full run**: [#118](https://github.com/Sakiel2025/RattleCV/actions/runs/52056708105) at `45719af`, 12 shards, 48 distinct mutations. [#117](https://github.com/Sakiel2025/RattleCV/actions/runs/51978722249) passed 47 controls at `7c6a79c`.
-- **Kernel review**: 27/266, 27/312. Eight historical paths were traced through the CLI, including the full pipeline for NumPy NMS. Soft-NMS now specifies the class gate, strict overlap comparison and integer decay. The old adaptive_classify label was removed because CLI op 4 calls a different function from adaptive_classify_u16.
+- **Audited full run**: [#121](https://github.com/Sakiel2025/RattleCV/actions/runs/52063491709) at `4aa1414`, 12 shards, 49 distinct mutations. [#117](https://github.com/Sakiel2025/RattleCV/actions/runs/51978722249) passed 47 controls at `7c6a79c`.
+- **Kernel review**: 28/266, 28/312. Eight historical paths were traced through the CLI, including the full pipeline for NumPy NMS. Soft-NMS now specifies the class gate, strict overlap comparison and integer decay. CLI op 4 now uses adaptive_classify_code with an exact grid decision contract. Run #120 failed to parse a multiline contract. Run #121 passed after formatting it correctly.
 - **Public contracts**: 0/551. The 163 constant checks cover value, type and export consistency only. ByteTrack tests cover thresholds, both stages, index mapping and unmatched outputs. A composition proof is still open.
-- **Evidence**: run `python verification/audit_run.py RUN.json JOBS.json LOGS.zip --revision 45719af` against the GitHub archive to reproduce kernel_run.json. Recompute coverage with `python verification/check_coverage.py`. Changing a tracked kernel, proof, build rule or verification workflow invalidates the archived kernel counts until a new full run is audited. The report trusts the reviewed archive and does not authenticate its origin.
+- **Evidence**: run `python verification/audit_run.py RUN.json JOBS.json LOGS.zip --revision 4aa1414` against the GitHub archive to reproduce kernel_run.json. Recompute coverage with `python verification/check_coverage.py`. Changing a tracked kernel, proof, build rule or verification workflow invalidates the archived kernel counts until a new full run is audited. The report trusts the reviewed archive and does not authenticate its origin.
 
 - **Batch 7**: [#115](https://github.com/Sakiel2025/RattleCV/actions/runs/51968958196) passed verify, wheel and x86 checks. Negative shard 5 failed at wrong_convert_scale_abs. Its edit also rewrote sep_filter_1d_q15_gray and caused a parse error. The replacement now targets saturation in convert_scale_abs_pix only.
 - **Revalidation**: 44 prior controls plus independent OR, XOR and NOT mutations. Every control must change exactly one line. Restore the source after each rejection.
@@ -30,6 +30,6 @@
 
 ## Next checks
 
-1. Check the two-stage ByteTrack cases against the real Hungarian kernel on Linux.
-2. Give the production adaptive_classify path a return-value specification and targeted negative control.
+1. Prove the two-stage ByteTrack composition. Six Linux cases passed, including gating after assignment and tied costs.
+2. Establish public argument and IPC refinement for the interval decision.
 3. Keep Python orchestration, IPC and GUI protocol obligations open until verified.

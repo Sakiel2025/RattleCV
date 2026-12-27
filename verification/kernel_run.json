@@ -1,7 +1,7 @@
 {
   "attempt": 1,
-  "controls": 48,
-  "input_digest": "847d9c6a35e01d5a9f167c2ecdcd0dd9cfa23076138ea5f8cd809ab09b10b699",
+  "controls": 49,
+  "input_digest": "dccbf3cb45efbe2be494e30d456845522e5611adbfe520b4d2e548f240d0fffb",
   "labels": [
     "invalid_rect",
     "wrong_area",
@@ -16,6 +16,7 @@
     "wrong_index",
     "inclusive_giou",
     "inclusive_diou",
+    "wrong_adaptive_threshold",
     "wrong_soft_class",
     "wrong_soft_nms",
     "wrong_bilinear",
@@ -52,7 +53,7 @@
     "duplicate_track",
     "kalman_var_grow"
   ],
-  "revision": "45719af742b88b81dea21b32878b9cbc7d1d34a5",
-  "run_id": 52056708105,
+  "revision": "4aa14144aa1234ad96ef531103c96810ace3a074",
+  "run_id": 52063491709,
   "shards": 12
 }
