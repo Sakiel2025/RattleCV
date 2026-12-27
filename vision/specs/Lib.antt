@@ -3,7 +3,7 @@ from RattleIntegers.Integer use ℤ, pos, neg_ℤ, magnitude, ◌*ℤ◌, ◌+�
 from std.Bool use Bool, cond, ◌&&◌, true
 from std.Logic use ◌⊎◌
 from RattleIeee.Float use Float, binary64
-from RattleIeee.Compare use le
+from RattleIeee.Compare use le, eq, lt
 from RattleIeee.Bits use of_bits
 from native.Bool use eqb, ltb, leb
 from std.List use List
@@ -533,3 +533,24 @@ dilate_3x3_hwc3 src w h x y c =
     let m1 = max (max (get_or src ((r1 + xm) * 3 + c) 0) (get_or src ((r1 + x) * 3 + c) 0)) (get_or src ((r1 + xp) * 3 + c) 0) in
     let m2 = max (max (get_or src ((r2 + xm) * 3 + c) 0) (get_or src ((r2 + x) * 3 + c) 0)) (get_or src ((r2 + xp) * 3 + c) 0) in
     max (max m0 m1) m2
+
+-- IEEE equality is non-reflexive exactly on NaNs. Identity here is
+-- propositional equality, preserving signed zero and the replacement itself.
+abbrev pub patch_value : Float → Float → Float
+patch_value x replacement = cond (eq x x) x replacement
+
+abbrev pub patched_sample : List Float → Float → ℕ → Float
+patched_sample src replacement i =
+    patch_value (get_or src i f64_zero) replacement
+
+abbrev pub FloatPrefix : List Float → ℕ → (ℕ → Float) → Type 0
+FloatPrefix dst n f = (i : ℕ) → i < n → get_or dst i f64_zero ≡ f i
+
+-- Strict comparison selects the right operand on ties and unordered inputs.
+abbrev pub extremum_value : Float → Float → ℕ → Float
+extremum_value x y mode =
+    cond (eqb mode 5) (cond (lt x y) x y) (cond (lt y x) x y)
+
+abbrev pub extremum_sample : List Float → List Float → ℕ → ℕ → Float
+extremum_sample a b mode i =
+    extremum_value (get_or a i f64_zero) (get_or b i f64_zero) mode

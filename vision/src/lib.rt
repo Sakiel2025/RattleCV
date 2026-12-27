@@ -20752,7 +20752,53 @@ pub fn copy_make_border_ext_u8(
     }
 }
 
-// Verified unified float64 elementwise math/comparison/spectrum kernel (op 192).
+// Op 192 floating-point selectors preserve the selected operand bits.
+#[total]
+fn patch_nan_sample(x: f64, replacement: f64) -> f64
+    ensures { result ≡ specs.patch_value x replacement }
+{
+    if x == x { x } else { replacement }
+}
+
+#[total]
+pub fn patch_nans_f64(src: &[f64], n: usize, replacement: f64, dst: &mut [f64])
+    requires { (n ≤ 16777216) × (length src.now ≡ n) × (length dst.old ≡ n) }
+    ensures { (length dst.new ≡ n) × specs.FloatPrefix dst.new n (specs.patched_sample src.now replacement) }
+{
+    let mut i: usize = 0;
+    while i < n {
+        prove! { i < n };
+        dst[i] = patch_nan_sample(src[i], replacement);
+        i += 1;
+    }
+}
+
+#[total]
+fn extremum_sample_f64(x: f64, y: f64, mode: usize) -> f64
+    ensures { result ≡ specs.extremum_value x y mode }
+{
+    if mode == 5 {
+        if x < y { x } else { y }
+    } else {
+        if x > y { x } else { y }
+    }
+}
+
+#[total]
+fn extrema_f64(a: &[f64], b: &[f64], n: usize, mode: usize, dst: &mut [f64])
+    requires {
+        (n ≤ 16777216) × (length a.now ≡ n) × (length b.now ≡ n) × (length dst.old ≡ n)
+    }
+    ensures { (length dst.new ≡ n) × specs.FloatPrefix dst.new n (specs.extremum_sample a.now b.now mode) }
+{
+    let mut i: usize = 0;
+    while i < n {
+        prove! { i < n };
+        dst[i] = extremum_sample_f64(a[i], b[i], mode);
+        i += 1;
+    }
+}
+
 // sub_op: 0=add, 1=sub, 2=mul(p0*a*b), 3=div(p0*a/b), 4=absdiff, 5=min, 6=max,
 // 7=add_weighted(p0*a+p1*b+p2), 8=scale_add(p0*a+b), 9=magnitude, 10=phase(p0!=0 deg),
 // 11=exp, 12=log, 13=pow(a^p0), 14=sqrt, 15=patch_nans(p0), 16=polar_x(a*cos(b*p0)),
@@ -20776,6 +20822,14 @@ pub fn elemwise_f64(
     }
     ensures { length out.new ≡ n }
 {
+    if sub_op == 5 || sub_op == 6 {
+        extrema_f64(a, b, n, sub_op, out);
+        return;
+    }
+    if sub_op == 15 {
+        patch_nans_f64(a, n, p0, out);
+        return;
+    }
     if sub_op == 24 {
         let mut k: usize = 0;
         while k + 1 < n {
@@ -20803,10 +20857,6 @@ pub fn elemwise_f64(
             if fabs_f64(bv) > 1e-300 { fdiv(fmul(p0, av), bv) } else { 0.0 }
         } else if sub_op == 4 {
             fabs_f64(fsub(av, bv))
-        } else if sub_op == 5 {
-            if av < bv { av } else { bv }
-        } else if sub_op == 6 {
-            if av > bv { av } else { bv }
         } else if sub_op == 7 {
             fadd(fadd(fmul(p0, av), fmul(p1, bv)), p2)
         } else if sub_op == 8 {
@@ -20826,8 +20876,6 @@ pub fn elemwise_f64(
             if ax <= 1e-300 { if p0 == 0.0 { 1.0 } else { 0.0 } } else { fexp_f64(fmul(p0, flog_pos_f64(ax))) }
         } else if sub_op == 14 {
             if av > 0.0 { fsqrt(av) } else { 0.0 }
-        } else if sub_op == 15 {
-            if av == av { av } else { p0 }
         } else if sub_op == 16 {
             fmul(av, fcos_f64(fmul(bv, p0)))
         } else if sub_op == 17 {

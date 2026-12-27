@@ -11681,32 +11681,31 @@
       "spec_ref": "vision/specs/Lib.antt::sum_list"
     },
     "patch_nans": {
-      "audit_notes": "Pending Phase 1-7 formal audit and proof.",
+      "audit_notes": "Op 192 sub 15. For every position keep a self-equal IEEE value, otherwise return the supplied replacement.",
       "backend": "cvextra",
       "baseline_group": "A2",
       "ci_status": "pending",
-      "complete_path_inventory": false,
+      "complete_path_inventory": true,
       "id": "SYM-459",
-      "kernel_level": "L2",
+      "kernel_level": "L4",
       "kind": "operator",
       "missing_obligations": [
-        "independent_math_spec",
-        "kernel_L4_functional_proof",
-        "dedicated_negative_control",
         "public_python_ipc_contract_refinement"
       ],
-      "negative_controls": [],
+      "negative_controls": [
+        "wrong_nan_replacement"
+      ],
       "public_api_level": "L0",
       "python_module": "rattlecv._linalg_core",
-      "rattle_impl_ref": null,
+      "rattle_impl_ref": "vision/src/lib.rt::patch_nans_f64",
       "required_obligations": [
         "independent_math_spec",
         "kernel_L4_functional_proof",
         "dedicated_negative_control",
         "public_python_ipc_contract_refinement"
       ],
-      "reviewed_spec": false,
-      "spec_ref": null
+      "reviewed_spec": true,
+      "spec_ref": "vision/specs/Lib.antt::patched_sample"
     },
     "pca_compute": {
       "audit_notes": "Pending Phase 1-7 formal audit and proof.",
@@ -11899,60 +11898,60 @@
       "spec_ref": null
     },
     "pixel_max": {
-      "audit_notes": "Pending Phase 1-7 formal audit and proof.",
+      "audit_notes": "Op 104 mode 1 uses min_max_simd_u8, op 156 sub 7 uses masked_core_op_u8, op 192 sub 6 uses extrema_f64. Strict IEEE comparison selects the second argument on ties and unordered values.",
       "backend": "cvextra",
       "baseline_group": "A2",
       "ci_status": "pending",
-      "complete_path_inventory": false,
+      "complete_path_inventory": true,
       "id": "SYM-467",
-      "kernel_level": "L2",
+      "kernel_level": "L4",
       "kind": "operator",
       "missing_obligations": [
-        "independent_math_spec",
-        "kernel_L4_functional_proof",
-        "dedicated_negative_control",
         "public_python_ipc_contract_refinement"
       ],
-      "negative_controls": [],
+      "negative_controls": [
+        "wrong_float_max",
+        "wrong_max_lane"
+      ],
       "public_api_level": "L0",
       "python_module": "rattlecv._imgproc",
-      "rattle_impl_ref": null,
+      "rattle_impl_ref": "vision/src/lib.rt::extrema_f64",
       "required_obligations": [
         "independent_math_spec",
         "kernel_L4_functional_proof",
         "dedicated_negative_control",
         "public_python_ipc_contract_refinement"
       ],
-      "reviewed_spec": false,
-      "spec_ref": null
+      "reviewed_spec": true,
+      "spec_ref": "vision/specs/Lib.antt::extremum_sample"
     },
     "pixel_min": {
-      "audit_notes": "Pending Phase 1-7 formal audit and proof.",
+      "audit_notes": "Op 104 mode 0 uses min_max_simd_u8, op 156 sub 6 uses masked_core_op_u8, op 192 sub 5 uses extrema_f64. Strict IEEE comparison selects the second argument on ties and unordered values.",
       "backend": "cvextra",
       "baseline_group": "A2",
       "ci_status": "pending",
-      "complete_path_inventory": false,
+      "complete_path_inventory": true,
       "id": "SYM-468",
-      "kernel_level": "L2",
+      "kernel_level": "L4",
       "kind": "operator",
       "missing_obligations": [
-        "independent_math_spec",
-        "kernel_L4_functional_proof",
-        "dedicated_negative_control",
         "public_python_ipc_contract_refinement"
       ],
-      "negative_controls": [],
+      "negative_controls": [
+        "wrong_float_min",
+        "wrong_min_lane"
+      ],
       "public_api_level": "L0",
       "python_module": "rattlecv._imgproc",
-      "rattle_impl_ref": null,
+      "rattle_impl_ref": "vision/src/lib.rt::extrema_f64",
       "required_obligations": [
         "independent_math_spec",
         "kernel_L4_functional_proof",
         "dedicated_negative_control",
         "public_python_ipc_contract_refinement"
       ],
-      "reviewed_spec": false,
-      "spec_ref": null
+      "reviewed_spec": true,
+      "spec_ref": "vision/specs/Lib.antt::extremum_sample"
     },
     "point_polygon_test": {
       "audit_notes": "Pending Phase 1-7 formal audit and proof.",

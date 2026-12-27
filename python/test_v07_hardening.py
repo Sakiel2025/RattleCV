@@ -16,6 +16,39 @@ import numpy as np
 import rattlecv as rcv
 
 
+class FloatPatchTests(unittest.TestCase):
+    def test_extrema_ties_unordered_and_lane_boundaries(self):
+        raw = np.array([0, 0x8000000000000000, 0x7ff8000000000051,
+                        0xfff8000000000062, 0x7ff0000000000000, 0xfff0000000000000], dtype="<u8")
+        x, y = np.meshgrid(raw.view("<f8"), raw.view("<f8"))
+        with rcv.ExtraWorker() as worker:
+            for op, cmp, reference in [(rcv.pixel_min, np.less, np.minimum),
+                                        (rcv.pixel_max, np.greater, np.maximum)]:
+                expected = np.where(cmp(x, y), x, y)
+                actual = op(x, y, worker=worker)
+                np.testing.assert_array_equal(actual.view("<u8"), expected.view("<u8"))
+                for n in (1, 31, 32, 33, 64, 65):
+                    a = np.arange(n, dtype=np.uint8).reshape(1, n)
+                    b = np.ascontiguousarray(a[:, ::-1])
+                    mask = (a % 3).astype(np.uint8)
+                    np.testing.assert_array_equal(op(a, b, worker=worker), reference(a, b))
+                    np.testing.assert_array_equal(op(a, b, mask=mask, worker=worker),
+                                                  np.where(mask, reference(a, b), 0))
+
+    def test_nan_replacement_preserves_bits(self):
+        raw = np.array([0, 1, 0x8000000000000000, 0x7ff0000000000000,
+                        0xfff0000000000000, 0x7ff8000000000042,
+                        0xfff8000000000011, 0x7ff0000000000001], dtype="<u8")
+        arr = raw.view("<f8").reshape(2, 4)
+        with rcv.ExtraWorker() as worker:
+            for replacement in (-0.0, 7.25, float("inf"), raw.view("<f8")[5]):
+                expected = raw.copy()
+                expected[5:] = np.array([replacement], dtype="<f8").view("<u8")[0]
+                out = rcv.patch_nans(arr, replacement, worker=worker)
+                self.assertEqual(out.shape, arr.shape)
+                np.testing.assert_array_equal(out.view("<u8").ravel(), expected)
+
+
 class MorphologyLaneTests(unittest.TestCase):
     def test_replicated_edges_and_simd_tail(self):
         rng = np.random.default_rng(183)
