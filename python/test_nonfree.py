@@ -39,6 +39,25 @@ REVIEW_PENDING_EXPECTED = {
 
 
 class NonFreeRegistryTests(unittest.TestCase):
+    def test_inaccessible_optional_backend(self):
+        with patch.dict(os.environ, {"RATTLECV_NONFREE_BIN": "missing-backend"}), \
+             patch.object(Path, "is_file", side_effect=OSError("unreachable")):
+            self.assertFalse(nonfree_enabled())
+
+    def test_info_uses_single_backend_snapshot(self):
+        for restricted in (False, True):
+            for enabled in (False, True):
+                entry = {"requires_nonfree": restricted, "details": ["original"]}
+                with patch("rattlecv._nonfree._load_registry", return_value={"entries": {"x": entry}}), \
+                     patch("rattlecv._nonfree.nonfree_enabled", side_effect=[enabled, not enabled]) as probe:
+                    result = algorithm_info("x")
+                    probe.assert_called_once_with()
+                    self.assertIs(result["available"], enabled or not restricted)
+                    self.assertIs(result["nonfree_backend_enabled"], enabled)
+                    result["details"].clear()
+                    self.assertEqual(entry["details"], ["original"])
+
+
     def test_all_public_exports_registered_and_honest(self):
         lazy = ("Worker", "ExtraWorker", "ExtraWorkerPool", "adaptive_detect")
         expected = set(rcv.__all__) | set(lazy)

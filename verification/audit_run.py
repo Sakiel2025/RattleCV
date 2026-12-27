@@ -94,7 +94,7 @@ def main():
     logs = {}
     with zipfile.ZipFile(args.archive) as archive:
         for path in archive.namelist():
-            match = re.fullmatch(r"\d+_(negative \(\d+\))\.txt", path)
+            match = re.fullmatch(r"\d+_(negative \(\d+\)|verify)\.txt", path)
             if match:
                 name = match[1]
                 require(name not in logs, "Duplicate job log")
@@ -102,6 +102,14 @@ def main():
     evidence = audit(run, jobs["jobs"], logs, revision, source)
     evidence["input_digest"] = input_digest(revision)
     evidence["labels"] = re.findall(r"^\s*reject\s+(\w+)\s+", source, re.M)
+    tracked = subprocess.check_output(
+        ["git", "ls-tree", "-r", "--name-only", revision, "verification/registry_proof.py"],
+        cwd=ROOT)
+    if tracked:
+        markers = re.findall(r"^\S+Z REGISTRY_PROOF list_algorithms stable_filter 3 ([0-9a-f]{64})\s*$",
+                             logs.get("verify", ""), re.M)
+        require(len(markers) == 1, "Missing or repeated registry proof result")
+        evidence["registry_digest"] = markers[0]
     print(json.dumps(evidence, indent=2, sort_keys=True))
 
 

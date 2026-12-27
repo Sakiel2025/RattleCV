@@ -40,31 +40,39 @@ def _load_registry() -> Dict[str, Any]:
     return _REGISTRY_CACHE
 
 
+def _backend_file(path: Path) -> bool:
+    """Treat inaccessible optional binaries, including stale WSL links, as absent."""
+    try:
+        return path.is_file()
+    except OSError:
+        return False
+
+
 def _nonfree_cmd() -> Optional[List[str]]:
     custom = os.environ.get("RATTLECV_NONFREE_BIN")
     if custom:
         p = Path(custom)
         if os.name != "nt":
-            return [str(p)] if p.is_file() else None
+            return [str(p)] if _backend_file(p) else None
         if custom.startswith("/"):
             distro = os.environ.get("RATTLECV_WSL", "Ubuntu-24.04")
             return ["wsl", "-d", distro, "--", custom]
-        return [str(p)] if p.is_file() else None
+        return [str(p)] if _backend_file(p) else None
 
     bundled = Path(__file__).resolve().parent / "_bin" / "cvnonfree"
-    if os.name != "nt" and bundled.is_file():
+    if os.name != "nt" and _backend_file(bundled):
         return [str(bundled)]
 
     # Development checkout fallback (only if explicitly built via --//nonfree:enable_nonfree=true)
     local_bin = ROOT / "bazel-bin" / "nonfree" / "cvnonfree"
     if os.name == "nt":
-        if not local_bin.is_file():
+        if not _backend_file(local_bin):
             return None
         distro = os.environ.get("RATTLECV_WSL", "Ubuntu-24.04")
         drive = ROOT.drive.rstrip(":").lower()
         rest = ROOT.as_posix().split(":", 1)[1]
         return ["wsl", "-d", distro, "--", f"/mnt/{drive}{rest}/bazel-bin/nonfree/cvnonfree"]
-    return [str(local_bin)] if local_bin.is_file() else None
+    return [str(local_bin)] if _backend_file(local_bin) else None
 
 
 def _probe_nonfree_backend(cmd: Optional[List[str]]) -> bool:
@@ -83,18 +91,11 @@ def _probe_nonfree_backend(cmd: Optional[List[str]]) -> bool:
 
 
 def nonfree_enabled() -> bool:
-    """Return True iff a verified optional cvnonfree backend is installed and passes handshake.
+    """Return True when the selected backend passes the capability handshake.
 
-    Runtime environment variables alone cannot enable nonfree functionality without a real
-    cvnonfree binary built with ``--//nonfree:enable_nonfree=true``.
+    The handshake checks protocol compatibility. It does not authenticate a custom executable.
     """
     return _probe_nonfree_backend(_nonfree_cmd())
-
-
-def _is_entry_available(entry: Dict[str, Any]) -> bool:
-    if entry.get("requires_nonfree", False):
-        return nonfree_enabled()
-    return True
 
 
 def algorithm_info(name: str) -> Dict[str, Any]:
@@ -109,8 +110,9 @@ def algorithm_info(name: str) -> Dict[str, Any]:
         raise KeyError(f"Unknown RattleCV symbol or algorithm: {name!r}")
     info = copy.deepcopy(entries[name])
     info["name"] = name
-    info["available"] = _is_entry_available(info)
-    info["nonfree_backend_enabled"] = nonfree_enabled()
+    enabled = nonfree_enabled()
+    info["available"] = enabled if info.get("requires_nonfree", False) else True
+    info["nonfree_backend_enabled"] = enabled
     return info
 
 

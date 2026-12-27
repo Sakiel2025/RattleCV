@@ -10,7 +10,7 @@ Constant value, type and export checks: 163/163. These checks do not establish p
 | --- | ---: | ---: | ---: | ---: | ---: |
 | A (Original non-Python ops) | 28/266 | 0 | 0/266 | 0 | 266/266 |
 | A + B (All operators) | 28/312 | 0 | 0/312 | 0 | 312/312 |
-| A + B + C (All public symbols) | 28/551 | 0 | 0/551 | 0 | 551/551 |
+| A + B + C (All public symbols) | 28/551 | 0 | 0/551 | 1 | 551/551 |
 
 ## Group C Contract Verification Breakdown (Separate from Algorithm Mathematical Proofs)
 

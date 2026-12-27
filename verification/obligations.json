@@ -10500,26 +10500,28 @@
       "spec_ref": "vision/specs/Lib.antt::unmap_coord_spec"
     },
     "list_algorithms": {
-      "audit_notes": "Pending Phase 1-7 formal audit and proof.",
+      "audit_notes": "Stable-filter induction on finite registry snapshots, with loader and public export checks. See registry-contract.md for domain and trusted base.",
       "backend": "python",
       "baseline_group": "C_nonfree_api",
       "ci_status": "pending",
-      "complete_path_inventory": false,
+      "complete_path_inventory": true,
       "id": "SYM-416",
       "kernel_level": "L0",
       "kind": "nonfree_api",
-      "missing_obligations": [
-        "public_contract_spec_and_verification"
+      "missing_obligations": [],
+      "negative_controls": [
+        "status_inversion",
+        "wrong_maturity_guard",
+        "wrong_emission"
       ],
-      "negative_controls": [],
-      "public_api_level": "L0",
+      "public_api_level": "L4",
       "python_module": "rattlecv._nonfree",
       "rattle_impl_ref": null,
       "required_obligations": [
         "public_contract_spec_and_verification"
       ],
-      "reviewed_spec": false,
-      "spec_ref": null
+      "reviewed_spec": true,
+      "spec_ref": "verification/registry-contract.md"
     },
     "load_window_parameters": {
       "audit_notes": "Pending Phase 1-7 formal audit and proof.",

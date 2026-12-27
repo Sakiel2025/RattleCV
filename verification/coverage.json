@@ -16,8 +16,8 @@
       "total": 551
     },
     "public_complete_pending": {
-      "passed": 0,
-      "ratio": 0.0,
+      "passed": 1,
+      "ratio": 0.001815,
       "total": 551
     },
     "public_complete_verified": {
@@ -40,8 +40,8 @@
         "total": 551
       },
       "public_complete_pending": {
-        "passed": 0,
-        "ratio": 0.0,
+        "passed": 1,
+        "ratio": 0.001815,
         "total": 551
       },
       "public_complete_verified": {
@@ -172,7 +172,9 @@
     "L5": 0
   },
   "negative_controls_registered": 49,
-  "public_complete_pending_symbols": [],
+  "public_complete_pending_symbols": [
+    "list_algorithms"
+  ],
   "public_complete_verified_symbols": [],
   "schema_version": 4
 }

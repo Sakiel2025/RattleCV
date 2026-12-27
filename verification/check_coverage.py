@@ -79,6 +79,10 @@ def class_inventory():
 
 def compute_coverage() -> tuple[dict, list[str]]:
     import rattlecv as rcv
+    import registry_proof
+    registry_proof.verify()
+    registry_digest = registry_proof.fingerprint()
+    print("REGISTRY_PROOF list_algorithms stable_filter 3 " + registry_digest)
 
     baseline = json.loads(BASELINE_PATH.read_text(encoding="utf-8"))
     obligations = json.loads(OBLIGATIONS_PATH.read_text(encoding="utf-8"))["obligations"]
@@ -195,12 +199,21 @@ def compute_coverage() -> tuple[dict, list[str]]:
             and ob.get("complete_path_inventory")
             and not ob.get("missing_obligations")
         ):
-            # kernel_run.json attests kernel inputs only. No public proof
-            # backend has yet linked Python, IPC or class semantics to this build.
-            if not ob.get("required_obligations"):
-                errors.append(f"{name}: empty public obligation set")
+            if name != "list_algorithms" or ob.get("required_obligations") != [
+                "public_contract_spec_and_verification"
+            ] or ob.get("spec_ref") != "verification/registry-contract.md" or ob.get(
+                "negative_controls"
+            ) != ["status_inversion", "wrong_maturity_guard", "wrong_emission"]:
+                errors.append(f"{name}: no matching public proof backend")
+                continue
             if ci_status == "verified":
-                errors.append(f"{name}: kernel CI cannot attest public contract refinement")
+                record = json.loads((ROOT / "verification/registry_run.json").read_bytes())
+                if (record.get("registry_digest") != registry_digest or not current_run
+                        or record.get("input_digest") != evidence["input_digest"]
+                        or record.get("run_id") != ob.get("public_run_id")):
+                    errors.append(f"{name}: stale public proof evidence")
+                    continue
+                public_verified.add(name)
             else:
                 public_pending.add(name)
 
