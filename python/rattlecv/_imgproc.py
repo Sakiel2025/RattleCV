@@ -1020,9 +1020,26 @@ def crop_roi(image, x, y, width, height, *, stride=None, worker=None):
 
 
 def rect32_iou_above(a, b, p, q, *, worker=None):
-    """Exact overflow-free u32-coordinate IoU > p/q comparison via verified Rattle kernel."""
+    """Return whether the IoU of two nondegenerate u32 rectangles exceeds p/q.
+
+    Each rectangle contains four integer coordinates (x1, y1, x2, y2).
+    Invalid shapes, coordinate ranges and u16 fractions raise ValueError.
+    Non-integer fields raise TypeError. Invalid worker replies raise RuntimeError.
+    """
+    a, b = tuple(a), tuple(b)
+    if len(a) != 4 or len(b) != 4:
+        raise ValueError("each rectangle must have four coordinates")
+    a, b = tuple(map(operator.index, a)), tuple(map(operator.index, b))
+    p, q = operator.index(p), operator.index(q)
+    for x1, y1, x2, y2 in (a, b):
+        if not (0 <= x1 < x2 <= 0xffffffff and 0 <= y1 < y2 <= 0xffffffff):
+            raise ValueError("expected a nondegenerate u32 rectangle")
+    if not 0 <= p <= q <= 65535 or q == 0:
+        raise ValueError("expected 0 <= p <= q <= 65535 with q positive")
     payload = struct.pack("<H8I2H", 42, *a, *b, p, q)
     raw = worker.exchange(payload, 1) if worker is not None else _run(payload)
+    if not isinstance(raw, (bytes, bytearray)) or raw not in (b"\x00", b"\x01"):
+        raise RuntimeError("invalid cvextra op 42 boolean reply")
     return bool(raw[0])
 
 

@@ -6,6 +6,7 @@ import struct
 import sys
 import tempfile
 import unittest
+from unittest.mock import Mock, patch
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -13,6 +14,41 @@ sys.path.insert(0, str(ROOT / "python"))
 
 import numpy as np
 import rattlecv as rcv
+
+
+class Rect32WireTests(unittest.TestCase):
+    A = (1, 2, 0x12345678, 0xffffffff)
+    B = (5, 6, 7, 8)
+
+    def test_both_wire_paths(self):
+        expected = bytes.fromhex("2a00 01000000 02000000 78563412 ffffffff "
+                                 "05000000 06000000 07000000 08000000 3412 ffff")
+        worker = Mock()
+        for reply in [bytes([0]), bytes([1]), bytes(), bytes([2]), bytes([1, 0])]:
+            with self.subTest(reply=reply), patch("rattlecv._imgproc._run", return_value=reply) as run:
+                worker.exchange.reset_mock()
+                worker.exchange.return_value = reply
+                for route in (None, worker):
+                    args = (self.A, self.B, 0x1234, 65535)
+                    if len(reply) == 1 and reply[0] <= 1:
+                        self.assertIs(rcv.rect32_iou_above(*args, worker=route), bool(reply[0]))
+                    else:
+                        with self.assertRaises(RuntimeError):
+                            rcv.rect32_iou_above(*args, worker=route)
+                run.assert_called_once_with(expected)
+                worker.exchange.assert_called_once_with(expected, 1)
+
+    def test_invalid_inputs_never_reach_transport(self):
+        worker = Mock()
+        for args in [(self.A, self.B, 0, 0), (self.A, self.B, 2, 1),
+                     (self.A, self.B, -1, 1), (self.A, self.B, 0, 65536),
+                     (self.A[:3], (4,) + self.B, 1, 2),
+                     ((0, 0, 0, 1), self.B, 1, 2), (self.A, (0, 0, 1, 2**32), 1, 2)]:
+            with self.subTest(args=args), self.assertRaises(ValueError):
+                rcv.rect32_iou_above(*args, worker=worker)
+        with self.assertRaises(TypeError):
+            rcv.rect32_iou_above(self.A, self.B, 0.5, 1, worker=worker)
+        worker.exchange.assert_not_called()
 
 
 class ByteTrackContractTests(unittest.TestCase):
