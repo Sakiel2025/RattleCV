@@ -6,13 +6,13 @@
   },
   "dynamic_current": {
     "kernel_L4_pending": {
-      "passed": 0,
-      "ratio": 0.0,
+      "passed": 28,
+      "ratio": 0.050817,
       "total": 551
     },
     "kernel_L4_verified": {
-      "passed": 27,
-      "ratio": 0.049002,
+      "passed": 0,
+      "ratio": 0.0,
       "total": 551
     },
     "public_complete_pending": {
@@ -30,13 +30,13 @@
   "frozen_baseline": {
     "ABC_all_symbols": {
       "kernel_L4_pending": {
-        "passed": 0,
-        "ratio": 0.0,
+        "passed": 28,
+        "ratio": 0.050817,
         "total": 551
       },
       "kernel_L4_verified": {
-        "passed": 27,
-        "ratio": 0.049002,
+        "passed": 0,
+        "ratio": 0.0,
         "total": 551
       },
       "public_complete_pending": {
@@ -52,13 +52,13 @@
     },
     "AB_all_ops": {
       "kernel_L4_pending": {
-        "passed": 0,
-        "ratio": 0.0,
+        "passed": 28,
+        "ratio": 0.089744,
         "total": 312
       },
       "kernel_L4_verified": {
-        "passed": 27,
-        "ratio": 0.086538,
+        "passed": 0,
+        "ratio": 0.0,
         "total": 312
       },
       "public_complete_pending": {
@@ -74,13 +74,13 @@
     },
     "A_non_python_ops": {
       "kernel_L4_pending": {
-        "passed": 0,
-        "ratio": 0.0,
+        "passed": 28,
+        "ratio": 0.105263,
         "total": 266
       },
       "kernel_L4_verified": {
-        "passed": 27,
-        "ratio": 0.101504,
+        "passed": 0,
+        "ratio": 0.0,
         "total": 266
       },
       "public_complete_pending": {
@@ -127,8 +127,8 @@
       "total": 3
     }
   },
-  "kernel_L4_pending_symbols": [],
-  "kernel_L4_verified_symbols": [
+  "kernel_L4_pending_symbols": [
+    "adaptive_classify",
     "bilinear_q8",
     "bitwise_and",
     "bitwise_not",
@@ -157,20 +157,21 @@
     "swap_rb",
     "threshold_binary"
   ],
+  "kernel_L4_verified_symbols": [],
   "kernel_evidence": {
-    "matches_inputs": true,
+    "matches_inputs": false,
     "reference": "52056708105 (45719af)"
   },
   "kernel_incomplete_evidence": [],
   "kernel_level_distribution": {
     "L0": 224,
     "L1": 0,
-    "L2": 285,
+    "L2": 284,
     "L3": 15,
-    "L4": 27,
+    "L4": 28,
     "L5": 0
   },
-  "negative_controls_registered": 48,
+  "negative_controls_registered": 49,
   "public_complete_pending_symbols": [],
   "public_complete_verified_symbols": [],
   "schema_version": 4

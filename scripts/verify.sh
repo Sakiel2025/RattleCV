@@ -126,6 +126,7 @@ if [[ ${1:-} == --negative || ${1:-} == --negative-only ]]; then
     reject wrong_index 's/out.push(ids[[]i[]]);/out.push(0usize);/' 'compact-loop-i-preserved|grind' pipeline pipeline
     reject inclusive_giou 's/num \* (q as u128) > den \* (p as u128)/num * (q as u128) >= den * (p as u128)/' 'goal returns' metrics metrics
     reject inclusive_diou 's/lhs > rhs/lhs >= rhs/' 'goal returns|diou_gt|ltb|grind' metrics metrics
+    reject wrong_adaptive_threshold '/fn adaptive_classify_code(/,/^}/s/q128 > (u_hi/q128 >= (u_hi/' 'goal returns' metrics metrics
     reject wrong_soft_class '/fn soft_nms_score(/,/^}/s/kept.class_id == cand.class_id/kept.class_id != cand.class_id/' 'goal returns' metrics metrics
     reject wrong_soft_nms 's/(score as u64) \* (u - i)/(score as u64) * u/' 'goal returns' metrics metrics
     reject wrong_bilinear 's/wx0 \* (p00 as u64) + wx1 \* (p01 as u64)/wx0 * (p00 as u64)/' 'goal returns' vision vision

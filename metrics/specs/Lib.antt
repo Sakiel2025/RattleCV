@@ -22,6 +22,25 @@ linear_soft_score kept cand p q =
         ((cand.score * (u - i)) / u)
         cand.score
 
+-- Conservative classification on the grid. Natural subtraction saturates at zero.
+abbrev pub span_lo : ℕ → ℕ → ℕ → ℕ → ℕ
+span_lo a b c d = min b d - (max a c + 1)
+
+abbrev pub span_hi : ℕ → ℕ → ℕ → ℕ → ℕ
+span_hi a b c d = min b d + 1 - max a c
+
+abbrev pub adaptive_code : Rect → Rect → ℕ → ℕ → ℕ
+adaptive_code a b p q =
+    let al = (a.x2 - a.x1 - 1) * (a.y2 - a.y1 - 1) in
+    let bl = (b.x2 - b.x1 - 1) * (b.y2 - b.y1 - 1) in
+    let ah = (a.x2 - a.x1 + 1) * (a.y2 - a.y1 + 1) in
+    let bh = (b.x2 - b.x1 + 1) * (b.y2 - b.y1 + 1) in
+    let il = span_lo a.x1 a.x2 b.x1 b.x2 * span_lo a.y1 a.y2 b.y1 b.y2 in
+    let ih = span_hi a.x1 a.x2 b.x1 b.x2 * span_hi a.y1 a.y2 b.y1 b.y2 in
+    let ul = max (max al bl) (al + bl - ih) in
+    let uh = ah + bh - il in
+    cond (eqb p q) 0 (cond (ltb (uh * p) (il * q)) 1 (cond (leb (ih * q) (ul * p)) 0 2))
+
 abbrev pub enc_area : Rect → Rect → ℕ
 enc_area a b = (max a.x2 b.x2 - min a.x1 b.x1) * (max a.y2 b.y2 - min a.y1 b.y1)
 

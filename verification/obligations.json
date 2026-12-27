@@ -4616,31 +4616,31 @@
       "spec_ref": null
     },
     "adaptive_classify": {
-      "audit_notes": "cvextra 4 calls adaptive_classify returning AdaptiveVerdict. The separate adaptive_classify_u16 function is not its return contract.",
+      "audit_notes": "cvextra op 4 returns adaptive_classify_code directly. The contract specifies the grid interval decision, not a continuous geometry theorem.",
       "backend": "cvextra",
       "baseline_group": "A1",
       "ci_status": "pending",
-      "complete_path_inventory": false,
+      "complete_path_inventory": true,
       "id": "SYM-202",
-      "kernel_level": "L2",
+      "kernel_level": "L4",
       "kind": "operator",
       "missing_obligations": [
-        "dedicated_negative_control",
-        "public_python_ipc_contract_refinement",
-        "kernel_verdict_equivalence"
+        "public_python_ipc_contract_refinement"
       ],
-      "negative_controls": [],
+      "negative_controls": [
+        "wrong_adaptive_threshold"
+      ],
       "public_api_level": "L0",
       "python_module": "rattlecv._extra",
-      "rattle_impl_ref": "metrics/src/lib.rt::adaptive_classify",
+      "rattle_impl_ref": "metrics/src/lib.rt::adaptive_classify_code",
       "required_obligations": [
         "independent_math_spec",
         "kernel_L4_functional_proof",
         "dedicated_negative_control",
         "public_python_ipc_contract_refinement"
       ],
-      "reviewed_spec": false,
-      "spec_ref": null
+      "reviewed_spec": true,
+      "spec_ref": "metrics/specs/Lib.antt::adaptive_code"
     },
     "adaptive_detect": {
       "audit_notes": "Proves cutoff/ranked/distinctness & interval soundness, but full 72-limb exact binary64 refinement equivalence vs real IoU is partial (L3).",

@@ -3,7 +3,7 @@
 use std::io;
 use std::os::linux;
 use rattlecv::{Detection, Rect};
-use metrics::{AdaptiveVerdict, adaptive_bounds_u16, adaptive_classify, adaptive_nms_f64, diou_above, giou_above, soft_nms_score};
+use metrics::{adaptive_bounds_u16, adaptive_classify_code, adaptive_nms_f64, diou_above, giou_above, soft_nms_score};
 use tracker::{Kalman1D, KalmanBox, associate_greedy};
 use vision::{
     ImageLayout,
@@ -6274,11 +6274,7 @@ fn handle(op: u16, input: &mut Input, scratch: &mut Scratch) -> Option<()> {
         let p = input.word()?;
         let q = input.word()?;
         if q == 0 || p > q { return None; }
-        let code: u8 = match adaptive_classify(&a, &b, p, q) {
-            AdaptiveVerdict::Keep => 0,
-            AdaptiveVerdict::Suppress => 1,
-            AdaptiveVerdict::Refine => 2,
-        };
+        let code = adaptive_classify_code(&a, &b, p, q);
         return write_u8(code);
     }
     if op == 5 {
