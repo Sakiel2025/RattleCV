@@ -2,11 +2,14 @@
 
 - **Branch**: `verify/functional-coverage-100`
 - **Base commit (`main`)**: `23dea0c54d90cc5d6b48016689f342da3f88eda2`
-- **Last 100% Green Full CI Run**: [#117](https://github.com/Sakiel2025/RattleCV/actions/runs/51978722249) (`7c6a79c`, 12 shards and 47 distinct controls audited against the log archive). The inventory now counts 18 kernel candidates with full-run references.
-- **Next proof**: linear Soft-NMS score (op 3), including class mismatch and strict threshold behavior. Pending CI.
+- **Audited full run**: [#118](https://github.com/Sakiel2025/RattleCV/actions/runs/52056708105) at `45719af`, 12 shards, 48 distinct mutations. [#117](https://github.com/Sakiel2025/RattleCV/actions/runs/51978722249) passed 47 controls at `7c6a79c`.
+- **Kernel review**: 27/266, 27/312. Eight historical paths were traced through the CLI, including the full pipeline for NumPy NMS. Soft-NMS now specifies the class gate, strict overlap comparison and integer decay. The old adaptive_classify label was removed because CLI op 4 calls a different function from adaptive_classify_u16.
+- **Public contracts**: 0/551. The 163 constant checks cover value, type and export consistency only. ByteTrack tests cover thresholds, both stages, index mapping and unmatched outputs. A composition proof is still open.
+- **Evidence**: run `python verification/audit_run.py RUN.json JOBS.json LOGS.zip --revision 45719af` against the GitHub archive to reproduce kernel_run.json. Recompute coverage with `python verification/check_coverage.py`. Changing a tracked kernel, proof, build rule or verification workflow invalidates the archived kernel counts until a new full run is audited. The report trusts the reviewed archive and does not authenticate its origin.
+
 - **Batch 7**: [#115](https://github.com/Sakiel2025/RattleCV/actions/runs/51968958196) passed verify, wheel and x86 checks. Negative shard 5 failed at wrong_convert_scale_abs. Its edit also rewrote sep_filter_1d_q15_gray and caused a parse error. The replacement now targets saturation in convert_scale_abs_pix only.
 - **Revalidation**: 44 prior controls plus independent OR, XOR and NOT mutations. Every control must change exactly one line. Restore the source after each rejection.
-- **Coverage**: see [generated inventory](../verification/reports/latest.md). Nine other historical L4 labels lack a complete path inventory or negative control. Keep those out of the totals pending review. The 163 constant consistency checks are separate from public contract proofs.
+- **Coverage**: see [generated inventory](../verification/reports/latest.md). The 163 constant consistency checks are separate from public contract proofs.
 
 - **[#116](https://github.com/Sakiel2025/RattleCV/actions/runs/51972943605)**: the three new SIMD controls triggered theorem failures. The compiler printed locations in vision/proofs/Lib.antt without the theorem names. Match the enclosing declaration and proof diagnostic together. Replaying each log identified only its own theorem. Split the same 47 mutations across 12 Linux jobs to reduce timeout risk.
 
@@ -27,7 +30,6 @@
 
 ## Next checks
 
-1. Require a successful full run including all twelve negative shards before promoting pending candidates.
-2. Audit incomplete paths and the actual public dispatch. In particular, the CLI call to adaptive_classify must have its own return-value contract.
-3. Verify masked and floating-point paths independently before expanding kernel claims.
-4. Keep Python orchestration, IPC and GUI protocol obligations open until verified.
+1. Check the two-stage ByteTrack cases against the real Hungarian kernel on Linux.
+2. Give the production adaptive_classify path a return-value specification and targeted negative control.
+3. Keep Python orchestration, IPC and GUI protocol obligations open until verified.

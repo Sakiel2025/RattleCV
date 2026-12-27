@@ -5,6 +5,7 @@ Use the Actions REST run, jobs (per_page=100) and log archive from one attempt.
 Download these directly from GitHub. This checks consistency, not authenticity.
 """
 import argparse
+import hashlib
 import json
 import re
 import subprocess
@@ -17,7 +18,26 @@ def require(condition, message):
         raise ValueError(message)
 
 
+ROOT = Path(__file__).resolve().parents[1]
+INPUTS = ("*.rt", "*.antt", "*.bzl", "BUILD.bazel", "*/BUILD.bazel", ".bazelrc",
+          ".bazelversion", "MODULE.bazel", "MODULE.bazel.lock", "scripts/verify.sh",
+          "scripts/setup-ci.sh", ".github/workflows/verify.yml")
+
+
+def input_digest(revision):
+    """Bind kernel evidence to tracked proof sources, build rules and controls."""
+    tree = subprocess.check_output(
+        ["git", "ls-tree", "-r", "-z", revision], cwd=ROOT)
+    from fnmatch import fnmatchcase
+    records = [entry for entry in tree.split(b"\0") if entry and
+               any(fnmatchcase(entry.split(b"\t", 1)[1].decode(), pat) for pat in INPUTS)]
+    require(records, "Missing verification inputs")
+    return hashlib.sha256(b"\0".join(records)).hexdigest()
+
+
 def audit(run, jobs, logs, revision, source):
+    require(run["repository"]["full_name"] == "Sakiel2025/RattleCV", "Wrong repository")
+    require(run["event"] in ("push", "workflow_dispatch"), "Expected branch verification")
     require(run["head_sha"] == revision, "Run does not match the requested revision")
     require(run["path"] == ".github/workflows/verify.yml", "Wrong workflow")
     require(run["conclusion"] == "success", "Workflow did not succeed")
@@ -79,7 +99,10 @@ def main():
                 name = match[1]
                 require(name not in logs, "Duplicate job log")
                 logs[name] = archive.read(path).decode("utf-8-sig")
-    print(json.dumps(audit(run, jobs["jobs"], logs, revision, source), indent=2))
+    evidence = audit(run, jobs["jobs"], logs, revision, source)
+    evidence["input_digest"] = input_digest(revision)
+    evidence["labels"] = re.findall(r"^\s*reject\s+(\w+)\s+", source, re.M)
+    print(json.dumps(evidence, indent=2, sort_keys=True))
 
 
 if __name__ == "__main__":

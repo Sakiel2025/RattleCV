@@ -3874,7 +3874,10 @@ def bytetrack_associate(
     iou_thresh=0.3,
     worker=None,
 ):
-    """Verified ByteTrack two-stage high/low-score association powered by pure-Rattle Hungarian (op 174).
+    """Associate high-score detections first, then low scores with remaining tracks.
+
+    Python computes IoU and remaps indices. The Rattle contract covers the
+    Hungarian kernel (op 174), not this two-stage composition.
     Returns ``(matches_list_of_tuples, unmatched_tracks, unmatched_high_dets)``.
     """
     np = _import_numpy()

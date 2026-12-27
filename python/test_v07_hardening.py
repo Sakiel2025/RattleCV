@@ -15,6 +15,49 @@ import numpy as np
 import rattlecv as rcv
 
 
+class ByteTrackContractTests(unittest.TestCase):
+    A = (0, 0, 10, 10)
+    B = (20, 0, 30, 10)
+    C = (40, 0, 50, 10)
+
+    def test_empty_partitions(self):
+        self.assertEqual(rcv.bytetrack_associate([], [], []), ([], [], []))
+        self.assertEqual(rcv.bytetrack_associate([self.A], [], []), ([], [0], []))
+        self.assertEqual(rcv.bytetrack_associate([], [self.A, self.B], [0.1, 0.5]),
+                         ([], [], [1]))
+        below = np.nextafter(0.1, 0.0)
+        self.assertEqual(rcv.bytetrack_associate([self.A], [self.A], [below]),
+                         ([], [0], []))
+
+    def test_original_indices_and_boundary_scores(self):
+        # Stage one takes track 1. Stage two takes remaining row 1 (original 2).
+        boxes = [self.B, self.C, self.B, (80, 0, 90, 10)]
+        scores = [0.49, 0.1, 0.5, 0.9]
+        result = rcv.bytetrack_associate([self.A, self.B, self.C], boxes, scores)
+        self.assertEqual(result, ([(1, 2), (2, 1)], [0], [3]))
+
+    def test_high_priority_over_perfect_low_match(self):
+        # IoU is exactly 1/2 for the high detection. The gate is inclusive.
+        high = (0, 0, 5, 10)
+        for threshold, expected in [
+            (0.5, ([(0, 1)], [], [])),
+            (0.51, ([(0, 0)], [], [1])),
+        ]:
+            with self.subTest(threshold=threshold):
+                result = rcv.bytetrack_associate([self.A], [self.A, high], [0.1, 0.5],
+                                                  iou_thresh=threshold)
+                self.assertEqual(result, expected)
+
+    def test_one_detection_cannot_bind_two_tracks(self):
+        for score in (0.1, 0.5):
+            with self.subTest(score=score):
+                pairs, unmatched, high = rcv.bytetrack_associate(
+                    [self.A, self.A], [self.A], [score])
+                self.assertEqual([d for _, d in pairs], [0])
+                self.assertCountEqual([t for t, _ in pairs] + unmatched, [0, 1])
+                self.assertEqual(high, [])
+
+
 class HardeningCodecValidationTests(unittest.TestCase):
     """Malformed, truncated, and adversarial inputs must fail cleanly with ValueError."""
 

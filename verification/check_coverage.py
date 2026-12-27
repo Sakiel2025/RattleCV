@@ -4,6 +4,8 @@ from __future__ import annotations
 import json
 import re
 import sys
+import subprocess
+from audit_run import INPUTS, input_digest
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -50,6 +52,19 @@ def compute_coverage() -> tuple[dict, list[str]]:
     obligations = json.loads(OBLIGATIONS_PATH.read_text(encoding="utf-8"))["obligations"]
     neg_labels = _load_negative_labels()
     errors: list[str] = []
+
+    # One archived full run for this exact set of tracked kernel inputs.
+    evidence = json.loads((ROOT / "verification/kernel_run.json").read_bytes())
+    labels = evidence["labels"]
+    reference = f"{evidence['run_id']} ({evidence['revision'][:7]})"
+    if len(labels) != len(set(labels)) or len(labels) != evidence["controls"]:
+        errors.append("Invalid list of audited negative controls")
+    changed = subprocess.run(["git", "diff", "--quiet", "HEAD", "--", *INPUTS], cwd=ROOT)
+    if changed.returncode not in (0, 1):
+        errors.append("Unable to check kernel input changes")
+    current_run = not changed.returncode and input_digest("HEAD") == evidence["input_digest"]
+    if current_run and set(labels) != neg_labels:
+        errors.append("Run archive and registered controls disagree")
 
     # 1. Verify frozen baseline counts
     groups = baseline["groups"]
@@ -133,9 +148,10 @@ def compute_coverage() -> tuple[dict, list[str]]:
             if not ob.get("complete_path_inventory") or not ob.get("negative_controls"):
                 incomplete_inventory.append(name)
             elif ok_spec and ok_impl and ob.get("reviewed_spec"):
-                if ci_status == "verified" and not ob.get("ci_verified_run"):
-                    errors.append(f"{name}: missing CI run reference")
-                if ci_status == "verified":
+                if ci_status == "verified" and current_run:
+                    if ob.get("ci_verified_run") != reference or not set(ob["negative_controls"]) <= set(labels):
+                        errors.append(f"{name}: unaudited CI reference or negative controls")
+                        continue
                     kernel_l4_verified.add(name)
                 else:
                     kernel_l4_pending.add(name)
@@ -160,7 +176,8 @@ def compute_coverage() -> tuple[dict, list[str]]:
         return {"passed": k, "total": n, "ratio": round(k / n, 6) if n else 1.0}
 
     cov = {
-        "schema_version": 3,
+        "schema_version": 4,
+        "kernel_evidence": {"reference": reference, "matches_inputs": current_run},
         "frozen_baseline": {
             "A_non_python_ops": {
                 "kernel_L4_verified": _stat(set_A, kernel_l4_verified),
@@ -217,7 +234,8 @@ def render_report(cov: dict) -> str:
         "",
         "> Reported kernel levels are review metadata. CI references identify historical builds. This script checks inventory consistency, not the mathematical strength of theorems or the current run status.",
         "",
-        f"Excluded until all paths and negative controls are documented: {', '.join(cov['kernel_incomplete_evidence'])}.",
+        f"Kernel run: {cov['kernel_evidence']['reference']}. Inputs match: {cov['kernel_evidence']['matches_inputs']}.",
+        f"Missing path inventories or controls among L4 candidates: {', '.join(cov['kernel_incomplete_evidence']) or 'none'}.",
         f"Constant value, type and export checks: {checks['passed']}/{checks['total']}. These checks do not establish public contract proofs.",
         "",
         "| Frozen Set | Kernel L4 (CI-Verified) | Kernel L4 (Pending CI) | Public Complete (CI-Verified) | Public Complete (Pending CI) | Target |",
@@ -240,7 +258,7 @@ def render_report(cov: dict) -> str:
         f"- **Pending CI Kernel L4 symbols ({len(cov['kernel_L4_pending_symbols'])})**: " + ", ".join(f"`{s}`" for s in cov["kernel_L4_pending_symbols"]),
         "",
     ]
-    return "\n".join(lines)
+    return "\n".join(line.rstrip() for line in lines)
 
 
 def main() -> int:

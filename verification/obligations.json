@@ -4616,18 +4616,18 @@
       "spec_ref": null
     },
     "adaptive_classify": {
-      "audit_notes": "Conservative interval verdict proved; needs dedicated negative control + public path proof.",
+      "audit_notes": "cvextra 4 calls adaptive_classify returning AdaptiveVerdict. The separate adaptive_classify_u16 function is not its return contract.",
       "backend": "cvextra",
       "baseline_group": "A1",
-      "ci_status": "verified",
-      "ci_verified_run": "51945739497 (dd4fb93)",
+      "ci_status": "pending",
       "complete_path_inventory": false,
       "id": "SYM-202",
-      "kernel_level": "L4",
+      "kernel_level": "L2",
       "kind": "operator",
       "missing_obligations": [
         "dedicated_negative_control",
-        "public_python_ipc_contract_refinement"
+        "public_python_ipc_contract_refinement",
+        "kernel_verdict_equivalence"
       ],
       "negative_controls": [],
       "public_api_level": "L0",
@@ -4639,8 +4639,8 @@
         "dedicated_negative_control",
         "public_python_ipc_contract_refinement"
       ],
-      "reviewed_spec": true,
-      "spec_ref": "metrics/src/lib.rt::adaptive_classify"
+      "reviewed_spec": false,
+      "spec_ref": null
     },
     "adaptive_detect": {
       "audit_notes": "Proves cutoff/ranked/distinctness & interval soundness, but full 72-limb exact binary64 refinement equivalence vs real IoU is partial (L3).",
@@ -4972,12 +4972,12 @@
       "spec_ref": null
     },
     "bilinear_q8": {
-      "audit_notes": "Exact Q8 bilinear formula proved in vision/src/lib.rt; Python/IPC wrapper still unproved.",
+      "audit_notes": "cvextra 6. Pixel values 0..255, weights 0..256. The inline contract specifies the four weighted pixels with half-up rounding. Kernel only. Input validation, IPC and output conversion remain open.",
       "backend": "cvextra",
       "baseline_group": "A1",
       "ci_status": "verified",
-      "ci_verified_run": "51945739497 (dd4fb93)",
-      "complete_path_inventory": false,
+      "ci_verified_run": "52056708105 (45719af)",
+      "complete_path_inventory": true,
       "id": "SYM-215",
       "kernel_level": "L4",
       "kind": "operator",
@@ -5004,7 +5004,7 @@
       "backend": "cvextra",
       "baseline_group": "A2",
       "ci_status": "verified",
-      "ci_verified_run": "51978722249 (7c6a79c)",
+      "ci_verified_run": "52056708105 (45719af)",
       "complete_path_inventory": true,
       "id": "SYM-216",
       "kernel_level": "L4",
@@ -5032,7 +5032,7 @@
       "backend": "cvextra",
       "baseline_group": "A2",
       "ci_status": "verified",
-      "ci_verified_run": "51978722249 (7c6a79c)",
+      "ci_verified_run": "52056708105 (45719af)",
       "complete_path_inventory": true,
       "id": "SYM-217",
       "kernel_level": "L4",
@@ -5060,7 +5060,7 @@
       "backend": "cvextra",
       "baseline_group": "A2",
       "ci_status": "verified",
-      "ci_verified_run": "51978722249 (7c6a79c)",
+      "ci_verified_run": "52056708105 (45719af)",
       "complete_path_inventory": true,
       "id": "SYM-218",
       "kernel_level": "L4",
@@ -5088,7 +5088,7 @@
       "backend": "cvextra",
       "baseline_group": "A2",
       "ci_status": "verified",
-      "ci_verified_run": "51978722249 (7c6a79c)",
+      "ci_verified_run": "52056708105 (45719af)",
       "complete_path_inventory": true,
       "id": "SYM-219",
       "kernel_level": "L4",
@@ -5224,12 +5224,12 @@
       "spec_ref": null
     },
     "box_blur_3x3": {
-      "audit_notes": "Exact 3x3 box blur pixel proof complete; Python/IPC wrapper still unproved.",
+      "audit_notes": "cvextra 16. One integer plane per request with border copied. HW and HWC use identical kernels over subprocess and worker. Python moves axes. Kernel only. Input validation, IPC and output conversion remain open.",
       "backend": "cvextra",
       "baseline_group": "A1",
       "ci_status": "verified",
-      "ci_verified_run": "51945739497 (dd4fb93)",
-      "complete_path_inventory": false,
+      "ci_verified_run": "52056708105 (45719af)",
+      "complete_path_inventory": true,
       "id": "SYM-224",
       "kernel_level": "L4",
       "kind": "operator",
@@ -5249,7 +5249,7 @@
         "public_python_ipc_contract_refinement"
       ],
       "reviewed_spec": true,
-      "spec_ref": "vision/specs/Lib.antt::Pixels"
+      "spec_ref": "vision/specs/Lib.antt::box_blur_3x3"
     },
     "box_points": {
       "audit_notes": "Pending Phase 1-7 formal audit and proof.",
@@ -5336,7 +5336,7 @@
       "spec_ref": null
     },
     "bytetrack_associate": {
-      "audit_notes": "Pending Phase 1-7 formal audit and proof.",
+      "audit_notes": "Python partitions detections, computes IoU, invokes op 174 twice, and remaps indices. Only hungarian_f64 has a native contract. Boundary tests cannot prove the two-stage composition.",
       "backend": "cvextra",
       "baseline_group": "A2",
       "ci_status": "pending",
@@ -5782,7 +5782,7 @@
       "backend": "cvextra",
       "baseline_group": "A2",
       "ci_status": "verified",
-      "ci_verified_run": "51945739497 (dd4fb93)",
+      "ci_verified_run": "52056708105 (45719af)",
       "complete_path_inventory": true,
       "id": "SYM-244",
       "kernel_level": "L4",
@@ -6084,7 +6084,7 @@
       "backend": "cvextra",
       "baseline_group": "A2",
       "ci_status": "verified",
-      "ci_verified_run": "51945739497 (dd4fb93)",
+      "ci_verified_run": "52056708105 (45719af)",
       "complete_path_inventory": true,
       "id": "SYM-255",
       "kernel_level": "L4",
@@ -6112,7 +6112,7 @@
       "backend": "cvextra",
       "baseline_group": "A2",
       "ci_status": "verified",
-      "ci_verified_run": "51978722249 (7c6a79c)",
+      "ci_verified_run": "52056708105 (45719af)",
       "complete_path_inventory": true,
       "id": "SYM-256",
       "kernel_level": "L4",
@@ -6308,7 +6308,7 @@
       "backend": "cvextra",
       "baseline_group": "A2",
       "ci_status": "verified",
-      "ci_verified_run": "51978722249 (7c6a79c)",
+      "ci_verified_run": "52056708105 (45719af)",
       "complete_path_inventory": true,
       "id": "SYM-263",
       "kernel_level": "L4",
@@ -6660,7 +6660,7 @@
       "backend": "cvextra",
       "baseline_group": "A2",
       "ci_status": "verified",
-      "ci_verified_run": "51945739497 (dd4fb93)",
+      "ci_verified_run": "52056708105 (45719af)",
       "complete_path_inventory": true,
       "id": "SYM-276",
       "kernel_level": "L4",
@@ -7142,12 +7142,12 @@
       "spec_ref": null
     },
     "detect": {
-      "audit_notes": "End-to-end integer pipeline proved in pipeline/proofs/Lib.antt; Python/IPC wrapper still unproved.",
+      "audit_notes": "cvpipe. Single Frame via run_batch, then pipeline::detect with stable order, cutoff, class-aware suppression and compacted original indices. Kernel only. Input validation, IPC and output conversion remain open.",
       "backend": "cvpipe",
       "baseline_group": "A1",
       "ci_status": "verified",
-      "ci_verified_run": "51945739497 (dd4fb93)",
-      "complete_path_inventory": false,
+      "ci_verified_run": "52056708105 (45719af)",
+      "complete_path_inventory": true,
       "id": "SYM-294",
       "kernel_level": "L4",
       "kind": "operator",
@@ -7339,7 +7339,7 @@
       "backend": "cvextra",
       "baseline_group": "A1",
       "ci_status": "verified",
-      "ci_verified_run": "51945739497 (dd4fb93)",
+      "ci_verified_run": "52056708105 (45719af)",
       "complete_path_inventory": true,
       "id": "SYM-301",
       "kernel_level": "L4",
@@ -8882,7 +8882,7 @@
       "backend": "cvextra",
       "baseline_group": "A1",
       "ci_status": "verified",
-      "ci_verified_run": "51945739497 (dd4fb93)",
+      "ci_verified_run": "52056708105 (45719af)",
       "complete_path_inventory": true,
       "id": "SYM-357",
       "kernel_level": "L4",
@@ -8966,7 +8966,7 @@
       "backend": "cvextra",
       "baseline_group": "A1",
       "ci_status": "verified",
-      "ci_verified_run": "51978722249 (7c6a79c)",
+      "ci_verified_run": "52056708105 (45719af)",
       "complete_path_inventory": true,
       "id": "SYM-360",
       "kernel_level": "L4",
@@ -9364,12 +9364,12 @@
       "spec_ref": null
     },
     "giou_above": {
-      "audit_notes": "Exact u128 GIoU cross-multiplication postcondition proved; Python/IPC wrapper still unproved.",
+      "audit_notes": "cvextra 1. Single shifted GIoU test using a split u32 numerator and positive u16 denominator. Packing an out-of-range p can truncate it in Python. Kernel only. Input validation, IPC and output conversion remain open.",
       "backend": "cvextra",
       "baseline_group": "A1",
       "ci_status": "verified",
-      "ci_verified_run": "51945739497 (dd4fb93)",
-      "complete_path_inventory": false,
+      "ci_verified_run": "52056708105 (45719af)",
+      "complete_path_inventory": true,
       "id": "SYM-375",
       "kernel_level": "L4",
       "kind": "operator",
@@ -9389,7 +9389,7 @@
         "public_python_ipc_contract_refinement"
       ],
       "reviewed_spec": true,
-      "spec_ref": "metrics/src/lib.rt::giou_above"
+      "spec_ref": "metrics/specs/Lib.antt::giou_gt"
     },
     "good_features_to_track": {
       "audit_notes": "Pending Phase 1-7 formal audit and proof.",
@@ -10089,7 +10089,7 @@
       "backend": "cvextra",
       "baseline_group": "A2",
       "ci_status": "verified",
-      "ci_verified_run": "51978722249 (7c6a79c)",
+      "ci_verified_run": "52056708105 (45719af)",
       "complete_path_inventory": true,
       "id": "SYM-401",
       "kernel_level": "L4",
@@ -10475,7 +10475,7 @@
       "backend": "cvextra",
       "baseline_group": "A2",
       "ci_status": "verified",
-      "ci_verified_run": "51978722249 (7c6a79c)",
+      "ci_verified_run": "52056708105 (45719af)",
       "complete_path_inventory": true,
       "id": "SYM-415",
       "kernel_level": "L4",
@@ -10575,7 +10575,7 @@
       "backend": "cvextra",
       "baseline_group": "A2",
       "ci_status": "verified",
-      "ci_verified_run": "51945739497 (dd4fb93)",
+      "ci_verified_run": "52056708105 (45719af)",
       "complete_path_inventory": true,
       "id": "SYM-419",
       "kernel_level": "L4",
@@ -11287,12 +11287,12 @@
       "spec_ref": null
     },
     "nms": {
-      "audit_notes": "Class-aware greedy NMS proved in rattlecv/proofs/Lib.antt; Python/IPC wrapper still unproved.",
+      "audit_notes": "cvpipe. NumPy packet via _run_packet or Worker._exchange. Both call pipeline::detect including ordering and compaction. No separate rank-free public path. Kernel only. Input validation, IPC and output conversion remain open.",
       "backend": "cvpipe",
       "baseline_group": "A1",
       "ci_status": "verified",
-      "ci_verified_run": "51945739497 (dd4fb93)",
-      "complete_path_inventory": false,
+      "ci_verified_run": "52056708105 (45719af)",
+      "complete_path_inventory": true,
       "id": "SYM-445",
       "kernel_level": "L4",
       "kind": "operator",
@@ -11303,11 +11303,14 @@
         "inclusive_iou",
         "classless",
         "ties",
-        "inverted_mask"
+        "inverted_mask",
+        "unstable",
+        "cutoff_equality",
+        "wrong_index"
       ],
       "public_api_level": "L0",
       "python_module": "rattlecv._numpy",
-      "rattle_impl_ref": "rattlecv/src/lib.rt::nms",
+      "rattle_impl_ref": "pipeline/src/lib.rt::detect",
       "required_obligations": [
         "independent_math_spec",
         "kernel_L4_functional_proof",
@@ -11315,7 +11318,7 @@
         "public_python_ipc_contract_refinement"
       ],
       "reviewed_spec": true,
-      "spec_ref": "rattlecv/specs/Lib.antt::Prefix"
+      "spec_ref": "pipeline/specs/Lib.antt::Output"
     },
     "nms_boxes": {
       "audit_notes": "Pending Phase 1-7 formal audit and proof.",
@@ -12254,7 +12257,7 @@
       "backend": "cvextra",
       "baseline_group": "A2",
       "ci_status": "verified",
-      "ci_verified_run": "51945739497 (dd4fb93)",
+      "ci_verified_run": "52056708105 (45719af)",
       "complete_path_inventory": true,
       "id": "SYM-480",
       "kernel_level": "L4",
@@ -12497,12 +12500,12 @@
       "spec_ref": null
     },
     "rgb_to_gray": {
-      "audit_notes": "BT.601 ElemSpec proved in vision/proofs/Lib.antt; Python/IPC wrapper still unproved.",
+      "audit_notes": "cvextra 10 including shared-memory inner 10 and header worker. All call rgb_to_gray_image with H*W interleaved triples. Kernel only. Input validation, IPC and output conversion remain open.",
       "backend": "cvextra",
       "baseline_group": "A1",
       "ci_status": "verified",
-      "ci_verified_run": "51945739497 (dd4fb93)",
-      "complete_path_inventory": false,
+      "ci_verified_run": "52056708105 (45719af)",
+      "complete_path_inventory": true,
       "id": "SYM-489",
       "kernel_level": "L4",
       "kind": "operator",
@@ -12641,7 +12644,7 @@
       "backend": "cvextra",
       "baseline_group": "A1",
       "ci_status": "verified",
-      "ci_verified_run": "51945739497 (dd4fb93)",
+      "ci_verified_run": "52056708105 (45719af)",
       "complete_path_inventory": true,
       "id": "SYM-494",
       "kernel_level": "L4",
@@ -13131,12 +13134,12 @@
       "spec_ref": null
     },
     "sobel_mag_3x3": {
-      "audit_notes": "Exact min(255, |Gx|+|Gy|) pixel proof complete; Python/IPC wrapper still unproved.",
+      "audit_notes": "cvextra 27 including shared-memory inner 27. HW uses one plane. HWC uses one request per plane with Python reassembly. Kernel only. Input validation, IPC and output conversion remain open.",
       "backend": "cvextra",
       "baseline_group": "A1",
       "ci_status": "verified",
-      "ci_verified_run": "51945739497 (dd4fb93)",
-      "complete_path_inventory": false,
+      "ci_verified_run": "52056708105 (45719af)",
+      "complete_path_inventory": true,
       "id": "SYM-514",
       "kernel_level": "L4",
       "kind": "operator",
@@ -13156,13 +13159,14 @@
         "public_python_ipc_contract_refinement"
       ],
       "reviewed_spec": true,
-      "spec_ref": "vision/specs/Lib.antt::Pixels"
+      "spec_ref": "vision/specs/Lib.antt::sobel_mag_3x3"
     },
     "soft_nms_score": {
       "audit_notes": "Single-step score, op 3: same class and strict rational IoU threshold, exact integer floor on decay. The public Python/IPC path remains outside this claim.",
       "backend": "cvextra",
       "baseline_group": "A1",
-      "ci_status": "pending",
+      "ci_status": "verified",
+      "ci_verified_run": "52056708105 (45719af)",
       "complete_path_inventory": true,
       "id": "SYM-515",
       "kernel_level": "L4",
@@ -13573,12 +13577,12 @@
       "spec_ref": null
     },
     "swap_rb": {
-      "audit_notes": "SwapRB pixel proof complete; Python/IPC wrapper still unproved.",
+      "audit_notes": "cvextra 11 via subprocess or worker. Swaps the outer channels of each RGB triple and preserves green. Kernel only. Input validation, IPC and output conversion remain open.",
       "backend": "cvextra",
       "baseline_group": "A1",
       "ci_status": "verified",
-      "ci_verified_run": "51945739497 (dd4fb93)",
-      "complete_path_inventory": false,
+      "ci_verified_run": "52056708105 (45719af)",
+      "complete_path_inventory": true,
       "id": "SYM-530",
       "kernel_level": "L4",
       "kind": "operator",
@@ -13677,7 +13681,7 @@
       "backend": "cvextra",
       "baseline_group": "A1",
       "ci_status": "verified",
-      "ci_verified_run": "51978722249 (7c6a79c)",
+      "ci_verified_run": "52056708105 (45719af)",
       "complete_path_inventory": true,
       "id": "SYM-534",
       "kernel_level": "L4",
