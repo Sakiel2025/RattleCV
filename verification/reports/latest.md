@@ -2,15 +2,15 @@
 
 > Reported kernel levels are review metadata. CI references identify historical builds. This script checks inventory consistency, not the mathematical strength of theorems or the current run status.
 
-Kernel run: 52063491709 (4aa1414). Inputs match: True.
+Kernel run: 52063491709 (4aa1414). Inputs match: False.
 Missing path inventories or controls among L4 candidates: none.
 Constant value, type and export checks: 163/163. These checks do not establish public contract proofs.
 
 | Frozen Set | Kernel L4 (CI-Verified) | Kernel L4 (Pending CI) | Public Complete (CI-Verified) | Public Complete (Pending CI) | Target |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| A (Original non-Python ops) | 28/266 | 0 | 0/266 | 0 | 266/266 |
-| A + B (All operators) | 28/312 | 0 | 0/312 | 0 | 312/312 |
-| A + B + C (All public symbols) | 28/551 | 0 | 0/551 | 1 | 551/551 |
+| A (Original non-Python ops) | 0/266 | 30 | 0/266 | 0 | 266/266 |
+| A + B (All operators) | 0/312 | 30 | 0/312 | 0 | 312/312 |
+| A + B + C (All public symbols) | 0/551 | 30 | 0/551 | 1 | 551/551 |
 
 ## Group C Contract Verification Breakdown (Separate from Algorithm Mathematical Proofs)
 
@@ -20,7 +20,7 @@ Constant value, type and export checks: 163/163. These checks do not establish p
 - `C_debug`: 0/8 CI-Verified
 - `C_nonfree_api`: 0/3 CI-Verified
 
-- **Registered negative controls in `scripts/verify.sh`**: 49
-- **Kernel level distribution**: `{'L0': 224, 'L1': 0, 'L2': 284, 'L3': 15, 'L4': 28, 'L5': 0}`
-- **CI-Verified Kernel L4 symbols (28)**: `adaptive_classify`, `bilinear_q8`, `bitwise_and`, `bitwise_not`, `bitwise_or`, `bitwise_xor`, `box_blur_3x3`, `clip_rect`, `conv3x3_i32`, `convert_scale_abs`, `count_non_zero`, `crop_roi`, `detect`, `diou_above`, `flip`, `gaussian_blur_3x3`, `giou_above`, `in_range`, `letterbox_unmap_rect`, `lut`, `nms`, `rect32_iou_above`, `rgb_to_gray`, `rotate`, `sobel_mag_3x3`, `soft_nms_score`, `swap_rb`, `threshold_binary`
-- **Pending CI Kernel L4 symbols (0)**:
+- **Registered negative controls in `scripts/verify.sh`**: 52
+- **Kernel level distribution**: `{'L0': 224, 'L1': 0, 'L2': 284, 'L3': 13, 'L4': 30, 'L5': 0}`
+- **CI-Verified Kernel L4 symbols (0)**:
+- **Pending CI Kernel L4 symbols (30)**: `adaptive_classify`, `bilinear_q8`, `bitwise_and`, `bitwise_not`, `bitwise_or`, `bitwise_xor`, `box_blur_3x3`, `clip_rect`, `conv3x3_i32`, `convert_scale_abs`, `count_non_zero`, `crop_roi`, `detect`, `dilate_3x3`, `diou_above`, `erode_3x3`, `flip`, `gaussian_blur_3x3`, `giou_above`, `in_range`, `letterbox_unmap_rect`, `lut`, `nms`, `rect32_iou_above`, `rgb_to_gray`, `rotate`, `sobel_mag_3x3`, `soft_nms_score`, `swap_rb`, `threshold_binary`

@@ -5222,7 +5222,10 @@ pub fn erode_3x3_simd_gray(src: &[u8], w: usize, h: usize, dst: &mut [u8])
         (0 < w) × (0 < h) × (w ≤ 8192) × (h ≤ 8192)
         × (length src.now ≡ w * h) × (length dst.old ≡ w * h)
     }
-    ensures { length dst.new ≡ w * h }
+    ensures {
+        (length dst.new ≡ w * h)
+        × specs.Pixels dst.new w (w * h) (specs.erode_3x3 src.now w h)
+    }
 {
     if w < 35 || h < 3 {
         erode_3x3_gray(src, w, h, dst);
@@ -5279,7 +5282,10 @@ pub fn dilate_3x3_simd_gray(src: &[u8], w: usize, h: usize, dst: &mut [u8])
         (0 < w) × (0 < h) × (w ≤ 8192) × (h ≤ 8192)
         × (length src.now ≡ w * h) × (length dst.old ≡ w * h)
     }
-    ensures { length dst.new ≡ w * h }
+    ensures {
+        (length dst.new ≡ w * h)
+        × specs.Pixels dst.new w (w * h) (specs.dilate_3x3 src.now w h)
+    }
 {
     if w < 35 || h < 3 {
         dilate_3x3_gray(src, w, h, dst);

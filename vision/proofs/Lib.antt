@@ -4,7 +4,7 @@ pub from Rattle.core.specs.Lemmas.Auto use auto as default_tactic
 use Rattle.vision.crate.needs as needs
 from Prim.Native.Nat use ℕ, min, max, bit_and, bit_or, bit_xor, ◌*◌, ◌/◌, ◌≤◌, ◌-◌, zero, suc
 from Prim.Native.Nat use ◌+◌, ◌<◌
-from native.List use get_elem?-eq-get_or, get_or, get_or-set-ne, get_or-set_same, length-set, length, set, take, drop, replicate
+from native.List use get_elem?-eq-get_or, get_or, get_or-set-ne, get_or-set_same, length-set, length, set, take, drop, replicate, lengths
 from native.Bool use ltb
 from std.Bool use Bool, cond, false
 from std.List use List, [], ◌∷◌, ◌++◌, zip_with, map
@@ -13,7 +13,7 @@ from std.Logic use inl, inr, ◌⊎◌
 from RattleOwnership.Slice.Masks use select_lanes
 from Rattle.core.specs.Lemmas.Numbers.Simd use get_or-select_lanes, length-select_lanes, get_or-zip_with
 use Rattle.vision.specs as specs
-from Rattle.vision.specs use Pixels, PixelsI32, ElemSpec, SwapRB, HsvSpec, Hwc3Nearest, Hwc4Nearest, sum_prefix, sum_list, f64_zero, Lut3Ch, PixelsHwc3, flip_h_idx, flip_v_idx, rot90_cw_idx, rot90_ccw_idx, rot180_idx, count_nz_prefix, MinMaxBound, PixelsHwc3Val, gaussian_3x3_hwc3, gaussian_3x3_border, absdiff_u8_spec, sat_sub_u8_spec, sat_add_u8_spec, bit_and_u8_spec, bit_or_u8_spec, bit_xor_u8_spec, bit_not_u8_spec, min_u8_spec, max_u8_spec, masked_core_spec, thresh_bin, convert_scale_abs_spec, erode_3x3_hwc3, dilate_3x3_hwc3
+from Rattle.vision.specs use Pixels, PixelsI32, ElemSpec, SwapRB, HsvSpec, Hwc3Nearest, Hwc4Nearest, sum_prefix, sum_list, f64_zero, Lut3Ch, PixelsHwc3, flip_h_idx, flip_v_idx, rot90_cw_idx, rot90_ccw_idx, rot180_idx, count_nz_prefix, MinMaxBound, PixelsHwc3Val, gaussian_3x3_hwc3, gaussian_3x3_border, absdiff_u8_spec, sat_sub_u8_spec, sat_add_u8_spec, bit_and_u8_spec, bit_or_u8_spec, bit_xor_u8_spec, bit_not_u8_spec, min_u8_spec, max_u8_spec, masked_core_spec, thresh_bin, convert_scale_abs_spec, erode_3x3_hwc3, dilate_3x3_hwc3, RowPrefix, erode_3x3, dilate_3x3, clamp_dec, clamp_inc
 from RattleIntegers.Integer use ℤ, pos, neg_ℤ, ◌≤ℤ◌, ◌+ℤ◌
 from RattleIeee.Float use Float
 
@@ -1349,3 +1349,796 @@ dilate_3x3_hwc3-loop-x-preserved h =
          (dilate_3x3_hwc3 h.args.src.now h.args.w h.args.h)
          h.loop-x-test.is (grind (h.b11.is, h.r1.is)) omega h.x.is h.loop-x.invariant.3
          grind grind grind)
+-- Batch 8: SIMD 3x3 morphology (erode_3x3_simd_gray / dilate_3x3_simd_gray).
+-- Row prefixes, row-major prefixes and 32-lane windows are related by index lemmas.
+
+clamp_dec_pos : (i : ℕ) → 0 < i → clamp_dec i ≡ i - 1
+clamp_dec_pos i positive = grind
+
+clamp_inc_lt : (i n : ℕ) → i + 1 < n → clamp_inc i n ≡ i + 1
+clamp_inc_lt i n lt = grind
+
+first_row_index_lt : (w h a : ℕ) → 0 < h → a < w → a < w * h
+first_row_index_lt w h a hh ha = grind
+
+row_start_lt : (w h y : ℕ) → 0 < w → y < h → y * w < w * h
+row_start_lt w h y hw hy =
+    let bound : y * w + w ≤ w * h = grind in
+    omega (bound, hw)
+
+row_index_lt : (w h y x : ℕ) → 0 < w → y + 1 < h → x < w → y * w + x < w * h
+row_index_lt w h y x hw hyp hx =
+    let bound : y * w + w ≤ w * h = grind in
+    omega (bound, hx)
+
+row_of_index : (w h a b : ℕ) → 0 < w → a < w → b * w + a < w * h → b < h
+row_of_index w h a b hw ha lt =
+    let bound : h ≤ b → w * h ≤ b * w = λ hg. grind in
+    grind (bound, ha, lt)
+
+row_ge : (w y b a : ℕ) → 0 < w → a < w → y * w ≤ b * w + a → y ≤ b
+row_ge w y b a hw ha hle =
+    let bound : b < y → (b + 1) * w ≤ y * w = λ hg. grind in
+    grind (bound, hle, ha, hw)
+
+bottom_row_start : (w h : ℕ) → 2 ≤ h → w ≤ (h - 1) * w
+bottom_row_start w h hh = grind
+
+last_row_index : (w h a : ℕ) → 1 ≤ h → a < w → (h - 1) * w + a < w * h
+last_row_index w h a hh ha =
+    let step : (h - 1) * w + w ≡ w * h = grind in
+    omega (step, ha)
+
+-- A window of m consecutive columns starting at x in row y covers exactly one row.
+unique_row_window : (w y x a b m : ℕ) → a < w → x + m ≤ w
+    → y * w + x ≤ b * w + a → b * w + a < y * w + x + m
+    → (b ≡ y) × (x ≤ a) × (a < x + m)
+unique_row_window w y x a b m ha hw hlo hhi =
+    let forward : b < y → (b + 1) * w ≤ y * w = λ hg. grind in
+    let backward : y < b → (y + 1) * w ≤ b * w = λ hg. grind in
+    grind (forward, backward, hlo, hhi, ha, hw)
+
+-- Column writes and 32-lane windows in row y never reach a later row.
+row_below_window : (w h y c : ℕ) → 1 ≤ y → y + 1 < h → c ≤ w
+    → y * w + c ≤ (h - 1) * w
+row_below_window w h y c hy hyp hc =
+    let step : y * w + w ≤ (h - 1) * w = grind in
+    omega (step, hc)
+
+-- Every source window of the interior SIMD loop lies inside the image.
+window_in_image : (w h y row x c : ℕ) → row ≤ y + 1 → y + 1 < h → x + 33 ≤ w → c ≤ 1
+    → row * w + x + c + 32 ≤ w * h
+window_in_image w h y row x c hr hyp hx hc =
+    let step1 : (y + 1) * w + w ≤ w * h = grind in
+    let step2 : row * w ≤ (y + 1) * w = grind in
+    omega (step1, step2, hx, hc)
+
+-- Setting an index outside a row prefix leaves the prefix unchanged.
+row_untouched : (dst : List ℕ) (w y n d v : ℕ) (sample : ℕ → ℕ → ℕ)
+    → ((x : ℕ) → x < n → (y * w + x < d) ⊎ (d < y * w + x))
+    → RowPrefix dst w y n sample
+    → RowPrefix (set dst d v) w y n sample
+row_untouched dst w y n d v sample outside prev x hx =
+    let split = outside x hx in
+    elim split [
+        inl lt ↦ get_or-set-ne dst d (y * w + x) v 0 (λ same. absurd (omega (lt, same))) ∙ prev x hx
+      | inr gt ↦ get_or-set-ne dst d (y * w + x) v 0 (λ same. absurd (omega (gt, same))) ∙ prev x hx
+    ]
+
+-- Writing the next column value extends a row prefix by one.
+extend_row : (dst : List ℕ) (w y next d v : ℕ) (sample : ℕ → ℕ → ℕ)
+    → d < length dst → d ≡ y * w + next → v ≡ sample next y
+    → RowPrefix dst w y next sample
+    → RowPrefix (set dst d v) w y (next + 1) sample
+extend_row dst w y next d v sample fits hd hv prev x hx =
+    let cases : (x < next) ⊎ (x ≡ next) = omega in
+    elim cases [
+        inl earlier ↦
+            get_or-set-ne dst d (y * w + x) v 0 (λ same. absurd (omega (earlier, hd, same))) ∙ prev x earlier
+      | inr same ↦
+            let hidx : y * w + x ≡ d = omega (hd, same) in
+            let hnx : next ≡ x = omega same in
+            ap (λ j. get_or (set dst d v) j 0) hidx ∙ get_or-set_same dst d v 0 fits
+            ∙ hv ∙ ap (λ c. sample c y) hnx
+    ]
+
+row_prefix_shrink : (dst : List ℕ) (w y n m : ℕ) (sample : ℕ → ℕ → ℕ)
+    → m ≤ n → RowPrefix dst w y n sample → RowPrefix dst w y m sample
+row_prefix_shrink dst w y n m sample hmn prev x hx = prev x (omega (hx, hmn))
+
+-- A complete first row is a row-major prefix of one row.
+pixels_from_row : (dst : List ℕ) (w h : ℕ) (sample : ℕ → ℕ → ℕ)
+    → 0 < w → RowPrefix dst w 0 w sample → Pixels dst w (1 * w) sample
+pixels_from_row dst w h sample hw row a b ha before =
+    let hrow = row_of_index w 1 a b hw ha (omega before) in
+    let hb : b ≡ 0 = omega hrow in
+    let hb' : 0 ≡ b = omega hrow in
+    ap (λ r. get_or dst (r * w + a) 0) hb ∙ row a ha ∙ ap (λ r. sample a r) hb'
+
+-- A row-major prefix already contains every column of a completed row.
+row_prefix_of_pixels : (dst : List ℕ) (w y x : ℕ) (sample : ℕ → ℕ → ℕ)
+    → w ≤ x → Pixels dst w (y * w + x) sample → RowPrefix dst w y w sample
+row_prefix_of_pixels dst w y x sample hx prev a ha = prev a y ha (omega (ha, hx))
+
+-- Writing the first column of a row extends a prefix that ends at the row start.
+extend_pixels_row_start : (dst : List ℕ) (w y d v : ℕ) (sample : ℕ → ℕ → ℕ)
+    → 0 < w → d < length dst → d ≡ y * w → v ≡ sample 0 y
+    → Pixels dst w (y * w) sample → Pixels (set dst d v) w (y * w + 1) sample
+extend_pixels_row_start dst w y d v sample hw fits hd hv prev a b ha before =
+    let cases : (b * w + a < y * w) ⊎ (y * w ≤ b * w + a) = omega in
+    elim cases [
+        inl earlier ↦
+            get_or-set-ne dst d (b * w + a) v 0 (λ same. absurd (omega (earlier, hd, same))) ∙ prev a b ha earlier
+      | inr cur ↦
+            let u = unique_row_window w y 0 a b 1 ha (omega hw) (omega cur) (omega before) in
+            let ha0 : 0 ≡ a = omega (u.1, u.2) in
+            let ha0' : a ≡ 0 = omega (u.1, u.2) in
+            let hyb : y ≡ b = omega u.0 in
+            let hd' : y * w + 0 ≡ d = omega hd in
+            ap (λ j. get_or (set dst d v) j 0) (ap (λ r. r * w + a) u.0 ∙ ap (λ c. y * w + c) ha0')
+            ∙ ap (λ j. get_or (set dst d v) j 0) hd'
+            ∙ get_or-set_same dst d v 0 fits ∙ hv ∙ ap (λ c. sample c y) ha0 ∙ ap (λ r. sample a r) hyb
+    ]
+
+-- A row-major prefix plus the completed current row extends to the next row.
+row_completes : (dst : List ℕ) (w y : ℕ) (sample : ℕ → ℕ → ℕ)
+    → 0 < w → Pixels dst w (y * w) sample → RowPrefix dst w y w sample
+    → Pixels dst w (y * w + w) sample
+row_completes dst w y sample hw prev row a b ha before =
+    let cases : (b * w + a < y * w) ⊎ (y * w ≤ b * w + a) = omega in
+    elim cases [
+        inl earlier ↦ prev a b ha earlier
+      | inr late ↦
+            let hlo : y * w + 0 ≤ b * w + a = omega late in
+            let hhi : b * w + a < y * w + 0 + w = omega before in
+            let u = unique_row_window w y 0 a b w ha omega hlo hhi in
+            let hby : y ≡ b = omega u.0 in
+            ap (λ r. get_or dst (r * w + a) 0) u.0 ∙ row a ha ∙ ap (λ r. sample a r) hby
+    ]
+
+-- The completed prefix of rows plus the finished bottom row cover the image.
+rows_complete : (dst : List ℕ) (w h y : ℕ) (sample : ℕ → ℕ → ℕ)
+    → 0 < w → 1 ≤ y → h - 1 ≤ y → y ≤ h
+    → Pixels dst w (y * w) sample → RowPrefix dst w (h - 1) w sample
+    → Pixels dst w (w * h) sample
+rows_complete dst w h y sample hw hy hge hyh prev row a b ha before =
+    let cases : (b * w + a < y * w) ⊎ (y * w ≤ b * w + a) = omega in
+    elim cases [
+        inl earlier ↦ prev a b ha earlier
+      | inr late ↦
+            let hb : b < h = row_of_index w h a b hw ha before in
+            let hby : y ≤ b = row_ge w y b a hw ha late in
+            let hbe : b ≡ h - 1 = omega (hb, hby, hge) in
+            let hbe' : h - 1 ≡ b = omega (hb, hby, hge) in
+            ap (λ r. get_or dst (r * w + a) 0) hbe ∙ row a ha ∙ ap (λ r. sample a r) hbe'
+    ]
+
+-- Reading past a 32-lane splice returns the old value.
+get_or_splice32_after : (dst_old dst_new chunk rest : List ℕ) (i idx : ℕ)
+    → length chunk ≡ 32 → length rest ≡ 0 → i + 32 ≤ idx → idx < length dst_old
+    → dst_new ≡ (take i (take (i + 32) dst_old) ++ (chunk ++ rest)) ++ drop (i + 32) dst_old
+    → get_or dst_new idx 0 ≡ get_or dst_old idx 0
+get_or_splice32_after dst_old dst_new chunk rest i idx hclen hrlen hge hlt hnew =
+    let hlt1 : length (take (i + 32) dst_old) ≡ i + 32 = length_take_le (i + 32) dst_old (omega (hge, hlt)) in
+    let hlt2 : length (take i (take (i + 32) dst_old)) ≡ i = length_take_le i (take (i + 32) dst_old) (omega hlt1) in
+    let hlt3 : length (take i (take (i + 32) dst_old) ++ (chunk ++ rest)) ≡ i + 32 =
+        length_app (take i (take (i + 32) dst_old)) (chunk ++ rest)
+        ∙ ap (λ a. a + length (chunk ++ rest)) hlt2
+        ∙ ap (λ b. i + b) (length_app chunk rest ∙ ap (λ c. c + length rest) hclen ∙ ap (λ b. 32 + b) hrlen) in
+    ap (λ xs. get_or xs idx 0) hnew
+    ∙ get_or_app_r (take i (take (i + 32) dst_old) ++ (chunk ++ rest)) (drop (i + 32) dst_old) idx (omega (hge, hlt3))
+    ∙ ap (λ j. get_or (drop (i + 32) dst_old) j 0) (ap (λ m. idx - m) hlt3)
+    ∙ get_or_drop (i + 32) dst_old (idx - (i + 32))
+    ∙ ap (λ j. get_or dst_old j 0) omega
+
+length_rest32 : (dst_old : List ℕ) (i n : ℕ) → i + 32 ≤ n → length dst_old ≡ n
+    → length (drop 32 (drop i (take (i + 32) dst_old))) ≡ 0
+length_rest32 dst_old i n hle hlen =
+    let h1 = length_take_le (i + 32) dst_old (omega (hle, hlen)) in
+    let h2 = length_drop i (take (i + 32) dst_old) ∙ ap (λ a. a - i) h1 in
+    let h3 = length_drop 32 (drop i (take (i + 32) dst_old)) ∙ ap (λ a. a - 32) h2 in
+    h3 ∙ omega
+
+-- A 32-lane window written inside row y leaves the bottom row unchanged.
+row_splice_untouched : (dst_old dst_new chunk rest : List ℕ) (w h y x i : ℕ) (sample : ℕ → ℕ → ℕ)
+    → 1 ≤ y → y + 1 < h → 1 ≤ x → x + 33 ≤ w
+    → i ≡ y * w + x → length dst_old ≡ w * h → length chunk ≡ 32 → length rest ≡ 0
+    → dst_new ≡ (take i (take (i + 32) dst_old) ++ (chunk ++ rest)) ++ drop (i + 32) dst_old
+    → RowPrefix dst_old w (h - 1) w sample
+    → RowPrefix dst_new w (h - 1) w sample
+row_splice_untouched dst_old dst_new chunk rest w h y x i sample hy hyp hx hw hi hlen hclen hrlen hnew prev a ha =
+    let below : y * w + w ≤ (h - 1) * w = row_below_window w h y w hy hyp omega in
+    let hge : i + 32 ≤ (h - 1) * w + a = omega (hi, below) in
+    let hlast : (h - 1) * w + a < w * h = last_row_index w h a (omega (hyp, hy)) ha in
+    let hlt : (h - 1) * w + a < length dst_old = omega (hlast, hlen) in
+    get_or_splice32_after dst_old dst_new chunk rest i ((h - 1) * w + a) hclen hrlen hge hlt hnew ∙ prev a ha
+
+-- Writing 32 specified lanes at column x of row y extends the row-major prefix.
+extend_pixels_simd32 : (dst_old dst_new chunk rest : List ℕ) (w y x i next n : ℕ) (sample : ℕ → ℕ → ℕ)
+    → x + 32 ≤ w → i ≡ y * w + x → next ≡ x + 32 → length dst_old ≡ n → i + 32 ≤ n
+    → length chunk ≡ 32
+    → dst_new ≡ (take i (take (i + 32) dst_old) ++ (chunk ++ rest)) ++ drop (i + 32) dst_old
+    → Pixels dst_old w (y * w + x) sample
+    → ((k : ℕ) → k < 32 → get_or chunk k 0 ≡ sample (x + k) y)
+    → Pixels dst_new w (y * w + next) sample
+extend_pixels_simd32 dst_old dst_new chunk rest w y x i next n sample hw hi hnext hlen hle hclen hnew prev hchunk a b ha before =
+    let hlt1 : length (take (i + 32) dst_old) ≡ i + 32 = length_take_le (i + 32) dst_old (omega (hle, hlen)) in
+    let hlt2 : length (take i (take (i + 32) dst_old)) ≡ i = length_take_le i (take (i + 32) dst_old) (omega hlt1) in
+    let hlt3 : length (take i (take (i + 32) dst_old) ++ (chunk ++ rest)) ≡ i + (32 + length rest) =
+        length_app (take i (take (i + 32) dst_old)) (chunk ++ rest)
+        ∙ ap (λ a. a + length (chunk ++ rest)) hlt2
+        ∙ ap (λ b. i + b) (length_app chunk rest ∙ ap (λ c. c + length rest) hclen) in
+    let cases : (b * w + a < i) ⊎ (i ≤ b * w + a) = omega in
+    elim cases [
+        inl earlier ↦
+            ap (λ xs. get_or xs (b * w + a) 0) hnew
+            ∙ get_or_app_l (take i (take (i + 32) dst_old) ++ (chunk ++ rest)) (drop (i + 32) dst_old) (b * w + a) (omega (earlier, hlt3))
+            ∙ get_or_app_l (take i (take (i + 32) dst_old)) (chunk ++ rest) (b * w + a) (omega (earlier, hlt2))
+            ∙ get_or_take i (take (i + 32) dst_old) (b * w + a) earlier
+            ∙ get_or_take (i + 32) dst_old (b * w + a) (omega earlier)
+            ∙ prev a b ha (omega (earlier, hi))
+      | inr cur ↦
+            let hcur : y * w + x ≤ b * w + a = omega (cur, hi) in
+            let hhi : b * w + a < y * w + x + 32 = omega (before, hi, hnext) in
+            let u = unique_row_window w y x a b 32 ha hw hcur hhi in
+            let hxa = u.1 in
+            let hax = u.2 in
+            let hyb : y ≡ b = omega u.0 in
+            let hidx : y * w + a < i + 32 = omega (hax, hi, hnext) in
+            let hspan : y * w + a - i < length chunk = omega (hidx, hi, hclen) in
+            let hlt : get_or dst_new (y * w + a) 0 ≡ sample a y =
+                ap (λ xs. get_or xs (y * w + a) 0) hnew
+                ∙ get_or_app_l (take i (take (i + 32) dst_old) ++ (chunk ++ rest)) (drop (i + 32) dst_old) (y * w + a) (omega (hidx, hlt3))
+                ∙ get_or_app_r (take i (take (i + 32) dst_old)) (chunk ++ rest) (y * w + a) (omega (hcur, hlt2))
+                ∙ ap (λ j. get_or (chunk ++ rest) j 0) (ap (λ m. y * w + a - m) hlt2)
+                ∙ get_or_app_l chunk rest (y * w + a - i) hspan
+                ∙ ap (λ j. get_or chunk j 0) (omega (hxa, hi))
+                ∙ hchunk (a - x) (omega hax)
+                ∙ ap (λ c. sample c y) (omega hxa) in
+            ap (λ r. get_or dst_new (r * w + a) 0) u.0 ∙ hlt ∙ ap (λ r. sample a r) hyb
+    ]
+
+-- Lane k of a three-vector SIMD reduction.
+lane_3 : (f : ℕ → ℕ → ℕ) (a b c m : List ℕ) (k : ℕ)
+    → m ≡ zip_with f (zip_with f a b) c
+    → length a ≡ 32 → length b ≡ 32 → length c ≡ 32 → k < 32
+    → get_or m k 0 ≡ f (f (get_or a k 0) (get_or b k 0)) (get_or c k 0)
+lane_3 f a b c m k hm ha hb hc hk =
+    let hab : length (zip_with f a b) ≡ 32 = length_zw_eq f a b (omega (ha, hb)) ∙ ha in
+    ap (λ l. get_or l k 0) hm
+    ∙ get_or_zw f (zip_with f a b) c k (omega (hk, hab)) (omega (hk, hc))
+    ∙ ap (λ u. f u (get_or c k 0)) (get_or_zw f a b k (omega (hk, ha)) (omega (hk, hb)))
+
+length_lane3 : (f : ℕ → ℕ → ℕ) (a b c m : List ℕ)
+    → m ≡ zip_with f (zip_with f a b) c
+    → length a ≡ 32 → length b ≡ 32 → length c ≡ 32 → length m ≡ 32
+length_lane3 f a b c m hm ha hb hc =
+    let hzw : length (zip_with f a b) ≡ length a = length_zw_eq f a b (omega (ha, hb)) in
+    let hbc : length (zip_with f a b) ≡ length c = omega (hzw, ha, hc) in
+    ap length hm
+    ∙ length_zw_eq f (zip_with f a b) c hbc
+    ∙ hzw ∙ ha
+
+length_lane3x3 : (f : ℕ → ℕ → ℕ) (p00 p01 p02 p10 p11 p12 p20 p21 p22 m0 m1 m2 chunk : List ℕ)
+    → m0 ≡ zip_with f (zip_with f p00 p01) p02
+    → m1 ≡ zip_with f (zip_with f p10 p11) p12
+    → m2 ≡ zip_with f (zip_with f p20 p21) p22
+    → chunk ≡ zip_with f (zip_with f m0 m1) m2
+    → length p00 ≡ 32 → length p01 ≡ 32 → length p02 ≡ 32
+    → length p10 ≡ 32 → length p11 ≡ 32 → length p12 ≡ 32
+    → length p20 ≡ 32 → length p21 ≡ 32 → length p22 ≡ 32
+    → length chunk ≡ 32
+length_lane3x3 f p00 p01 p02 p10 p11 p12 p20 p21 p22 m0 m1 m2 chunk hm0 hm1 hm2 hc
+        l00 l01 l02 l10 l11 l12 l20 l21 l22 =
+    let lm0 = length_lane3 f p00 p01 p02 m0 hm0 l00 l01 l02 in
+    let lm1 = length_lane3 f p10 p11 p12 m1 hm1 l10 l11 l12 in
+    let lm2 = length_lane3 f p20 p21 p22 m2 hm2 l20 l21 l22 in
+    let hzw : length (zip_with f m0 m1) ≡ length m0 = length_zw_eq f m0 m1 (omega (lm0, lm1)) in
+    let hbc : length (zip_with f m0 m1) ≡ length m2 = omega (hzw, lm0, lm2) in
+    ap length hc
+    ∙ length_zw_eq f (zip_with f m0 m1) m2 hbc
+    ∙ hzw ∙ lm0
+
+-- Lane k of the 3x3 SIMD reduction is the scalar reduction of the same nine samples.
+lane_3x3 : (f : ℕ → ℕ → ℕ) (p00 p01 p02 p10 p11 p12 p20 p21 p22 m0 m1 m2 chunk : List ℕ) (k : ℕ)
+    → m0 ≡ zip_with f (zip_with f p00 p01) p02
+    → m1 ≡ zip_with f (zip_with f p10 p11) p12
+    → m2 ≡ zip_with f (zip_with f p20 p21) p22
+    → chunk ≡ zip_with f (zip_with f m0 m1) m2
+    → length p00 ≡ 32 → length p01 ≡ 32 → length p02 ≡ 32
+    → length p10 ≡ 32 → length p11 ≡ 32 → length p12 ≡ 32
+    → length p20 ≡ 32 → length p21 ≡ 32 → length p22 ≡ 32
+    → k < 32
+    → get_or chunk k 0 ≡
+        f (f (f (f (get_or p00 k 0) (get_or p01 k 0)) (get_or p02 k 0))
+              (f (f (get_or p10 k 0) (get_or p11 k 0)) (get_or p12 k 0)))
+          (f (f (get_or p20 k 0) (get_or p21 k 0)) (get_or p22 k 0))
+lane_3x3 f p00 p01 p02 p10 p11 p12 p20 p21 p22 m0 m1 m2 chunk k hm0 hm1 hm2 hc
+        l00 l01 l02 l10 l11 l12 l20 l21 l22 hk =
+    let v0 = lane_3 f p00 p01 p02 m0 k hm0 l00 l01 l02 hk in
+    let v1 = lane_3 f p10 p11 p12 m1 k hm1 l10 l11 l12 hk in
+    let v2 = lane_3 f p20 p21 p22 m2 k hm2 l20 l21 l22 hk in
+    let lm0 = length_lane3 f p00 p01 p02 m0 hm0 l00 l01 l02 in
+    let lm1 = length_lane3 f p10 p11 p12 m1 hm1 l10 l11 l12 in
+    let lm2 = length_lane3 f p20 p21 p22 m2 hm2 l20 l21 l22 in
+    let hzw : length (zip_with f m0 m1) ≡ length m0 = length_zw_eq f m0 m1 (omega (lm0, lm1)) in
+    ap (λ l. get_or l k 0) hc
+    ∙ get_or_zw f (zip_with f m0 m1) m2 k (omega (hk, hzw, lm0)) (omega (hk, lm2))
+    ∙ ap (λ u. f u (get_or m2 k 0)) (get_or_zw f m0 m1 k (omega (hk, lm0)) (omega (hk, lm1)))
+    ∙ ap (λ u. f (f u (get_or m1 k 0)) (get_or m2 k 0)) v0
+    ∙ ap (λ u. f (f (f (f (get_or p00 k 0) (get_or p01 k 0)) (get_or p02 k 0)) u) (get_or m2 k 0)) v1
+    ∙ ap (λ u. f (f (f (f (get_or p00 k 0) (get_or p01 k 0)) (get_or p02 k 0)) (f (f (get_or p10 k 0) (get_or p11 k 0)) (get_or p12 k 0))) u) v2
+
+-- Interior pixels need no border clamping: the scalar 3x3 reduction in row-major index form.
+erode_3x3_inner : (src : List ℕ) (w h x y : ℕ) → 1 ≤ y → y + 1 < h → 1 ≤ x → x + 1 < w
+    → min (min (min (min (get_or src ((y - 1) * w + (x - 1)) 0) (get_or src ((y - 1) * w + x) 0)) (get_or src ((y - 1) * w + (x + 1)) 0))
+              (min (min (get_or src (y * w + (x - 1)) 0) (get_or src (y * w + x) 0)) (get_or src (y * w + (x + 1)) 0)))
+          (min (min (get_or src ((y + 1) * w + (x - 1)) 0) (get_or src ((y + 1) * w + x) 0)) (get_or src ((y + 1) * w + (x + 1)) 0))
+      ≡ erode_3x3 src w h x y
+erode_3x3_inner src w h x y hy hyp hx hxp =
+    grind (clamp_dec_pos y hy, clamp_inc_lt y h hyp, clamp_dec_pos x hx, clamp_inc_lt x w hxp)
+
+dilate_3x3_inner : (src : List ℕ) (w h x y : ℕ) → 1 ≤ y → y + 1 < h → 1 ≤ x → x + 1 < w
+    → max (max (max (max (get_or src ((y - 1) * w + (x - 1)) 0) (get_or src ((y - 1) * w + x) 0)) (get_or src ((y - 1) * w + (x + 1)) 0))
+              (max (max (get_or src (y * w + (x - 1)) 0) (get_or src (y * w + x) 0)) (get_or src (y * w + (x + 1)) 0)))
+          (max (max (get_or src ((y + 1) * w + (x - 1)) 0) (get_or src ((y + 1) * w + x) 0)) (get_or src ((y + 1) * w + (x + 1)) 0))
+      ≡ dilate_3x3 src w h x y
+dilate_3x3_inner src w h x y hy hyp hx hxp =
+    grind (clamp_dec_pos y hy, clamp_inc_lt y h hyp, clamp_dec_pos x hx, clamp_inc_lt x w hxp)
+
+pub erode_3x3_simd_gray-loop-bx-preserved {𝓁} : needs.erode_3x3_simd_gray-loop-bx-preserved-goal {𝓁}
+erode_3x3_simd_gray-loop-bx-preserved h =
+    let S = erode_3x3 h.args.src.now h.args.w h.args.h in
+    let bx = h.loop-bx.bx in
+    let low = bottom_row_start h.args.w h.args.h (omega h.if-h-lt3.is) in
+    let htop = first_row_index_lt h.args.w h.args.h bx (omega h.if-h-lt3.is) h.loop-bx-test.is in
+    let hbot = last_row_index h.args.w h.args.h bx (omega h.if-h-lt3.is) h.loop-bx-test.is in
+    let bot = row_untouched h.loop-bx.dst h.args.w (h.args.h - 1) bx bx h.erode_3x3_at-dst.result S
+        (λ a ha. inr (omega (low, h.loop-bx-test.is))) h.loop-bx.invariant.4 in
+    let bot' = extend_row (set h.loop-bx.dst bx h.erode_3x3_at-dst.result) h.args.w (h.args.h - 1) bx h.bot.result h.erode_3x3_at-dst-2.result S
+        (omega (h.bot.is, hbot, h.loop-bx.invariant.1, length-set)) h.bot.is h.erode_3x3_at-dst-2.ensures.value bot in
+    let top = extend_row h.loop-bx.dst h.args.w 0 bx bx h.erode_3x3_at-dst.result S
+        (omega (htop, h.loop-bx.invariant.1)) omega h.erode_3x3_at-dst.ensures.value h.loop-bx.invariant.3 in
+    let top' = row_untouched (set h.loop-bx.dst bx h.erode_3x3_at-dst.result) h.args.w 0 (bx + 1) h.bot.result h.erode_3x3_at-dst-2.result S
+        (λ a ha. inl (omega (low, h.if-w-lt35.is, h.bot.is, ha))) top in
+    (omega, grind length-set, refl, grind (h.bx.is, top'), grind (h.bx.is, bot'))
+
+pub erode_3x3_simd_gray-loop-y-init {𝓁} : needs.erode_3x3_simd_gray-loop-y-init-goal {𝓁}
+erode_3x3_simd_gray-loop-y-init h =
+    let S = erode_3x3 h.args.src.now h.args.w h.args.h in
+    let row0 = row_prefix_shrink h.loop-bx.dst h.args.w 0 h.loop-bx.bx h.args.w S h.loop-bx-test.is h.loop-bx.invariant.3 in
+    (omega, omega, h.loop-bx.invariant.1, refl,
+     pixels_from_row h.loop-bx.dst h.args.w h.args.h S (omega h.if-w-lt35.is) row0,
+     row_prefix_shrink h.loop-bx.dst h.args.w (h.args.h - 1) h.loop-bx.bx h.args.w S h.loop-bx-test.is h.loop-bx.invariant.4)
+
+pub erode_3x3_simd_gray-prove-2 {𝓁} : needs.erode_3x3_simd_gray-prove-2-goal {𝓁}
+erode_3x3_simd_gray-prove-2 h =
+    (grind (h.r1.is, h.loop-y-test.is), grind (h.r1.is, h.loop-y-test.is))
+
+pub erode_3x3_simd_gray-loop-x-init {𝓁} : needs.erode_3x3_simd_gray-loop-x-init-goal {𝓁}
+erode_3x3_simd_gray-loop-x-init h =
+    let S = erode_3x3 h.args.src.now h.args.w h.args.h in
+    let below : h.loop-y.y * h.args.w + 1 ≤ (h.args.h - 1) * h.args.w =
+        row_below_window h.args.w h.args.h h.loop-y.y 1 h.loop-y.invariant.0 h.loop-y-test.is (omega h.if-w-lt35.is) in
+    let hstart : h.loop-y.y * h.args.w < h.args.w * h.args.h =
+        row_start_lt h.args.w h.args.h h.loop-y.y (omega h.if-w-lt35.is) (omega (h.loop-y.invariant.1, h.loop-y-test.is)) in
+    (omega, omega, grind length-set, refl,
+     extend_pixels_row_start h.loop-y.dst h.args.w h.loop-y.y h.r1.result h.erode_3x3_at-dst-3.result S
+         (omega h.if-w-lt35.is) (omega (h.r1.is, hstart, h.loop-y.invariant.2)) (omega h.r1.is) h.erode_3x3_at-dst-3.ensures.value
+         h.loop-y.invariant.4,
+     row_untouched h.loop-y.dst h.args.w (h.args.h - 1) h.args.w h.r1.result h.erode_3x3_at-dst-3.result S
+         (λ a ha. inr (omega (h.r1.is, below))) h.loop-y.invariant.5)
+
+pub erode_3x3_simd_gray-loop-x-preserved {𝓁} : needs.erode_3x3_simd_gray-loop-x-preserved-goal {𝓁}
+erode_3x3_simd_gray-loop-x-preserved h =
+    let src = h.args.src.now in
+    let x = h.loop-x.x in
+    let y = h.loop-y.y in
+    let r0 = h.r0.result in
+    let r1 = h.r1.result in
+    let r2 = h.r2.result in
+    let i = r1 + x in
+    let n = h.args.w * h.args.h in
+    let S = erode_3x3 src h.args.w h.args.h in
+    let p00 = take 32 (drop (r0 + x - 1) (take ((r0 + x - 1) + 32) src)) in
+    let p01 = take 32 (drop (r0 + x) (take ((r0 + x) + 32) src)) in
+    let p02 = take 32 (drop (r0 + x + 1) (take ((r0 + x + 1) + 32) src)) in
+    let p10 = take 32 (drop (r1 + x - 1) (take ((r1 + x - 1) + 32) src)) in
+    let p11 = take 32 (drop (r1 + x) (take ((r1 + x) + 32) src)) in
+    let p12 = take 32 (drop (r1 + x + 1) (take ((r1 + x + 1) + 32) src)) in
+    let p20 = take 32 (drop (r2 + x - 1) (take ((r2 + x - 1) + 32) src)) in
+    let p21 = take 32 (drop (r2 + x) (take ((r2 + x) + 32) src)) in
+    let p22 = take 32 (drop (r2 + x + 1) (take ((r2 + x + 1) + 32) src)) in
+    let m0 = zip_with min (zip_with min p00 p01) p02 in
+    let m1 = zip_with min (zip_with min p10 p11) p12 in
+    let m2 = zip_with min (zip_with min p20 p21) p22 in
+    let chunk = zip_with min (zip_with min m0 m1) m2 in
+    let rest = drop 32 (drop i (take (i + 32) h.loop-x.dst)) in
+    let hp0 : h.from_slice-p00.result ≡ p00 = grind only (h.from_slice-p00.ensures.value, h.index.ensures.value, h.loop-x.invariant.0) in
+    let hp1 : h.from_slice-p01.result ≡ p01 = grind only (h.from_slice-p01.ensures.value, h.index-2.ensures.value) in
+    let hp2 : h.from_slice-p02.result ≡ p02 = grind only (h.from_slice-p02.ensures.value, h.index-3.ensures.value) in
+    let hp3 : h.from_slice-p10.result ≡ p10 = grind only (h.from_slice-p10.ensures.value, h.index-4.ensures.value, h.loop-x.invariant.0) in
+    let hp4 : h.from_slice-p11.result ≡ p11 = grind only (h.from_slice-p11.ensures.value, h.index-5.ensures.value) in
+    let hp5 : h.from_slice-p12.result ≡ p12 = grind only (h.from_slice-p12.ensures.value, h.index-6.ensures.value) in
+    let hp6 : h.from_slice-p20.result ≡ p20 = grind only (h.from_slice-p20.ensures.value, h.index-7.ensures.value, h.loop-x.invariant.0) in
+    let hp7 : h.from_slice-p21.result ≡ p21 = grind only (h.from_slice-p21.ensures.value, h.index-8.ensures.value) in
+    let hp8 : h.from_slice-p22.result ≡ p22 = grind only (h.from_slice-p22.ensures.value, h.index-9.ensures.value) in
+    let hm0 : h.simd_min-m0.result ≡ m0 = grind only (h.simd_min.ensures.value, h.simd_min-m0.ensures.value, hp0, hp1, hp2) in
+    let hm1 : h.simd_min-m1.result ≡ m1 = grind only (h.simd_min-2.ensures.value, h.simd_min-m1.ensures.value, hp3, hp4, hp5) in
+    let hm2 : h.simd_min-m2.result ≡ m2 = grind only (h.simd_min-3.ensures.value, h.simd_min-m2.ensures.value, hp6, hp7, hp8) in
+    let hm4 : h.simd_min-4.result ≡ zip_with min m0 m1 = grind only (h.simd_min-4.ensures.value, hm0, hm1) in
+    let hval : h.simd_min-5.result ≡ chunk = grind only (h.simd_min-5.ensures.value, hm4, hm2) in
+    let hsplice : h.borrow-index.new ≡ (take i (take (i + 32) h.loop-x.dst) ++ (h.simd_min-5.result ++ rest)) ++ drop (i + 32) h.loop-x.dst =
+        grind only (h.copy_to_slice.ensures.value, h.end-value, h.index-10.ensures.value) in
+    let splice : h.borrow-index.new ≡ (take i (take (i + 32) h.loop-x.dst) ++ (chunk ++ rest)) ++ drop (i + 32) h.loop-x.dst =
+        hsplice ∙ ap (λ c. (take i (take (i + 32) h.loop-x.dst) ++ (c ++ rest)) ++ drop (i + 32) h.loop-x.dst) hval in    let hwin : (row c : ℕ) → row ≤ y + 1 → c ≤ 1 → row * h.args.w + x + c + 32 ≤ h.args.w * h.args.h =
+        λ row c hr hc. window_in_image h.args.w h.args.h y row x c hr h.loop-y-test.is h.loop-x-test.is hc in
+    let fits : (row c rr : ℕ) → row ≤ y + 1 → rr ≡ row * h.args.w → c ≤ 1 → rr + x + c + 32 ≤ length src =
+        λ row c rr hr hrr hc. omega (hrr, hwin row c hr hc) in
+    let fits0 : (row rr : ℕ) → row ≤ y + 1 → rr ≡ row * h.args.w → rr + x - 1 + 32 ≤ length src =
+        λ row rr hr hrr. omega (hrr, hwin row 0 hr omega) in
+    let hle : i + 32 ≤ n = omega (h.r1.is, hwin y 0 omega omega) in
+    let lane : (k : ℕ) → k < 32 → get_or chunk k 0 ≡ S (x + k) y =
+        λ k hk.
+            let lane = lane_3x3 min p00 p01 p02 p10 p11 p12 p20 p21 p22 m0 m1 m2 chunk k refl refl refl refl
+                (length_slice32 src (r0 + x - 1) (fits0 (y - 1) r0 omega h.r0.is))
+                (length_slice32 src (r0 + x) (omega (fits (y - 1) 0 r0 omega h.r0.is omega)))
+                (length_slice32 src (r0 + x + 1) (fits (y - 1) 1 r0 omega h.r0.is omega))
+                (length_slice32 src (r1 + x - 1) (fits0 y r1 omega h.r1.is))
+                (length_slice32 src (r1 + x) (omega (fits y 0 r1 omega h.r1.is omega)))
+                (length_slice32 src (r1 + x + 1) (fits y 1 r1 omega h.r1.is omega))
+                (length_slice32 src (r2 + x - 1) (fits0 (y + 1) r2 omega h.r2.is))
+                (length_slice32 src (r2 + x) (omega (fits (y + 1) 0 r2 omega h.r2.is omega)))
+                (length_slice32 src (r2 + x + 1) (fits (y + 1) 1 r2 omega h.r2.is omega))
+                hk in
+            let s00 = get_or_slice32 src (r0 + x - 1) k hk in
+            let s01 = get_or_slice32 src (r0 + x) k hk in
+            let s02 = get_or_slice32 src (r0 + x + 1) k hk in
+            let s10 = get_or_slice32 src (r1 + x - 1) k hk in
+            let s11 = get_or_slice32 src (r1 + x) k hk in
+            let s12 = get_or_slice32 src (r1 + x + 1) k hk in
+            let s20 = get_or_slice32 src (r2 + x - 1) k hk in
+            let s21 = get_or_slice32 src (r2 + x) k hk in
+            let s22 = get_or_slice32 src (r2 + x + 1) k hk in
+            let e00 : r0 + x - 1 + k ≡ (y - 1) * h.args.w + (x + k - 1) = omega (h.r0.is, h.loop-x.invariant.0) in
+            let q00 = ap (λ j. get_or src j 0) e00 in
+            let e01 : r0 + x + k ≡ (y - 1) * h.args.w + (x + k) = omega (h.r0.is) in
+            let q01 = ap (λ j. get_or src j 0) e01 in
+            let e02 : r0 + x + 1 + k ≡ (y - 1) * h.args.w + (x + k + 1) = omega (h.r0.is) in
+            let q02 = ap (λ j. get_or src j 0) e02 in
+            let e10 : r1 + x - 1 + k ≡ y * h.args.w + (x + k - 1) = omega (h.r1.is, h.loop-x.invariant.0) in
+            let q10 = ap (λ j. get_or src j 0) e10 in
+            let e11 : r1 + x + k ≡ y * h.args.w + (x + k) = omega (h.r1.is) in
+            let q11 = ap (λ j. get_or src j 0) e11 in
+            let e12 : r1 + x + 1 + k ≡ y * h.args.w + (x + k + 1) = omega (h.r1.is) in
+            let q12 = ap (λ j. get_or src j 0) e12 in
+            let e20 : r2 + x - 1 + k ≡ (y + 1) * h.args.w + (x + k - 1) = omega (h.r2.is, h.loop-x.invariant.0) in
+            let q20 = ap (λ j. get_or src j 0) e20 in
+            let e21 : r2 + x + k ≡ (y + 1) * h.args.w + (x + k) = omega (h.r2.is) in
+            let q21 = ap (λ j. get_or src j 0) e21 in
+            let e22 : r2 + x + 1 + k ≡ (y + 1) * h.args.w + (x + k + 1) = omega (h.r2.is) in
+            let q22 = ap (λ j. get_or src j 0) e22 in
+            let inner = erode_3x3_inner src h.args.w h.args.h (x + k) y h.loop-y.invariant.0 h.loop-y-test.is
+                (omega (hk, h.loop-x.invariant.0)) (omega (hk, h.loop-x-test.is)) in
+            lane ∙ grind only (s00, q00, s01, q01, s02, q02, s10, q10, s11, q11, s12, q12, s20, q20, s21, q21, s22, q22, inner) in
+    let hclen : length chunk ≡ 32 =
+        length_lane3x3 min p00 p01 p02 p10 p11 p12 p20 p21 p22 m0 m1 m2 chunk refl refl refl refl
+            (length_slice32 src (r0 + x - 1) (fits0 (y - 1) r0 omega h.r0.is))
+            (length_slice32 src (r0 + x) (omega (fits (y - 1) 0 r0 omega h.r0.is omega)))
+            (length_slice32 src (r0 + x + 1) (fits (y - 1) 1 r0 omega h.r0.is omega))
+            (length_slice32 src (r1 + x - 1) (fits0 y r1 omega h.r1.is))
+            (length_slice32 src (r1 + x) (omega (fits y 0 r1 omega h.r1.is omega)))
+            (length_slice32 src (r1 + x + 1) (fits y 1 r1 omega h.r1.is omega))
+            (length_slice32 src (r2 + x - 1) (fits0 (y + 1) r2 omega h.r2.is))
+            (length_slice32 src (r2 + x) (omega (fits (y + 1) 0 r2 omega h.r2.is omega)))
+            (length_slice32 src (r2 + x + 1) (fits (y + 1) 1 r2 omega h.r2.is omega)) in
+    (omega, omega,
+     length_simd32 h.loop-x.dst h.borrow-index.new chunk i n hle h.loop-x.invariant.2 hclen splice,
+     refl,
+     extend_pixels_simd32 h.loop-x.dst h.borrow-index.new chunk rest h.args.w y x i h.x.result n S
+         (omega h.loop-x-test.is) (omega h.r1.is) h.x.is h.loop-x.invariant.2 hle hclen splice h.loop-x.invariant.4 lane,
+     row_splice_untouched h.loop-x.dst h.borrow-index.new chunk rest h.args.w h.args.h y x i S
+         h.loop-y.invariant.0 h.loop-y-test.is h.loop-x.invariant.0 h.loop-x-test.is (omega h.r1.is)
+         h.loop-x.invariant.2 hclen (length_rest32 h.loop-x.dst i n hle h.loop-x.invariant.2) splice h.loop-x.invariant.5)
+
+pub erode_3x3_simd_gray-loop-x-2-preserved {𝓁} : needs.erode_3x3_simd_gray-loop-x-2-preserved-goal {𝓁}
+erode_3x3_simd_gray-loop-x-2-preserved h =
+    let S = erode_3x3 h.args.src.now h.args.w h.args.h in
+    let below : h.loop-y.y * h.args.w + h.args.w ≤ (h.args.h - 1) * h.args.w =
+        row_below_window h.args.w h.args.h h.loop-y.y h.args.w h.loop-y.invariant.0 h.loop-y-test.is (omega h.if-w-lt35.is) in
+    let hidx : h.loop-y.y * h.args.w + h.loop-x-2.x < h.args.w * h.args.h =
+        row_index_lt h.args.w h.args.h h.loop-y.y h.loop-x-2.x (omega h.if-w-lt35.is) h.loop-y-test.is h.loop-x-2-test.is in
+    (omega, grind length-set, refl,
+     extend_pixels h.loop-x-2.dst h.args.w h.loop-x-2.x h.loop-y.y h.d_idx.result h.x.result h.erode_3x3_at-dst-4.result S
+         h.loop-x-2-test.is
+         (omega (h.d_idx.is, h.r1.is, hidx, h.loop-x-2.invariant.1))
+         (omega (h.d_idx.is, h.r1.is)) h.x.is h.loop-x-2.invariant.3 h.erode_3x3_at-dst-4.ensures.value,
+     row_untouched h.loop-x-2.dst h.args.w (h.args.h - 1) h.args.w h.d_idx.result h.erode_3x3_at-dst-4.result S
+         (λ a ha. inr (omega (h.d_idx.is, h.r1.is, h.loop-x-2-test.is, below)))
+         h.loop-x-2.invariant.4)
+
+pub erode_3x3_simd_gray-returns {𝓁} : needs.erode_3x3_simd_gray-returns-goal {𝓁}
+erode_3x3_simd_gray-returns h =
+    let S = erode_3x3 h.args.src.now h.args.w h.args.h in
+    let full = rows_complete h.loop-y.dst h.args.w h.args.h h.loop-y.y S (omega h.if-w-lt35.is) h.loop-y.invariant.0
+        (omega h.loop-y-test.is) h.loop-y.invariant.1 h.loop-y.invariant.4 h.loop-y.invariant.5 in
+    (grind (h.end-dst, h.loop-y.invariant.2, h.loop-bx.invariant.1), grind (h.end-dst, full))
+
+-- The three last source windows of the SIMD row loop are in range, so a total kernel cannot panic there.
+pub erode_3x3_simd_gray-index-9-requires {𝓁} : needs.erode_3x3_simd_gray-index-9-requires-goal {𝓁}
+erode_3x3_simd_gray-index-9-requires h =
+    let hwin = window_in_image h.args.w h.args.h h.loop-y.y (h.loop-y.y + 1) h.loop-x.x 1 (omega (h.loop-y.invariant.0, h.loop-y-test.is)) h.loop-y-test.is h.loop-x-test.is omega in
+    grind only (hwin, h.r2.is, h.requires)
+
+pub erode_3x3_simd_gray-from_slice-p20-allowed {𝓁} : needs.erode_3x3_simd_gray-from_slice-p20-allowed-goal {𝓁}
+erode_3x3_simd_gray-from_slice-p20-allowed h short =
+    let hwin = window_in_image h.args.w h.args.h h.loop-y.y (h.loop-y.y + 1) h.loop-x.x 0 (omega (h.loop-y.invariant.0, h.loop-y-test.is)) h.loop-y-test.is h.loop-x-test.is omega in
+    let hpick : h.index-7.result.now ≡ drop (h.r2.result + h.loop-x.x - 1) (take (h.r2.result + h.loop-x.x + 31) h.args.src.now) =
+        grind only (h.index-7.ensures.value) in
+    let hfit : h.r2.result + h.loop-x.x + 31 ≤ length h.args.src.now = omega (h.r2.is, hwin) in
+    let hlen : length h.index-7.result.now ≡ 32 =
+        ap (λ l. length l) hpick
+        ∙ length_drop (h.r2.result + h.loop-x.x - 1) (take (h.r2.result + h.loop-x.x + 31) h.args.src.now)
+        ∙ ap (λ a. a - (h.r2.result + h.loop-x.x - 1))
+            (length_take_le (h.r2.result + h.loop-x.x + 31) h.args.src.now hfit)
+        ∙ omega in
+    absurd (omega (short, hlen))
+
+
+pub erode_3x3_simd_gray-from_slice-p21-allowed {𝓁} : needs.erode_3x3_simd_gray-from_slice-p21-allowed-goal {𝓁}
+erode_3x3_simd_gray-from_slice-p21-allowed h short =
+    let hwin = window_in_image h.args.w h.args.h h.loop-y.y (h.loop-y.y + 1) h.loop-x.x 0 (omega (h.loop-y.invariant.0, h.loop-y-test.is)) h.loop-y-test.is h.loop-x-test.is omega in
+    let hpick : h.index-8.result.now ≡ drop (h.r2.result + h.loop-x.x) (take (h.r2.result + h.loop-x.x + 32) h.args.src.now) =
+        grind only (h.index-8.ensures.value) in
+    let hfit : h.r2.result + h.loop-x.x + 32 ≤ length h.args.src.now = omega (h.r2.is, hwin) in
+    let hlen : length h.index-8.result.now ≡ 32 =
+        ap (λ l. length l) hpick
+        ∙ length_drop (h.r2.result + h.loop-x.x) (take (h.r2.result + h.loop-x.x + 32) h.args.src.now)
+        ∙ ap (λ a. a - (h.r2.result + h.loop-x.x))
+            (length_take_le (h.r2.result + h.loop-x.x + 32) h.args.src.now hfit)
+        ∙ omega in
+    absurd (omega (short, hlen))
+
+
+pub erode_3x3_simd_gray-from_slice-p22-allowed {𝓁} : needs.erode_3x3_simd_gray-from_slice-p22-allowed-goal {𝓁}
+erode_3x3_simd_gray-from_slice-p22-allowed h short =
+    let hwin = window_in_image h.args.w h.args.h h.loop-y.y (h.loop-y.y + 1) h.loop-x.x 1 (omega (h.loop-y.invariant.0, h.loop-y-test.is)) h.loop-y-test.is h.loop-x-test.is omega in
+    let hpick : h.index-9.result.now ≡ drop (h.r2.result + h.loop-x.x + 1) (take (h.r2.result + h.loop-x.x + 33) h.args.src.now) =
+        grind only (h.index-9.ensures.value) in
+    let hfit : h.r2.result + h.loop-x.x + 33 ≤ length h.args.src.now = omega (h.r2.is, hwin) in
+    let hlen : length h.index-9.result.now ≡ 32 =
+        ap (λ l. length l) hpick
+        ∙ length_drop (h.r2.result + h.loop-x.x + 1) (take (h.r2.result + h.loop-x.x + 33) h.args.src.now)
+        ∙ ap (λ a. a - (h.r2.result + h.loop-x.x + 1))
+            (length_take_le (h.r2.result + h.loop-x.x + 33) h.args.src.now hfit)
+        ∙ omega in
+    absurd (omega (short, hlen))
+
+
+pub dilate_3x3_simd_gray-loop-bx-preserved {𝓁} : needs.dilate_3x3_simd_gray-loop-bx-preserved-goal {𝓁}
+dilate_3x3_simd_gray-loop-bx-preserved h =
+    let S = dilate_3x3 h.args.src.now h.args.w h.args.h in
+    let bx = h.loop-bx.bx in
+    let low = bottom_row_start h.args.w h.args.h (omega h.if-h-lt3.is) in
+    let htop = first_row_index_lt h.args.w h.args.h bx (omega h.if-h-lt3.is) h.loop-bx-test.is in
+    let hbot = last_row_index h.args.w h.args.h bx (omega h.if-h-lt3.is) h.loop-bx-test.is in
+    let bot = row_untouched h.loop-bx.dst h.args.w (h.args.h - 1) bx bx h.dilate_3x3_at-dst.result S
+        (λ a ha. inr (omega (low, h.loop-bx-test.is))) h.loop-bx.invariant.4 in
+    let bot' = extend_row (set h.loop-bx.dst bx h.dilate_3x3_at-dst.result) h.args.w (h.args.h - 1) bx h.bot.result h.dilate_3x3_at-dst-2.result S
+        (omega (h.bot.is, hbot, h.loop-bx.invariant.1, length-set)) h.bot.is h.dilate_3x3_at-dst-2.ensures.value bot in
+    let top = extend_row h.loop-bx.dst h.args.w 0 bx bx h.dilate_3x3_at-dst.result S
+        (omega (htop, h.loop-bx.invariant.1)) omega h.dilate_3x3_at-dst.ensures.value h.loop-bx.invariant.3 in
+    let top' = row_untouched (set h.loop-bx.dst bx h.dilate_3x3_at-dst.result) h.args.w 0 (bx + 1) h.bot.result h.dilate_3x3_at-dst-2.result S
+        (λ a ha. inl (omega (low, h.if-w-lt35.is, h.bot.is, ha))) top in
+    (omega, grind length-set, refl, grind (h.bx.is, top'), grind (h.bx.is, bot'))
+
+pub dilate_3x3_simd_gray-loop-y-init {𝓁} : needs.dilate_3x3_simd_gray-loop-y-init-goal {𝓁}
+dilate_3x3_simd_gray-loop-y-init h =
+    let S = dilate_3x3 h.args.src.now h.args.w h.args.h in
+    let row0 = row_prefix_shrink h.loop-bx.dst h.args.w 0 h.loop-bx.bx h.args.w S h.loop-bx-test.is h.loop-bx.invariant.3 in
+    (omega, omega, h.loop-bx.invariant.1, refl,
+     pixels_from_row h.loop-bx.dst h.args.w h.args.h S (omega h.if-w-lt35.is) row0,
+     row_prefix_shrink h.loop-bx.dst h.args.w (h.args.h - 1) h.loop-bx.bx h.args.w S h.loop-bx-test.is h.loop-bx.invariant.4)
+
+pub dilate_3x3_simd_gray-prove-2 {𝓁} : needs.dilate_3x3_simd_gray-prove-2-goal {𝓁}
+dilate_3x3_simd_gray-prove-2 h =
+    (grind (h.r1.is, h.loop-y-test.is), grind (h.r1.is, h.loop-y-test.is))
+
+pub dilate_3x3_simd_gray-loop-x-init {𝓁} : needs.dilate_3x3_simd_gray-loop-x-init-goal {𝓁}
+dilate_3x3_simd_gray-loop-x-init h =
+    let S = dilate_3x3 h.args.src.now h.args.w h.args.h in
+    let below : h.loop-y.y * h.args.w + 1 ≤ (h.args.h - 1) * h.args.w =
+        row_below_window h.args.w h.args.h h.loop-y.y 1 h.loop-y.invariant.0 h.loop-y-test.is (omega h.if-w-lt35.is) in
+    let hstart : h.loop-y.y * h.args.w < h.args.w * h.args.h =
+        row_start_lt h.args.w h.args.h h.loop-y.y (omega h.if-w-lt35.is) (omega (h.loop-y.invariant.1, h.loop-y-test.is)) in
+    (omega, omega, grind length-set, refl,
+     extend_pixels_row_start h.loop-y.dst h.args.w h.loop-y.y h.r1.result h.dilate_3x3_at-dst-3.result S
+         (omega h.if-w-lt35.is) (omega (h.r1.is, hstart, h.loop-y.invariant.2)) (omega h.r1.is) h.dilate_3x3_at-dst-3.ensures.value
+         h.loop-y.invariant.4,
+     row_untouched h.loop-y.dst h.args.w (h.args.h - 1) h.args.w h.r1.result h.dilate_3x3_at-dst-3.result S
+         (λ a ha. inr (omega (h.r1.is, below))) h.loop-y.invariant.5)
+
+pub dilate_3x3_simd_gray-loop-x-preserved {𝓁} : needs.dilate_3x3_simd_gray-loop-x-preserved-goal {𝓁}
+dilate_3x3_simd_gray-loop-x-preserved h =
+    let src = h.args.src.now in
+    let x = h.loop-x.x in
+    let y = h.loop-y.y in
+    let r0 = h.r0.result in
+    let r1 = h.r1.result in
+    let r2 = h.r2.result in
+    let i = r1 + x in
+    let n = h.args.w * h.args.h in
+    let S = dilate_3x3 src h.args.w h.args.h in
+    let p00 = take 32 (drop (r0 + x - 1) (take ((r0 + x - 1) + 32) src)) in
+    let p01 = take 32 (drop (r0 + x) (take ((r0 + x) + 32) src)) in
+    let p02 = take 32 (drop (r0 + x + 1) (take ((r0 + x + 1) + 32) src)) in
+    let p10 = take 32 (drop (r1 + x - 1) (take ((r1 + x - 1) + 32) src)) in
+    let p11 = take 32 (drop (r1 + x) (take ((r1 + x) + 32) src)) in
+    let p12 = take 32 (drop (r1 + x + 1) (take ((r1 + x + 1) + 32) src)) in
+    let p20 = take 32 (drop (r2 + x - 1) (take ((r2 + x - 1) + 32) src)) in
+    let p21 = take 32 (drop (r2 + x) (take ((r2 + x) + 32) src)) in
+    let p22 = take 32 (drop (r2 + x + 1) (take ((r2 + x + 1) + 32) src)) in
+    let m0 = zip_with max (zip_with max p00 p01) p02 in
+    let m1 = zip_with max (zip_with max p10 p11) p12 in
+    let m2 = zip_with max (zip_with max p20 p21) p22 in
+    let chunk = zip_with max (zip_with max m0 m1) m2 in
+    let rest = drop 32 (drop i (take (i + 32) h.loop-x.dst)) in
+    let hp0 : h.from_slice-p00.result ≡ p00 = grind only (h.from_slice-p00.ensures.value, h.index.ensures.value, h.loop-x.invariant.0) in
+    let hp1 : h.from_slice-p01.result ≡ p01 = grind only (h.from_slice-p01.ensures.value, h.index-2.ensures.value) in
+    let hp2 : h.from_slice-p02.result ≡ p02 = grind only (h.from_slice-p02.ensures.value, h.index-3.ensures.value) in
+    let hp3 : h.from_slice-p10.result ≡ p10 = grind only (h.from_slice-p10.ensures.value, h.index-4.ensures.value, h.loop-x.invariant.0) in
+    let hp4 : h.from_slice-p11.result ≡ p11 = grind only (h.from_slice-p11.ensures.value, h.index-5.ensures.value) in
+    let hp5 : h.from_slice-p12.result ≡ p12 = grind only (h.from_slice-p12.ensures.value, h.index-6.ensures.value) in
+    let hp6 : h.from_slice-p20.result ≡ p20 = grind only (h.from_slice-p20.ensures.value, h.index-7.ensures.value, h.loop-x.invariant.0) in
+    let hp7 : h.from_slice-p21.result ≡ p21 = grind only (h.from_slice-p21.ensures.value, h.index-8.ensures.value) in
+    let hp8 : h.from_slice-p22.result ≡ p22 = grind only (h.from_slice-p22.ensures.value, h.index-9.ensures.value) in
+    let hm0 : h.simd_max-m0.result ≡ m0 = grind only (h.simd_max.ensures.value, h.simd_max-m0.ensures.value, hp0, hp1, hp2) in
+    let hm1 : h.simd_max-m1.result ≡ m1 = grind only (h.simd_max-2.ensures.value, h.simd_max-m1.ensures.value, hp3, hp4, hp5) in
+    let hm2 : h.simd_max-m2.result ≡ m2 = grind only (h.simd_max-3.ensures.value, h.simd_max-m2.ensures.value, hp6, hp7, hp8) in
+    let hm4 : h.simd_max-4.result ≡ zip_with max m0 m1 = grind only (h.simd_max-4.ensures.value, hm0, hm1) in
+    let hval : h.simd_max-5.result ≡ chunk = grind only (h.simd_max-5.ensures.value, hm4, hm2) in
+    let hsplice : h.borrow-index.new ≡ (take i (take (i + 32) h.loop-x.dst) ++ (h.simd_max-5.result ++ rest)) ++ drop (i + 32) h.loop-x.dst =
+        grind only (h.copy_to_slice.ensures.value, h.end-value, h.index-10.ensures.value) in
+    let splice : h.borrow-index.new ≡ (take i (take (i + 32) h.loop-x.dst) ++ (chunk ++ rest)) ++ drop (i + 32) h.loop-x.dst =
+        hsplice ∙ ap (λ c. (take i (take (i + 32) h.loop-x.dst) ++ (c ++ rest)) ++ drop (i + 32) h.loop-x.dst) hval in    let hwin : (row c : ℕ) → row ≤ y + 1 → c ≤ 1 → row * h.args.w + x + c + 32 ≤ h.args.w * h.args.h =
+        λ row c hr hc. window_in_image h.args.w h.args.h y row x c hr h.loop-y-test.is h.loop-x-test.is hc in
+    let fits : (row c rr : ℕ) → row ≤ y + 1 → rr ≡ row * h.args.w → c ≤ 1 → rr + x + c + 32 ≤ length src =
+        λ row c rr hr hrr hc. omega (hrr, hwin row c hr hc) in
+    let fits0 : (row rr : ℕ) → row ≤ y + 1 → rr ≡ row * h.args.w → rr + x - 1 + 32 ≤ length src =
+        λ row rr hr hrr. omega (hrr, hwin row 0 hr omega) in
+    let hle : i + 32 ≤ n = omega (h.r1.is, hwin y 0 omega omega) in
+    let lane : (k : ℕ) → k < 32 → get_or chunk k 0 ≡ S (x + k) y =
+        λ k hk.
+            let lane = lane_3x3 max p00 p01 p02 p10 p11 p12 p20 p21 p22 m0 m1 m2 chunk k refl refl refl refl
+                (length_slice32 src (r0 + x - 1) (fits0 (y - 1) r0 omega h.r0.is))
+                (length_slice32 src (r0 + x) (omega (fits (y - 1) 0 r0 omega h.r0.is omega)))
+                (length_slice32 src (r0 + x + 1) (fits (y - 1) 1 r0 omega h.r0.is omega))
+                (length_slice32 src (r1 + x - 1) (fits0 y r1 omega h.r1.is))
+                (length_slice32 src (r1 + x) (omega (fits y 0 r1 omega h.r1.is omega)))
+                (length_slice32 src (r1 + x + 1) (fits y 1 r1 omega h.r1.is omega))
+                (length_slice32 src (r2 + x - 1) (fits0 (y + 1) r2 omega h.r2.is))
+                (length_slice32 src (r2 + x) (omega (fits (y + 1) 0 r2 omega h.r2.is omega)))
+                (length_slice32 src (r2 + x + 1) (fits (y + 1) 1 r2 omega h.r2.is omega))
+                hk in
+            let s00 = get_or_slice32 src (r0 + x - 1) k hk in
+            let s01 = get_or_slice32 src (r0 + x) k hk in
+            let s02 = get_or_slice32 src (r0 + x + 1) k hk in
+            let s10 = get_or_slice32 src (r1 + x - 1) k hk in
+            let s11 = get_or_slice32 src (r1 + x) k hk in
+            let s12 = get_or_slice32 src (r1 + x + 1) k hk in
+            let s20 = get_or_slice32 src (r2 + x - 1) k hk in
+            let s21 = get_or_slice32 src (r2 + x) k hk in
+            let s22 = get_or_slice32 src (r2 + x + 1) k hk in
+            let e00 : r0 + x - 1 + k ≡ (y - 1) * h.args.w + (x + k - 1) = omega (h.r0.is, h.loop-x.invariant.0) in
+            let q00 = ap (λ j. get_or src j 0) e00 in
+            let e01 : r0 + x + k ≡ (y - 1) * h.args.w + (x + k) = omega (h.r0.is) in
+            let q01 = ap (λ j. get_or src j 0) e01 in
+            let e02 : r0 + x + 1 + k ≡ (y - 1) * h.args.w + (x + k + 1) = omega (h.r0.is) in
+            let q02 = ap (λ j. get_or src j 0) e02 in
+            let e10 : r1 + x - 1 + k ≡ y * h.args.w + (x + k - 1) = omega (h.r1.is, h.loop-x.invariant.0) in
+            let q10 = ap (λ j. get_or src j 0) e10 in
+            let e11 : r1 + x + k ≡ y * h.args.w + (x + k) = omega (h.r1.is) in
+            let q11 = ap (λ j. get_or src j 0) e11 in
+            let e12 : r1 + x + 1 + k ≡ y * h.args.w + (x + k + 1) = omega (h.r1.is) in
+            let q12 = ap (λ j. get_or src j 0) e12 in
+            let e20 : r2 + x - 1 + k ≡ (y + 1) * h.args.w + (x + k - 1) = omega (h.r2.is, h.loop-x.invariant.0) in
+            let q20 = ap (λ j. get_or src j 0) e20 in
+            let e21 : r2 + x + k ≡ (y + 1) * h.args.w + (x + k) = omega (h.r2.is) in
+            let q21 = ap (λ j. get_or src j 0) e21 in
+            let e22 : r2 + x + 1 + k ≡ (y + 1) * h.args.w + (x + k + 1) = omega (h.r2.is) in
+            let q22 = ap (λ j. get_or src j 0) e22 in
+            let inner = dilate_3x3_inner src h.args.w h.args.h (x + k) y h.loop-y.invariant.0 h.loop-y-test.is
+                (omega (hk, h.loop-x.invariant.0)) (omega (hk, h.loop-x-test.is)) in
+            lane ∙ grind only (s00, q00, s01, q01, s02, q02, s10, q10, s11, q11, s12, q12, s20, q20, s21, q21, s22, q22, inner) in
+    let hclen : length chunk ≡ 32 =
+        length_lane3x3 max p00 p01 p02 p10 p11 p12 p20 p21 p22 m0 m1 m2 chunk refl refl refl refl
+            (length_slice32 src (r0 + x - 1) (fits0 (y - 1) r0 omega h.r0.is))
+            (length_slice32 src (r0 + x) (omega (fits (y - 1) 0 r0 omega h.r0.is omega)))
+            (length_slice32 src (r0 + x + 1) (fits (y - 1) 1 r0 omega h.r0.is omega))
+            (length_slice32 src (r1 + x - 1) (fits0 y r1 omega h.r1.is))
+            (length_slice32 src (r1 + x) (omega (fits y 0 r1 omega h.r1.is omega)))
+            (length_slice32 src (r1 + x + 1) (fits y 1 r1 omega h.r1.is omega))
+            (length_slice32 src (r2 + x - 1) (fits0 (y + 1) r2 omega h.r2.is))
+            (length_slice32 src (r2 + x) (omega (fits (y + 1) 0 r2 omega h.r2.is omega)))
+            (length_slice32 src (r2 + x + 1) (fits (y + 1) 1 r2 omega h.r2.is omega)) in
+    (omega, omega,
+     length_simd32 h.loop-x.dst h.borrow-index.new chunk i n hle h.loop-x.invariant.2 hclen splice,
+     refl,
+     extend_pixels_simd32 h.loop-x.dst h.borrow-index.new chunk rest h.args.w y x i h.x.result n S
+         (omega h.loop-x-test.is) (omega h.r1.is) h.x.is h.loop-x.invariant.2 hle hclen splice h.loop-x.invariant.4 lane,
+     row_splice_untouched h.loop-x.dst h.borrow-index.new chunk rest h.args.w h.args.h y x i S
+         h.loop-y.invariant.0 h.loop-y-test.is h.loop-x.invariant.0 h.loop-x-test.is (omega h.r1.is)
+         h.loop-x.invariant.2 hclen (length_rest32 h.loop-x.dst i n hle h.loop-x.invariant.2) splice h.loop-x.invariant.5)
+
+pub dilate_3x3_simd_gray-loop-x-2-preserved {𝓁} : needs.dilate_3x3_simd_gray-loop-x-2-preserved-goal {𝓁}
+dilate_3x3_simd_gray-loop-x-2-preserved h =
+    let S = dilate_3x3 h.args.src.now h.args.w h.args.h in
+    let below : h.loop-y.y * h.args.w + h.args.w ≤ (h.args.h - 1) * h.args.w =
+        row_below_window h.args.w h.args.h h.loop-y.y h.args.w h.loop-y.invariant.0 h.loop-y-test.is (omega h.if-w-lt35.is) in
+    let hidx : h.loop-y.y * h.args.w + h.loop-x-2.x < h.args.w * h.args.h =
+        row_index_lt h.args.w h.args.h h.loop-y.y h.loop-x-2.x (omega h.if-w-lt35.is) h.loop-y-test.is h.loop-x-2-test.is in
+    (omega, grind length-set, refl,
+     extend_pixels h.loop-x-2.dst h.args.w h.loop-x-2.x h.loop-y.y h.d_idx.result h.x.result h.dilate_3x3_at-dst-4.result S
+         h.loop-x-2-test.is
+         (omega (h.d_idx.is, h.r1.is, hidx, h.loop-x-2.invariant.1))
+         (omega (h.d_idx.is, h.r1.is)) h.x.is h.loop-x-2.invariant.3 h.dilate_3x3_at-dst-4.ensures.value,
+     row_untouched h.loop-x-2.dst h.args.w (h.args.h - 1) h.args.w h.d_idx.result h.dilate_3x3_at-dst-4.result S
+         (λ a ha. inr (omega (h.d_idx.is, h.r1.is, h.loop-x-2-test.is, below)))
+         h.loop-x-2.invariant.4)
+
+pub dilate_3x3_simd_gray-returns {𝓁} : needs.dilate_3x3_simd_gray-returns-goal {𝓁}
+dilate_3x3_simd_gray-returns h =
+    let S = dilate_3x3 h.args.src.now h.args.w h.args.h in
+    let full = rows_complete h.loop-y.dst h.args.w h.args.h h.loop-y.y S (omega h.if-w-lt35.is) h.loop-y.invariant.0
+        (omega h.loop-y-test.is) h.loop-y.invariant.1 h.loop-y.invariant.4 h.loop-y.invariant.5 in
+    (grind (h.end-dst, h.loop-y.invariant.2, h.loop-bx.invariant.1), grind (h.end-dst, full))
+
+-- The three last source windows of the SIMD row loop are in range, so a total kernel cannot panic there.
+pub dilate_3x3_simd_gray-index-9-requires {𝓁} : needs.dilate_3x3_simd_gray-index-9-requires-goal {𝓁}
+dilate_3x3_simd_gray-index-9-requires h =
+    let hwin = window_in_image h.args.w h.args.h h.loop-y.y (h.loop-y.y + 1) h.loop-x.x 1 (omega (h.loop-y.invariant.0, h.loop-y-test.is)) h.loop-y-test.is h.loop-x-test.is omega in
+    grind only (hwin, h.r2.is, h.requires)
+
+pub dilate_3x3_simd_gray-from_slice-p20-allowed {𝓁} : needs.dilate_3x3_simd_gray-from_slice-p20-allowed-goal {𝓁}
+dilate_3x3_simd_gray-from_slice-p20-allowed h short =
+    let hwin = window_in_image h.args.w h.args.h h.loop-y.y (h.loop-y.y + 1) h.loop-x.x 0 (omega (h.loop-y.invariant.0, h.loop-y-test.is)) h.loop-y-test.is h.loop-x-test.is omega in
+    let hpick : h.index-7.result.now ≡ drop (h.r2.result + h.loop-x.x - 1) (take (h.r2.result + h.loop-x.x + 31) h.args.src.now) =
+        grind only (h.index-7.ensures.value) in
+    let hfit : h.r2.result + h.loop-x.x + 31 ≤ length h.args.src.now = omega (h.r2.is, hwin) in
+    let hlen : length h.index-7.result.now ≡ 32 =
+        ap (λ l. length l) hpick
+        ∙ length_drop (h.r2.result + h.loop-x.x - 1) (take (h.r2.result + h.loop-x.x + 31) h.args.src.now)
+        ∙ ap (λ a. a - (h.r2.result + h.loop-x.x - 1))
+            (length_take_le (h.r2.result + h.loop-x.x + 31) h.args.src.now hfit)
+        ∙ omega in
+    absurd (omega (short, hlen))
+
+
+pub dilate_3x3_simd_gray-from_slice-p21-allowed {𝓁} : needs.dilate_3x3_simd_gray-from_slice-p21-allowed-goal {𝓁}
+dilate_3x3_simd_gray-from_slice-p21-allowed h short =
+    let hwin = window_in_image h.args.w h.args.h h.loop-y.y (h.loop-y.y + 1) h.loop-x.x 0 (omega (h.loop-y.invariant.0, h.loop-y-test.is)) h.loop-y-test.is h.loop-x-test.is omega in
+    let hpick : h.index-8.result.now ≡ drop (h.r2.result + h.loop-x.x) (take (h.r2.result + h.loop-x.x + 32) h.args.src.now) =
+        grind only (h.index-8.ensures.value) in
+    let hfit : h.r2.result + h.loop-x.x + 32 ≤ length h.args.src.now = omega (h.r2.is, hwin) in
+    let hlen : length h.index-8.result.now ≡ 32 =
+        ap (λ l. length l) hpick
+        ∙ length_drop (h.r2.result + h.loop-x.x) (take (h.r2.result + h.loop-x.x + 32) h.args.src.now)
+        ∙ ap (λ a. a - (h.r2.result + h.loop-x.x))
+            (length_take_le (h.r2.result + h.loop-x.x + 32) h.args.src.now hfit)
+        ∙ omega in
+    absurd (omega (short, hlen))
+
+
+pub dilate_3x3_simd_gray-from_slice-p22-allowed {𝓁} : needs.dilate_3x3_simd_gray-from_slice-p22-allowed-goal {𝓁}
+dilate_3x3_simd_gray-from_slice-p22-allowed h short =
+    let hwin = window_in_image h.args.w h.args.h h.loop-y.y (h.loop-y.y + 1) h.loop-x.x 1 (omega (h.loop-y.invariant.0, h.loop-y-test.is)) h.loop-y-test.is h.loop-x-test.is omega in
+    let hpick : h.index-9.result.now ≡ drop (h.r2.result + h.loop-x.x + 1) (take (h.r2.result + h.loop-x.x + 33) h.args.src.now) =
+        grind only (h.index-9.ensures.value) in
+    let hfit : h.r2.result + h.loop-x.x + 33 ≤ length h.args.src.now = omega (h.r2.is, hwin) in
+    let hlen : length h.index-9.result.now ≡ 32 =
+        ap (λ l. length l) hpick
+        ∙ length_drop (h.r2.result + h.loop-x.x + 1) (take (h.r2.result + h.loop-x.x + 33) h.args.src.now)
+        ∙ ap (λ a. a - (h.r2.result + h.loop-x.x + 1))
+            (length_take_le (h.r2.result + h.loop-x.x + 33) h.args.src.now hfit)
+        ∙ omega in
+    absurd (omega (short, hlen))

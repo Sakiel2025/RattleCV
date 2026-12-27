@@ -7281,31 +7281,32 @@
       "spec_ref": null
     },
     "dilate_3x3": {
-      "audit_notes": "Scalar gray proved, but production op 24 calls dilate_3x3_simd_gray (SIMD path needs L4 equivalence).",
+      "audit_notes": "Batch 8: complete L4 proof across both dispatch paths. Gray op 24 calls dilate_3x3_simd_gray: its 32-lane u8x32 interior is proved lane by lane against the scalar dilate_3x3 spec (border and tail via dilate_3x3_at, images with w < 35 or h < 3 via dilate_3x3_gray). HWC3 op 47 mode 2 calls dilate_3x3_hwc3. Controls: wrong_dilate (scalar kernel), wrong_dilate_simd (SIMD left-hand neighbor).",
       "backend": "cvextra",
       "baseline_group": "A1",
       "ci_status": "pending",
-      "complete_path_inventory": false,
+      "complete_path_inventory": true,
       "id": "SYM-299",
-      "kernel_level": "L3",
+      "kernel_level": "L4",
       "kind": "operator",
       "missing_obligations": [
-        "kernel_L4_functional_proof (currently L3)",
-        "dedicated_negative_control",
         "public_python_ipc_contract_refinement"
       ],
-      "negative_controls": [],
+      "negative_controls": [
+        "wrong_dilate",
+        "wrong_dilate_simd"
+      ],
       "public_api_level": "L0",
       "python_module": "rattlecv._imgproc",
-      "rattle_impl_ref": "vision/src/lib.rt::dilate_3x3_gray",
+      "rattle_impl_ref": "vision/src/lib.rt::dilate_3x3_simd_gray",
       "required_obligations": [
         "independent_math_spec",
         "kernel_L4_functional_proof",
         "dedicated_negative_control",
         "public_python_ipc_contract_refinement"
       ],
-      "reviewed_spec": false,
-      "spec_ref": "vision/specs/Lib.antt::Pixels"
+      "reviewed_spec": true,
+      "spec_ref": "vision/specs/Lib.antt::dilate_3x3"
     },
     "dilate_5x5": {
       "audit_notes": "Pending Phase 1-7 formal audit and proof.",
@@ -8185,32 +8186,32 @@
       "spec_ref": null
     },
     "erode_3x3": {
-      "audit_notes": "Scalar gray proved, but production op 23 calls erode_3x3_simd_gray (SIMD path needs L4 equivalence).",
+      "audit_notes": "Batch 8: complete L4 proof across both dispatch paths. Gray op 23 calls erode_3x3_simd_gray: its 32-lane u8x32 interior is proved lane by lane against the scalar erode_3x3 spec (border and tail via erode_3x3_at, images with w < 35 or h < 3 via erode_3x3_gray). HWC3 op 47 mode 1 calls erode_3x3_hwc3. Controls: wrong_erode (scalar kernel), wrong_erode_simd (SIMD right-hand neighbor).",
       "backend": "cvextra",
       "baseline_group": "A1",
       "ci_status": "pending",
-      "complete_path_inventory": false,
+      "complete_path_inventory": true,
       "id": "SYM-332",
-      "kernel_level": "L3",
+      "kernel_level": "L4",
       "kind": "operator",
       "missing_obligations": [
-        "kernel_L4_functional_proof (currently L3)",
         "public_python_ipc_contract_refinement"
       ],
       "negative_controls": [
-        "wrong_erode"
+        "wrong_erode",
+        "wrong_erode_simd"
       ],
       "public_api_level": "L0",
       "python_module": "rattlecv._imgproc",
-      "rattle_impl_ref": "vision/src/lib.rt::erode_3x3_gray",
+      "rattle_impl_ref": "vision/src/lib.rt::erode_3x3_simd_gray",
       "required_obligations": [
         "independent_math_spec",
         "kernel_L4_functional_proof",
         "dedicated_negative_control",
         "public_python_ipc_contract_refinement"
       ],
-      "reviewed_spec": false,
-      "spec_ref": "vision/specs/Lib.antt::Pixels"
+      "reviewed_spec": true,
+      "spec_ref": "vision/specs/Lib.antt::erode_3x3"
     },
     "erode_5x5": {
       "audit_notes": "Pending Phase 1-7 formal audit and proof.",

@@ -16,6 +16,22 @@ import numpy as np
 import rattlecv as rcv
 
 
+class MorphologyLaneTests(unittest.TestCase):
+    def test_replicated_edges_and_simd_tail(self):
+        rng = np.random.default_rng(183)
+        with rcv.ExtraWorker() as worker:
+            for h, w in [(1, 1), (2, 35), (3, 34), (3, 35), (5, 36), (4, 66), (5, 67)]:
+                for shape in ((h, w), (h, w, 3)):
+                    image = rng.integers(0, 256, size=shape, dtype=np.uint8)
+                    padded = np.pad(image, [(1, 1), (1, 1)] + [(0, 0)] * (image.ndim - 2),
+                                    mode="edge")
+                    windows = np.lib.stride_tricks.sliding_window_view(padded, (3, 3), axis=(0, 1))
+                    for op, reduction in [(rcv.erode_3x3, np.min), (rcv.dilate_3x3, np.max)]:
+                        with self.subTest(shape=shape, op=op.__name__):
+                            np.testing.assert_array_equal(op(image, worker=worker),
+                                                          reduction(windows, axis=(-2, -1)))
+
+
 class Rect32WireTests(unittest.TestCase):
     A = (1, 2, 0x12345678, 0xffffffff)
     B = (5, 6, 7, 8)

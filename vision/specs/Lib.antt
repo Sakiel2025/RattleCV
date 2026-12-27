@@ -15,6 +15,11 @@ abbrev pub Pixels : List ℕ → ℕ → ℕ → (ℕ → ℕ → ℕ) → Type 
 Pixels dst w n sample =
     (x y : ℕ) → x < w → y * w + x < n → get_or dst (y * w + x) 0 ≡ sample x y
 
+-- The first n columns of row y have their specified value.
+abbrev pub RowPrefix : List ℕ → ℕ → ℕ → ℕ → (ℕ → ℕ → ℕ) → Type 0
+RowPrefix dst w y n sample =
+    (x : ℕ) → x < n → get_or dst (y * w + x) 0 ≡ sample x y
+
 abbrev pub nearest : List ℕ → ℕ → ℕ → ℕ → ℕ → ℕ → ℕ → ℕ
 nearest src sw sh dw dh x y = get_or src ((y * sh / dh) * sw + (x * sw / dw)) 0
 

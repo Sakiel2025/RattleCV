@@ -6,13 +6,13 @@
   },
   "dynamic_current": {
     "kernel_L4_pending": {
-      "passed": 0,
-      "ratio": 0.0,
+      "passed": 30,
+      "ratio": 0.054446,
       "total": 551
     },
     "kernel_L4_verified": {
-      "passed": 28,
-      "ratio": 0.050817,
+      "passed": 0,
+      "ratio": 0.0,
       "total": 551
     },
     "public_complete_pending": {
@@ -30,13 +30,13 @@
   "frozen_baseline": {
     "ABC_all_symbols": {
       "kernel_L4_pending": {
-        "passed": 0,
-        "ratio": 0.0,
+        "passed": 30,
+        "ratio": 0.054446,
         "total": 551
       },
       "kernel_L4_verified": {
-        "passed": 28,
-        "ratio": 0.050817,
+        "passed": 0,
+        "ratio": 0.0,
         "total": 551
       },
       "public_complete_pending": {
@@ -52,13 +52,13 @@
     },
     "AB_all_ops": {
       "kernel_L4_pending": {
-        "passed": 0,
-        "ratio": 0.0,
+        "passed": 30,
+        "ratio": 0.096154,
         "total": 312
       },
       "kernel_L4_verified": {
-        "passed": 28,
-        "ratio": 0.089744,
+        "passed": 0,
+        "ratio": 0.0,
         "total": 312
       },
       "public_complete_pending": {
@@ -74,13 +74,13 @@
     },
     "A_non_python_ops": {
       "kernel_L4_pending": {
-        "passed": 0,
-        "ratio": 0.0,
+        "passed": 30,
+        "ratio": 0.112782,
         "total": 266
       },
       "kernel_L4_verified": {
-        "passed": 28,
-        "ratio": 0.105263,
+        "passed": 0,
+        "ratio": 0.0,
         "total": 266
       },
       "public_complete_pending": {
@@ -127,8 +127,7 @@
       "total": 3
     }
   },
-  "kernel_L4_pending_symbols": [],
-  "kernel_L4_verified_symbols": [
+  "kernel_L4_pending_symbols": [
     "adaptive_classify",
     "bilinear_q8",
     "bitwise_and",
@@ -142,7 +141,9 @@
     "count_non_zero",
     "crop_roi",
     "detect",
+    "dilate_3x3",
     "diou_above",
+    "erode_3x3",
     "flip",
     "gaussian_blur_3x3",
     "giou_above",
@@ -158,8 +159,9 @@
     "swap_rb",
     "threshold_binary"
   ],
+  "kernel_L4_verified_symbols": [],
   "kernel_evidence": {
-    "matches_inputs": true,
+    "matches_inputs": false,
     "reference": "52063491709 (4aa1414)"
   },
   "kernel_incomplete_evidence": [],
@@ -167,11 +169,11 @@
     "L0": 224,
     "L1": 0,
     "L2": 284,
-    "L3": 15,
-    "L4": 28,
+    "L3": 13,
+    "L4": 30,
     "L5": 0
   },
-  "negative_controls_registered": 49,
+  "negative_controls_registered": 52,
   "public_complete_pending_symbols": [
     "list_algorithms"
   ],

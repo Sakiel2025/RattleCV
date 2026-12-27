@@ -162,6 +162,9 @@ if [[ ${1:-} == --negative || ${1:-} == --negative-only ]]; then
     reject wrong_convert_scale_abs '/fn convert_scale_abs_pix(/,/^}/s/if q >= 255 { 255 }/if q >= 255 { 254 }/' 'convert_scale_abs_val|goal returns|grind' vision vision
     reject duplicate_track 's/used\[j\] = true;/used[j] = false;/' 'expected type|grind|omega' tracker tracker
     reject kalman_var_grow 's/if raw > 0 { raw } else { 1 }/var_p + 1/' 'goal returns|overflow' tracker tracker
+    reject wrong_erode_simd 's/let m0 = p00.simd_min(p01).simd_min(p02);/let m0 = p00.simd_min(p01).simd_min(p01);/' 'theorem:erode_3x3_simd_gray-loop-x-preserved' vision vision
+    reject wrong_dilate_simd 's/let m2 = p20.simd_max(p21).simd_max(p22);/let m2 = p20.simd_max(p20).simd_max(p22);/' 'theorem:dilate_3x3_simd_gray-loop-x-preserved' vision vision
+    reject wrong_dilate '/fn dilate_3x3_at(/,/^}/s/max_u8(max_u8(m0, m1), m2)/min_u8(min_u8(m0, m1), m2)/' 'theorem:dilate_3x3_at-returns' vision vision
     (( count > 0 )) || exit 1
     echo "Negative shard $shard/$shards: $count of $index controls"
 fi

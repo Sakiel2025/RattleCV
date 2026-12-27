@@ -1,7 +1,17 @@
-"""Match AnTT errors to the theorem enclosing each reported source location."""
+"""Match AnTT errors to the theorem enclosing each reported source location.
+
+A control counts only when every reported error is a goal that a tactic inside the named
+theorem left unproved: either a search that stopped at its budget, or one that found no proof.
+Type errors, unknown names, parse failures and timeouts are not accepted.
+"""
 import re
 import sys
 from pathlib import Path
+
+UNPROVED_GOAL = (
+    "prove a part of the goal as a lemma of its own",
+    "list a lemma about the terms that it did not look into",
+)
 
 
 def rejected(report: str, source: str, theorem: str) -> bool:
@@ -16,7 +26,7 @@ def rejected(report: str, source: str, theorem: str) -> bool:
             owners[number] = current
     errors = re.split(r"(?m)^error: ", report)[1:]
     for error in errors:
-        if not error.startswith("prove a part of the goal as a lemma of its own"):
+        if not error.startswith(UNPROVED_GOAL):
             return False
         location = re.search(r"--> (?:[^\n]+/)?vision/proofs/Lib\.antt:(\d+):\d+", error)
         if not location or owners.get(int(location[1])) != theorem:
