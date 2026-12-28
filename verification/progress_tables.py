@@ -49,6 +49,11 @@ def render(cov, zh):
             rows += ["", "**待验收算子**　" + "、".join(f"`{n}`" for n in pending_ops)]
         kernels = len(cov["kernel_L4_verified_symbols"])
         rows += ["", f"内核功能证明已验收 **{kernels}/266**。这项单独统计，不直接计入上方三个目标。"]
+        remaining = sorted(set(cov["kernel_L4_verified_symbols"]) - accepted)
+        rows += ["", f"**已有内核证明、尚未验收公开契约的算子共 {len(remaining)} 项**，其中 {len(set(remaining) & awaiting)} 项待验收。"]
+        if remaining:
+            rows += ["", "<details><summary>展开优先处理的算子名单</summary>", "",
+                     "、".join(f"`{name}`" for name in remaining), "", "</details>"]
         return "\n".join(rows + ["", END])
     return "\n".join(rows + ["", evidence_links(accepted, obligations, zh), "", END])
 

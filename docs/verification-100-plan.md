@@ -6,9 +6,9 @@
 
 | 固定范围 | 已验收的完整契约 | 待验收 | 距目标还差 |
 |---|---:|---:|---:|
-| 非 Python 组合算子 | 8/266（3.01%） | 0 | 258 |
-| 全部算子 | 14/312（4.49%） | 0 | 298 |
-| 全部公开符号 | 117/551（21.23%） | 0 | 434 |
+| 非 Python 组合算子 | 8/266（3.01%） | 2 | 258 |
+| 全部算子 | 14/312（4.49%） | 2 | 298 |
+| 全部公开符号 | 117/551（21.23%） | 2 | 434 |
 
 三个范围逐层包含，不能相加。待验收项仍计入缺口。只有公开接口的完整契约通过验收，才计入已验收列。
 
@@ -16,7 +16,7 @@
 
 | 契约类型 | 已验收 | 待验收 |
 |---|---:|---:|
-| 非组合算子 | 8/266 | 0 |
+| 非组合算子 | 8/266 | 2 |
 | Python 组合算子 | 6/46 | 0 |
 | 常量 | 87/163 | 0 |
 | 类 | 4/33 | 0 |
@@ -24,16 +24,28 @@
 | 调试 | 0/8 | 0 |
 | 管理接口 | 3/3 | 0 |
 
+**待验收算子**　`count_non_zero`、`swap_rb`
+
 内核功能证明已验收 **43/266**。这项单独统计，不直接计入上方三个目标。
+
+**已有内核证明、尚未验收公开契约的算子共 35 项**，其中 2 项待验收。
+
+<details><summary>展开优先处理的算子名单</summary>
+
+`absdiff`、`add`、`add_weighted`、`bitwise_and`、`bitwise_not`、`bitwise_or`、`bitwise_xor`、`box_blur_3x3`、`compare_mask`、`conv3x3_i32`、`convert_scale_abs`、`count_non_zero`、`crop_roi`、`detect`、`dilate_3x3`、`divide`、`erode_3x3`、`flip`、`gaussian_blur_3x3`、`in_range`、`lut`、`magnitude`、`multiply`、`nms`、`patch_nans`、`pixel_max`、`pixel_min`、`rgb_to_gray`、`rotate`、`scale_add`、`sobel_mag_3x3`、`sqrt`、`subtract`、`swap_rb`、`threshold_binary`
+
+</details>
 
 <!-- public-coverage:end -->
 
 **2026-12-28 验收结果**　[#144 全量验证](https://github.com/Sakiel2025/RattleCV/actions/runs/52267887232)新增验收 79 项，包括 9 个算子、65 个常量和 5 个图形界面接口。本批待验收已清零，仍有 434 个公开符号未完成完整契约证明。
 
+**优先批次一**　[变长字节数组契约](../verification/array-contract.md)覆盖 `swap_rb` 和 `count_non_zero` 的参数检查、数组布局、分段读写、内核调用及结果解码。Linux 对照包含负步长、空数组、跨缓冲区请求和连续复用工作进程。按数组接口的索引语义验证，不包含 NumPy 底层实现。
+
 ## 当前阻塞
 
 - **标记识别存在歧义。** `DICT_4X4_50` 的 1 号标记逆时针旋转 90° 后与 17 号完全相同。Linux 检测器将旋转后的 1 号识别为 17 号。现有码表保持不变，这项暂不验收。[查看字典反例](../verification/dictionaries-contract.md)
-- **35 个已有内核证明的算子尚未通过公开接口验收。** 需逐项核对 Python 参数转换、数据传输、实际内核调用和返回值。ByteTrack 还需证明两阶段匹配及剩余集合满足参考规格。
+- **公开接口证明仍有缺口。** 需逐项核对 Python 参数转换、数据传输、实际内核调用和返回值。ByteTrack 还需证明两阶段匹配及剩余集合满足参考规格。
 
 [最新覆盖率报告](../verification/reports/latest.md) · [逐项验证清单](../verification/obligations.json) · [历史记录](#历史记录)
 

@@ -80,4 +80,7 @@ class ResizeTests(unittest.TestCase):
 
 
 if __name__ == "__main__":
+    import runpy
+    from pathlib import Path
+    ArrayTransport = runpy.run_path(str(Path(__file__).resolve().parents[1] / "verification/array_linux.py"))["ArrayTransport"]
     unittest.main()

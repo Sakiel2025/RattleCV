@@ -6528,7 +6528,7 @@
       "spec_ref": null
     },
     "count_non_zero": {
-      "audit_notes": "Phase 2 Batch 4: Complete L4 recursive prefix-count proof (count_nz_prefix) + wrong_count_nz negative control. Python/IPC wrapper still unproved.",
+      "audit_notes": "Variable-size byte stream proof with per-kernel negative controls, chunk induction and two Linux routes. See array-contract.md for array semantics.",
       "backend": "cvextra",
       "baseline_group": "A2",
       "ci_status": "verified",
@@ -6537,13 +6537,13 @@
       "id": "SYM-263",
       "kernel_level": "L4",
       "kind": "operator",
-      "missing_obligations": [
-        "public_python_ipc_contract_refinement"
-      ],
+      "missing_obligations": [],
       "negative_controls": [
         "wrong_count_nz"
       ],
-      "public_api_level": "L0",
+      "public_api_level": "L4",
+      "public_ci_status": "pending",
+      "public_spec_ref": "verification/array-contract.md",
       "python_module": "rattlecv._imgproc",
       "rattle_impl_ref": "vision/src/lib.rt::count_non_zero_u8",
       "required_obligations": [
@@ -13845,7 +13845,7 @@
       "spec_ref": null
     },
     "swap_rb": {
-      "audit_notes": "cvextra 11 via subprocess or worker. Swaps the outer channels of each RGB triple and preserves green. Kernel only. Input validation, IPC and output conversion remain open.",
+      "audit_notes": "Variable-size byte stream proof with per-kernel negative controls, chunk induction and two Linux routes. See array-contract.md for array semantics.",
       "backend": "cvextra",
       "baseline_group": "A1",
       "ci_status": "verified",
@@ -13854,13 +13854,13 @@
       "id": "SYM-530",
       "kernel_level": "L4",
       "kind": "operator",
-      "missing_obligations": [
-        "public_python_ipc_contract_refinement"
-      ],
+      "missing_obligations": [],
       "negative_controls": [
         "wrong_swap_rb"
       ],
-      "public_api_level": "L0",
+      "public_api_level": "L4",
+      "public_ci_status": "pending",
+      "public_spec_ref": "verification/array-contract.md",
       "python_module": "rattlecv._imgproc",
       "rattle_impl_ref": "vision/src/lib.rt::swap_rb_image",
       "required_obligations": [

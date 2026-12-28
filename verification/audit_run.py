@@ -151,6 +151,7 @@ def main():
         ("dictionaries", "DICTIONARIES_PROOF rotation 2 2"),
         ("morph", "MORPH_PROOF selectors 9 9"),
         ("clipline", "CLIPLINE_PROOF interval 1 4"),
+        ("array", "ARRAY_PROOF byte_stream 2 7"),
         ("options", "OPTIONS_PROOF dispatch 13 13"),
         ("localui", "LOCALUI_PROOF queue_snapshot 5 9"),
         ("rect16", "RECT16_PROOF optional_rect 2 4"),
@@ -161,6 +162,8 @@ def main():
             markers = re.findall(r"^\S+Z " + re.escape(marker) + r" ([0-9a-f]{64})\s*$",
                                  logs.get("verify", ""), re.M)
             require(len(markers) == 1, f"Missing or repeated {backend} proof result")
+            if backend == "array":
+                require(logs["verify"].count("ARRAY_LINUX 72") == 1, "Missing byte array checks")
             if backend == "morph":
                 require(logs["verify"].count("MORPH_LINUX 11907") == 1, "Missing morphology checks")
             if backend == "rect16":

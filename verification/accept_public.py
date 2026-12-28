@@ -61,7 +61,7 @@ def main():
         if markers[0] != digest:
             print("Stale proof inputs, keeping pending:", name)
             continue
-        if backend in ("rect42", "fixed", "rect16"):
+        if backend in ("rect42", "fixed", "rect16", "array"):
             kernel = json.loads((HERE / "kernel_run.json").read_bytes())
             require(evidence["input_digest"] == kernel["input_digest"]
                     and name in cov["kernel_L4_verified_symbols"], "Kernel not validated")
