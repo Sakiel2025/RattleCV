@@ -20,13 +20,13 @@ Runs #134–138 passed all 17 jobs and 70 kernel negative controls each. Run #13
 
 | Frozen set | Accepted public contracts | Pending | Remaining |
 |---|---:|---:|---:|
-| Non-composite operators | 0/266 (0.00%) | 6 | 266 |
-| All operators | 5/312 (1.60%) | 6 | 307 |
-| All public symbols | 38/551 (6.90%) | 38 | 513 |
+| Non-composite operators | 0/266 (0.00%) | 8 | 266 |
+| All operators | 5/312 (1.60%) | 8 | 307 |
+| All public symbols | 38/551 (6.90%) | 40 | 513 |
 
 | Contract family | Accepted | Pending |
 |---|---:|---:|
-| Non-composite operators | 0/266 | 6 |
+| Non-composite operators | 0/266 | 8 |
 | Python operators | 5/46 | 0 |
 | Constants | 22/163 | 27 |
 | Classes | 4/33 | 0 |
@@ -37,6 +37,8 @@ Runs #134–138 passed all 17 jobs and 70 kernel negative controls each. Run #13
 Public evidence runs  [52073753176](https://github.com/Sakiel2025/RattleCV/actions/runs/52073753176) (1) · [52108904262](https://github.com/Sakiel2025/RattleCV/actions/runs/52108904262) (4) · [52205880189](https://github.com/Sakiel2025/RattleCV/actions/runs/52205880189) (33)
 
 <!-- public-coverage:end -->
+
+[Image selectors](../verification/imageopts-contract.md) cover seven markers, four histogram methods and three contour methods. [Optional rectangles](../verification/rect16-contract.md) cover clipping and inverse letterboxing. Acceptance requires 512 Linux comparisons over both transports in the full run.
 
 Kernel counts exclude the Python and transport obligations required for end-to-end acceptance.
 

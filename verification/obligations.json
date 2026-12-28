@@ -5863,7 +5863,7 @@
       "spec_ref": null
     },
     "clip_rect": {
-      "audit_notes": "Phase 1 Pilot 2: Strengthened ensures to exact min(r.x2, img_w) and min(r.y2, img_h) with None iff img_w <= r.x1 || img_h <= r.y1 + wrong_clip_rect negative control. Python/IPC op 30 wrapper remains outside Rattle/AnTT proof boundary.",
+      "audit_notes": "Optional rectangle composition across one-shot and persistent cvextra with nine-byte responses. See rect16-contract.md for domain and failure semantics.",
       "backend": "cvextra",
       "baseline_group": "A2",
       "ci_status": "verified",
@@ -5872,13 +5872,13 @@
       "id": "SYM-244",
       "kernel_level": "L4",
       "kind": "operator",
-      "missing_obligations": [
-        "public_python_ipc_contract_refinement"
-      ],
+      "missing_obligations": [],
       "negative_controls": [
         "wrong_clip_rect"
       ],
-      "public_api_level": "L0",
+      "public_api_level": "L4",
+      "public_ci_status": "pending",
+      "public_spec_ref": "verification/rect16-contract.md",
       "python_module": "rattlecv._imgproc",
       "rattle_impl_ref": "vision/src/lib.rt::clip_rect",
       "required_obligations": [
@@ -10569,7 +10569,7 @@
       "spec_ref": null
     },
     "letterbox_unmap_rect": {
-      "audit_notes": "Phase 2 Batch 5: complete L4 proof of exact letterbox unmap coordinate clamping and None/Some validity on single Rattle path (op 31), with wrong_letterbox_unmap negative control.",
+      "audit_notes": "Optional rectangle composition across one-shot and persistent cvextra with nine-byte responses. See rect16-contract.md for domain and failure semantics.",
       "backend": "cvextra",
       "baseline_group": "A2",
       "ci_status": "verified",
@@ -10578,13 +10578,13 @@
       "id": "SYM-415",
       "kernel_level": "L4",
       "kind": "operator",
-      "missing_obligations": [
-        "public_python_ipc_contract_refinement"
-      ],
+      "missing_obligations": [],
       "negative_controls": [
         "wrong_letterbox_unmap"
       ],
-      "public_api_level": "L0",
+      "public_api_level": "L4",
+      "public_ci_status": "pending",
+      "public_spec_ref": "verification/rect16-contract.md",
       "python_module": "rattlecv._imgproc",
       "rattle_impl_ref": "vision/src/lib.rt::letterbox_unmap_rect",
       "required_obligations": [

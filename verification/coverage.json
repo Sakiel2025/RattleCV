@@ -16,8 +16,8 @@
       "total": 551
     },
     "public_complete_pending": {
-      "passed": 38,
-      "ratio": 0.068966,
+      "passed": 40,
+      "ratio": 0.072595,
       "total": 551
     },
     "public_complete_verified": {
@@ -40,8 +40,8 @@
         "total": 551
       },
       "public_complete_pending": {
-        "passed": 38,
-        "ratio": 0.068966,
+        "passed": 40,
+        "ratio": 0.072595,
         "total": 551
       },
       "public_complete_verified": {
@@ -62,8 +62,8 @@
         "total": 312
       },
       "public_complete_pending": {
-        "passed": 6,
-        "ratio": 0.019231,
+        "passed": 8,
+        "ratio": 0.025641,
         "total": 312
       },
       "public_complete_verified": {
@@ -84,8 +84,8 @@
         "total": 266
       },
       "public_complete_pending": {
-        "passed": 6,
-        "ratio": 0.022556,
+        "passed": 8,
+        "ratio": 0.030075,
         "total": 266
       },
       "public_complete_verified": {
@@ -237,9 +237,11 @@
     "ROTATE_90_COUNTERCLOCKWISE",
     "adaptive_classify",
     "bilinear_q8",
+    "clip_rect",
     "diou_above",
     "get_window_property",
     "giou_above",
+    "letterbox_unmap_rect",
     "poll_key",
     "rect32_iou_above",
     "save_window_parameters",

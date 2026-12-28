@@ -101,6 +101,12 @@ def compute_coverage(rect42_digest=None) -> tuple[dict, list[str]]:
     import rattlecv as rcv
     import registry_proof
     import gui_proof
+    import rect16_proof
+    if rect42_digest is None:
+        from rect42_proof import verify as verify_rect42
+        rect42_digest = verify_rect42()
+    rect16_digest = rect16_proof.verify(rect42_digest)
+    print("RECT16_PROOF optional_rect 2 4 " + rect16_digest)
     import fixed_proof
     fixed_digest = fixed_proof.verify()
     print("FIXED_PROOF one_shot 5 11 " + fixed_digest)
@@ -249,11 +255,11 @@ def compute_coverage(rect42_digest=None) -> tuple[dict, list[str]]:
             and ob.get("complete_path_inventory")
             and not ob.get("missing_obligations")
         ):
-            if name == "rect32_iou_above" or name in fixed_proof.CONTROLS:
-                if rect42_digest is None:
-                    from rect42_proof import verify as verify_rect42
-                    rect42_digest = verify_rect42()
-                if name in fixed_proof.CONTROLS:
+            if name == "rect32_iou_above" or name in fixed_proof.CONTROLS or name in rect16_proof.CONTROLS:
+                if name in rect16_proof.CONTROLS:
+                    backend, digest = "rect16", rect16_digest
+                    controls, spec = rect16_proof.CONTROLS[name], rect16_proof.SPECS[name]
+                elif name in fixed_proof.CONTROLS:
                     backend, digest = "fixed", fixed_digest
                     controls, spec = fixed_proof.CONTROLS[name], fixed_proof.SPECS[name]
                 else:

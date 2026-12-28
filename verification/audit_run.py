@@ -149,6 +149,7 @@ def main():
         ("imageopts", "IMAGEOPTS_PROOF selector 14 14"),
         ("options", "OPTIONS_PROOF dispatch 13 13"),
         ("localui", "LOCALUI_PROOF queue_snapshot 5 9"),
+        ("rect16", "RECT16_PROOF optional_rect 2 4"),
         ("fixed", "FIXED_PROOF one_shot 5 11"),
     ]:
         if subprocess.check_output(["git", "ls-tree", "-r", "--name-only", revision,
@@ -156,6 +157,8 @@ def main():
             markers = re.findall(r"^\S+Z " + re.escape(marker) + r" ([0-9a-f]{64})\s*$",
                                  logs.get("verify", ""), re.M)
             require(len(markers) == 1, f"Missing or repeated {backend} proof result")
+            if backend == "rect16":
+                require(logs["verify"].count("RECT16_LINUX 512") == 1, "Missing rectangle differential run")
             evidence[backend + "_digest"] = markers[0]
     print(json.dumps(evidence, indent=2, sort_keys=True))
 

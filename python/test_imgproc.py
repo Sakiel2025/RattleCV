@@ -5,6 +5,33 @@ import numpy as np
 import rattlecv as rcv
 
 
+class OptionalRectangles(unittest.TestCase):
+    def test_rect16_routes(self):
+        from itertools import product
+
+        count = 0
+        sizes = (0, 1, 256, 65535)
+        with rcv.ExtraWorker() as worker:
+            for rect in [(0, 0, 1, 1), (1, 257, 511, 65535),
+                         (65534, 65533, 65535, 65535), (255, 256, 1024, 4096)]:
+                for w, h in product(sizes, repeat=2):
+                    a, b, c, d = rect
+                    cases = [(rcv.clip_rect, (w, h), (a, b, min(c, w), min(d, h)))]
+                    for sx, sy in [(1, 2), (257, 65535), (65535, 256)]:
+                        box = tuple(min(orig, max(0, x-pad)*orig//scale)
+                                    for x, pad, orig, scale in zip(
+                                        rect, (10, 256)*2, (w, h)*2, (sx, sy)*2))
+                        cases.append((rcv.letterbox_unmap_rect, (10, 256, sx, sy, w, h), box))
+                    for fn, args, box in cases:
+                        expected = box if box[0] < box[2] and box[1] < box[3] else None
+                        for route in (None, worker):
+                            self.assertEqual(fn(rect, *args, worker=route), expected,
+                                             (fn.__name__, rect, args, route))
+                            count += 1
+        self.assertEqual(count, 512)
+        print(f"RECT16_LINUX {count}", flush=True)
+
+
 def ref_bilinear_center(src, dsize):
     dw, dh = dsize
     sh, sw = src.shape[:2]

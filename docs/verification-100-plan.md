@@ -10,13 +10,13 @@
 
 | 固定范围 | 已验收的完整契约 | 待验收 | 距目标还差 |
 |---|---:|---:|---:|
-| 非 Python 组合算子 | 0/266（0.00%） | 6 | 266 |
-| 全部算子 | 5/312（1.60%） | 6 | 307 |
-| 全部公开符号 | 38/551（6.90%） | 38 | 513 |
+| 非 Python 组合算子 | 0/266（0.00%） | 8 | 266 |
+| 全部算子 | 5/312（1.60%） | 8 | 307 |
+| 全部公开符号 | 38/551（6.90%） | 40 | 513 |
 
 | 契约类型 | 已验收 | 待验收 |
 |---|---:|---:|
-| 非组合算子 | 0/266 | 6 |
+| 非组合算子 | 0/266 | 8 |
 | Python 组合算子 | 5/46 | 0 |
 | 常量 | 22/163 | 27 |
 | 类 | 4/33 | 0 |
@@ -28,6 +28,8 @@
 
 <!-- public-coverage:end -->
 
+[图像选项契约](../verification/imageopts-contract.md)覆盖 7 个标记、4 个直方图方法和 3 个轮廓方法，仅核对选择的图形和公式。[矩形契约](../verification/rect16-contract.md)覆盖裁剪和逆映射。两种传输路径共通过 512 次 Linux 对照，验收还要求全量日志中出现相应记录。
+
 早期已验收 `list_algorithms` 和四项本地 GUI 契约。后四项为 `current_ui_framework`、`get_trackbar_pos`、`get_window_image_rect` 和 `set_mouse_callback`，范围限于本地 GUI 状态。163 项常量一致性检查另计。
 
 **B 组本批 5 项**　[标量算子契约](../verification/scalar-contract.md)覆盖 `get_optimal_dft_size` 的最小二次幂性质，以及 `have_image_reader` 和 `have_image_writer` 的文件名扩展名判断。后两项不推断实际文件一定能读写。三项共用 6 个负控，只在全量日志和源码摘要核验后计入。另有 [批处理协议契约](../verification/batch-contract.md)覆盖 `command` 的命令构造和 `encode` 的逐帧序列化，共 7 个负控。五项同时属于 312 和 551 两个集合。
@@ -36,7 +38,7 @@
 
 **类本批 4 项**　[对象契约](../verification/records-contract.md)覆盖 `KeyPoint`、`DMatch`、`Frame` 和 `NonFreeAlgorithmError`，共 8 个负控。清单补录了 33 个类中 123 项直接写入的公开实例字段，按类分别计数。字段清单本身不贡献覆盖率。
 
-**常量本批 35 项**　[色表编号契约](../verification/palette-contract.md)核对 `COLORMAP_*` 的整数绑定、导出、op 187 参数和原生分支。22 次替换原生色表的负控逐项被拒绝。WSL 双路径差分覆盖 22 × 256 × 2 个 RGB 输出。色标取自项目现有实现并单独冻结，不声明与其他库逐像素相同，也不计入算子证明。
+**常量累计提交 49 项**　[色表编号契约](../verification/palette-contract.md)核对 `COLORMAP_*` 的整数绑定、导出、op 187 参数和原生分支。22 次替换原生色表的负控逐项被拒绝。WSL 双路径差分覆盖 22 × 256 × 2 个 RGB 输出。色标取自项目现有实现并单独冻结，不声明与其他库逐像素相同，也不计入算子证明。
 
 [数值选项契约](../verification/options-contract.md)另覆盖 6 个比较选项、3 个旋转方向和 4 个归约方法，共 13 个逐项变异检查。WSL 对照检查包含 588 个比较结果、48 次旋转和 8 次归约。
 
