@@ -81,6 +81,9 @@ def compute_coverage() -> tuple[dict, list[str]]:
     import rattlecv as rcv
     import registry_proof
     import gui_proof
+    import batch_proof
+    batch_digest = batch_proof.verify()
+    print("BATCH_PROOF command_encode 2 7 " + batch_digest)
     import capability_proof
     capability_digest = capability_proof.verify()
     print("CAPABILITY_PROOF query_handshake 2 7 " + capability_digest)
@@ -209,13 +212,17 @@ def compute_coverage() -> tuple[dict, list[str]]:
             and not ob.get("missing_obligations")
         ):
             required = ["public_contract_spec_and_verification"]
-            if name in scalar_proof.CONTROLS:
-                contract, digest = "scalar", scalar_digest
-                controls = scalar_proof.CONTROLS[name]
+            if name in scalar_proof.CONTROLS or name in batch_proof.CONTROLS:
+                if name in batch_proof.CONTROLS:
+                    contract, digest = "batch", batch_digest
+                    controls = batch_proof.CONTROLS[name]
+                else:
+                    contract, digest = "scalar", scalar_digest
+                    controls = scalar_proof.CONTROLS[name]
                 required = ["independent_math_spec", "python_functional_derivation",
                             "dedicated_negative_control", "public_export_binding"]
                 if ob.get("backend") != "python" or name not in set(groups["B"]):
-                    errors.append(f"{name}: wrong scalar backend")
+                    errors.append(f"{name}: wrong Python operator backend")
                     continue
             elif name in capability_proof.CONTROLS:
                 contract, digest = "capability", capability_digest

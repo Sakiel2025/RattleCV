@@ -20,6 +20,8 @@ Complete public contracts remain at 0/266 non-composite operators, 0/312 operato
 
 Three [scalar contracts](../verification/scalar-contract.md) await a full Linux audit. The radix-two bound is symbolic in the bit length. The filename queries use a partition by suffix, with a separate check for corresponding codec names. The six mutations and source digest are checked independently of kernel evidence. No codec correctness is claimed.
 
+Two [batch contracts](../verification/batch-contract.md) also await CI. The encoder checker derives the length polynomial and little-endian field order from the nested loops. Command selection distinguishes an absent override from an explicitly empty override.
+
 ## Registry capability candidates
 
 [Two capability queries](../verification/capability-contract.md) await CI. The checker covers 64 selector valuations, the handshake decision and copy isolation with seven mutations. The WSL fixture build passed all 11 tests. These queries do not certify an external executable.

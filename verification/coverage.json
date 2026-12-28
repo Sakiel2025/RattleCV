@@ -16,8 +16,8 @@
       "total": 551
     },
     "public_complete_pending": {
-      "passed": 5,
-      "ratio": 0.009074,
+      "passed": 7,
+      "ratio": 0.012704,
       "total": 551
     },
     "public_complete_verified": {
@@ -40,8 +40,8 @@
         "total": 551
       },
       "public_complete_pending": {
-        "passed": 5,
-        "ratio": 0.009074,
+        "passed": 7,
+        "ratio": 0.012704,
         "total": 551
       },
       "public_complete_verified": {
@@ -62,8 +62,8 @@
         "total": 312
       },
       "public_complete_pending": {
-        "passed": 3,
-        "ratio": 0.009615,
+        "passed": 5,
+        "ratio": 0.016026,
         "total": 312
       },
       "public_complete_verified": {
@@ -189,6 +189,8 @@
   "negative_controls_registered": 70,
   "public_complete_pending_symbols": [
     "algorithm_info",
+    "command",
+    "encode",
     "get_optimal_dft_size",
     "have_image_reader",
     "have_image_writer",
