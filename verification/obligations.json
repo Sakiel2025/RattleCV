@@ -9380,26 +9380,27 @@
       "spec_ref": "verification/gui-contract.md"
     },
     "get_window_property": {
-      "audit_notes": "Pending Phase 1-7 formal audit and proof.",
+      "audit_notes": "Local GUI operation under the documented queue and lock semantics. No browser delivery or scheduling guarantee.",
       "backend": "cvgui",
       "baseline_group": "C_gui",
       "ci_status": "pending",
-      "complete_path_inventory": false,
+      "complete_path_inventory": true,
       "id": "SYM-374",
       "kernel_level": "L2",
       "kind": "gui",
-      "missing_obligations": [
-        "public_contract_spec_and_verification"
+      "missing_obligations": [],
+      "negative_controls": [
+        "invert_aspect",
+        "wrong_flags"
       ],
-      "negative_controls": [],
-      "public_api_level": "L0",
+      "public_api_level": "L4",
       "python_module": "rattlecv._gui",
       "rattle_impl_ref": null,
       "required_obligations": [
         "public_contract_spec_and_verification"
       ],
-      "reviewed_spec": false,
-      "spec_ref": null
+      "reviewed_spec": true,
+      "spec_ref": "verification/localui-contract.md"
     },
     "giou_above": {
       "audit_notes": "cvextra 1. Single shifted GIoU test using a split u32 numerator and positive u16 denominator. Packing an out-of-range p can truncate it in Python. Kernel only. Input validation, IPC and output conversion remain open.",
@@ -12050,26 +12051,27 @@
       "spec_ref": null
     },
     "poll_key": {
-      "audit_notes": "Pending Phase 1-7 formal audit and proof.",
+      "audit_notes": "Local GUI operation under the documented queue and lock semantics. No browser delivery or scheduling guarantee.",
       "backend": "cvgui",
       "baseline_group": "C_gui",
       "ci_status": "pending",
-      "complete_path_inventory": false,
+      "complete_path_inventory": true,
       "id": "SYM-471",
       "kernel_level": "L2",
       "kind": "gui",
-      "missing_obligations": [
-        "public_contract_spec_and_verification"
+      "missing_obligations": [],
+      "negative_controls": [
+        "wrong_poll_mask",
+        "negative_event"
       ],
-      "negative_controls": [],
-      "public_api_level": "L0",
+      "public_api_level": "L4",
       "python_module": "rattlecv._gui",
       "rattle_impl_ref": null,
       "required_obligations": [
         "public_contract_spec_and_verification"
       ],
-      "reviewed_spec": false,
-      "spec_ref": null
+      "reviewed_spec": true,
+      "spec_ref": "verification/localui-contract.md"
     },
     "polylines": {
       "audit_notes": "Pending Phase 1-7 formal audit and proof.",
@@ -12767,26 +12769,27 @@
       "spec_ref": null
     },
     "save_window_parameters": {
-      "audit_notes": "Pending Phase 1-7 formal audit and proof.",
+      "audit_notes": "Local GUI operation under the documented queue and lock semantics. No browser delivery or scheduling guarantee.",
       "backend": "cvgui",
       "baseline_group": "C_gui",
       "ci_status": "pending",
-      "complete_path_inventory": false,
+      "complete_path_inventory": true,
       "id": "SYM-497",
       "kernel_level": "L2",
       "kind": "gui",
-      "missing_obligations": [
-        "public_contract_spec_and_verification"
+      "missing_obligations": [],
+      "negative_controls": [
+        "alias_trackbars",
+        "alias_metadata"
       ],
-      "negative_controls": [],
-      "public_api_level": "L0",
+      "public_api_level": "L4",
       "python_module": "rattlecv._gui",
       "rattle_impl_ref": null,
       "required_obligations": [
         "public_contract_spec_and_verification"
       ],
-      "reviewed_spec": false,
-      "spec_ref": null
+      "reviewed_spec": true,
+      "spec_ref": "verification/localui-contract.md"
     },
     "scale_add": {
       "audit_notes": "Op 192 sub 8: arith_f64 with separately rounded IEEE operations modulo NaN payloads. Multiply then add, without fusion.",
@@ -13968,48 +13971,49 @@
       "spec_ref": null
     },
     "wait_key": {
-      "audit_notes": "Pending Phase 1-7 formal audit and proof.",
+      "audit_notes": "Local GUI operation under the documented queue and lock semantics. No browser delivery or scheduling guarantee.",
       "backend": "cvgui",
       "baseline_group": "C_gui",
       "ci_status": "pending",
-      "complete_path_inventory": false,
+      "complete_path_inventory": true,
       "id": "SYM-543",
       "kernel_level": "L2",
       "kind": "gui",
-      "missing_obligations": [
-        "public_contract_spec_and_verification"
+      "missing_obligations": [],
+      "negative_controls": [
+        "lose_sentinel"
       ],
-      "negative_controls": [],
-      "public_api_level": "L0",
+      "public_api_level": "L4",
       "python_module": "rattlecv._gui",
       "rattle_impl_ref": null,
       "required_obligations": [
         "public_contract_spec_and_verification"
       ],
-      "reviewed_spec": false,
-      "spec_ref": null
+      "reviewed_spec": true,
+      "spec_ref": "verification/localui-contract.md"
     },
     "wait_key_ex": {
-      "audit_notes": "Pending Phase 1-7 formal audit and proof.",
+      "audit_notes": "Local GUI operation under the documented queue and lock semantics. No browser delivery or scheduling guarantee.",
       "backend": "cvgui",
       "baseline_group": "C_gui",
       "ci_status": "pending",
-      "complete_path_inventory": false,
+      "complete_path_inventory": true,
       "id": "SYM-544",
       "kernel_level": "L2",
       "kind": "gui",
-      "missing_obligations": [
-        "public_contract_spec_and_verification"
+      "missing_obligations": [],
+      "negative_controls": [
+        "wrong_timeout",
+        "empty_is_key"
       ],
-      "negative_controls": [],
-      "public_api_level": "L0",
+      "public_api_level": "L4",
       "python_module": "rattlecv._gui",
       "rattle_impl_ref": null,
       "required_obligations": [
         "public_contract_spec_and_verification"
       ],
-      "reviewed_spec": false,
-      "spec_ref": null
+      "reviewed_spec": true,
+      "spec_ref": "verification/localui-contract.md"
     },
     "warp_affine": {
       "audit_notes": "Pending Phase 1-7 formal audit and proof.",

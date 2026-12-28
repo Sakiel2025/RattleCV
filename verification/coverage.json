@@ -16,8 +16,8 @@
       "total": 551
     },
     "public_complete_pending": {
-      "passed": 47,
-      "ratio": 0.085299,
+      "passed": 52,
+      "ratio": 0.094374,
       "total": 551
     },
     "public_complete_verified": {
@@ -40,8 +40,8 @@
         "total": 551
       },
       "public_complete_pending": {
-        "passed": 47,
-        "ratio": 0.085299,
+        "passed": 52,
+        "ratio": 0.094374,
         "total": 551
       },
       "public_complete_verified": {
@@ -127,8 +127,8 @@
       "total": 8
     },
     "C_gui_pending": {
-      "passed": 0,
-      "ratio": 0.0,
+      "passed": 5,
+      "ratio": 0.15625,
       "total": 32
     },
     "C_gui_verified": {
@@ -251,10 +251,15 @@
     "command",
     "encode",
     "get_optimal_dft_size",
+    "get_window_property",
     "have_image_reader",
     "have_image_writer",
     "nonfree_enabled",
-    "rect32_iou_above"
+    "poll_key",
+    "rect32_iou_above",
+    "save_window_parameters",
+    "wait_key",
+    "wait_key_ex"
   ],
   "public_complete_verified_symbols": [
     "current_ui_framework",

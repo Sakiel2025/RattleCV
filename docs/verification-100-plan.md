@@ -8,7 +8,7 @@
 |---|---:|---:|---:|
 | 非 Python 组合算子 | 0/266 | 1 | 266 |
 | 全部算子 | 0/312 | 6 | 312 |
-| 全部公开符号 | 5/551（0.91%） | 47 | 546 |
+| 全部公开符号 | 5/551（0.91%） | 52 | 546 |
 
 已验收 `list_algorithms` 和四项本地 GUI 契约。后四项为 `current_ui_framework`、`get_trackbar_pos`、`get_window_image_rect` 和 `set_mouse_callback`，范围限于本地 GUI 状态。163 项常量一致性检查另计。
 
@@ -21,6 +21,8 @@
 **常量新增 35 项待验收**　[色表编号契约](../verification/palette-contract.md)核对 `COLORMAP_*` 的整数绑定、导出、op 187 参数和原生分支。22 次替换原生色表的负控逐项被拒绝。WSL 双路径差分覆盖 22 × 256 × 2 个 RGB 输出。色标取自项目现有实现并单独冻结，不声明与其他库逐像素相同，也不计入算子证明。
 
 [数值选项契约](../verification/options-contract.md)另覆盖 6 个比较选项、3 个旋转方向和 4 个归约方法，共 13 个逐项变异检查。WSL 对照检查包含 588 个比较结果、48 次旋转和 8 次归约。
+
+**GUI 新增 5 项待验收**　[本地队列和快照契约](../verification/localui-contract.md)覆盖 `poll_key`、`wait_key`、`wait_key_ex`、`get_window_property` 和 `save_window_parameters`。9 个负控包括原生键码非负约束。直接向私有队列注入负值不满足此前提。未验证浏览器交付或调度时限。
 
 ### 内核证明进展
 

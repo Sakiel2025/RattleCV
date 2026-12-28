@@ -101,6 +101,9 @@ def compute_coverage(rect42_digest=None) -> tuple[dict, list[str]]:
     import rattlecv as rcv
     import registry_proof
     import gui_proof
+    import localui_proof
+    localui_digest = localui_proof.verify()
+    print("LOCALUI_PROOF queue_snapshot 5 9 " + localui_digest)
     import options_proof
     options_digest = options_proof.verify()
     print("OPTIONS_PROOF dispatch 13 13 " + options_digest)
@@ -302,6 +305,9 @@ def compute_coverage(rect42_digest=None) -> tuple[dict, list[str]]:
             elif name in capability_proof.CONTROLS:
                 contract, digest = "capability", capability_digest
                 controls = capability_proof.CONTROLS[name]
+            elif name in localui_proof.CONTROLS:
+                contract, digest = "localui", localui_digest
+                controls = localui_proof.CONTROLS[name]
             elif name in gui_proof.CONTROLS:
                 contract, digest = "gui", gui_digest
                 controls = [gui_proof.CONTROLS[name]]
