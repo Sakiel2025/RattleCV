@@ -324,6 +324,7 @@ def render_report(cov: dict) -> str:
 
 
 def main() -> int:
+    from worker_proof import verify as verify_worker
     from rect_geometry import verify as verify_geometry
     from wire_proof import verify as verify_wire
     from bytetrack_partition import verify as verify_partition
@@ -331,6 +332,8 @@ def main() -> int:
     print("ByteTrack order proof and six controls passed")
     verify_bindings()
     print("163 constant binding derivations and three mutations passed")
+    verify_worker()
+    print("worker buffer provenance and five mutations passed")
     verify_geometry()
     print("169 symbolic rectangle orders and three specification controls passed")
     verify_wire()

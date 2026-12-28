@@ -18,7 +18,7 @@ Complete public contracts remain at 0/266 non-composite operators, 0/312 operato
 
 ## Op 42 refinement
 
-The [wire checker](../verification/wire_proof.py) now checks integer guards, opcode reachability, one-shot framing, all positive read partitions and C buffer offsets for the 38-byte request and one-byte reply. All twelve mutations were rejected in [#133](https://github.com/Sakiel2025/RattleCV/actions/runs/52118600500). The full audit also confirmed 70 kernel controls. The [geometry checker](../verification/rect_geometry.py) independently verifies 169 order types using symbolic cell areas. See the [remaining assumptions](../verification/trusted_base.md#6-symbolic-frame-lemma-for-op-42). This adds no public-complete operator.
+The [wire checker](../verification/wire_proof.py) now checks integer guards, opcode reachability, one-shot framing, all positive read partitions and C buffer offsets for the 38-byte request and one-byte reply. All twelve mutations were rejected in [#133](https://github.com/Sakiel2025/RattleCV/actions/runs/52118600500). The full audit also confirmed 70 kernel controls. The [geometry checker](../verification/rect_geometry.py) independently verifies 169 order types using symbolic cell areas. See the [remaining assumptions](../verification/trusted_base.md#6-symbolic-frame-lemma-for-op-42). A [worker check](../verification/worker_proof.py) derives buffer provenance and rejects five mutations. Running `python3 verification/rect_linux.py` in WSL exercised 1,352 calls across both real transports with an independent rational oracle. This adds no public-complete operator.
 
 ## Historical evidence
 
