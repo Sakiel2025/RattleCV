@@ -22,13 +22,13 @@ Runs #139–144 succeeded. [Run #144](https://github.com/Sakiel2025/RattleCV/act
 
 | Frozen set | Accepted public contracts | Pending | Remaining |
 |---|---:|---:|---:|
-| Non-composite operators | 5/266 (1.88%) | 12 | 261 |
-| All operators | 7/312 (2.24%) | 16 | 305 |
-| All public symbols | 23/551 (4.17%) | 103 | 528 |
+| Non-composite operators | 5/266 (1.88%) | 16 | 261 |
+| All operators | 7/312 (2.24%) | 20 | 305 |
+| All public symbols | 23/551 (4.17%) | 107 | 528 |
 
 | Contract family | Accepted | Pending |
 |---|---:|---:|
-| Non-composite operators | 5/266 | 12 |
+| Non-composite operators | 5/266 | 16 |
 | Python operators | 2/46 | 4 |
 | Constants | 0/163 | 87 |
 | Classes | 4/33 | 0 |
@@ -41,6 +41,8 @@ Public evidence runs  [52073753176](https://github.com/Sakiel2025/RattleCV/actio
 <!-- public-coverage:end -->
 
 The empty three-channel LUT now returns an empty image on both transports. Invalid mask sizes are rejected before IPC. The shared wrapper digest changed, so 94 previously accepted contracts require a new full audit.
+
+[Planar neighbourhood operators](../verification/planar-contract.md) cover `box_blur_3x3`, `sobel_mag_3x3`, `erode_3x3` and `dilate_3x3` through one frame per plane on the byte stream, header and shared-memory transports, plus the interleaved HWC3 morphology route. The audit requires twenty-two mutations and 345 Linux cases against an independent padded-window reference.
 
 [Grayscale conversion](../verification/gray-contract.md) covers `rgb_to_gray` on the one-shot, header and shared-memory transports. The audit requires thirteen mutations and 84 Linux cases. The [transport checker](../verification/hdr_proof.py) is shared by the wrappers that select header or shared-memory routes.
 

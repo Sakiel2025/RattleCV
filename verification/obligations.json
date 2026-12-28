@@ -5259,7 +5259,7 @@
       "spec_ref": null
     },
     "box_blur_3x3": {
-      "audit_notes": "cvextra 16. One integer plane per request with border copied. HW and HWC use identical kernels over subprocess and worker. Python moves axes. Kernel only. Input validation, IPC and output conversion remain open.",
+      "audit_notes": "Planar frames of op 16, one per plane. Interior mean over nine samples, border pixels copied. See planar-contract.md.",
       "backend": "cvextra",
       "baseline_group": "A1",
       "ci_status": "verified",
@@ -5268,13 +5268,13 @@
       "id": "SYM-224",
       "kernel_level": "L4",
       "kind": "operator",
-      "missing_obligations": [
-        "public_python_ipc_contract_refinement"
-      ],
+      "missing_obligations": [],
       "negative_controls": [
         "wrong_box_blur"
       ],
-      "public_api_level": "L0",
+      "public_api_level": "L4",
+      "public_ci_status": "pending",
+      "public_spec_ref": "verification/planar-contract.md",
       "python_module": "rattlecv._imgproc",
       "rattle_impl_ref": "vision/src/lib.rt::box_blur_3x3_image",
       "required_obligations": [
@@ -7328,7 +7328,7 @@
       "spec_ref": null
     },
     "dilate_3x3": {
-      "audit_notes": "Batch 8: complete L4 proof across both dispatch paths. Gray op 24 calls dilate_3x3_simd_gray: its 32-lane u8x32 interior is proved lane by lane against the scalar dilate_3x3 spec (border and tail via dilate_3x3_at, images with w < 35 or h < 3 via dilate_3x3_gray). HWC3 op 47 mode 2 calls dilate_3x3_hwc3. Controls: wrong_dilate (scalar kernel), wrong_dilate_simd (SIMD left-hand neighbor).",
+      "audit_notes": "Gray planes through op 24 (byte stream, header or shared memory) and interleaved HWC3 through op 47 mode 2. Clamped 3x3 maximum. See planar-contract.md.",
       "backend": "cvextra",
       "baseline_group": "A1",
       "ci_status": "verified",
@@ -7337,14 +7337,14 @@
       "id": "SYM-299",
       "kernel_level": "L4",
       "kind": "operator",
-      "missing_obligations": [
-        "public_python_ipc_contract_refinement"
-      ],
+      "missing_obligations": [],
       "negative_controls": [
         "wrong_dilate",
         "wrong_dilate_simd"
       ],
-      "public_api_level": "L0",
+      "public_api_level": "L4",
+      "public_ci_status": "pending",
+      "public_spec_ref": "verification/planar-contract.md",
       "python_module": "rattlecv._imgproc",
       "rattle_impl_ref": "vision/src/lib.rt::dilate_3x3_simd_gray",
       "required_obligations": [
@@ -8238,7 +8238,7 @@
       "spec_ref": null
     },
     "erode_3x3": {
-      "audit_notes": "Batch 8: complete L4 proof across both dispatch paths. Gray op 23 calls erode_3x3_simd_gray: its 32-lane u8x32 interior is proved lane by lane against the scalar erode_3x3 spec (border and tail via erode_3x3_at, images with w < 35 or h < 3 via erode_3x3_gray). HWC3 op 47 mode 1 calls erode_3x3_hwc3. Controls: wrong_erode (scalar kernel), wrong_erode_simd (SIMD right-hand neighbor).",
+      "audit_notes": "Gray planes through op 23 (byte stream, header or shared memory) and interleaved HWC3 through op 47 mode 1. Clamped 3x3 minimum. See planar-contract.md.",
       "backend": "cvextra",
       "baseline_group": "A1",
       "ci_status": "verified",
@@ -8247,14 +8247,14 @@
       "id": "SYM-332",
       "kernel_level": "L4",
       "kind": "operator",
-      "missing_obligations": [
-        "public_python_ipc_contract_refinement"
-      ],
+      "missing_obligations": [],
       "negative_controls": [
         "wrong_erode",
         "wrong_erode_simd"
       ],
-      "public_api_level": "L0",
+      "public_api_level": "L4",
+      "public_ci_status": "pending",
+      "public_spec_ref": "verification/planar-contract.md",
       "python_module": "rattlecv._imgproc",
       "rattle_impl_ref": "vision/src/lib.rt::erode_3x3_simd_gray",
       "required_obligations": [
@@ -13212,7 +13212,7 @@
       "spec_ref": null
     },
     "sobel_mag_3x3": {
-      "audit_notes": "cvextra 27 including shared-memory inner 27. HW uses one plane. HWC uses one request per plane with Python reassembly. Kernel only. Input validation, IPC and output conversion remain open.",
+      "audit_notes": "Planar frames of op 27 through the byte stream, header or shared-memory transport. Clamped 3x3 window, saturated gradient magnitude. See planar-contract.md.",
       "backend": "cvextra",
       "baseline_group": "A1",
       "ci_status": "verified",
@@ -13221,13 +13221,13 @@
       "id": "SYM-514",
       "kernel_level": "L4",
       "kind": "operator",
-      "missing_obligations": [
-        "public_python_ipc_contract_refinement"
-      ],
+      "missing_obligations": [],
       "negative_controls": [
         "wrong_sobel"
       ],
-      "public_api_level": "L0",
+      "public_api_level": "L4",
+      "public_ci_status": "pending",
+      "public_spec_ref": "verification/planar-contract.md",
       "python_module": "rattlecv._imgproc",
       "rattle_impl_ref": "vision/src/lib.rt::sobel_mag_3x3_gray",
       "required_obligations": [

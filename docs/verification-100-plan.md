@@ -6,9 +6,9 @@
 
 | 固定范围 | 已验收的完整契约 | 待验收 | 距目标还差 |
 |---|---:|---:|---:|
-| 非 Python 组合算子 | 5/266（1.88%） | 12 | 261 |
-| 全部算子 | 7/312（2.24%） | 16 | 305 |
-| 全部公开符号 | 23/551（4.17%） | 103 | 528 |
+| 非 Python 组合算子 | 5/266（1.88%） | 16 | 261 |
+| 全部算子 | 7/312（2.24%） | 20 | 305 |
+| 全部公开符号 | 23/551（4.17%） | 107 | 528 |
 
 三个范围逐层包含，不能相加。待验收项仍计入缺口。只有公开接口的完整契约通过验收，才计入已验收列。
 
@@ -16,7 +16,7 @@
 
 | 契约类型 | 已验收 | 待验收 |
 |---|---:|---:|
-| 非组合算子 | 5/266 | 12 |
+| 非组合算子 | 5/266 | 16 |
 | Python 组合算子 | 2/46 | 4 |
 | 常量 | 0/163 | 87 |
 | 类 | 4/33 | 0 |
@@ -24,11 +24,11 @@
 | 调试 | 0/8 | 0 |
 | 管理接口 | 3/3 | 0 |
 
-**待验收算子**　`bitwise_and`、`bitwise_not`、`bitwise_or`、`bitwise_xor`、`clip_line`、`clip_rect`、`count_non_zero`、`get_optimal_dft_size`、`have_image_reader`、`have_image_writer`、`in_range`、`letterbox_unmap_rect`、`lut`、`rect32_iou_above`、`rgb_to_gray`、`swap_rb`
+**待验收算子**　`bitwise_and`、`bitwise_not`、`bitwise_or`、`bitwise_xor`、`box_blur_3x3`、`clip_line`、`clip_rect`、`count_non_zero`、`dilate_3x3`、`erode_3x3`、`get_optimal_dft_size`、`have_image_reader`、`have_image_writer`、`in_range`、`letterbox_unmap_rect`、`lut`、`rect32_iou_above`、`rgb_to_gray`、`sobel_mag_3x3`、`swap_rb`
 
 内核功能证明已验收 **43/266**。这项单独统计，不直接计入上方三个目标。
 
-**已有内核证明、尚未验收公开契约的算子共 38 项**，其中 12 项待验收。
+**已有内核证明、尚未验收公开契约的算子共 38 项**，其中 16 项待验收。
 
 <details><summary>展开优先处理的算子名单</summary>
 
@@ -49,6 +49,8 @@
 **优先批次三**　[查找表与范围契约](../verification/lookup-contract.md)覆盖 `lut` 的共享 256 项表和平面 3×256 表两条路由，以及 `in_range` 的单通道和三通道闭区间掩码。已检查 5 个错误变体和 114 个 Linux 用例，样本覆盖全部 256 个字节值。空的三通道图像不进入工作进程。
 
 **优先批次四**　[灰度转换契约](../verification/gray-contract.md)覆盖 `rgb_to_gray` 的三条传输路径：一次性字节流、header 工作进程和共享内存工作进程。已检查 13 个错误变体和 84 个 Linux 用例。header 与共享内存传输的检查可复用于其余使用这两种传输的算子。
+
+**优先批次五**　[平面邻域契约](../verification/planar-contract.md)覆盖 `box_blur_3x3`、`sobel_mag_3x3`、`erode_3x3`、`dilate_3x3`：每个平面一帧，经字节流、header 或共享内存传输；腐蚀和膨胀另有交织 HWC3 路由。已检查 22 个错误变体和 345 个 Linux 用例，对照独立的填充窗口参考实现。
 
 ## 当前阻塞
 

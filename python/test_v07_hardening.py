@@ -198,6 +198,17 @@ class GrayRoutes(unittest.TestCase):
             sys.path.pop(0)
 
 
+class PlanarRoutes(unittest.TestCase):
+    @unittest.skipUnless(sys.platform.startswith("linux"), "requires Linux ExtraWorker")
+    def test_planar_three_linux_transports(self):
+        sys.path.insert(0, str(ROOT))
+        try:
+            from verification.planar_linux import run
+            run()
+        finally:
+            sys.path.pop(0)
+
+
 class ByteTrackContractTests(unittest.TestCase):
     A = (0, 0, 10, 10)
     B = (20, 0, 30, 10)
