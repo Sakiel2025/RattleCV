@@ -16,8 +16,8 @@
       "total": 551
     },
     "public_complete_pending": {
-      "passed": 78,
-      "ratio": 0.141561,
+      "passed": 79,
+      "ratio": 0.143376,
       "total": 551
     },
     "public_complete_verified": {
@@ -40,8 +40,8 @@
         "total": 551
       },
       "public_complete_pending": {
-        "passed": 78,
-        "ratio": 0.141561,
+        "passed": 79,
+        "ratio": 0.143376,
         "total": 551
       },
       "public_complete_verified": {
@@ -62,8 +62,8 @@
         "total": 312
       },
       "public_complete_pending": {
-        "passed": 8,
-        "ratio": 0.025641,
+        "passed": 9,
+        "ratio": 0.028846,
         "total": 312
       },
       "public_complete_verified": {
@@ -275,6 +275,7 @@
     "ROTATE_90_COUNTERCLOCKWISE",
     "adaptive_classify",
     "bilinear_q8",
+    "clip_line",
     "clip_rect",
     "diou_above",
     "get_window_property",

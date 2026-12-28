@@ -5835,32 +5835,32 @@
       "spec_ref": null
     },
     "clip_line": {
-      "audit_notes": "Pending Phase 1-7 formal audit and proof.",
+      "audit_notes": "Closed interval intersection under binary64 and the documented near-parallel tolerance. Pure Python.",
       "backend": "python",
       "baseline_group": "B",
       "ci_status": "pending",
-      "complete_path_inventory": false,
+      "complete_path_inventory": true,
       "id": "SYM-243",
       "kernel_level": "L0",
       "kind": "operator",
-      "missing_obligations": [
-        "independent_math_spec",
-        "kernel_L4_functional_proof",
-        "dedicated_negative_control",
-        "public_python_ipc_contract_refinement"
+      "missing_obligations": [],
+      "negative_controls": [
+        "reject_tangent",
+        "lose_lower",
+        "wrong_bottom",
+        "reverse_exit"
       ],
-      "negative_controls": [],
-      "public_api_level": "L0",
+      "public_api_level": "L4",
       "python_module": "rattlecv._imgproc",
       "rattle_impl_ref": null,
       "required_obligations": [
         "independent_math_spec",
-        "kernel_L4_functional_proof",
+        "python_functional_derivation",
         "dedicated_negative_control",
-        "public_python_ipc_contract_refinement"
+        "public_export_binding"
       ],
-      "reviewed_spec": false,
-      "spec_ref": null
+      "reviewed_spec": true,
+      "spec_ref": "verification/clipline-contract.md"
     },
     "clip_rect": {
       "audit_notes": "Optional rectangle composition across one-shot and persistent cvextra with nine-byte responses. See rect16-contract.md for domain and failure semantics.",

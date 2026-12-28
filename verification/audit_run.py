@@ -150,6 +150,7 @@ def main():
         ("colors", "COLORS_PROOF routes 27 27"),
         ("dictionaries", "DICTIONARIES_PROOF rotation 2 2"),
         ("morph", "MORPH_PROOF selectors 9 9"),
+        ("clipline", "CLIPLINE_PROOF interval 1 4"),
         ("options", "OPTIONS_PROOF dispatch 13 13"),
         ("localui", "LOCALUI_PROOF queue_snapshot 5 9"),
         ("rect16", "RECT16_PROOF optional_rect 2 4"),
