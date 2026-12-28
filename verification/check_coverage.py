@@ -445,6 +445,8 @@ def main() -> int:
         for e in errors:
             print(f"ERROR: {e}", file=sys.stderr)
         return 1
+    from progress_tables import sync
+    sync(cov, "--check" in sys.argv)
     rendered_json = json.dumps(cov, indent=2, sort_keys=True) + "\n"
     rendered_md = render_report(cov)
     inventory_path = ROOT / "verification" / "class_inventory.json"

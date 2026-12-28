@@ -4,25 +4,41 @@
 
 **三个目标按公开接口的完整契约验收。** 内核证明只覆盖其中一层。算子还要验证 Python 入口、参数转换、数据传输、实际调用及返回值。
 
-| 固定范围 | 已验收的完整契约 | 待验收的完整契约 | 距目标还差 |
+<!-- public-coverage:start -->
+
+| 固定范围 | 已验收的完整契约 | 待验收 | 距目标还差 |
 |---|---:|---:|---:|
-| 非 Python 组合算子 | 0/266 | 1 | 266 |
-| 全部算子 | 0/312 | 6 | 312 |
+| 非 Python 组合算子 | 0/266（0.00%） | 1 | 266 |
+| 全部算子 | 0/312（0.00%） | 6 | 312 |
 | 全部公开符号 | 5/551（0.91%） | 52 | 546 |
 
-已验收 `list_algorithms` 和四项本地 GUI 契约。后四项为 `current_ui_framework`、`get_trackbar_pos`、`get_window_image_rect` 和 `set_mouse_callback`，范围限于本地 GUI 状态。163 项常量一致性检查另计。
+| 契约类型 | 已验收 | 待验收 |
+|---|---:|---:|
+| 非组合算子 | 0/266 | 1 |
+| Python 组合算子 | 0/46 | 5 |
+| 常量 | 0/163 | 35 |
+| 类 | 0/33 | 4 |
+| 图形界面 | 4/32 | 5 |
+| 调试 | 0/8 | 0 |
+| 管理接口 | 1/3 | 2 |
 
-**B 组新增 5 项待验收**　[标量算子契约](../verification/scalar-contract.md)覆盖 `get_optimal_dft_size` 的最小二次幂性质，以及 `have_image_reader` 和 `have_image_writer` 的文件名扩展名判断。后两项不推断实际文件一定能读写。三项共用 6 个负控，只在全量日志和源码摘要核验后计入。另有 [批处理协议契约](../verification/batch-contract.md)覆盖 `command` 的命令构造和 `encode` 的逐帧序列化，共 7 个负控。五项同时属于 312 和 551 两个集合。
+公开契约验收记录　[52073753176](https://github.com/Sakiel2025/RattleCV/actions/runs/52073753176) （1 项） · [52108904262](https://github.com/Sakiel2025/RattleCV/actions/runs/52108904262) （4 项）
 
-**管理接口新增 2 项待验收**　[能力查询契约](../verification/capability-contract.md)覆盖 `algorithm_info` 的注册表副本、未知键和可用性判断，以及 `nonfree_enabled` 的后端选择与握手。检查器覆盖 64 组配置观察和 7 个负控。WSL 启用隔离测试后端后，11 项测试均通过。握手只能证明协议响应符合预期。
+<!-- public-coverage:end -->
 
-**类新增 4 项待验收**　[对象契约](../verification/records-contract.md)覆盖 `KeyPoint`、`DMatch`、`Frame` 和 `NonFreeAlgorithmError`，共 8 个负控。清单补录了 33 个类中 123 项直接写入的公开实例字段，按类分别计数。字段清单本身不贡献覆盖率。
+早期已验收 `list_algorithms` 和四项本地 GUI 契约。后四项为 `current_ui_framework`、`get_trackbar_pos`、`get_window_image_rect` 和 `set_mouse_callback`，范围限于本地 GUI 状态。163 项常量一致性检查另计。
 
-**常量新增 35 项待验收**　[色表编号契约](../verification/palette-contract.md)核对 `COLORMAP_*` 的整数绑定、导出、op 187 参数和原生分支。22 次替换原生色表的负控逐项被拒绝。WSL 双路径差分覆盖 22 × 256 × 2 个 RGB 输出。色标取自项目现有实现并单独冻结，不声明与其他库逐像素相同，也不计入算子证明。
+**B 组本批 5 项**　[标量算子契约](../verification/scalar-contract.md)覆盖 `get_optimal_dft_size` 的最小二次幂性质，以及 `have_image_reader` 和 `have_image_writer` 的文件名扩展名判断。后两项不推断实际文件一定能读写。三项共用 6 个负控，只在全量日志和源码摘要核验后计入。另有 [批处理协议契约](../verification/batch-contract.md)覆盖 `command` 的命令构造和 `encode` 的逐帧序列化，共 7 个负控。五项同时属于 312 和 551 两个集合。
+
+**管理接口本批 2 项**　[能力查询契约](../verification/capability-contract.md)覆盖 `algorithm_info` 的注册表副本、未知键和可用性判断，以及 `nonfree_enabled` 的后端选择与握手。检查器覆盖 64 组配置观察和 7 个负控。WSL 启用隔离测试后端后，11 项测试均通过。握手只能证明协议响应符合预期。
+
+**类本批 4 项**　[对象契约](../verification/records-contract.md)覆盖 `KeyPoint`、`DMatch`、`Frame` 和 `NonFreeAlgorithmError`，共 8 个负控。清单补录了 33 个类中 123 项直接写入的公开实例字段，按类分别计数。字段清单本身不贡献覆盖率。
+
+**常量本批 35 项**　[色表编号契约](../verification/palette-contract.md)核对 `COLORMAP_*` 的整数绑定、导出、op 187 参数和原生分支。22 次替换原生色表的负控逐项被拒绝。WSL 双路径差分覆盖 22 × 256 × 2 个 RGB 输出。色标取自项目现有实现并单独冻结，不声明与其他库逐像素相同，也不计入算子证明。
 
 [数值选项契约](../verification/options-contract.md)另覆盖 6 个比较选项、3 个旋转方向和 4 个归约方法，共 13 个逐项变异检查。WSL 对照检查包含 588 个比较结果、48 次旋转和 8 次归约。
 
-**GUI 新增 5 项待验收**　[本地队列和快照契约](../verification/localui-contract.md)覆盖 `poll_key`、`wait_key`、`wait_key_ex`、`get_window_property` 和 `save_window_parameters`。9 个负控包括原生键码非负约束。直接向私有队列注入负值不满足此前提。未验证浏览器交付或调度时限。
+**GUI 本批 5 项**　[本地队列和快照契约](../verification/localui-contract.md)覆盖 `poll_key`、`wait_key`、`wait_key_ex`、`get_window_property` 和 `save_window_parameters`。9 个负控包括原生键码非负约束。直接向私有队列注入负值不满足此前提。未验证浏览器交付或调度时限。
 
 ### 内核证明进展
 
@@ -57,7 +73,7 @@
 
 ### 试点一，精确 IoU 判定
 
-**2026-12-27 进展**　[协议检查器](../verification/wire_proof.py)已在 [#133](https://github.com/Sakiel2025/RattleCV/actions/runs/52118600500) 通过 12 个协议负控，17 个任务全部成功，另有 70 个内核负控通过日志审计。新增检查覆盖输入约束、分派顺序、单次调用结束标记、38 和 40 字节的所有正长度分段读取，以及 C 桥接层 78 种收发计数状态下的缓冲区切片。[几何检查器](../verification/rect_geometry.py)在本地通过了 169 种端点次序的符号面积恒等式与三个规格变异检查。[持久工作进程检查器](../verification/worker_proof.py)核对了正长度字节请求的缓冲区来源、长度、锁内调用和错误分支，7 个负控均在本地被拒绝。[Linux 差分测试](../verification/rect_linux.py)在 WSL 上完成 1,352 次真实调用。本地 Linux 加固测试 27 项全部通过。[路径检查器](../verification/transport_selectors.py)覆盖 12 个选择分支组合及 16 个 Linux 产物配对，另有 3 个负控。[组合契约](../verification/rect42-contract.md)已列入待验收。公开路径需单独核验 CI 运行版本、两份二进制摘要、源文件摘要、两条传输路径及内核负控。任一缺失时不计入已完成项。
+**2026-12-27 进展**　[协议检查器](../verification/wire_proof.py)已在 [#133](https://github.com/Sakiel2025/RattleCV/actions/runs/52118600500) 通过 12 个协议负控，17 个任务全部成功，另有 70 个内核负控通过日志审计。新增检查覆盖输入约束、分派顺序、单次调用结束标记、38 和 40 字节的所有正长度分段读取，以及 C 桥接层 78 种收发计数状态下的缓冲区切片。[几何检查器](../verification/rect_geometry.py)在本地通过了 169 种端点次序的符号面积恒等式与三个规格变异检查。[持久工作进程检查器](../verification/worker_proof.py)核对了正长度字节请求的缓冲区来源、长度、锁内调用和错误分支，7 个负控均在本地被拒绝。[Linux 差分测试](../verification/rect_linux.py)在 WSL 上完成 1,352 次真实调用。本地 Linux 加固测试 27 项全部通过。[路径检查器](../verification/transport_selectors.py)覆盖 12 个选择分支组合及 16 个 Linux 产物配对，另有 3 个负控。[组合契约](../verification/rect42-contract.md)的实时状态见页首。公开路径需单独核验 CI 运行版本、两份二进制摘要、源文件摘要、两条传输路径及内核负控。任一缺失时不计入已完成项。
 
 沿 [Python 包装](../python/rattlecv/_imgproc.py) 的 `rect32_iou_above` → [op 42](../extra_cli/src/main.rt) → [Rattle 内核](../vision/src/lib.rt) → [AnTT 规格](../vision/specs/Lib.antt) 逐层检查。
 

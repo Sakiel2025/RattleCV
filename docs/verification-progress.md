@@ -14,21 +14,43 @@
 
 The 43 audited kernel proofs cover 16.17% of the 266 non-composite operators and 13.78% of all 312 operators. The [generated report](../verification/reports/latest.md) matches the archived inputs for #132. [#131](https://github.com/Sakiel2025/RattleCV/actions/runs/52108359376) also passed its audit with 69 controls.
 
-Complete public contracts remain at 0/266 non-composite operators, 0/312 operators and 5/551 public symbols (`list_algorithms` and four [local GUI contracts](../verification/gui-contract.md)). Kernel counts exclude the Python and transport obligations required for end-to-end acceptance.
+<!-- public-coverage:start -->
+
+| Frozen set | Accepted public contracts | Pending | Remaining |
+|---|---:|---:|---:|
+| Non-composite operators | 0/266 (0.00%) | 1 | 266 |
+| All operators | 0/312 (0.00%) | 6 | 312 |
+| All public symbols | 5/551 (0.91%) | 52 | 546 |
+
+| Contract family | Accepted | Pending |
+|---|---:|---:|
+| Non-composite operators | 0/266 | 1 |
+| Python operators | 0/46 | 5 |
+| Constants | 0/163 | 35 |
+| Classes | 0/33 | 4 |
+| GUI | 4/32 | 5 |
+| Debug | 0/8 | 0 |
+| Registry queries | 1/3 | 2 |
+
+Public evidence runs  [52073753176](https://github.com/Sakiel2025/RattleCV/actions/runs/52073753176) (1) · [52108904262](https://github.com/Sakiel2025/RattleCV/actions/runs/52108904262) (4)
+
+<!-- public-coverage:end -->
+
+Kernel counts exclude the Python and transport obligations required for end-to-end acceptance.
 
 ## Python operator candidates
 
-Three [scalar contracts](../verification/scalar-contract.md) await a full Linux audit. The radix-two bound is symbolic in the bit length. The filename queries use a partition by suffix, with a separate check for corresponding codec names. The six mutations and source digest are checked independently of kernel evidence. No codec correctness is claimed.
+Three [scalar contracts](../verification/scalar-contract.md) are tracked above. The radix-two bound is symbolic in the bit length. The filename queries use a partition by suffix, with a separate check for corresponding codec names. The six mutations and source digest are checked independently of kernel evidence. No codec correctness is claimed.
 
-Two [batch contracts](../verification/batch-contract.md) also await CI. The encoder checker derives the length polynomial and little-endian field order from the nested loops. Command selection distinguishes an absent override from an explicitly empty override.
+Two [batch contracts](../verification/batch-contract.md) are tracked above. The encoder checker derives the length polynomial and little-endian field order from the nested loops. Command selection distinguishes an absent override from an explicitly empty override.
 
 ## Registry capability candidates
 
-[Two capability queries](../verification/capability-contract.md) await CI. The checker covers 64 selector valuations, the handshake decision and copy isolation with seven mutations. The WSL fixture build passed all 11 tests. These queries do not certify an external executable.
+[Two capability queries](../verification/capability-contract.md) are tracked above. The checker covers 64 selector valuations, the handshake decision and copy isolation with seven mutations. The WSL fixture build passed all 11 tests. These queries do not certify an external executable.
 
 ## Record class candidates
 
-Four [class contracts](../verification/records-contract.md) await CI. Ordered conversion traces include the state at each possible failure. The class inventory now records direct writes to public instance fields separately from annotations and properties. Dynamic attribute creation remains outside that scan.
+Four [class contracts](../verification/records-contract.md) are tracked above. Ordered conversion traces include the state at each possible failure. The class inventory now records direct writes to public instance fields separately from annotations and properties. Dynamic attribute creation remains outside that scan.
 
 ## Palette identifier candidates
 
@@ -38,11 +60,11 @@ The [13 numerical option mappings](../verification/options-contract.md) cover co
 
 ## GUI queue and snapshot candidates
 
-Five [local GUI operations](../verification/localui-contract.md) await CI. The key domain follows the native nonnegative guard. A negative integer injected directly into the private queue is outside that domain. Nine mutations check key handling, window queries and copy isolation.
+Five [local GUI operations](../verification/localui-contract.md) are tracked above. The key domain follows the native nonnegative guard. A negative integer injected directly into the private queue is outside that domain. Nine mutations check key handling, window queries and copy isolation.
 
 ## Op 42 refinement
 
-The [wire checker](../verification/wire_proof.py) now checks integer guards, opcode reachability, one-shot framing, all positive read partitions and C buffer offsets for the 38-byte request and one-byte reply. All twelve mutations were rejected in [#133](https://github.com/Sakiel2025/RattleCV/actions/runs/52118600500). The full audit also confirmed 70 kernel controls. The [geometry checker](../verification/rect_geometry.py) independently verifies 169 order types using symbolic cell areas. See the [remaining assumptions](../verification/trusted_base.md#6-symbolic-frame-lemma-for-op-42). A [worker check](../verification/worker_proof.py) derives buffer provenance and rejects seven mutations. Running `python3 verification/rect_linux.py` in WSL exercised 1,352 calls across both real transports with an independent rational oracle. The Linux hardening suite now includes these calls, and the full-run auditor requires all five op 42 log markers. Selection checks distinguish overrides and mixed artifacts. The [joined public contract](../verification/rect42-contract.md) awaits a separate full-run audit with binary hashes and a matching kernel evidence digest. No public operator is credited yet.
+The [wire checker](../verification/wire_proof.py) now checks integer guards, opcode reachability, one-shot framing, all positive read partitions and C buffer offsets for the 38-byte request and one-byte reply. All twelve mutations were rejected in [#133](https://github.com/Sakiel2025/RattleCV/actions/runs/52118600500). The full audit also confirmed 70 kernel controls. The [geometry checker](../verification/rect_geometry.py) independently verifies 169 order types using symbolic cell areas. See the [remaining assumptions](../verification/trusted_base.md#6-symbolic-frame-lemma-for-op-42). A [worker check](../verification/worker_proof.py) derives buffer provenance and rejects seven mutations. Running `python3 verification/rect_linux.py` in WSL exercised 1,352 calls across both real transports with an independent rational oracle. The Linux hardening suite now includes these calls, and the full-run auditor requires all five op 42 log markers. Selection checks distinguish overrides and mixed artifacts. The [joined public contract](../verification/rect42-contract.md) requires a separate full-run audit with binary hashes and a matching kernel evidence digest.
 
 ## Reproducing acceptance
 

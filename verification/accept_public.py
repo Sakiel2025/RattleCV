@@ -72,7 +72,8 @@ def main():
     if not args.apply or not accepted:
         return
     updates[HERE / "obligations.json"] = dump(doc)
-    outputs = set(updates) | {HERE / "coverage.json", HERE / "reports/latest.md", HERE / "class_inventory.json"}
+    from progress_tables import FILES
+    outputs = set(updates) | set(FILES) | {HERE / "coverage.json", HERE / "reports/latest.md", HERE / "class_inventory.json"}
     for path in outputs:
         require(not run("git", "status", "--porcelain", "--", str(path.relative_to(ROOT))).strip(),
                 "Uncommitted evidence file "+path.name)
