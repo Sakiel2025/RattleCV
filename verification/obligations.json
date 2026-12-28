@@ -4757,26 +4757,28 @@
       "spec_ref": "vision/specs/Lib.antt::arith_sample"
     },
     "algorithm_info": {
-      "audit_notes": "Pending Phase 1-7 formal audit and proof.",
+      "audit_notes": "Registry lookup, copy isolation, backend command selection and capability protocol. Does not authenticate the selected binary.",
       "backend": "python",
       "baseline_group": "C_nonfree_api",
       "ci_status": "pending",
-      "complete_path_inventory": false,
+      "complete_path_inventory": true,
       "id": "SYM-207",
       "kernel_level": "L0",
       "kind": "nonfree_api",
-      "missing_obligations": [
-        "public_contract_spec_and_verification"
+      "missing_obligations": [],
+      "negative_controls": [
+        "alias_cache",
+        "inverted_availability",
+        "missing_key"
       ],
-      "negative_controls": [],
-      "public_api_level": "L0",
+      "public_api_level": "L4",
       "python_module": "rattlecv._nonfree",
       "rattle_impl_ref": null,
       "required_obligations": [
         "public_contract_spec_and_verification"
       ],
-      "reviewed_spec": false,
-      "spec_ref": null
+      "reviewed_spec": true,
+      "spec_ref": "verification/capability-contract.md"
     },
     "apply_color_map": {
       "audit_notes": "Pending Phase 1-7 formal audit and proof.",
@@ -11369,26 +11371,29 @@
       "spec_ref": null
     },
     "nonfree_enabled": {
-      "audit_notes": "Pending Phase 1-7 formal audit and proof.",
+      "audit_notes": "Registry lookup, copy isolation, backend command selection and capability protocol. Does not authenticate the selected binary.",
       "backend": "cvnonfree",
       "baseline_group": "C_nonfree_api",
       "ci_status": "pending",
-      "complete_path_inventory": false,
+      "complete_path_inventory": true,
       "id": "SYM-447",
       "kernel_level": "L0",
       "kind": "nonfree_api",
-      "missing_obligations": [
-        "public_contract_spec_and_verification"
+      "missing_obligations": [],
+      "negative_controls": [
+        "bad_banner",
+        "accept_failed_process",
+        "timeout_success",
+        "inverted_platform"
       ],
-      "negative_controls": [],
-      "public_api_level": "L0",
+      "public_api_level": "L4",
       "python_module": "rattlecv._nonfree",
       "rattle_impl_ref": null,
       "required_obligations": [
         "public_contract_spec_and_verification"
       ],
-      "reviewed_spec": false,
-      "spec_ref": null
+      "reviewed_spec": true,
+      "spec_ref": "verification/capability-contract.md"
     },
     "norm": {
       "audit_notes": "Pending Phase 1-7 formal audit and proof.",

@@ -81,6 +81,9 @@ def compute_coverage() -> tuple[dict, list[str]]:
     import rattlecv as rcv
     import registry_proof
     import gui_proof
+    import capability_proof
+    capability_digest = capability_proof.verify()
+    print("CAPABILITY_PROOF query_handshake 2 7 " + capability_digest)
     import scalar_proof
     scalar_digest = scalar_proof.verify()
     print("SCALAR_PROOF radix_suffix 3 6 " + scalar_digest)
@@ -214,6 +217,9 @@ def compute_coverage() -> tuple[dict, list[str]]:
                 if ob.get("backend") != "python" or name not in set(groups["B"]):
                     errors.append(f"{name}: wrong scalar backend")
                     continue
+            elif name in capability_proof.CONTROLS:
+                contract, digest = "capability", capability_digest
+                controls = capability_proof.CONTROLS[name]
             elif name in gui_proof.CONTROLS:
                 contract, digest = "gui", gui_digest
                 controls = [gui_proof.CONTROLS[name]]

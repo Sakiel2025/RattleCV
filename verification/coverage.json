@@ -16,8 +16,8 @@
       "total": 551
     },
     "public_complete_pending": {
-      "passed": 3,
-      "ratio": 0.005445,
+      "passed": 5,
+      "ratio": 0.009074,
       "total": 551
     },
     "public_complete_verified": {
@@ -40,8 +40,8 @@
         "total": 551
       },
       "public_complete_pending": {
-        "passed": 3,
-        "ratio": 0.005445,
+        "passed": 5,
+        "ratio": 0.009074,
         "total": 551
       },
       "public_complete_verified": {
@@ -188,9 +188,11 @@
   },
   "negative_controls_registered": 70,
   "public_complete_pending_symbols": [
+    "algorithm_info",
     "get_optimal_dft_size",
     "have_image_reader",
-    "have_image_writer"
+    "have_image_writer",
+    "nonfree_enabled"
   ],
   "public_complete_verified_symbols": [
     "current_ui_framework",

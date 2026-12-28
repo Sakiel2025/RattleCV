@@ -20,6 +20,10 @@ Complete public contracts remain at 0/266 non-composite operators, 0/312 operato
 
 Three [scalar contracts](../verification/scalar-contract.md) await a full Linux audit. The radix-two bound is symbolic in the bit length. The filename queries use a partition by suffix, with a separate check for corresponding codec names. The six mutations and source digest are checked independently of kernel evidence. No codec correctness is claimed.
 
+## Registry capability candidates
+
+[Two capability queries](../verification/capability-contract.md) await CI. The checker covers 64 selector valuations, the handshake decision and copy isolation with seven mutations. The WSL fixture build passed all 11 tests. These queries do not certify an external executable.
+
 ## Op 42 refinement
 
 The [wire checker](../verification/wire_proof.py) now checks integer guards, opcode reachability, one-shot framing, all positive read partitions and C buffer offsets for the 38-byte request and one-byte reply. All twelve mutations were rejected in [#133](https://github.com/Sakiel2025/RattleCV/actions/runs/52118600500). The full audit also confirmed 70 kernel controls. The [geometry checker](../verification/rect_geometry.py) independently verifies 169 order types using symbolic cell areas. See the [remaining assumptions](../verification/trusted_base.md#6-symbolic-frame-lemma-for-op-42). A [worker check](../verification/worker_proof.py) derives buffer provenance and rejects seven mutations. Running `python3 verification/rect_linux.py` in WSL exercised 1,352 calls across both real transports with an independent rational oracle. The Linux hardening suite now includes these calls, and the full-run auditor requires all five op 42 log markers. Selection checks distinguish overrides and mixed artifacts. This adds no public-complete operator.

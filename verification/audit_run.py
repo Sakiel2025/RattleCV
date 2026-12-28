@@ -137,6 +137,12 @@ def main():
                              logs.get("verify", ""), re.M)
         require(len(markers) == 1, "Missing or repeated scalar proof result")
         evidence["scalar_digest"] = markers[0]
+    if subprocess.check_output(["git", "ls-tree", "-r", "--name-only", revision,
+                                "verification/capability_proof.py"], cwd=ROOT):
+        markers = re.findall(r"^\S+Z CAPABILITY_PROOF query_handshake 2 7 ([0-9a-f]{64})\s*$",
+                             logs.get("verify", ""), re.M)
+        require(len(markers) == 1, "Missing or repeated capability proof result")
+        evidence["capability_digest"] = markers[0]
     print(json.dumps(evidence, indent=2, sort_keys=True))
 
 
