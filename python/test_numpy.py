@@ -5,6 +5,26 @@ import numpy as np
 import rattlecv as rcv
 
 
+class StructuringElements(unittest.TestCase):
+    def test_all_masks(self):
+        count = 0
+        with rcv.ExtraWorker() as worker:
+            for height in range(1, 64):
+                for width in range(1, 64):
+                    y, x = np.ogrid[:height, :width]
+                    a, b = width // 2, height // 2
+                    cases = [(rcv.MORPH_RECT, np.ones((height, width))),
+                             (rcv.MORPH_CROSS, (x == a) | (y == b)),
+                             (rcv.MORPH_ELLIPSE, ((x-a)*b)**2 + ((y-b)*a)**2 <= (a*b)**2)]
+                    for shape, expected in cases:
+                        mask = rcv.get_structuring_element(shape, (width, height), worker=worker)
+                        self.assertEqual(mask.dtype, np.uint8)
+                        self.assertTrue(np.array_equal(mask, expected), (shape, width, height))
+                        count += 1
+        self.assertEqual(count, 11907)
+        print(f"MORPH_LINUX {count}", flush=True)
+
+
 class NumPyNMS(unittest.TestCase):
     def test_order_cutoff_and_exact_threshold(self):
         boxes = np.array([[0,0,4,4], [2,0,6,4], [0,0,4,4], [0,0,4,4]], dtype=">u2")

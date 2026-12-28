@@ -3077,211 +3077,211 @@
       "spec_ref": "verification/constants_spec.json"
     },
     "MORPH_BLACKHAT": {
-      "audit_notes": "Value, type and export consistency tested. Formal refinement of export and consumer mappings remains open.",
+      "audit_notes": "Morphology selector contract only. No operator credit.",
       "backend": "none",
       "baseline_group": "C_constant",
       "ci_status": "pending",
-      "complete_path_inventory": false,
+      "complete_path_inventory": true,
       "id": "SYM-133",
       "kernel_level": "L0",
       "kind": "constant",
-      "missing_obligations": [
-        "public_export_and_consumer_refinement"
+      "missing_obligations": [],
+      "negative_controls": [
+        "swapped_morph_blackhat"
       ],
-      "negative_controls": [],
-      "public_api_level": "L0",
+      "public_api_level": "L4",
       "python_module": "rattlecv",
       "rattle_impl_ref": null,
       "required_obligations": [
         "constant_spec_and_export_consistency",
         "public_export_and_consumer_refinement"
       ],
-      "reviewed_spec": false,
-      "spec_ref": "verification/constants_spec.json"
+      "reviewed_spec": true,
+      "spec_ref": "verification/morph-contract.md"
     },
     "MORPH_CLOSE": {
-      "audit_notes": "Value, type and export consistency tested. Formal refinement of export and consumer mappings remains open.",
+      "audit_notes": "Morphology selector contract only. No operator credit.",
       "backend": "none",
       "baseline_group": "C_constant",
       "ci_status": "pending",
-      "complete_path_inventory": false,
+      "complete_path_inventory": true,
       "id": "SYM-134",
       "kernel_level": "L0",
       "kind": "constant",
-      "missing_obligations": [
-        "public_export_and_consumer_refinement"
+      "missing_obligations": [],
+      "negative_controls": [
+        "swapped_morph_close"
       ],
-      "negative_controls": [],
-      "public_api_level": "L0",
+      "public_api_level": "L4",
       "python_module": "rattlecv",
       "rattle_impl_ref": null,
       "required_obligations": [
         "constant_spec_and_export_consistency",
         "public_export_and_consumer_refinement"
       ],
-      "reviewed_spec": false,
-      "spec_ref": "verification/constants_spec.json"
+      "reviewed_spec": true,
+      "spec_ref": "verification/morph-contract.md"
     },
     "MORPH_CROSS": {
-      "audit_notes": "Value, type and export consistency tested. Formal refinement of export and consumer mappings remains open.",
+      "audit_notes": "Morphology selector contract only. No operator credit.",
       "backend": "none",
       "baseline_group": "C_constant",
       "ci_status": "pending",
-      "complete_path_inventory": false,
+      "complete_path_inventory": true,
       "id": "SYM-135",
       "kernel_level": "L0",
       "kind": "constant",
-      "missing_obligations": [
-        "public_export_and_consumer_refinement"
+      "missing_obligations": [],
+      "negative_controls": [
+        "swapped_morph_cross"
       ],
-      "negative_controls": [],
-      "public_api_level": "L0",
+      "public_api_level": "L4",
       "python_module": "rattlecv",
       "rattle_impl_ref": null,
       "required_obligations": [
         "constant_spec_and_export_consistency",
         "public_export_and_consumer_refinement"
       ],
-      "reviewed_spec": false,
-      "spec_ref": "verification/constants_spec.json"
+      "reviewed_spec": true,
+      "spec_ref": "verification/morph-contract.md"
     },
     "MORPH_ELLIPSE": {
-      "audit_notes": "Value, type and export consistency tested. Formal refinement of export and consumer mappings remains open.",
+      "audit_notes": "Morphology selector contract only. No operator credit.",
       "backend": "none",
       "baseline_group": "C_constant",
       "ci_status": "pending",
-      "complete_path_inventory": false,
+      "complete_path_inventory": true,
       "id": "SYM-136",
       "kernel_level": "L0",
       "kind": "constant",
-      "missing_obligations": [
-        "public_export_and_consumer_refinement"
+      "missing_obligations": [],
+      "negative_controls": [
+        "swapped_morph_ellipse"
       ],
-      "negative_controls": [],
-      "public_api_level": "L0",
+      "public_api_level": "L4",
       "python_module": "rattlecv",
       "rattle_impl_ref": null,
       "required_obligations": [
         "constant_spec_and_export_consistency",
         "public_export_and_consumer_refinement"
       ],
-      "reviewed_spec": false,
-      "spec_ref": "verification/constants_spec.json"
+      "reviewed_spec": true,
+      "spec_ref": "verification/morph-contract.md"
     },
     "MORPH_GRADIENT": {
-      "audit_notes": "Value, type and export consistency tested. Formal refinement of export and consumer mappings remains open.",
+      "audit_notes": "Morphology selector contract only. No operator credit.",
       "backend": "none",
       "baseline_group": "C_constant",
       "ci_status": "pending",
-      "complete_path_inventory": false,
+      "complete_path_inventory": true,
       "id": "SYM-137",
       "kernel_level": "L0",
       "kind": "constant",
-      "missing_obligations": [
-        "public_export_and_consumer_refinement"
+      "missing_obligations": [],
+      "negative_controls": [
+        "swapped_morph_gradient"
       ],
-      "negative_controls": [],
-      "public_api_level": "L0",
+      "public_api_level": "L4",
       "python_module": "rattlecv",
       "rattle_impl_ref": null,
       "required_obligations": [
         "constant_spec_and_export_consistency",
         "public_export_and_consumer_refinement"
       ],
-      "reviewed_spec": false,
-      "spec_ref": "verification/constants_spec.json"
+      "reviewed_spec": true,
+      "spec_ref": "verification/morph-contract.md"
     },
     "MORPH_HITMISS": {
-      "audit_notes": "Value, type and export consistency tested. Formal refinement of export and consumer mappings remains open.",
+      "audit_notes": "Morphology selector contract only. No operator credit.",
       "backend": "none",
       "baseline_group": "C_constant",
       "ci_status": "pending",
-      "complete_path_inventory": false,
+      "complete_path_inventory": true,
       "id": "SYM-138",
       "kernel_level": "L0",
       "kind": "constant",
-      "missing_obligations": [
-        "public_export_and_consumer_refinement"
+      "missing_obligations": [],
+      "negative_controls": [
+        "swapped_morph_hitmiss"
       ],
-      "negative_controls": [],
-      "public_api_level": "L0",
+      "public_api_level": "L4",
       "python_module": "rattlecv",
       "rattle_impl_ref": null,
       "required_obligations": [
         "constant_spec_and_export_consistency",
         "public_export_and_consumer_refinement"
       ],
-      "reviewed_spec": false,
-      "spec_ref": "verification/constants_spec.json"
+      "reviewed_spec": true,
+      "spec_ref": "verification/morph-contract.md"
     },
     "MORPH_OPEN": {
-      "audit_notes": "Value, type and export consistency tested. Formal refinement of export and consumer mappings remains open.",
+      "audit_notes": "Morphology selector contract only. No operator credit.",
       "backend": "none",
       "baseline_group": "C_constant",
       "ci_status": "pending",
-      "complete_path_inventory": false,
+      "complete_path_inventory": true,
       "id": "SYM-139",
       "kernel_level": "L0",
       "kind": "constant",
-      "missing_obligations": [
-        "public_export_and_consumer_refinement"
+      "missing_obligations": [],
+      "negative_controls": [
+        "swapped_morph_open"
       ],
-      "negative_controls": [],
-      "public_api_level": "L0",
+      "public_api_level": "L4",
       "python_module": "rattlecv",
       "rattle_impl_ref": null,
       "required_obligations": [
         "constant_spec_and_export_consistency",
         "public_export_and_consumer_refinement"
       ],
-      "reviewed_spec": false,
-      "spec_ref": "verification/constants_spec.json"
+      "reviewed_spec": true,
+      "spec_ref": "verification/morph-contract.md"
     },
     "MORPH_RECT": {
-      "audit_notes": "Value, type and export consistency tested. Formal refinement of export and consumer mappings remains open.",
+      "audit_notes": "Morphology selector contract only. No operator credit.",
       "backend": "none",
       "baseline_group": "C_constant",
       "ci_status": "pending",
-      "complete_path_inventory": false,
+      "complete_path_inventory": true,
       "id": "SYM-140",
       "kernel_level": "L0",
       "kind": "constant",
-      "missing_obligations": [
-        "public_export_and_consumer_refinement"
+      "missing_obligations": [],
+      "negative_controls": [
+        "swapped_morph_rect"
       ],
-      "negative_controls": [],
-      "public_api_level": "L0",
+      "public_api_level": "L4",
       "python_module": "rattlecv",
       "rattle_impl_ref": null,
       "required_obligations": [
         "constant_spec_and_export_consistency",
         "public_export_and_consumer_refinement"
       ],
-      "reviewed_spec": false,
-      "spec_ref": "verification/constants_spec.json"
+      "reviewed_spec": true,
+      "spec_ref": "verification/morph-contract.md"
     },
     "MORPH_TOPHAT": {
-      "audit_notes": "Value, type and export consistency tested. Formal refinement of export and consumer mappings remains open.",
+      "audit_notes": "Morphology selector contract only. No operator credit.",
       "backend": "none",
       "baseline_group": "C_constant",
       "ci_status": "pending",
-      "complete_path_inventory": false,
+      "complete_path_inventory": true,
       "id": "SYM-141",
       "kernel_level": "L0",
       "kind": "constant",
-      "missing_obligations": [
-        "public_export_and_consumer_refinement"
+      "missing_obligations": [],
+      "negative_controls": [
+        "swapped_morph_tophat"
       ],
-      "negative_controls": [],
-      "public_api_level": "L0",
+      "public_api_level": "L4",
       "python_module": "rattlecv",
       "rattle_impl_ref": null,
       "required_obligations": [
         "constant_spec_and_export_consistency",
         "public_export_and_consumer_refinement"
       ],
-      "reviewed_spec": false,
-      "spec_ref": "verification/constants_spec.json"
+      "reviewed_spec": true,
+      "spec_ref": "verification/morph-contract.md"
     },
     "MSER": {
       "audit_notes": "Pending Phase 1-7 formal audit and proof.",

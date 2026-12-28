@@ -122,6 +122,9 @@ def compute_coverage(rect42_digest=None) -> tuple[dict, list[str]]:
     import dictionaries_proof
     dictionaries_digest = dictionaries_proof.verify()
     print("DICTIONARIES_PROOF rotation 2 2 " + dictionaries_digest)
+    import morph_proof
+    morph_digest = morph_proof.verify()
+    print("MORPH_PROOF selectors 9 9 " + morph_digest)
     constant_contracts = {}
     import options_proof
     options_digest = options_proof.verify()
@@ -131,6 +134,7 @@ def compute_coverage(rect42_digest=None) -> tuple[dict, list[str]]:
     print("PALETTE_PROOF preset_mapping 22 22 " + palette_digest)
     for backend, module, checksum in [
         ("dictionaries", dictionaries_proof, dictionaries_digest),
+        ("morph", morph_proof, morph_digest),
         ("colors", colors_proof, colors_digest), ("imageopts", imageopts_proof, imageopts_digest),
         ("options", options_proof, options_digest), ("palette", palette_proof, palette_digest),
     ]:

@@ -22,13 +22,13 @@ Runs #134–138 passed all 17 jobs and 70 kernel negative controls each. Run #13
 |---|---:|---:|---:|
 | Non-composite operators | 0/266 (0.00%) | 8 | 266 |
 | All operators | 5/312 (1.60%) | 8 | 307 |
-| All public symbols | 38/551 (6.90%) | 69 | 513 |
+| All public symbols | 38/551 (6.90%) | 78 | 513 |
 
 | Contract family | Accepted | Pending |
 |---|---:|---:|
 | Non-composite operators | 0/266 | 8 |
 | Python operators | 5/46 | 0 |
-| Constants | 22/163 | 56 |
+| Constants | 22/163 | 65 |
 | Classes | 4/33 | 0 |
 | GUI | 4/32 | 5 |
 | Debug | 0/8 | 0 |
@@ -37,6 +37,8 @@ Runs #134–138 passed all 17 jobs and 70 kernel negative controls each. Run #13
 Public evidence runs  [52073753176](https://github.com/Sakiel2025/RattleCV/actions/runs/52073753176) (1) · [52108904262](https://github.com/Sakiel2025/RattleCV/actions/runs/52108904262) (4) · [52205880189](https://github.com/Sakiel2025/RattleCV/actions/runs/52205880189) (33)
 
 <!-- public-coverage:end -->
+
+[Morphology selectors](../verification/morph-contract.md) include six operations and three shapes. Linux checks all 11,907 masks with widths and heights from 1 through 63. Operator obligations remain separate.
 
 [Dictionary verification](../verification/dictionaries-contract.md) enumerated 37,300 ID pairs over four relative rotations. The 5x5 and 6x6 minima are 3 and 6. The 4x4 selector remains open because IDs 1 and 17 collide under rotation. Existing printed codes remain unchanged.
 
