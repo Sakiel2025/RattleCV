@@ -38,6 +38,10 @@ The [22 preset mappings](../verification/palette-contract.md) now have a restric
 
 The [wire checker](../verification/wire_proof.py) now checks integer guards, opcode reachability, one-shot framing, all positive read partitions and C buffer offsets for the 38-byte request and one-byte reply. All twelve mutations were rejected in [#133](https://github.com/Sakiel2025/RattleCV/actions/runs/52118600500). The full audit also confirmed 70 kernel controls. The [geometry checker](../verification/rect_geometry.py) independently verifies 169 order types using symbolic cell areas. See the [remaining assumptions](../verification/trusted_base.md#6-symbolic-frame-lemma-for-op-42). A [worker check](../verification/worker_proof.py) derives buffer provenance and rejects seven mutations. Running `python3 verification/rect_linux.py` in WSL exercised 1,352 calls across both real transports with an independent rational oracle. The Linux hardening suite now includes these calls, and the full-run auditor requires all five op 42 log markers. Selection checks distinguish overrides and mixed artifacts. The [joined public contract](../verification/rect42-contract.md) awaits a separate full-run audit with binary hashes and a matching kernel evidence digest. No public operator is credited yet.
 
+## Reproducing acceptance
+
+Run `python verification/accept_public.py RUN.json JOBS.json LOGS.zip --revision SHA` on evidence obtained from GitHub. The default operation previews eligible symbols. Add `--apply` to update matching pending contracts, regenerate reports and check the exact set difference. A run predating a proof cannot promote that proof.
+
 ## Historical evidence
 
 - **Historical full run**: [#121](https://github.com/Sakiel2025/RattleCV/actions/runs/52063491709) at `4aa1414`, 12 shards, 49 distinct mutations. [#117](https://github.com/Sakiel2025/RattleCV/actions/runs/51978722249) passed 47 controls at `7c6a79c`.

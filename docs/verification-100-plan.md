@@ -104,7 +104,13 @@
 
 ## 5. 让 CI 根据证据计数
 
-以下文件和检查属于拟新增工作。第一批只做清单、证据检查器和两个试点，保留现有 [Linux 工作流](../.github/workflows/verify.yml)。
+保留现有 [Linux 工作流](../.github/workflows/verify.yml)。下载同一次全量运行的运行信息、作业信息和原始日志压缩包后，用以下命令预览符合条件的公开契约。加上 `--apply` 才会写入，写入后自动重新生成报告并校验增量。输入文件需从 GitHub 直接取得，脚本只核验一致性。
+
+```text
+python verification/accept_public.py RUN.json JOBS.json LOGS.zip --revision SHA
+```
+
+核验要求运行版本在当前历史中、原提交已登记同一义务、当前证明摘要与日志一致。审核 op 42 时还要核对内核证据和被测试的二进制。较早的成功记录不能补签后续新增证明。
 
 1. `verification/baseline.json` 保存附录分组。`verification/obligations.json` 为每项记录独立规格、前置条件、返回与异常、全部实现分支、必需定理、允许的环境假设及负控。
 2. 构建时记录源码、规格、依赖、工具链、构建配置及产物摘要。校验实际检查器输出与目标声明一一对应。定理名称存在、手填标签或旧版本绿色日志均不够。
