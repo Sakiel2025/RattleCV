@@ -1,6 +1,7 @@
 """Audit the coverage inventory. Formal proof checking runs separately in Linux CI."""
 from __future__ import annotations
 
+import ast
 import inspect
 import json
 import re
@@ -53,15 +54,33 @@ def class_inventory():
 
     names = json.loads(BASELINE_PATH.read_bytes())["groups"]["C_class"]
     result = {}
+    class_nodes = {}
     for name in names:
         cls = getattr(rcv, name)
         if not inspect.isclass(cls):
             raise TypeError(f"{name} no longer exports a class")
-        methods, fields = set(), set()
+        methods, fields, assigned = set(), set(), set()
         # Runtime-owned methods (e.g. BaseException.add_note) vary by Python version.
         for owner in cls.__mro__:
             if owner.__module__ == "builtins":
                 continue
+            # Include direct writes to the receiver even when the class
+            # declares no annotations. Fixed spelling only, no dynamic setattr.
+            if owner.__module__ not in class_nodes:
+                source = Path(inspect.getfile(owner)).read_bytes()
+                class_nodes[owner.__module__] = {n.name: n for n in ast.parse(source).body
+                                                 if isinstance(n, ast.ClassDef)}
+            node = class_nodes[owner.__module__][owner.__name__]
+            for method in node.body:
+                if not isinstance(method, (ast.FunctionDef, ast.AsyncFunctionDef)):
+                    continue
+                args = method.args.posonlyargs + method.args.args
+                if not args or args[0].arg != "self":
+                    continue
+                assigned.update(n.attr for n in ast.walk(method)
+                                if isinstance(n, ast.Attribute) and isinstance(n.ctx, ast.Store)
+                                and isinstance(n.value, ast.Name) and n.value.id == "self"
+                                and not n.attr.startswith("_"))
             for key, value in vars(owner).items():
                 if key in {"__enter__", "__exit__", "__call__", "__iter__", "__next__",
                            "__getitem__", "__setitem__", "__len__", "__del__"} or not key.startswith("_"):
@@ -72,6 +91,7 @@ def class_inventory():
             fields.update(k for k in vars(owner).get("__annotations__", {}) if not k.startswith("_"))
         result[name] = {"module": cls.__module__, "methods": sorted(methods),
                         "declared_fields_and_properties": sorted(fields - methods),
+                        "assigned_instance_fields": sorted(assigned),
                         "required": ["construction", "state_invariants", "failure_state", "lifecycle"]
                                     + ["method:" + m for m in sorted(methods)]}
     return result
@@ -81,6 +101,9 @@ def compute_coverage() -> tuple[dict, list[str]]:
     import rattlecv as rcv
     import registry_proof
     import gui_proof
+    import records_proof
+    records_digest = records_proof.verify()
+    print("RECORDS_PROOF records 4 8 " + records_digest)
     import batch_proof
     batch_digest = batch_proof.verify()
     print("BATCH_PROOF command_encode 2 7 " + batch_digest)
@@ -224,6 +247,10 @@ def compute_coverage() -> tuple[dict, list[str]]:
                 if ob.get("backend") != "python" or name not in set(groups["B"]):
                     errors.append(f"{name}: wrong Python operator backend")
                     continue
+            elif name in records_proof.CONTROLS:
+                contract, digest = "records", records_digest
+                controls = records_proof.CONTROLS[name]
+                required = ["construction", "state_invariants", "failure_state", "lifecycle"]
             elif name in capability_proof.CONTROLS:
                 contract, digest = "capability", capability_digest
                 controls = capability_proof.CONTROLS[name]

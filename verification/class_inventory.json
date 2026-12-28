@@ -1,5 +1,11 @@
 {
   "AKAZE": {
+    "assigned_instance_fields": [
+      "k_contrast",
+      "n_steps",
+      "nfeatures",
+      "worker"
+    ],
     "declared_fields_and_properties": [],
     "methods": [
       "detectAndCompute"
@@ -14,6 +20,13 @@
     ]
   },
   "ANN_MLP": {
+    "assigned_instance_fields": [
+      "epochs",
+      "layer_sizes",
+      "lr",
+      "seed",
+      "worker"
+    ],
     "declared_fields_and_properties": [],
     "methods": [
       "predict",
@@ -30,6 +43,10 @@
     ]
   },
   "ArUcoDetector": {
+    "assigned_instance_fields": [
+      "dict_id",
+      "worker"
+    ],
     "declared_fields_and_properties": [],
     "methods": [
       "detectMarkers"
@@ -44,6 +61,11 @@
     ]
   },
   "BFMatcher": {
+    "assigned_instance_fields": [
+      "cross_check",
+      "norm_type",
+      "worker"
+    ],
     "declared_fields_and_properties": [],
     "methods": [
       "knnMatch",
@@ -62,6 +84,11 @@
     ]
   },
   "BRISK": {
+    "assigned_instance_fields": [
+      "nfeatures",
+      "thresh",
+      "worker"
+    ],
     "declared_fields_and_properties": [],
     "methods": [
       "detectAndCompute"
@@ -76,6 +103,13 @@
     ]
   },
   "BackgroundSubtractorKNN": {
+    "assigned_instance_fields": [
+      "dist2_threshold",
+      "history",
+      "knn_samples",
+      "n_samples",
+      "worker"
+    ],
     "declared_fields_and_properties": [],
     "methods": [
       "apply",
@@ -92,6 +126,11 @@
     ]
   },
   "BackgroundSubtractorMOG2": {
+    "assigned_instance_fields": [
+      "history",
+      "var_threshold",
+      "worker"
+    ],
     "declared_fields_and_properties": [],
     "methods": [
       "apply",
@@ -108,6 +147,11 @@
     ]
   },
   "Boost": {
+    "assigned_instance_fields": [
+      "max_depth",
+      "weak_count",
+      "worker"
+    ],
     "declared_fields_and_properties": [],
     "methods": [
       "predict",
@@ -124,6 +168,12 @@
     ]
   },
   "CascadeClassifier": {
+    "assigned_instance_fields": [
+      "features",
+      "stage_threshold",
+      "win_size",
+      "worker"
+    ],
     "declared_fields_and_properties": [],
     "methods": [
       "detectMultiScale"
@@ -138,6 +188,12 @@
     ]
   },
   "DMatch": {
+    "assigned_instance_fields": [
+      "distance",
+      "imgIdx",
+      "queryIdx",
+      "trainIdx"
+    ],
     "declared_fields_and_properties": [],
     "methods": [],
     "module": "rattlecv._features_ext",
@@ -149,6 +205,11 @@
     ]
   },
   "DTrees": {
+    "assigned_instance_fields": [
+      "is_regression",
+      "max_depth",
+      "worker"
+    ],
     "declared_fields_and_properties": [],
     "methods": [
       "predict",
@@ -165,6 +226,14 @@
     ]
   },
   "EM": {
+    "assigned_instance_fields": [
+      "max_iters",
+      "means_",
+      "n_clusters",
+      "vars_",
+      "weights_",
+      "worker"
+    ],
     "declared_fields_and_properties": [],
     "methods": [
       "predict",
@@ -181,6 +250,15 @@
     ]
   },
   "ExtraWorker": {
+    "assigned_instance_fields": [
+      "exchange_bytes",
+      "exchange_hdr_bytes",
+      "lock",
+      "proc",
+      "recv_exact",
+      "shm_bytes",
+      "sock"
+    ],
     "declared_fields_and_properties": [
       "has_shm"
     ],
@@ -213,6 +291,11 @@
     ]
   },
   "ExtraWorkerPool": {
+    "assigned_instance_fields": [
+      "num_workers",
+      "shm_bytes",
+      "workers"
+    ],
     "declared_fields_and_properties": [],
     "methods": [
       "__enter__",
@@ -251,6 +334,11 @@
     ]
   },
   "FlannIndex": {
+    "assigned_instance_fields": [
+      "algorithm",
+      "checks",
+      "worker"
+    ],
     "declared_fields_and_properties": [],
     "methods": [
       "knnSearch",
@@ -267,6 +355,7 @@
     ]
   },
   "Frame": {
+    "assigned_instance_fields": [],
     "declared_fields_and_properties": [
       "minimum",
       "p",
@@ -283,6 +372,9 @@
     ]
   },
   "HOGDescriptor": {
+    "assigned_instance_fields": [
+      "worker"
+    ],
     "declared_fields_and_properties": [],
     "methods": [
       "compute"
@@ -297,6 +389,12 @@
     ]
   },
   "KAZE": {
+    "assigned_instance_fields": [
+      "k_contrast",
+      "n_steps",
+      "nfeatures",
+      "worker"
+    ],
     "declared_fields_and_properties": [],
     "methods": [
       "detectAndCompute"
@@ -311,6 +409,9 @@
     ]
   },
   "KNearest": {
+    "assigned_instance_fields": [
+      "worker"
+    ],
     "declared_fields_and_properties": [],
     "methods": [
       "findNearest",
@@ -327,6 +428,9 @@
     ]
   },
   "KalmanBox": {
+    "assigned_instance_fields": [
+      "state"
+    ],
     "declared_fields_and_properties": [],
     "methods": [
       "step"
@@ -341,6 +445,19 @@
     ]
   },
   "KalmanFilter": {
+    "assigned_instance_fields": [
+      "control_matrix",
+      "error_cov_post",
+      "error_cov_pre",
+      "gain",
+      "measurement_matrix",
+      "measurement_noise_cov",
+      "process_noise_cov",
+      "state_post",
+      "state_pre",
+      "transition_matrix",
+      "worker"
+    ],
     "declared_fields_and_properties": [],
     "methods": [
       "correct",
@@ -357,6 +474,14 @@
     ]
   },
   "KeyPoint": {
+    "assigned_instance_fields": [
+      "angle",
+      "class_id",
+      "octave",
+      "pt",
+      "response",
+      "size"
+    ],
     "declared_fields_and_properties": [],
     "methods": [],
     "module": "rattlecv._features_ext",
@@ -368,6 +493,13 @@
     ]
   },
   "MSER": {
+    "assigned_instance_fields": [
+      "delta",
+      "max_area",
+      "max_regions",
+      "min_area",
+      "worker"
+    ],
     "declared_fields_and_properties": [],
     "methods": [
       "detectRegions"
@@ -382,6 +514,7 @@
     ]
   },
   "NonFreeAlgorithmError": {
+    "assigned_instance_fields": [],
     "declared_fields_and_properties": [],
     "methods": [],
     "module": "rattlecv._nonfree",
@@ -393,6 +526,13 @@
     ]
   },
   "PipelineInspector": {
+    "assigned_instance_fields": [
+      "name",
+      "port",
+      "show",
+      "steps",
+      "url"
+    ],
     "declared_fields_and_properties": [],
     "methods": [
       "__enter__",
@@ -413,6 +553,9 @@
     ]
   },
   "QRCodeDetector": {
+    "assigned_instance_fields": [
+      "worker"
+    ],
     "declared_fields_and_properties": [],
     "methods": [
       "detect",
@@ -429,6 +572,13 @@
     ]
   },
   "RTrees": {
+    "assigned_instance_fields": [
+      "is_regression",
+      "max_depth",
+      "n_trees",
+      "seed",
+      "worker"
+    ],
     "declared_fields_and_properties": [],
     "methods": [
       "predict",
@@ -445,6 +595,13 @@
     ]
   },
   "SIFT": {
+    "assigned_instance_fields": [
+      "contrast_threshold",
+      "edge_threshold",
+      "n_octave_layers",
+      "nfeatures",
+      "worker"
+    ],
     "declared_fields_and_properties": [],
     "methods": [
       "detectAndCompute"
@@ -459,6 +616,14 @@
     ]
   },
   "SVM": {
+    "assigned_instance_fields": [
+      "bias",
+      "c_reg",
+      "epochs",
+      "lr",
+      "weights",
+      "worker"
+    ],
     "declared_fields_and_properties": [],
     "methods": [
       "predict",
@@ -475,6 +640,11 @@
     ]
   },
   "StereoBM": {
+    "assigned_instance_fields": [
+      "block_r",
+      "num_disparities",
+      "worker"
+    ],
     "declared_fields_and_properties": [],
     "methods": [
       "compute"
@@ -489,6 +659,14 @@
     ]
   },
   "StereoSGBM": {
+    "assigned_instance_fields": [
+      "block_size",
+      "min_disparity",
+      "num_disparities",
+      "p1",
+      "p2",
+      "worker"
+    ],
     "declared_fields_and_properties": [],
     "methods": [
       "compute"
@@ -503,6 +681,9 @@
     ]
   },
   "Stitcher": {
+    "assigned_instance_fields": [
+      "worker"
+    ],
     "declared_fields_and_properties": [],
     "methods": [
       "stitch"
@@ -517,6 +698,12 @@
     ]
   },
   "Worker": {
+    "assigned_instance_fields": [
+      "exchange",
+      "lock",
+      "proc",
+      "sock"
+    ],
     "declared_fields_and_properties": [],
     "methods": [
       "__enter__",

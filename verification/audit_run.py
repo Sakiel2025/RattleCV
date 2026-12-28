@@ -131,24 +131,18 @@ def main():
                                  logs.get("verify", ""), re.M)
             require(len(matches) == 1, "Missing or repeated op 42 evidence: " + message)
         evidence["rect42_checks"] = list(checks)
-    if subprocess.check_output(["git", "ls-tree", "-r", "--name-only", revision,
-                                "verification/scalar_proof.py"], cwd=ROOT):
-        markers = re.findall(r"^\S+Z SCALAR_PROOF radix_suffix 3 6 ([0-9a-f]{64})\s*$",
-                             logs.get("verify", ""), re.M)
-        require(len(markers) == 1, "Missing or repeated scalar proof result")
-        evidence["scalar_digest"] = markers[0]
-    if subprocess.check_output(["git", "ls-tree", "-r", "--name-only", revision,
-                                "verification/capability_proof.py"], cwd=ROOT):
-        markers = re.findall(r"^\S+Z CAPABILITY_PROOF query_handshake 2 7 ([0-9a-f]{64})\s*$",
-                             logs.get("verify", ""), re.M)
-        require(len(markers) == 1, "Missing or repeated capability proof result")
-        evidence["capability_digest"] = markers[0]
-    if subprocess.check_output(["git", "ls-tree", "-r", "--name-only", revision,
-                                "verification/batch_proof.py"], cwd=ROOT):
-        markers = re.findall(r"^\S+Z BATCH_PROOF command_encode 2 7 ([0-9a-f]{64})\s*$",
-                             logs.get("verify", ""), re.M)
-        require(len(markers) == 1, "Missing or repeated batch proof result")
-        evidence["batch_digest"] = markers[0]
+    for backend, marker in [
+        ("scalar", "SCALAR_PROOF radix_suffix 3 6"),
+        ("capability", "CAPABILITY_PROOF query_handshake 2 7"),
+        ("batch", "BATCH_PROOF command_encode 2 7"),
+        ("records", "RECORDS_PROOF records 4 8"),
+    ]:
+        if subprocess.check_output(["git", "ls-tree", "-r", "--name-only", revision,
+                                    f"verification/{backend}_proof.py"], cwd=ROOT):
+            markers = re.findall(r"^\S+Z " + re.escape(marker) + r" ([0-9a-f]{64})\s*$",
+                                 logs.get("verify", ""), re.M)
+            require(len(markers) == 1, f"Missing or repeated {backend} proof result")
+            evidence[backend + "_digest"] = markers[0]
     print(json.dumps(evidence, indent=2, sort_keys=True))
 
 

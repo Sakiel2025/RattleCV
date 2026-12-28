@@ -1901,26 +1901,30 @@
       "spec_ref": "verification/constants_spec.json"
     },
     "DMatch": {
-      "audit_notes": "Pending Phase 1-7 formal audit and proof.",
+      "audit_notes": "Constructor, conversion failure states and lifecycle under normal Python object semantics. See records-contract.md.",
       "backend": "python",
       "baseline_group": "C_class",
       "ci_status": "pending",
-      "complete_path_inventory": false,
+      "complete_path_inventory": true,
       "id": "SYM-084",
       "kernel_level": "L0",
       "kind": "class",
-      "missing_obligations": [
-        "public_contract_spec_and_verification"
+      "missing_obligations": [],
+      "negative_controls": [
+        "wrong_train",
+        "truncated_distance"
       ],
-      "negative_controls": [],
-      "public_api_level": "L0",
+      "public_api_level": "L4",
       "python_module": "rattlecv._features_ext",
       "rattle_impl_ref": null,
       "required_obligations": [
-        "public_contract_spec_and_verification"
+        "construction",
+        "state_invariants",
+        "failure_state",
+        "lifecycle"
       ],
-      "reviewed_spec": false,
-      "spec_ref": null
+      "reviewed_spec": true,
+      "spec_ref": "verification/records-contract.md"
     },
     "DTrees": {
       "audit_notes": "Pending Phase 1-7 formal audit and proof.",
@@ -2240,26 +2244,30 @@
       "spec_ref": null
     },
     "Frame": {
-      "audit_notes": "Pending Phase 1-7 formal audit and proof.",
+      "audit_notes": "Constructor, conversion failure states and lifecycle under normal Python object semantics. See records-contract.md.",
       "backend": "cvpipe",
       "baseline_group": "C_class",
       "ci_status": "pending",
-      "complete_path_inventory": false,
+      "complete_path_inventory": true,
       "id": "SYM-099",
       "kernel_level": "L2",
       "kind": "class",
-      "missing_obligations": [
-        "public_contract_spec_and_verification"
+      "missing_obligations": [],
+      "negative_controls": [
+        "wrong_denominator",
+        "wrong_field_name"
       ],
-      "negative_controls": [],
-      "public_api_level": "L0",
+      "public_api_level": "L4",
       "python_module": "rattlecv._core",
       "rattle_impl_ref": null,
       "required_obligations": [
-        "public_contract_spec_and_verification"
+        "construction",
+        "state_invariants",
+        "failure_state",
+        "lifecycle"
       ],
-      "reviewed_spec": false,
-      "spec_ref": null
+      "reviewed_spec": true,
+      "spec_ref": "verification/records-contract.md"
     },
     "GC_BGD": {
       "audit_notes": "Value, type and export consistency tested. Formal refinement of export and consumer mappings remains open.",
@@ -2740,26 +2748,30 @@
       "spec_ref": null
     },
     "KeyPoint": {
-      "audit_notes": "Pending Phase 1-7 formal audit and proof.",
+      "audit_notes": "Constructor, conversion failure states and lifecycle under normal Python object semantics. See records-contract.md.",
       "backend": "python",
       "baseline_group": "C_class",
       "ci_status": "pending",
-      "complete_path_inventory": false,
+      "complete_path_inventory": true,
       "id": "SYM-121",
       "kernel_level": "L0",
       "kind": "class",
-      "missing_obligations": [
-        "public_contract_spec_and_verification"
+      "missing_obligations": [],
+      "negative_controls": [
+        "reversed_pt",
+        "wrong_octave"
       ],
-      "negative_controls": [],
-      "public_api_level": "L0",
+      "public_api_level": "L4",
       "python_module": "rattlecv._features_ext",
       "rattle_impl_ref": null,
       "required_obligations": [
-        "public_contract_spec_and_verification"
+        "construction",
+        "state_invariants",
+        "failure_state",
+        "lifecycle"
       ],
-      "reviewed_spec": false,
-      "spec_ref": null
+      "reviewed_spec": true,
+      "spec_ref": "verification/records-contract.md"
     },
     "LINE_8": {
       "audit_notes": "Value, type and export consistency tested. Formal refinement of export and consumer mappings remains open.",
@@ -3359,26 +3371,30 @@
       "spec_ref": "verification/constants_spec.json"
     },
     "NonFreeAlgorithmError": {
-      "audit_notes": "Pending Phase 1-7 formal audit and proof.",
+      "audit_notes": "Constructor, conversion failure states and lifecycle under normal Python object semantics. See records-contract.md.",
       "backend": "python",
       "baseline_group": "C_class",
       "ci_status": "pending",
-      "complete_path_inventory": false,
+      "complete_path_inventory": true,
       "id": "SYM-148",
       "kernel_level": "L0",
       "kind": "class",
-      "missing_obligations": [
-        "public_contract_spec_and_verification"
+      "missing_obligations": [],
+      "negative_controls": [
+        "wrong_base",
+        "added_behavior"
       ],
-      "negative_controls": [],
-      "public_api_level": "L0",
+      "public_api_level": "L4",
       "python_module": "rattlecv._nonfree",
       "rattle_impl_ref": null,
       "required_obligations": [
-        "public_contract_spec_and_verification"
+        "construction",
+        "state_invariants",
+        "failure_state",
+        "lifecycle"
       ],
-      "reviewed_spec": false,
-      "spec_ref": null
+      "reviewed_spec": true,
+      "spec_ref": "verification/records-contract.md"
     },
     "PipelineInspector": {
       "audit_notes": "Pending Phase 1-7 formal audit and proof.",

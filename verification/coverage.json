@@ -16,8 +16,8 @@
       "total": 551
     },
     "public_complete_pending": {
-      "passed": 7,
-      "ratio": 0.012704,
+      "passed": 11,
+      "ratio": 0.019964,
       "total": 551
     },
     "public_complete_verified": {
@@ -40,8 +40,8 @@
         "total": 551
       },
       "public_complete_pending": {
-        "passed": 7,
-        "ratio": 0.012704,
+        "passed": 11,
+        "ratio": 0.019964,
         "total": 551
       },
       "public_complete_verified": {
@@ -188,6 +188,10 @@
   },
   "negative_controls_registered": 70,
   "public_complete_pending_symbols": [
+    "DMatch",
+    "Frame",
+    "KeyPoint",
+    "NonFreeAlgorithmError",
     "algorithm_info",
     "command",
     "encode",
