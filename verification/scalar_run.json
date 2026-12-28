@@ -1,11 +1,19 @@
 {
+  "array_digest": "8cf095ddfaf1aa3ece9666a00bbe2079c00e8246847fc4429bbab851c601fd38",
   "attempt": 1,
   "batch_digest": "20872052fc448286c141a0bc75fff66b767a83dc03cdac8d6727a5523283a241",
+  "bitwise_digest": "235128f6b4fb205b64d2f13680cd879253cb0152cc0867f3e1cb6702f50176c1",
   "bridge_sha256": "e4f8486947778be393ae96b16890075cce1f9b93263020f8dbfb516f53ead93b",
   "capability_digest": "67c05062f3c0cc85e3e76e45349bca19f4a9517baae5f651843e97bbac4e1019",
+  "clipline_digest": "0c1e68e658773ac94f936d9ad5282c5de5541f89aec47a12c311e116f8887337",
+  "colors_digest": "f71055768279ee6ad33ddfb5661d80200537652413a72e8d2d7e7121e42c3bea",
   "controls": 70,
   "cvextra_sha256": "793bd04ed052ef78302bfafc97b4e0a41ae7f214100ca868123bc0855906d11c",
+  "dictionaries_digest": "691ca5be07ab09fb0703818cf8139f5e1d76ac7cf0f07b087604d1d552e1a7fd",
+  "fixed_digest": "9058d1a15857fd63e413484045cc6ff4a25f766af5dc4530268734e5b457402f",
+  "gray_digest": "3812b326e8872f1cc19a08bce74077f8e7ba1a5f49c7a75df1393ce9a44ecf2a",
   "gui_digest": "e142026ec258edcb66477f267d9f220d4eeb0805f9881ebf192b288c5a82b37f",
+  "imageopts_digest": "6eba20f8dd8f6971e02d3a8ce84fa141751be730f8e92583a33ab98ff2b5b3db",
   "input_digest": "124e242ea1265673995f6b21c65ed3fc8d939b46287f7a1a43602396a6a3fa7f",
   "labels": [
     "invalid_rect",
@@ -79,8 +87,13 @@
     "wrong_float_dispatch",
     "overlapping_bytetrack_scores"
   ],
-  "palette_digest": "6d3cb1f4791d281cc6f67854602ae593574398965e4312fa21e3dce08064a577",
+  "localui_digest": "2fbb6818184d0f7b53042b5b0af9223862f53e2e96fb644aa9352a14815e4a84",
+  "lookup_digest": "a340365830f6744a72250043b5813a644e5a609ef058a7a66cd785c2a878853e",
+  "morph_digest": "eaa2c28140d6c4eb9509408f6b0b59b372f761d34d5cd3f40b85ae21e9a62dde",
+  "options_digest": "11a4a2b11189274d662202159a2c367ea5141ca7b1b8987790c684be4fa13dbf",
+  "palette_digest": "17a06ab056ae1ba0f15a5d2295c625dc76433d335bd93b448ed6ab600cedb2d8",
   "records_digest": "7a330fecaa119de8a2d052ad8d7a71fb9a493e986fc85a137fabdf1caa5e4050",
+  "rect16_digest": "21ed222f835ade2cfa24cea25871c7cb69af26ea446cd75c7074dc063cef12d6",
   "rect42_checks": [
     "twelve selector cases, sixteen Linux pairings and three mutations passed",
     "worker initialization, buffer provenance and seven mutations passed",
@@ -88,10 +101,10 @@
     "op 42 guards, dispatch, stream identity, bridge slices and twelve mutations passed",
     "op 42 Linux differential checks passed: 1352"
   ],
-  "rect42_digest": "afbd5ab60570c9ed6bb56166edf70b96c340eb6ec653cc6dc2f8a2f6310b232a",
+  "rect42_digest": "9b551b9a819c0fd48f70525ad4ace496fded0651b0aec5250c6c6d09cec57671",
   "registry_digest": "eff449b585ab96171ee714dc56a8bf3c2e627f0dc8eef73fbfad96ec2a1057ce",
-  "revision": "233b149047d8d2e2df982da2b4b45e64a538c34b",
-  "run_id": 52205880189,
-  "scalar_digest": "aa51e0acd8eca88924463d1ae87561b4a5c09dafed981bf93df45700929ba69e",
+  "revision": "0cd76e15c2c2f2a27ec2d7c58bc3a1cdcd2afe81",
+  "run_id": 52305660340,
+  "scalar_digest": "675422fb66368a90520ee72c1d33f8f60d80798c1939ae4e20da18e4fbc346b7",
   "shards": 12
 }

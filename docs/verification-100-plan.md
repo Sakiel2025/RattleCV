@@ -7,8 +7,8 @@
 | 固定范围 | 已验收的完整契约 | 待验收 | 距目标还差 |
 |---|---:|---:|---:|
 | 非 Python 组合算子 | 5/266（1.88%） | 16 | 261 |
-| 全部算子 | 7/312（2.24%） | 20 | 305 |
-| 全部公开符号 | 23/551（4.17%） | 107 | 528 |
+| 全部算子 | 11/312（3.53%） | 16 | 301 |
+| 全部公开符号 | 114/551（20.69%） | 16 | 437 |
 
 三个范围逐层包含，不能相加。待验收项仍计入缺口。只有公开接口的完整契约通过验收，才计入已验收列。
 
@@ -17,14 +17,14 @@
 | 契约类型 | 已验收 | 待验收 |
 |---|---:|---:|
 | 非组合算子 | 5/266 | 16 |
-| Python 组合算子 | 2/46 | 4 |
-| 常量 | 0/163 | 87 |
+| Python 组合算子 | 6/46 | 0 |
+| 常量 | 87/163 | 0 |
 | 类 | 4/33 | 0 |
 | 图形界面 | 9/32 | 0 |
 | 调试 | 0/8 | 0 |
 | 管理接口 | 3/3 | 0 |
 
-**待验收算子**　`bitwise_and`、`bitwise_not`、`bitwise_or`、`bitwise_xor`、`box_blur_3x3`、`clip_line`、`clip_rect`、`count_non_zero`、`dilate_3x3`、`erode_3x3`、`get_optimal_dft_size`、`have_image_reader`、`have_image_writer`、`in_range`、`letterbox_unmap_rect`、`lut`、`rect32_iou_above`、`rgb_to_gray`、`sobel_mag_3x3`、`swap_rb`
+**待验收算子**　`bitwise_and`、`bitwise_not`、`bitwise_or`、`bitwise_xor`、`box_blur_3x3`、`clip_rect`、`count_non_zero`、`dilate_3x3`、`erode_3x3`、`in_range`、`letterbox_unmap_rect`、`lut`、`rect32_iou_above`、`rgb_to_gray`、`sobel_mag_3x3`、`swap_rb`
 
 内核功能证明已验收 **43/266**。这项单独统计，不直接计入上方三个目标。
 
@@ -37,6 +37,8 @@
 </details>
 
 <!-- public-coverage:end -->
+
+**第 149 轮复核**　[全量运行](https://github.com/Sakiel2025/RattleCV/actions/runs/52305660340)恢复验收 87 个常量和 4 个 Python 组合算子。随后的测试文件变更影响了 12 项证明摘要，连同 4 个新增邻域算子共 16 项，须按更新后的提交验收。
 
 **共享文件重验**　修复三通道查找表空图像在工作进程中抛出异常的问题，并在发送前拒绝非法掩码尺寸。共享包装文件的摘要改变，第 144 轮验收的范围中有 94 项须重新核验。历史版本的 117 项与当前版本分开统计。
 
@@ -177,7 +179,7 @@ coverage(S) = count(s in S where passed(s)) / size(S)
 
 <!-- evidence:start -->
 
-[52073753176](https://github.com/Sakiel2025/RattleCV/actions/runs/52073753176) （1 项） · [52108904262](https://github.com/Sakiel2025/RattleCV/actions/runs/52108904262) （4 项） · [52205880189](https://github.com/Sakiel2025/RattleCV/actions/runs/52205880189) （8 项） · [52267887232](https://github.com/Sakiel2025/RattleCV/actions/runs/52267887232) （10 项）
+[52073753176](https://github.com/Sakiel2025/RattleCV/actions/runs/52073753176) （1 项） · [52108904262](https://github.com/Sakiel2025/RattleCV/actions/runs/52108904262) （4 项） · [52205880189](https://github.com/Sakiel2025/RattleCV/actions/runs/52205880189) （8 项） · [52267887232](https://github.com/Sakiel2025/RattleCV/actions/runs/52267887232) （10 项） · [52305660340](https://github.com/Sakiel2025/RattleCV/actions/runs/52305660340) （91 项）
 
 <!-- evidence:end -->
 

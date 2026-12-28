@@ -387,7 +387,7 @@
       "audit_notes": "Finite numerical option dispatch through the reviewed production consumer. Separate from array or IPC correctness.",
       "backend": "none",
       "baseline_group": "C_constant",
-      "ci_status": "pending",
+      "ci_status": "verified",
       "complete_path_inventory": true,
       "id": "SYM-018",
       "kernel_level": "L0",
@@ -397,6 +397,8 @@
         "wrong_cmp_eq_dispatch"
       ],
       "public_api_level": "L4",
+      "public_revision": "0cd76e15c2c2f2a27ec2d7c58bc3a1cdcd2afe81",
+      "public_run_id": 52305660340,
       "python_module": "rattlecv",
       "rattle_impl_ref": null,
       "required_obligations": [
@@ -410,7 +412,7 @@
       "audit_notes": "Finite numerical option dispatch through the reviewed production consumer. Separate from array or IPC correctness.",
       "backend": "none",
       "baseline_group": "C_constant",
-      "ci_status": "pending",
+      "ci_status": "verified",
       "complete_path_inventory": true,
       "id": "SYM-019",
       "kernel_level": "L0",
@@ -420,6 +422,8 @@
         "wrong_cmp_ge_dispatch"
       ],
       "public_api_level": "L4",
+      "public_revision": "0cd76e15c2c2f2a27ec2d7c58bc3a1cdcd2afe81",
+      "public_run_id": 52305660340,
       "python_module": "rattlecv",
       "rattle_impl_ref": null,
       "required_obligations": [
@@ -433,7 +437,7 @@
       "audit_notes": "Finite numerical option dispatch through the reviewed production consumer. Separate from array or IPC correctness.",
       "backend": "none",
       "baseline_group": "C_constant",
-      "ci_status": "pending",
+      "ci_status": "verified",
       "complete_path_inventory": true,
       "id": "SYM-020",
       "kernel_level": "L0",
@@ -443,6 +447,8 @@
         "wrong_cmp_gt_dispatch"
       ],
       "public_api_level": "L4",
+      "public_revision": "0cd76e15c2c2f2a27ec2d7c58bc3a1cdcd2afe81",
+      "public_run_id": 52305660340,
       "python_module": "rattlecv",
       "rattle_impl_ref": null,
       "required_obligations": [
@@ -456,7 +462,7 @@
       "audit_notes": "Finite numerical option dispatch through the reviewed production consumer. Separate from array or IPC correctness.",
       "backend": "none",
       "baseline_group": "C_constant",
-      "ci_status": "pending",
+      "ci_status": "verified",
       "complete_path_inventory": true,
       "id": "SYM-021",
       "kernel_level": "L0",
@@ -466,6 +472,8 @@
         "wrong_cmp_le_dispatch"
       ],
       "public_api_level": "L4",
+      "public_revision": "0cd76e15c2c2f2a27ec2d7c58bc3a1cdcd2afe81",
+      "public_run_id": 52305660340,
       "python_module": "rattlecv",
       "rattle_impl_ref": null,
       "required_obligations": [
@@ -479,7 +487,7 @@
       "audit_notes": "Finite numerical option dispatch through the reviewed production consumer. Separate from array or IPC correctness.",
       "backend": "none",
       "baseline_group": "C_constant",
-      "ci_status": "pending",
+      "ci_status": "verified",
       "complete_path_inventory": true,
       "id": "SYM-022",
       "kernel_level": "L0",
@@ -489,6 +497,8 @@
         "wrong_cmp_lt_dispatch"
       ],
       "public_api_level": "L4",
+      "public_revision": "0cd76e15c2c2f2a27ec2d7c58bc3a1cdcd2afe81",
+      "public_run_id": 52305660340,
       "python_module": "rattlecv",
       "rattle_impl_ref": null,
       "required_obligations": [
@@ -502,7 +512,7 @@
       "audit_notes": "Finite numerical option dispatch through the reviewed production consumer. Separate from array or IPC correctness.",
       "backend": "none",
       "baseline_group": "C_constant",
-      "ci_status": "pending",
+      "ci_status": "verified",
       "complete_path_inventory": true,
       "id": "SYM-023",
       "kernel_level": "L0",
@@ -512,6 +522,8 @@
         "wrong_cmp_ne_dispatch"
       ],
       "public_api_level": "L4",
+      "public_revision": "0cd76e15c2c2f2a27ec2d7c58bc3a1cdcd2afe81",
+      "public_run_id": 52305660340,
       "python_module": "rattlecv",
       "rattle_impl_ref": null,
       "required_obligations": [
@@ -525,7 +537,7 @@
       "audit_notes": "Identifier mapping from Python assignment and export through op 187 to the named nine-stop RGB palette. No image algorithm or external palette equivalence claim.",
       "backend": "none",
       "baseline_group": "C_constant",
-      "ci_status": "pending",
+      "ci_status": "verified",
       "complete_path_inventory": true,
       "id": "SYM-024",
       "kernel_level": "L0",
@@ -535,6 +547,8 @@
         "misroute_colormap_autumn"
       ],
       "public_api_level": "L4",
+      "public_revision": "0cd76e15c2c2f2a27ec2d7c58bc3a1cdcd2afe81",
+      "public_run_id": 52305660340,
       "python_module": "rattlecv",
       "rattle_impl_ref": null,
       "required_obligations": [
@@ -548,7 +562,7 @@
       "audit_notes": "Identifier mapping from Python assignment and export through op 187 to the named nine-stop RGB palette. No image algorithm or external palette equivalence claim.",
       "backend": "none",
       "baseline_group": "C_constant",
-      "ci_status": "pending",
+      "ci_status": "verified",
       "complete_path_inventory": true,
       "id": "SYM-025",
       "kernel_level": "L0",
@@ -558,6 +572,8 @@
         "misroute_colormap_bone"
       ],
       "public_api_level": "L4",
+      "public_revision": "0cd76e15c2c2f2a27ec2d7c58bc3a1cdcd2afe81",
+      "public_run_id": 52305660340,
       "python_module": "rattlecv",
       "rattle_impl_ref": null,
       "required_obligations": [
@@ -571,7 +587,7 @@
       "audit_notes": "Identifier mapping from Python assignment and export through op 187 to the named nine-stop RGB palette. No image algorithm or external palette equivalence claim.",
       "backend": "none",
       "baseline_group": "C_constant",
-      "ci_status": "pending",
+      "ci_status": "verified",
       "complete_path_inventory": true,
       "id": "SYM-026",
       "kernel_level": "L0",
@@ -581,6 +597,8 @@
         "misroute_colormap_cividis"
       ],
       "public_api_level": "L4",
+      "public_revision": "0cd76e15c2c2f2a27ec2d7c58bc3a1cdcd2afe81",
+      "public_run_id": 52305660340,
       "python_module": "rattlecv",
       "rattle_impl_ref": null,
       "required_obligations": [
@@ -594,7 +612,7 @@
       "audit_notes": "Identifier mapping from Python assignment and export through op 187 to the named nine-stop RGB palette. No image algorithm or external palette equivalence claim.",
       "backend": "none",
       "baseline_group": "C_constant",
-      "ci_status": "pending",
+      "ci_status": "verified",
       "complete_path_inventory": true,
       "id": "SYM-027",
       "kernel_level": "L0",
@@ -604,6 +622,8 @@
         "misroute_colormap_cool"
       ],
       "public_api_level": "L4",
+      "public_revision": "0cd76e15c2c2f2a27ec2d7c58bc3a1cdcd2afe81",
+      "public_run_id": 52305660340,
       "python_module": "rattlecv",
       "rattle_impl_ref": null,
       "required_obligations": [
@@ -617,7 +637,7 @@
       "audit_notes": "Identifier mapping from Python assignment and export through op 187 to the named nine-stop RGB palette. No image algorithm or external palette equivalence claim.",
       "backend": "none",
       "baseline_group": "C_constant",
-      "ci_status": "pending",
+      "ci_status": "verified",
       "complete_path_inventory": true,
       "id": "SYM-028",
       "kernel_level": "L0",
@@ -627,6 +647,8 @@
         "misroute_colormap_deepgreen"
       ],
       "public_api_level": "L4",
+      "public_revision": "0cd76e15c2c2f2a27ec2d7c58bc3a1cdcd2afe81",
+      "public_run_id": 52305660340,
       "python_module": "rattlecv",
       "rattle_impl_ref": null,
       "required_obligations": [
@@ -640,7 +662,7 @@
       "audit_notes": "Identifier mapping from Python assignment and export through op 187 to the named nine-stop RGB palette. No image algorithm or external palette equivalence claim.",
       "backend": "none",
       "baseline_group": "C_constant",
-      "ci_status": "pending",
+      "ci_status": "verified",
       "complete_path_inventory": true,
       "id": "SYM-029",
       "kernel_level": "L0",
@@ -650,6 +672,8 @@
         "misroute_colormap_hot"
       ],
       "public_api_level": "L4",
+      "public_revision": "0cd76e15c2c2f2a27ec2d7c58bc3a1cdcd2afe81",
+      "public_run_id": 52305660340,
       "python_module": "rattlecv",
       "rattle_impl_ref": null,
       "required_obligations": [
@@ -663,7 +687,7 @@
       "audit_notes": "Identifier mapping from Python assignment and export through op 187 to the named nine-stop RGB palette. No image algorithm or external palette equivalence claim.",
       "backend": "none",
       "baseline_group": "C_constant",
-      "ci_status": "pending",
+      "ci_status": "verified",
       "complete_path_inventory": true,
       "id": "SYM-030",
       "kernel_level": "L0",
@@ -673,6 +697,8 @@
         "misroute_colormap_hsv"
       ],
       "public_api_level": "L4",
+      "public_revision": "0cd76e15c2c2f2a27ec2d7c58bc3a1cdcd2afe81",
+      "public_run_id": 52305660340,
       "python_module": "rattlecv",
       "rattle_impl_ref": null,
       "required_obligations": [
@@ -686,7 +712,7 @@
       "audit_notes": "Identifier mapping from Python assignment and export through op 187 to the named nine-stop RGB palette. No image algorithm or external palette equivalence claim.",
       "backend": "none",
       "baseline_group": "C_constant",
-      "ci_status": "pending",
+      "ci_status": "verified",
       "complete_path_inventory": true,
       "id": "SYM-031",
       "kernel_level": "L0",
@@ -696,6 +722,8 @@
         "misroute_colormap_inferno"
       ],
       "public_api_level": "L4",
+      "public_revision": "0cd76e15c2c2f2a27ec2d7c58bc3a1cdcd2afe81",
+      "public_run_id": 52305660340,
       "python_module": "rattlecv",
       "rattle_impl_ref": null,
       "required_obligations": [
@@ -709,7 +737,7 @@
       "audit_notes": "Identifier mapping from Python assignment and export through op 187 to the named nine-stop RGB palette. No image algorithm or external palette equivalence claim.",
       "backend": "none",
       "baseline_group": "C_constant",
-      "ci_status": "pending",
+      "ci_status": "verified",
       "complete_path_inventory": true,
       "id": "SYM-032",
       "kernel_level": "L0",
@@ -719,6 +747,8 @@
         "misroute_colormap_jet"
       ],
       "public_api_level": "L4",
+      "public_revision": "0cd76e15c2c2f2a27ec2d7c58bc3a1cdcd2afe81",
+      "public_run_id": 52305660340,
       "python_module": "rattlecv",
       "rattle_impl_ref": null,
       "required_obligations": [
@@ -732,7 +762,7 @@
       "audit_notes": "Identifier mapping from Python assignment and export through op 187 to the named nine-stop RGB palette. No image algorithm or external palette equivalence claim.",
       "backend": "none",
       "baseline_group": "C_constant",
-      "ci_status": "pending",
+      "ci_status": "verified",
       "complete_path_inventory": true,
       "id": "SYM-033",
       "kernel_level": "L0",
@@ -742,6 +772,8 @@
         "misroute_colormap_magma"
       ],
       "public_api_level": "L4",
+      "public_revision": "0cd76e15c2c2f2a27ec2d7c58bc3a1cdcd2afe81",
+      "public_run_id": 52305660340,
       "python_module": "rattlecv",
       "rattle_impl_ref": null,
       "required_obligations": [
@@ -755,7 +787,7 @@
       "audit_notes": "Identifier mapping from Python assignment and export through op 187 to the named nine-stop RGB palette. No image algorithm or external palette equivalence claim.",
       "backend": "none",
       "baseline_group": "C_constant",
-      "ci_status": "pending",
+      "ci_status": "verified",
       "complete_path_inventory": true,
       "id": "SYM-034",
       "kernel_level": "L0",
@@ -765,6 +797,8 @@
         "misroute_colormap_ocean"
       ],
       "public_api_level": "L4",
+      "public_revision": "0cd76e15c2c2f2a27ec2d7c58bc3a1cdcd2afe81",
+      "public_run_id": 52305660340,
       "python_module": "rattlecv",
       "rattle_impl_ref": null,
       "required_obligations": [
@@ -778,7 +812,7 @@
       "audit_notes": "Identifier mapping from Python assignment and export through op 187 to the named nine-stop RGB palette. No image algorithm or external palette equivalence claim.",
       "backend": "none",
       "baseline_group": "C_constant",
-      "ci_status": "pending",
+      "ci_status": "verified",
       "complete_path_inventory": true,
       "id": "SYM-035",
       "kernel_level": "L0",
@@ -788,6 +822,8 @@
         "misroute_colormap_parula"
       ],
       "public_api_level": "L4",
+      "public_revision": "0cd76e15c2c2f2a27ec2d7c58bc3a1cdcd2afe81",
+      "public_run_id": 52305660340,
       "python_module": "rattlecv",
       "rattle_impl_ref": null,
       "required_obligations": [
@@ -801,7 +837,7 @@
       "audit_notes": "Identifier mapping from Python assignment and export through op 187 to the named nine-stop RGB palette. No image algorithm or external palette equivalence claim.",
       "backend": "none",
       "baseline_group": "C_constant",
-      "ci_status": "pending",
+      "ci_status": "verified",
       "complete_path_inventory": true,
       "id": "SYM-036",
       "kernel_level": "L0",
@@ -811,6 +847,8 @@
         "misroute_colormap_pink"
       ],
       "public_api_level": "L4",
+      "public_revision": "0cd76e15c2c2f2a27ec2d7c58bc3a1cdcd2afe81",
+      "public_run_id": 52305660340,
       "python_module": "rattlecv",
       "rattle_impl_ref": null,
       "required_obligations": [
@@ -824,7 +862,7 @@
       "audit_notes": "Identifier mapping from Python assignment and export through op 187 to the named nine-stop RGB palette. No image algorithm or external palette equivalence claim.",
       "backend": "none",
       "baseline_group": "C_constant",
-      "ci_status": "pending",
+      "ci_status": "verified",
       "complete_path_inventory": true,
       "id": "SYM-037",
       "kernel_level": "L0",
@@ -834,6 +872,8 @@
         "misroute_colormap_plasma"
       ],
       "public_api_level": "L4",
+      "public_revision": "0cd76e15c2c2f2a27ec2d7c58bc3a1cdcd2afe81",
+      "public_run_id": 52305660340,
       "python_module": "rattlecv",
       "rattle_impl_ref": null,
       "required_obligations": [
@@ -847,7 +887,7 @@
       "audit_notes": "Identifier mapping from Python assignment and export through op 187 to the named nine-stop RGB palette. No image algorithm or external palette equivalence claim.",
       "backend": "none",
       "baseline_group": "C_constant",
-      "ci_status": "pending",
+      "ci_status": "verified",
       "complete_path_inventory": true,
       "id": "SYM-038",
       "kernel_level": "L0",
@@ -857,6 +897,8 @@
         "misroute_colormap_rainbow"
       ],
       "public_api_level": "L4",
+      "public_revision": "0cd76e15c2c2f2a27ec2d7c58bc3a1cdcd2afe81",
+      "public_run_id": 52305660340,
       "python_module": "rattlecv",
       "rattle_impl_ref": null,
       "required_obligations": [
@@ -870,7 +912,7 @@
       "audit_notes": "Identifier mapping from Python assignment and export through op 187 to the named nine-stop RGB palette. No image algorithm or external palette equivalence claim.",
       "backend": "none",
       "baseline_group": "C_constant",
-      "ci_status": "pending",
+      "ci_status": "verified",
       "complete_path_inventory": true,
       "id": "SYM-039",
       "kernel_level": "L0",
@@ -880,6 +922,8 @@
         "misroute_colormap_spring"
       ],
       "public_api_level": "L4",
+      "public_revision": "0cd76e15c2c2f2a27ec2d7c58bc3a1cdcd2afe81",
+      "public_run_id": 52305660340,
       "python_module": "rattlecv",
       "rattle_impl_ref": null,
       "required_obligations": [
@@ -893,7 +937,7 @@
       "audit_notes": "Identifier mapping from Python assignment and export through op 187 to the named nine-stop RGB palette. No image algorithm or external palette equivalence claim.",
       "backend": "none",
       "baseline_group": "C_constant",
-      "ci_status": "pending",
+      "ci_status": "verified",
       "complete_path_inventory": true,
       "id": "SYM-040",
       "kernel_level": "L0",
@@ -903,6 +947,8 @@
         "misroute_colormap_summer"
       ],
       "public_api_level": "L4",
+      "public_revision": "0cd76e15c2c2f2a27ec2d7c58bc3a1cdcd2afe81",
+      "public_run_id": 52305660340,
       "python_module": "rattlecv",
       "rattle_impl_ref": null,
       "required_obligations": [
@@ -916,7 +962,7 @@
       "audit_notes": "Identifier mapping from Python assignment and export through op 187 to the named nine-stop RGB palette. No image algorithm or external palette equivalence claim.",
       "backend": "none",
       "baseline_group": "C_constant",
-      "ci_status": "pending",
+      "ci_status": "verified",
       "complete_path_inventory": true,
       "id": "SYM-041",
       "kernel_level": "L0",
@@ -926,6 +972,8 @@
         "misroute_colormap_turbo"
       ],
       "public_api_level": "L4",
+      "public_revision": "0cd76e15c2c2f2a27ec2d7c58bc3a1cdcd2afe81",
+      "public_run_id": 52305660340,
       "python_module": "rattlecv",
       "rattle_impl_ref": null,
       "required_obligations": [
@@ -939,7 +987,7 @@
       "audit_notes": "Identifier mapping from Python assignment and export through op 187 to the named nine-stop RGB palette. No image algorithm or external palette equivalence claim.",
       "backend": "none",
       "baseline_group": "C_constant",
-      "ci_status": "pending",
+      "ci_status": "verified",
       "complete_path_inventory": true,
       "id": "SYM-042",
       "kernel_level": "L0",
@@ -949,6 +997,8 @@
         "misroute_colormap_twilight"
       ],
       "public_api_level": "L4",
+      "public_revision": "0cd76e15c2c2f2a27ec2d7c58bc3a1cdcd2afe81",
+      "public_run_id": 52305660340,
       "python_module": "rattlecv",
       "rattle_impl_ref": null,
       "required_obligations": [
@@ -962,7 +1012,7 @@
       "audit_notes": "Identifier mapping from Python assignment and export through op 187 to the named nine-stop RGB palette. No image algorithm or external palette equivalence claim.",
       "backend": "none",
       "baseline_group": "C_constant",
-      "ci_status": "pending",
+      "ci_status": "verified",
       "complete_path_inventory": true,
       "id": "SYM-043",
       "kernel_level": "L0",
@@ -972,6 +1022,8 @@
         "misroute_colormap_twilight_shifted"
       ],
       "public_api_level": "L4",
+      "public_revision": "0cd76e15c2c2f2a27ec2d7c58bc3a1cdcd2afe81",
+      "public_run_id": 52305660340,
       "python_module": "rattlecv",
       "rattle_impl_ref": null,
       "required_obligations": [
@@ -985,7 +1037,7 @@
       "audit_notes": "Identifier mapping from Python assignment and export through op 187 to the named nine-stop RGB palette. No image algorithm or external palette equivalence claim.",
       "backend": "none",
       "baseline_group": "C_constant",
-      "ci_status": "pending",
+      "ci_status": "verified",
       "complete_path_inventory": true,
       "id": "SYM-044",
       "kernel_level": "L0",
@@ -995,6 +1047,8 @@
         "misroute_colormap_viridis"
       ],
       "public_api_level": "L4",
+      "public_revision": "0cd76e15c2c2f2a27ec2d7c58bc3a1cdcd2afe81",
+      "public_run_id": 52305660340,
       "python_module": "rattlecv",
       "rattle_impl_ref": null,
       "required_obligations": [
@@ -1008,7 +1062,7 @@
       "audit_notes": "Identifier mapping from Python assignment and export through op 187 to the named nine-stop RGB palette. No image algorithm or external palette equivalence claim.",
       "backend": "none",
       "baseline_group": "C_constant",
-      "ci_status": "pending",
+      "ci_status": "verified",
       "complete_path_inventory": true,
       "id": "SYM-045",
       "kernel_level": "L0",
@@ -1018,6 +1072,8 @@
         "misroute_colormap_winter"
       ],
       "public_api_level": "L4",
+      "public_revision": "0cd76e15c2c2f2a27ec2d7c58bc3a1cdcd2afe81",
+      "public_run_id": 52305660340,
       "python_module": "rattlecv",
       "rattle_impl_ref": null,
       "required_obligations": [
@@ -1031,7 +1087,7 @@
       "audit_notes": "Color route derived from source and destination layouts. No credit for numerical conversion.",
       "backend": "none",
       "baseline_group": "C_constant",
-      "ci_status": "pending",
+      "ci_status": "verified",
       "complete_path_inventory": true,
       "id": "SYM-046",
       "kernel_level": "L0",
@@ -1041,6 +1097,8 @@
         "misroute_bgr2bgra"
       ],
       "public_api_level": "L4",
+      "public_revision": "0cd76e15c2c2f2a27ec2d7c58bc3a1cdcd2afe81",
+      "public_run_id": 52305660340,
       "python_module": "rattlecv",
       "rattle_impl_ref": null,
       "required_obligations": [
@@ -1054,7 +1112,7 @@
       "audit_notes": "Color route derived from source and destination layouts. No credit for numerical conversion.",
       "backend": "none",
       "baseline_group": "C_constant",
-      "ci_status": "pending",
+      "ci_status": "verified",
       "complete_path_inventory": true,
       "id": "SYM-047",
       "kernel_level": "L0",
@@ -1064,6 +1122,8 @@
         "misroute_bgr2gray"
       ],
       "public_api_level": "L4",
+      "public_revision": "0cd76e15c2c2f2a27ec2d7c58bc3a1cdcd2afe81",
+      "public_run_id": 52305660340,
       "python_module": "rattlecv",
       "rattle_impl_ref": null,
       "required_obligations": [
@@ -1077,7 +1137,7 @@
       "audit_notes": "Color route derived from source and destination layouts. No credit for numerical conversion.",
       "backend": "none",
       "baseline_group": "C_constant",
-      "ci_status": "pending",
+      "ci_status": "verified",
       "complete_path_inventory": true,
       "id": "SYM-048",
       "kernel_level": "L0",
@@ -1087,6 +1147,8 @@
         "misroute_bgr2hsv"
       ],
       "public_api_level": "L4",
+      "public_revision": "0cd76e15c2c2f2a27ec2d7c58bc3a1cdcd2afe81",
+      "public_run_id": 52305660340,
       "python_module": "rattlecv",
       "rattle_impl_ref": null,
       "required_obligations": [
@@ -1100,7 +1162,7 @@
       "audit_notes": "Color route derived from source and destination layouts. No credit for numerical conversion.",
       "backend": "none",
       "baseline_group": "C_constant",
-      "ci_status": "pending",
+      "ci_status": "verified",
       "complete_path_inventory": true,
       "id": "SYM-049",
       "kernel_level": "L0",
@@ -1110,6 +1172,8 @@
         "misroute_bgr2lab"
       ],
       "public_api_level": "L4",
+      "public_revision": "0cd76e15c2c2f2a27ec2d7c58bc3a1cdcd2afe81",
+      "public_run_id": 52305660340,
       "python_module": "rattlecv",
       "rattle_impl_ref": null,
       "required_obligations": [
@@ -1123,7 +1187,7 @@
       "audit_notes": "Color route derived from source and destination layouts. No credit for numerical conversion.",
       "backend": "none",
       "baseline_group": "C_constant",
-      "ci_status": "pending",
+      "ci_status": "verified",
       "complete_path_inventory": true,
       "id": "SYM-050",
       "kernel_level": "L0",
@@ -1133,6 +1197,8 @@
         "misroute_bgr2rgb"
       ],
       "public_api_level": "L4",
+      "public_revision": "0cd76e15c2c2f2a27ec2d7c58bc3a1cdcd2afe81",
+      "public_run_id": 52305660340,
       "python_module": "rattlecv",
       "rattle_impl_ref": null,
       "required_obligations": [
@@ -1146,7 +1212,7 @@
       "audit_notes": "Color route derived from source and destination layouts. No credit for numerical conversion.",
       "backend": "none",
       "baseline_group": "C_constant",
-      "ci_status": "pending",
+      "ci_status": "verified",
       "complete_path_inventory": true,
       "id": "SYM-051",
       "kernel_level": "L0",
@@ -1156,6 +1222,8 @@
         "misroute_bgr2ycrcb"
       ],
       "public_api_level": "L4",
+      "public_revision": "0cd76e15c2c2f2a27ec2d7c58bc3a1cdcd2afe81",
+      "public_run_id": 52305660340,
       "python_module": "rattlecv",
       "rattle_impl_ref": null,
       "required_obligations": [
@@ -1169,7 +1237,7 @@
       "audit_notes": "Color route derived from source and destination layouts. No credit for numerical conversion.",
       "backend": "none",
       "baseline_group": "C_constant",
-      "ci_status": "pending",
+      "ci_status": "verified",
       "complete_path_inventory": true,
       "id": "SYM-052",
       "kernel_level": "L0",
@@ -1179,6 +1247,8 @@
         "misroute_bgra2bgr"
       ],
       "public_api_level": "L4",
+      "public_revision": "0cd76e15c2c2f2a27ec2d7c58bc3a1cdcd2afe81",
+      "public_run_id": 52305660340,
       "python_module": "rattlecv",
       "rattle_impl_ref": null,
       "required_obligations": [
@@ -1192,7 +1262,7 @@
       "audit_notes": "Color route derived from source and destination layouts. No credit for numerical conversion.",
       "backend": "none",
       "baseline_group": "C_constant",
-      "ci_status": "pending",
+      "ci_status": "verified",
       "complete_path_inventory": true,
       "id": "SYM-053",
       "kernel_level": "L0",
@@ -1202,6 +1272,8 @@
         "misroute_bgra2gray"
       ],
       "public_api_level": "L4",
+      "public_revision": "0cd76e15c2c2f2a27ec2d7c58bc3a1cdcd2afe81",
+      "public_run_id": 52305660340,
       "python_module": "rattlecv",
       "rattle_impl_ref": null,
       "required_obligations": [
@@ -1215,7 +1287,7 @@
       "audit_notes": "Color route derived from source and destination layouts. No credit for numerical conversion.",
       "backend": "none",
       "baseline_group": "C_constant",
-      "ci_status": "pending",
+      "ci_status": "verified",
       "complete_path_inventory": true,
       "id": "SYM-054",
       "kernel_level": "L0",
@@ -1225,6 +1297,8 @@
         "misroute_gray2rgb"
       ],
       "public_api_level": "L4",
+      "public_revision": "0cd76e15c2c2f2a27ec2d7c58bc3a1cdcd2afe81",
+      "public_run_id": 52305660340,
       "python_module": "rattlecv",
       "rattle_impl_ref": null,
       "required_obligations": [
@@ -1238,7 +1312,7 @@
       "audit_notes": "Color route derived from source and destination layouts. No credit for numerical conversion.",
       "backend": "none",
       "baseline_group": "C_constant",
-      "ci_status": "pending",
+      "ci_status": "verified",
       "complete_path_inventory": true,
       "id": "SYM-055",
       "kernel_level": "L0",
@@ -1248,6 +1322,8 @@
         "misroute_hls2rgb"
       ],
       "public_api_level": "L4",
+      "public_revision": "0cd76e15c2c2f2a27ec2d7c58bc3a1cdcd2afe81",
+      "public_run_id": 52305660340,
       "python_module": "rattlecv",
       "rattle_impl_ref": null,
       "required_obligations": [
@@ -1261,7 +1337,7 @@
       "audit_notes": "Color route derived from source and destination layouts. No credit for numerical conversion.",
       "backend": "none",
       "baseline_group": "C_constant",
-      "ci_status": "pending",
+      "ci_status": "verified",
       "complete_path_inventory": true,
       "id": "SYM-056",
       "kernel_level": "L0",
@@ -1271,6 +1347,8 @@
         "misroute_hsv2bgr"
       ],
       "public_api_level": "L4",
+      "public_revision": "0cd76e15c2c2f2a27ec2d7c58bc3a1cdcd2afe81",
+      "public_run_id": 52305660340,
       "python_module": "rattlecv",
       "rattle_impl_ref": null,
       "required_obligations": [
@@ -1284,7 +1362,7 @@
       "audit_notes": "Color route derived from source and destination layouts. No credit for numerical conversion.",
       "backend": "none",
       "baseline_group": "C_constant",
-      "ci_status": "pending",
+      "ci_status": "verified",
       "complete_path_inventory": true,
       "id": "SYM-057",
       "kernel_level": "L0",
@@ -1294,6 +1372,8 @@
         "misroute_hsv2rgb"
       ],
       "public_api_level": "L4",
+      "public_revision": "0cd76e15c2c2f2a27ec2d7c58bc3a1cdcd2afe81",
+      "public_run_id": 52305660340,
       "python_module": "rattlecv",
       "rattle_impl_ref": null,
       "required_obligations": [
@@ -1307,7 +1387,7 @@
       "audit_notes": "Color route derived from source and destination layouts. No credit for numerical conversion.",
       "backend": "none",
       "baseline_group": "C_constant",
-      "ci_status": "pending",
+      "ci_status": "verified",
       "complete_path_inventory": true,
       "id": "SYM-058",
       "kernel_level": "L0",
@@ -1317,6 +1397,8 @@
         "misroute_lab2bgr"
       ],
       "public_api_level": "L4",
+      "public_revision": "0cd76e15c2c2f2a27ec2d7c58bc3a1cdcd2afe81",
+      "public_run_id": 52305660340,
       "python_module": "rattlecv",
       "rattle_impl_ref": null,
       "required_obligations": [
@@ -1330,7 +1412,7 @@
       "audit_notes": "Color route derived from source and destination layouts. No credit for numerical conversion.",
       "backend": "none",
       "baseline_group": "C_constant",
-      "ci_status": "pending",
+      "ci_status": "verified",
       "complete_path_inventory": true,
       "id": "SYM-059",
       "kernel_level": "L0",
@@ -1340,6 +1422,8 @@
         "misroute_lab2rgb"
       ],
       "public_api_level": "L4",
+      "public_revision": "0cd76e15c2c2f2a27ec2d7c58bc3a1cdcd2afe81",
+      "public_run_id": 52305660340,
       "python_module": "rattlecv",
       "rattle_impl_ref": null,
       "required_obligations": [
@@ -1353,7 +1437,7 @@
       "audit_notes": "Color route derived from source and destination layouts. No credit for numerical conversion.",
       "backend": "none",
       "baseline_group": "C_constant",
-      "ci_status": "pending",
+      "ci_status": "verified",
       "complete_path_inventory": true,
       "id": "SYM-060",
       "kernel_level": "L0",
@@ -1363,6 +1447,8 @@
         "misroute_rgb2bgr"
       ],
       "public_api_level": "L4",
+      "public_revision": "0cd76e15c2c2f2a27ec2d7c58bc3a1cdcd2afe81",
+      "public_run_id": 52305660340,
       "python_module": "rattlecv",
       "rattle_impl_ref": null,
       "required_obligations": [
@@ -1376,7 +1462,7 @@
       "audit_notes": "Color route derived from source and destination layouts. No credit for numerical conversion.",
       "backend": "none",
       "baseline_group": "C_constant",
-      "ci_status": "pending",
+      "ci_status": "verified",
       "complete_path_inventory": true,
       "id": "SYM-061",
       "kernel_level": "L0",
@@ -1386,6 +1472,8 @@
         "misroute_rgb2gray"
       ],
       "public_api_level": "L4",
+      "public_revision": "0cd76e15c2c2f2a27ec2d7c58bc3a1cdcd2afe81",
+      "public_run_id": 52305660340,
       "python_module": "rattlecv",
       "rattle_impl_ref": null,
       "required_obligations": [
@@ -1399,7 +1487,7 @@
       "audit_notes": "Color route derived from source and destination layouts. No credit for numerical conversion.",
       "backend": "none",
       "baseline_group": "C_constant",
-      "ci_status": "pending",
+      "ci_status": "verified",
       "complete_path_inventory": true,
       "id": "SYM-062",
       "kernel_level": "L0",
@@ -1409,6 +1497,8 @@
         "misroute_rgb2hls"
       ],
       "public_api_level": "L4",
+      "public_revision": "0cd76e15c2c2f2a27ec2d7c58bc3a1cdcd2afe81",
+      "public_run_id": 52305660340,
       "python_module": "rattlecv",
       "rattle_impl_ref": null,
       "required_obligations": [
@@ -1422,7 +1512,7 @@
       "audit_notes": "Color route derived from source and destination layouts. No credit for numerical conversion.",
       "backend": "none",
       "baseline_group": "C_constant",
-      "ci_status": "pending",
+      "ci_status": "verified",
       "complete_path_inventory": true,
       "id": "SYM-063",
       "kernel_level": "L0",
@@ -1432,6 +1522,8 @@
         "misroute_rgb2hsv"
       ],
       "public_api_level": "L4",
+      "public_revision": "0cd76e15c2c2f2a27ec2d7c58bc3a1cdcd2afe81",
+      "public_run_id": 52305660340,
       "python_module": "rattlecv",
       "rattle_impl_ref": null,
       "required_obligations": [
@@ -1445,7 +1537,7 @@
       "audit_notes": "Color route derived from source and destination layouts. No credit for numerical conversion.",
       "backend": "none",
       "baseline_group": "C_constant",
-      "ci_status": "pending",
+      "ci_status": "verified",
       "complete_path_inventory": true,
       "id": "SYM-064",
       "kernel_level": "L0",
@@ -1455,6 +1547,8 @@
         "misroute_rgb2lab"
       ],
       "public_api_level": "L4",
+      "public_revision": "0cd76e15c2c2f2a27ec2d7c58bc3a1cdcd2afe81",
+      "public_run_id": 52305660340,
       "python_module": "rattlecv",
       "rattle_impl_ref": null,
       "required_obligations": [
@@ -1468,7 +1562,7 @@
       "audit_notes": "Color route derived from source and destination layouts. No credit for numerical conversion.",
       "backend": "none",
       "baseline_group": "C_constant",
-      "ci_status": "pending",
+      "ci_status": "verified",
       "complete_path_inventory": true,
       "id": "SYM-065",
       "kernel_level": "L0",
@@ -1478,6 +1572,8 @@
         "misroute_rgb2rgba"
       ],
       "public_api_level": "L4",
+      "public_revision": "0cd76e15c2c2f2a27ec2d7c58bc3a1cdcd2afe81",
+      "public_run_id": 52305660340,
       "python_module": "rattlecv",
       "rattle_impl_ref": null,
       "required_obligations": [
@@ -1491,7 +1587,7 @@
       "audit_notes": "Color route derived from source and destination layouts. No credit for numerical conversion.",
       "backend": "none",
       "baseline_group": "C_constant",
-      "ci_status": "pending",
+      "ci_status": "verified",
       "complete_path_inventory": true,
       "id": "SYM-066",
       "kernel_level": "L0",
@@ -1501,6 +1597,8 @@
         "misroute_rgb2xyz"
       ],
       "public_api_level": "L4",
+      "public_revision": "0cd76e15c2c2f2a27ec2d7c58bc3a1cdcd2afe81",
+      "public_run_id": 52305660340,
       "python_module": "rattlecv",
       "rattle_impl_ref": null,
       "required_obligations": [
@@ -1514,7 +1612,7 @@
       "audit_notes": "Color route derived from source and destination layouts. No credit for numerical conversion.",
       "backend": "none",
       "baseline_group": "C_constant",
-      "ci_status": "pending",
+      "ci_status": "verified",
       "complete_path_inventory": true,
       "id": "SYM-067",
       "kernel_level": "L0",
@@ -1524,6 +1622,8 @@
         "misroute_rgb2ycrcb"
       ],
       "public_api_level": "L4",
+      "public_revision": "0cd76e15c2c2f2a27ec2d7c58bc3a1cdcd2afe81",
+      "public_run_id": 52305660340,
       "python_module": "rattlecv",
       "rattle_impl_ref": null,
       "required_obligations": [
@@ -1537,7 +1637,7 @@
       "audit_notes": "Color route derived from source and destination layouts. No credit for numerical conversion.",
       "backend": "none",
       "baseline_group": "C_constant",
-      "ci_status": "pending",
+      "ci_status": "verified",
       "complete_path_inventory": true,
       "id": "SYM-068",
       "kernel_level": "L0",
@@ -1547,6 +1647,8 @@
         "misroute_rgba2gray"
       ],
       "public_api_level": "L4",
+      "public_revision": "0cd76e15c2c2f2a27ec2d7c58bc3a1cdcd2afe81",
+      "public_run_id": 52305660340,
       "python_module": "rattlecv",
       "rattle_impl_ref": null,
       "required_obligations": [
@@ -1560,7 +1662,7 @@
       "audit_notes": "Color route derived from source and destination layouts. No credit for numerical conversion.",
       "backend": "none",
       "baseline_group": "C_constant",
-      "ci_status": "pending",
+      "ci_status": "verified",
       "complete_path_inventory": true,
       "id": "SYM-069",
       "kernel_level": "L0",
@@ -1570,6 +1672,8 @@
         "misroute_rgba2rgb"
       ],
       "public_api_level": "L4",
+      "public_revision": "0cd76e15c2c2f2a27ec2d7c58bc3a1cdcd2afe81",
+      "public_run_id": 52305660340,
       "python_module": "rattlecv",
       "rattle_impl_ref": null,
       "required_obligations": [
@@ -1583,7 +1687,7 @@
       "audit_notes": "Color route derived from source and destination layouts. No credit for numerical conversion.",
       "backend": "none",
       "baseline_group": "C_constant",
-      "ci_status": "pending",
+      "ci_status": "verified",
       "complete_path_inventory": true,
       "id": "SYM-070",
       "kernel_level": "L0",
@@ -1593,6 +1697,8 @@
         "misroute_xyz2rgb"
       ],
       "public_api_level": "L4",
+      "public_revision": "0cd76e15c2c2f2a27ec2d7c58bc3a1cdcd2afe81",
+      "public_run_id": 52305660340,
       "python_module": "rattlecv",
       "rattle_impl_ref": null,
       "required_obligations": [
@@ -1606,7 +1712,7 @@
       "audit_notes": "Color route derived from source and destination layouts. No credit for numerical conversion.",
       "backend": "none",
       "baseline_group": "C_constant",
-      "ci_status": "pending",
+      "ci_status": "verified",
       "complete_path_inventory": true,
       "id": "SYM-071",
       "kernel_level": "L0",
@@ -1616,6 +1722,8 @@
         "misroute_ycrcb2bgr"
       ],
       "public_api_level": "L4",
+      "public_revision": "0cd76e15c2c2f2a27ec2d7c58bc3a1cdcd2afe81",
+      "public_run_id": 52305660340,
       "python_module": "rattlecv",
       "rattle_impl_ref": null,
       "required_obligations": [
@@ -1629,7 +1737,7 @@
       "audit_notes": "Color route derived from source and destination layouts. No credit for numerical conversion.",
       "backend": "none",
       "baseline_group": "C_constant",
-      "ci_status": "pending",
+      "ci_status": "verified",
       "complete_path_inventory": true,
       "id": "SYM-072",
       "kernel_level": "L0",
@@ -1639,6 +1747,8 @@
         "misroute_ycrcb2rgb"
       ],
       "public_api_level": "L4",
+      "public_revision": "0cd76e15c2c2f2a27ec2d7c58bc3a1cdcd2afe81",
+      "public_run_id": 52305660340,
       "python_module": "rattlecv",
       "rattle_impl_ref": null,
       "required_obligations": [
@@ -1652,7 +1762,7 @@
       "audit_notes": "Finite image selector specialization over symbolic arguments. Consumer algorithm correctness remains separate.",
       "backend": "none",
       "baseline_group": "C_constant",
-      "ci_status": "pending",
+      "ci_status": "verified",
       "complete_path_inventory": true,
       "id": "SYM-073",
       "kernel_level": "L0",
@@ -1662,6 +1772,8 @@
         "misroute_contours_match_i1"
       ],
       "public_api_level": "L4",
+      "public_revision": "0cd76e15c2c2f2a27ec2d7c58bc3a1cdcd2afe81",
+      "public_run_id": 52305660340,
       "python_module": "rattlecv",
       "rattle_impl_ref": null,
       "required_obligations": [
@@ -1675,7 +1787,7 @@
       "audit_notes": "Finite image selector specialization over symbolic arguments. Consumer algorithm correctness remains separate.",
       "backend": "none",
       "baseline_group": "C_constant",
-      "ci_status": "pending",
+      "ci_status": "verified",
       "complete_path_inventory": true,
       "id": "SYM-074",
       "kernel_level": "L0",
@@ -1685,6 +1797,8 @@
         "misroute_contours_match_i2"
       ],
       "public_api_level": "L4",
+      "public_revision": "0cd76e15c2c2f2a27ec2d7c58bc3a1cdcd2afe81",
+      "public_run_id": 52305660340,
       "python_module": "rattlecv",
       "rattle_impl_ref": null,
       "required_obligations": [
@@ -1698,7 +1812,7 @@
       "audit_notes": "Finite image selector specialization over symbolic arguments. Consumer algorithm correctness remains separate.",
       "backend": "none",
       "baseline_group": "C_constant",
-      "ci_status": "pending",
+      "ci_status": "verified",
       "complete_path_inventory": true,
       "id": "SYM-075",
       "kernel_level": "L0",
@@ -1708,6 +1822,8 @@
         "misroute_contours_match_i3"
       ],
       "public_api_level": "L4",
+      "public_revision": "0cd76e15c2c2f2a27ec2d7c58bc3a1cdcd2afe81",
+      "public_run_id": 52305660340,
       "python_module": "rattlecv",
       "rattle_impl_ref": null,
       "required_obligations": [
@@ -1766,7 +1882,7 @@
       "audit_notes": "Finite dictionary selection and disjoint rotation orbits. No credit for detector or rendering.",
       "backend": "none",
       "baseline_group": "C_constant",
-      "ci_status": "pending",
+      "ci_status": "verified",
       "complete_path_inventory": true,
       "id": "SYM-078",
       "kernel_level": "L0",
@@ -1776,6 +1892,8 @@
         "duplicate_code_dict_5x5_100"
       ],
       "public_api_level": "L4",
+      "public_revision": "0cd76e15c2c2f2a27ec2d7c58bc3a1cdcd2afe81",
+      "public_run_id": 52305660340,
       "python_module": "rattlecv",
       "rattle_impl_ref": null,
       "required_obligations": [
@@ -1789,7 +1907,7 @@
       "audit_notes": "Finite dictionary selection and disjoint rotation orbits. No credit for detector or rendering.",
       "backend": "none",
       "baseline_group": "C_constant",
-      "ci_status": "pending",
+      "ci_status": "verified",
       "complete_path_inventory": true,
       "id": "SYM-079",
       "kernel_level": "L0",
@@ -1799,6 +1917,8 @@
         "duplicate_code_dict_6x6_250"
       ],
       "public_api_level": "L4",
+      "public_revision": "0cd76e15c2c2f2a27ec2d7c58bc3a1cdcd2afe81",
+      "public_run_id": 52305660340,
       "python_module": "rattlecv",
       "rattle_impl_ref": null,
       "required_obligations": [
@@ -2369,7 +2489,7 @@
       "audit_notes": "Finite image selector specialization over symbolic arguments. Consumer algorithm correctness remains separate.",
       "backend": "none",
       "baseline_group": "C_constant",
-      "ci_status": "pending",
+      "ci_status": "verified",
       "complete_path_inventory": true,
       "id": "SYM-104",
       "kernel_level": "L0",
@@ -2379,6 +2499,8 @@
         "misroute_histcmp_bhattacharyya"
       ],
       "public_api_level": "L4",
+      "public_revision": "0cd76e15c2c2f2a27ec2d7c58bc3a1cdcd2afe81",
+      "public_run_id": 52305660340,
       "python_module": "rattlecv",
       "rattle_impl_ref": null,
       "required_obligations": [
@@ -2392,7 +2514,7 @@
       "audit_notes": "Finite image selector specialization over symbolic arguments. Consumer algorithm correctness remains separate.",
       "backend": "none",
       "baseline_group": "C_constant",
-      "ci_status": "pending",
+      "ci_status": "verified",
       "complete_path_inventory": true,
       "id": "SYM-105",
       "kernel_level": "L0",
@@ -2402,6 +2524,8 @@
         "misroute_histcmp_chisqr"
       ],
       "public_api_level": "L4",
+      "public_revision": "0cd76e15c2c2f2a27ec2d7c58bc3a1cdcd2afe81",
+      "public_run_id": 52305660340,
       "python_module": "rattlecv",
       "rattle_impl_ref": null,
       "required_obligations": [
@@ -2415,7 +2539,7 @@
       "audit_notes": "Finite image selector specialization over symbolic arguments. Consumer algorithm correctness remains separate.",
       "backend": "none",
       "baseline_group": "C_constant",
-      "ci_status": "pending",
+      "ci_status": "verified",
       "complete_path_inventory": true,
       "id": "SYM-106",
       "kernel_level": "L0",
@@ -2425,6 +2549,8 @@
         "misroute_histcmp_correl"
       ],
       "public_api_level": "L4",
+      "public_revision": "0cd76e15c2c2f2a27ec2d7c58bc3a1cdcd2afe81",
+      "public_run_id": 52305660340,
       "python_module": "rattlecv",
       "rattle_impl_ref": null,
       "required_obligations": [
@@ -2438,7 +2564,7 @@
       "audit_notes": "Finite image selector specialization over symbolic arguments. Consumer algorithm correctness remains separate.",
       "backend": "none",
       "baseline_group": "C_constant",
-      "ci_status": "pending",
+      "ci_status": "verified",
       "complete_path_inventory": true,
       "id": "SYM-107",
       "kernel_level": "L0",
@@ -2448,6 +2574,8 @@
         "misroute_histcmp_intersect"
       ],
       "public_api_level": "L4",
+      "public_revision": "0cd76e15c2c2f2a27ec2d7c58bc3a1cdcd2afe81",
+      "public_run_id": 52305660340,
       "python_module": "rattlecv",
       "rattle_impl_ref": null,
       "required_obligations": [
@@ -2852,7 +2980,7 @@
       "audit_notes": "Finite image selector specialization over symbolic arguments. Consumer algorithm correctness remains separate.",
       "backend": "none",
       "baseline_group": "C_constant",
-      "ci_status": "pending",
+      "ci_status": "verified",
       "complete_path_inventory": true,
       "id": "SYM-125",
       "kernel_level": "L0",
@@ -2862,6 +2990,8 @@
         "misroute_marker_cross"
       ],
       "public_api_level": "L4",
+      "public_revision": "0cd76e15c2c2f2a27ec2d7c58bc3a1cdcd2afe81",
+      "public_run_id": 52305660340,
       "python_module": "rattlecv",
       "rattle_impl_ref": null,
       "required_obligations": [
@@ -2875,7 +3005,7 @@
       "audit_notes": "Finite image selector specialization over symbolic arguments. Consumer algorithm correctness remains separate.",
       "backend": "none",
       "baseline_group": "C_constant",
-      "ci_status": "pending",
+      "ci_status": "verified",
       "complete_path_inventory": true,
       "id": "SYM-126",
       "kernel_level": "L0",
@@ -2885,6 +3015,8 @@
         "misroute_marker_diamond"
       ],
       "public_api_level": "L4",
+      "public_revision": "0cd76e15c2c2f2a27ec2d7c58bc3a1cdcd2afe81",
+      "public_run_id": 52305660340,
       "python_module": "rattlecv",
       "rattle_impl_ref": null,
       "required_obligations": [
@@ -2898,7 +3030,7 @@
       "audit_notes": "Finite image selector specialization over symbolic arguments. Consumer algorithm correctness remains separate.",
       "backend": "none",
       "baseline_group": "C_constant",
-      "ci_status": "pending",
+      "ci_status": "verified",
       "complete_path_inventory": true,
       "id": "SYM-127",
       "kernel_level": "L0",
@@ -2908,6 +3040,8 @@
         "misroute_marker_square"
       ],
       "public_api_level": "L4",
+      "public_revision": "0cd76e15c2c2f2a27ec2d7c58bc3a1cdcd2afe81",
+      "public_run_id": 52305660340,
       "python_module": "rattlecv",
       "rattle_impl_ref": null,
       "required_obligations": [
@@ -2921,7 +3055,7 @@
       "audit_notes": "Finite image selector specialization over symbolic arguments. Consumer algorithm correctness remains separate.",
       "backend": "none",
       "baseline_group": "C_constant",
-      "ci_status": "pending",
+      "ci_status": "verified",
       "complete_path_inventory": true,
       "id": "SYM-128",
       "kernel_level": "L0",
@@ -2931,6 +3065,8 @@
         "misroute_marker_star"
       ],
       "public_api_level": "L4",
+      "public_revision": "0cd76e15c2c2f2a27ec2d7c58bc3a1cdcd2afe81",
+      "public_run_id": 52305660340,
       "python_module": "rattlecv",
       "rattle_impl_ref": null,
       "required_obligations": [
@@ -2944,7 +3080,7 @@
       "audit_notes": "Finite image selector specialization over symbolic arguments. Consumer algorithm correctness remains separate.",
       "backend": "none",
       "baseline_group": "C_constant",
-      "ci_status": "pending",
+      "ci_status": "verified",
       "complete_path_inventory": true,
       "id": "SYM-129",
       "kernel_level": "L0",
@@ -2954,6 +3090,8 @@
         "misroute_marker_tilted_cross"
       ],
       "public_api_level": "L4",
+      "public_revision": "0cd76e15c2c2f2a27ec2d7c58bc3a1cdcd2afe81",
+      "public_run_id": 52305660340,
       "python_module": "rattlecv",
       "rattle_impl_ref": null,
       "required_obligations": [
@@ -2967,7 +3105,7 @@
       "audit_notes": "Finite image selector specialization over symbolic arguments. Consumer algorithm correctness remains separate.",
       "backend": "none",
       "baseline_group": "C_constant",
-      "ci_status": "pending",
+      "ci_status": "verified",
       "complete_path_inventory": true,
       "id": "SYM-130",
       "kernel_level": "L0",
@@ -2977,6 +3115,8 @@
         "misroute_marker_triangle_down"
       ],
       "public_api_level": "L4",
+      "public_revision": "0cd76e15c2c2f2a27ec2d7c58bc3a1cdcd2afe81",
+      "public_run_id": 52305660340,
       "python_module": "rattlecv",
       "rattle_impl_ref": null,
       "required_obligations": [
@@ -2990,7 +3130,7 @@
       "audit_notes": "Finite image selector specialization over symbolic arguments. Consumer algorithm correctness remains separate.",
       "backend": "none",
       "baseline_group": "C_constant",
-      "ci_status": "pending",
+      "ci_status": "verified",
       "complete_path_inventory": true,
       "id": "SYM-131",
       "kernel_level": "L0",
@@ -3000,6 +3140,8 @@
         "misroute_marker_triangle_up"
       ],
       "public_api_level": "L4",
+      "public_revision": "0cd76e15c2c2f2a27ec2d7c58bc3a1cdcd2afe81",
+      "public_run_id": 52305660340,
       "python_module": "rattlecv",
       "rattle_impl_ref": null,
       "required_obligations": [
@@ -3036,7 +3178,7 @@
       "audit_notes": "Morphology selector contract only. No operator credit.",
       "backend": "none",
       "baseline_group": "C_constant",
-      "ci_status": "pending",
+      "ci_status": "verified",
       "complete_path_inventory": true,
       "id": "SYM-133",
       "kernel_level": "L0",
@@ -3046,6 +3188,8 @@
         "swapped_morph_blackhat"
       ],
       "public_api_level": "L4",
+      "public_revision": "0cd76e15c2c2f2a27ec2d7c58bc3a1cdcd2afe81",
+      "public_run_id": 52305660340,
       "python_module": "rattlecv",
       "rattle_impl_ref": null,
       "required_obligations": [
@@ -3059,7 +3203,7 @@
       "audit_notes": "Morphology selector contract only. No operator credit.",
       "backend": "none",
       "baseline_group": "C_constant",
-      "ci_status": "pending",
+      "ci_status": "verified",
       "complete_path_inventory": true,
       "id": "SYM-134",
       "kernel_level": "L0",
@@ -3069,6 +3213,8 @@
         "swapped_morph_close"
       ],
       "public_api_level": "L4",
+      "public_revision": "0cd76e15c2c2f2a27ec2d7c58bc3a1cdcd2afe81",
+      "public_run_id": 52305660340,
       "python_module": "rattlecv",
       "rattle_impl_ref": null,
       "required_obligations": [
@@ -3082,7 +3228,7 @@
       "audit_notes": "Morphology selector contract only. No operator credit.",
       "backend": "none",
       "baseline_group": "C_constant",
-      "ci_status": "pending",
+      "ci_status": "verified",
       "complete_path_inventory": true,
       "id": "SYM-135",
       "kernel_level": "L0",
@@ -3092,6 +3238,8 @@
         "swapped_morph_cross"
       ],
       "public_api_level": "L4",
+      "public_revision": "0cd76e15c2c2f2a27ec2d7c58bc3a1cdcd2afe81",
+      "public_run_id": 52305660340,
       "python_module": "rattlecv",
       "rattle_impl_ref": null,
       "required_obligations": [
@@ -3105,7 +3253,7 @@
       "audit_notes": "Morphology selector contract only. No operator credit.",
       "backend": "none",
       "baseline_group": "C_constant",
-      "ci_status": "pending",
+      "ci_status": "verified",
       "complete_path_inventory": true,
       "id": "SYM-136",
       "kernel_level": "L0",
@@ -3115,6 +3263,8 @@
         "swapped_morph_ellipse"
       ],
       "public_api_level": "L4",
+      "public_revision": "0cd76e15c2c2f2a27ec2d7c58bc3a1cdcd2afe81",
+      "public_run_id": 52305660340,
       "python_module": "rattlecv",
       "rattle_impl_ref": null,
       "required_obligations": [
@@ -3128,7 +3278,7 @@
       "audit_notes": "Morphology selector contract only. No operator credit.",
       "backend": "none",
       "baseline_group": "C_constant",
-      "ci_status": "pending",
+      "ci_status": "verified",
       "complete_path_inventory": true,
       "id": "SYM-137",
       "kernel_level": "L0",
@@ -3138,6 +3288,8 @@
         "swapped_morph_gradient"
       ],
       "public_api_level": "L4",
+      "public_revision": "0cd76e15c2c2f2a27ec2d7c58bc3a1cdcd2afe81",
+      "public_run_id": 52305660340,
       "python_module": "rattlecv",
       "rattle_impl_ref": null,
       "required_obligations": [
@@ -3151,7 +3303,7 @@
       "audit_notes": "Morphology selector contract only. No operator credit.",
       "backend": "none",
       "baseline_group": "C_constant",
-      "ci_status": "pending",
+      "ci_status": "verified",
       "complete_path_inventory": true,
       "id": "SYM-138",
       "kernel_level": "L0",
@@ -3161,6 +3313,8 @@
         "swapped_morph_hitmiss"
       ],
       "public_api_level": "L4",
+      "public_revision": "0cd76e15c2c2f2a27ec2d7c58bc3a1cdcd2afe81",
+      "public_run_id": 52305660340,
       "python_module": "rattlecv",
       "rattle_impl_ref": null,
       "required_obligations": [
@@ -3174,7 +3328,7 @@
       "audit_notes": "Morphology selector contract only. No operator credit.",
       "backend": "none",
       "baseline_group": "C_constant",
-      "ci_status": "pending",
+      "ci_status": "verified",
       "complete_path_inventory": true,
       "id": "SYM-139",
       "kernel_level": "L0",
@@ -3184,6 +3338,8 @@
         "swapped_morph_open"
       ],
       "public_api_level": "L4",
+      "public_revision": "0cd76e15c2c2f2a27ec2d7c58bc3a1cdcd2afe81",
+      "public_run_id": 52305660340,
       "python_module": "rattlecv",
       "rattle_impl_ref": null,
       "required_obligations": [
@@ -3197,7 +3353,7 @@
       "audit_notes": "Morphology selector contract only. No operator credit.",
       "backend": "none",
       "baseline_group": "C_constant",
-      "ci_status": "pending",
+      "ci_status": "verified",
       "complete_path_inventory": true,
       "id": "SYM-140",
       "kernel_level": "L0",
@@ -3207,6 +3363,8 @@
         "swapped_morph_rect"
       ],
       "public_api_level": "L4",
+      "public_revision": "0cd76e15c2c2f2a27ec2d7c58bc3a1cdcd2afe81",
+      "public_run_id": 52305660340,
       "python_module": "rattlecv",
       "rattle_impl_ref": null,
       "required_obligations": [
@@ -3220,7 +3378,7 @@
       "audit_notes": "Morphology selector contract only. No operator credit.",
       "backend": "none",
       "baseline_group": "C_constant",
-      "ci_status": "pending",
+      "ci_status": "verified",
       "complete_path_inventory": true,
       "id": "SYM-141",
       "kernel_level": "L0",
@@ -3230,6 +3388,8 @@
         "swapped_morph_tophat"
       ],
       "public_api_level": "L4",
+      "public_revision": "0cd76e15c2c2f2a27ec2d7c58bc3a1cdcd2afe81",
+      "public_run_id": 52305660340,
       "python_module": "rattlecv",
       "rattle_impl_ref": null,
       "required_obligations": [
@@ -3521,7 +3681,7 @@
       "audit_notes": "Finite numerical option dispatch through the reviewed production consumer. Separate from array or IPC correctness.",
       "backend": "none",
       "baseline_group": "C_constant",
-      "ci_status": "pending",
+      "ci_status": "verified",
       "complete_path_inventory": true,
       "id": "SYM-154",
       "kernel_level": "L0",
@@ -3531,6 +3691,8 @@
         "wrong_reduce_avg_dispatch"
       ],
       "public_api_level": "L4",
+      "public_revision": "0cd76e15c2c2f2a27ec2d7c58bc3a1cdcd2afe81",
+      "public_run_id": 52305660340,
       "python_module": "rattlecv",
       "rattle_impl_ref": null,
       "required_obligations": [
@@ -3544,7 +3706,7 @@
       "audit_notes": "Finite numerical option dispatch through the reviewed production consumer. Separate from array or IPC correctness.",
       "backend": "none",
       "baseline_group": "C_constant",
-      "ci_status": "pending",
+      "ci_status": "verified",
       "complete_path_inventory": true,
       "id": "SYM-155",
       "kernel_level": "L0",
@@ -3554,6 +3716,8 @@
         "wrong_reduce_max_dispatch"
       ],
       "public_api_level": "L4",
+      "public_revision": "0cd76e15c2c2f2a27ec2d7c58bc3a1cdcd2afe81",
+      "public_run_id": 52305660340,
       "python_module": "rattlecv",
       "rattle_impl_ref": null,
       "required_obligations": [
@@ -3567,7 +3731,7 @@
       "audit_notes": "Finite numerical option dispatch through the reviewed production consumer. Separate from array or IPC correctness.",
       "backend": "none",
       "baseline_group": "C_constant",
-      "ci_status": "pending",
+      "ci_status": "verified",
       "complete_path_inventory": true,
       "id": "SYM-156",
       "kernel_level": "L0",
@@ -3577,6 +3741,8 @@
         "wrong_reduce_min_dispatch"
       ],
       "public_api_level": "L4",
+      "public_revision": "0cd76e15c2c2f2a27ec2d7c58bc3a1cdcd2afe81",
+      "public_run_id": 52305660340,
       "python_module": "rattlecv",
       "rattle_impl_ref": null,
       "required_obligations": [
@@ -3590,7 +3756,7 @@
       "audit_notes": "Finite numerical option dispatch through the reviewed production consumer. Separate from array or IPC correctness.",
       "backend": "none",
       "baseline_group": "C_constant",
-      "ci_status": "pending",
+      "ci_status": "verified",
       "complete_path_inventory": true,
       "id": "SYM-157",
       "kernel_level": "L0",
@@ -3600,6 +3766,8 @@
         "wrong_reduce_sum_dispatch"
       ],
       "public_api_level": "L4",
+      "public_revision": "0cd76e15c2c2f2a27ec2d7c58bc3a1cdcd2afe81",
+      "public_run_id": 52305660340,
       "python_module": "rattlecv",
       "rattle_impl_ref": null,
       "required_obligations": [
@@ -3705,7 +3873,7 @@
       "audit_notes": "Finite numerical option dispatch through the reviewed production consumer. Separate from array or IPC correctness.",
       "backend": "none",
       "baseline_group": "C_constant",
-      "ci_status": "pending",
+      "ci_status": "verified",
       "complete_path_inventory": true,
       "id": "SYM-162",
       "kernel_level": "L0",
@@ -3715,6 +3883,8 @@
         "wrong_rotate_180_dispatch"
       ],
       "public_api_level": "L4",
+      "public_revision": "0cd76e15c2c2f2a27ec2d7c58bc3a1cdcd2afe81",
+      "public_run_id": 52305660340,
       "python_module": "rattlecv",
       "rattle_impl_ref": null,
       "required_obligations": [
@@ -3728,7 +3898,7 @@
       "audit_notes": "Finite numerical option dispatch through the reviewed production consumer. Separate from array or IPC correctness.",
       "backend": "none",
       "baseline_group": "C_constant",
-      "ci_status": "pending",
+      "ci_status": "verified",
       "complete_path_inventory": true,
       "id": "SYM-163",
       "kernel_level": "L0",
@@ -3738,6 +3908,8 @@
         "wrong_rotate_90_clockwise_dispatch"
       ],
       "public_api_level": "L4",
+      "public_revision": "0cd76e15c2c2f2a27ec2d7c58bc3a1cdcd2afe81",
+      "public_run_id": 52305660340,
       "python_module": "rattlecv",
       "rattle_impl_ref": null,
       "required_obligations": [
@@ -3751,7 +3923,7 @@
       "audit_notes": "Finite numerical option dispatch through the reviewed production consumer. Separate from array or IPC correctness.",
       "backend": "none",
       "baseline_group": "C_constant",
-      "ci_status": "pending",
+      "ci_status": "verified",
       "complete_path_inventory": true,
       "id": "SYM-164",
       "kernel_level": "L0",
@@ -3761,6 +3933,8 @@
         "wrong_rotate_90_counterclockwise_dispatch"
       ],
       "public_api_level": "L4",
+      "public_revision": "0cd76e15c2c2f2a27ec2d7c58bc3a1cdcd2afe81",
+      "public_run_id": 52305660340,
       "python_module": "rattlecv",
       "rattle_impl_ref": null,
       "required_obligations": [
@@ -5798,7 +5972,7 @@
       "audit_notes": "Closed interval intersection under binary64 and the documented near-parallel tolerance. Pure Python.",
       "backend": "python",
       "baseline_group": "B",
-      "ci_status": "pending",
+      "ci_status": "verified",
       "complete_path_inventory": true,
       "id": "SYM-243",
       "kernel_level": "L0",
@@ -5811,6 +5985,8 @@
         "reverse_exit"
       ],
       "public_api_level": "L4",
+      "public_revision": "0cd76e15c2c2f2a27ec2d7c58bc3a1cdcd2afe81",
+      "public_run_id": 52305660340,
       "python_module": "rattlecv._imgproc",
       "rattle_impl_ref": null,
       "required_obligations": [
@@ -9160,7 +9336,7 @@
       "audit_notes": "Pure Python scalar path. No Rattle kernel or IPC. See scalar-contract.md for domain, exception and result semantics.",
       "backend": "python",
       "baseline_group": "B",
-      "ci_status": "pending",
+      "ci_status": "verified",
       "complete_path_inventory": true,
       "id": "SYM-365",
       "kernel_level": "L0",
@@ -9172,6 +9348,8 @@
         "wrong_base"
       ],
       "public_api_level": "L4",
+      "public_revision": "0cd76e15c2c2f2a27ec2d7c58bc3a1cdcd2afe81",
+      "public_run_id": 52305660340,
       "python_module": "rattlecv._linalg_core",
       "rattle_impl_ref": null,
       "required_obligations": [
@@ -9598,7 +9776,7 @@
       "audit_notes": "Pure Python scalar path. No Rattle kernel or IPC. See scalar-contract.md for domain, exception and result semantics.",
       "backend": "python",
       "baseline_group": "B",
-      "ci_status": "pending",
+      "ci_status": "verified",
       "complete_path_inventory": true,
       "id": "SYM-381",
       "kernel_level": "L0",
@@ -9609,6 +9787,8 @@
         "first_dot"
       ],
       "public_api_level": "L4",
+      "public_revision": "0cd76e15c2c2f2a27ec2d7c58bc3a1cdcd2afe81",
+      "public_run_id": 52305660340,
       "python_module": "rattlecv._codecs_ext",
       "rattle_impl_ref": null,
       "required_obligations": [
@@ -9624,7 +9804,7 @@
       "audit_notes": "Pure Python scalar path. No Rattle kernel or IPC. See scalar-contract.md for domain, exception and result semantics.",
       "backend": "python",
       "baseline_group": "B",
-      "ci_status": "pending",
+      "ci_status": "verified",
       "complete_path_inventory": true,
       "id": "SYM-382",
       "kernel_level": "L0",
@@ -9634,6 +9814,8 @@
         "constant_writer"
       ],
       "public_api_level": "L4",
+      "public_revision": "0cd76e15c2c2f2a27ec2d7c58bc3a1cdcd2afe81",
+      "public_run_id": 52305660340,
       "python_module": "rattlecv._codecs_ext",
       "rattle_impl_ref": null,
       "required_obligations": [
