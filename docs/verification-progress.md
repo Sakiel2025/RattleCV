@@ -14,27 +14,29 @@
 
 The 43 audited kernel proofs cover 16.17% of the 266 non-composite operators and 13.78% of all 312 operators. The [generated report](../verification/reports/latest.md) matches the archived inputs for #132. [#131](https://github.com/Sakiel2025/RattleCV/actions/runs/52108359376) also passed its audit with 69 controls.
 
-Runs #134–138 passed all 17 jobs and 70 kernel negative controls each. Run #138 qualified 33 additional public symbols. Transport inputs subsequently changed, so rect32_iou_above awaits revalidation.
+Runs #134–138 passed all 17 jobs and 70 kernel negative controls each. Run #138 qualified 33 additional public symbols. Transport inputs subsequently changed, so that run did not qualify rect32_iou_above.
+
+Runs #139–144 succeeded. [Run #144](https://github.com/Sakiel2025/RattleCV/actions/runs/52267887232) at `ca75a72` passed 17 jobs with 12 shards and 70 kernel negative controls. The audit accepted all 79 pending contracts, including rect32_iou_above. The additions comprise eight native operators, one Python operator, 65 constants and five GUI interfaces. Of the 43 accepted kernels, 35 still lack accepted public contracts.
 
 <!-- public-coverage:start -->
 
 | Frozen set | Accepted public contracts | Pending | Remaining |
 |---|---:|---:|---:|
-| Non-composite operators | 0/266 (0.00%) | 8 | 266 |
-| All operators | 5/312 (1.60%) | 9 | 307 |
-| All public symbols | 38/551 (6.90%) | 79 | 513 |
+| Non-composite operators | 8/266 (3.01%) | 0 | 258 |
+| All operators | 14/312 (4.49%) | 0 | 298 |
+| All public symbols | 117/551 (21.23%) | 0 | 434 |
 
 | Contract family | Accepted | Pending |
 |---|---:|---:|
-| Non-composite operators | 0/266 | 8 |
-| Python operators | 5/46 | 1 |
-| Constants | 22/163 | 65 |
+| Non-composite operators | 8/266 | 0 |
+| Python operators | 6/46 | 0 |
+| Constants | 87/163 | 0 |
 | Classes | 4/33 | 0 |
-| GUI | 4/32 | 5 |
+| GUI | 9/32 | 0 |
 | Debug | 0/8 | 0 |
 | Registry queries | 3/3 | 0 |
 
-Public evidence runs  [52073753176](https://github.com/Sakiel2025/RattleCV/actions/runs/52073753176) (1) · [52108904262](https://github.com/Sakiel2025/RattleCV/actions/runs/52108904262) (4) · [52205880189](https://github.com/Sakiel2025/RattleCV/actions/runs/52205880189) (33)
+Public evidence runs  [52073753176](https://github.com/Sakiel2025/RattleCV/actions/runs/52073753176) (1) · [52108904262](https://github.com/Sakiel2025/RattleCV/actions/runs/52108904262) (4) · [52205880189](https://github.com/Sakiel2025/RattleCV/actions/runs/52205880189) (33) · [52267887232](https://github.com/Sakiel2025/RattleCV/actions/runs/52267887232) (79)
 
 <!-- public-coverage:end -->
 

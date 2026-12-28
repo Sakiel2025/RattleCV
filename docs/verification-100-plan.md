@@ -6,9 +6,9 @@
 
 | 固定范围 | 已验收的完整契约 | 待验收 | 距目标还差 |
 |---|---:|---:|---:|
-| 非 Python 组合算子 | 0/266（0.00%） | 8 | 266 |
-| 全部算子 | 5/312（1.60%） | 9 | 307 |
-| 全部公开符号 | 38/551（6.90%） | 79 | 513 |
+| 非 Python 组合算子 | 8/266（3.01%） | 0 | 258 |
+| 全部算子 | 14/312（4.49%） | 0 | 298 |
+| 全部公开符号 | 117/551（21.23%） | 0 | 434 |
 
 三个范围逐层包含，不能相加。待验收项仍计入缺口。只有公开接口的完整契约通过验收，才计入已验收列。
 
@@ -16,25 +16,24 @@
 
 | 契约类型 | 已验收 | 待验收 |
 |---|---:|---:|
-| 非组合算子 | 0/266 | 8 |
-| Python 组合算子 | 5/46 | 1 |
-| 常量 | 22/163 | 65 |
+| 非组合算子 | 8/266 | 0 |
+| Python 组合算子 | 6/46 | 0 |
+| 常量 | 87/163 | 0 |
 | 类 | 4/33 | 0 |
-| 图形界面 | 4/32 | 5 |
+| 图形界面 | 9/32 | 0 |
 | 调试 | 0/8 | 0 |
 | 管理接口 | 3/3 | 0 |
-
-**待验收算子**　`adaptive_classify`、`bilinear_q8`、`clip_line`、`clip_rect`、`diou_above`、`giou_above`、`letterbox_unmap_rect`、`rect32_iou_above`、`soft_nms_score`
 
 内核功能证明已验收 **43/266**。这项单独统计，不直接计入上方三个目标。
 
 <!-- public-coverage:end -->
 
+**2026-12-28 验收结果**　[#144 全量验证](https://github.com/Sakiel2025/RattleCV/actions/runs/52267887232)新增验收 79 项，包括 9 个算子、65 个常量和 5 个图形界面接口。本批待验收已清零，仍有 434 个公开符号未完成完整契约证明。
+
 ## 当前阻塞
 
 - **标记识别存在歧义。** `DICT_4X4_50` 的 1 号标记逆时针旋转 90° 后与 17 号完全相同。Linux 检测器将旋转后的 1 号识别为 17 号。现有码表保持不变，这项暂不验收。[查看字典反例](../verification/dictionaries-contract.md)
-- **部分算子缺少公开调用路径的证明。** 需逐项核对 Python 参数转换、数据传输、实际内核调用和返回值。ByteTrack 还需证明两阶段匹配及剩余集合满足参考规格。
-- **待验收项缺少本次完整验收记录。** 必须核对 [GitHub Actions 全量运行](https://github.com/Sakiel2025/RattleCV/actions/workflows/verify.yml?query=branch%3Averify%2Ffunctional-coverage-100)、负向用例及源码摘要。涉及原生调用时还需匹配二进制产物。仅通过本地检查的项目不计入分子。
+- **35 个已有内核证明的算子尚未通过公开接口验收。** 需逐项核对 Python 参数转换、数据传输、实际内核调用和返回值。ByteTrack 还需证明两阶段匹配及剩余集合满足参考规格。
 
 [最新覆盖率报告](../verification/reports/latest.md) · [逐项验证清单](../verification/obligations.json) · [历史记录](#历史记录)
 
@@ -156,11 +155,13 @@ coverage(S) = count(s in S where passed(s)) / size(S)
 
 <!-- evidence:start -->
 
-[52073753176](https://github.com/Sakiel2025/RattleCV/actions/runs/52073753176) （1 项） · [52108904262](https://github.com/Sakiel2025/RattleCV/actions/runs/52108904262) （4 项） · [52205880189](https://github.com/Sakiel2025/RattleCV/actions/runs/52205880189) （33 项）
+[52073753176](https://github.com/Sakiel2025/RattleCV/actions/runs/52073753176) （1 项） · [52108904262](https://github.com/Sakiel2025/RattleCV/actions/runs/52108904262) （4 项） · [52205880189](https://github.com/Sakiel2025/RattleCV/actions/runs/52205880189) （33 项） · [52267887232](https://github.com/Sakiel2025/RattleCV/actions/runs/52267887232) （79 项）
 
 <!-- evidence:end -->
 
 第 134 至 138 次运行均通过全部 17 项作业和 70 个内核负对照。第 138 次运行新增验收 33 个公开符号。此后传输层输入有改动，该轮证据未用于验收 `rect32_iou_above`。
+
+第 139 至 144 次运行均成功。第 144 次运行对应提交 `ca75a72`，17 项作业全部通过。验收脚本核对了 12 个分片、70 个内核负向用例、证明摘要及二进制产物。新增的 8 个非组合算子为 `adaptive_classify`、`bilinear_q8`、`clip_rect`、`diou_above`、`giou_above`、`letterbox_unmap_rect`、`rect32_iou_above` 和 `soft_nms_score`。另验收 Python 组合算子 `clip_line`。
 
 ### 内核证明进展
 
@@ -199,7 +200,7 @@ coverage(S) = count(s in S where passed(s)) / size(S)
 
 **GUI 本批 5 项**　[本地队列和快照契约](../verification/localui-contract.md)覆盖 `poll_key`、`wait_key`、`wait_key_ex`、`get_window_property` 和 `save_window_parameters`。9 个负控包括原生键码非负约束。直接向私有队列注入负值不满足此前提。未验证浏览器交付或调度时限。
 
-**固定长度请求新增 5 项**　[单次调用契约](../verification/fixed-contract.md)覆盖 GIoU、DIoU、线性 Soft-NMS、自适应分类和 Q8 双线性插值。已复现并修复大分子截断、不同记录的字段相互填补两类错误。现在先单独检查每条记录，非法输入直接抛出异常。7 个 Python 负控和 4 个 CLI 负控另计，仍需核验全量运行和对应的内核负控。
+**固定长度请求新增 5 项**　[单次调用契约](../verification/fixed-contract.md)覆盖 GIoU、DIoU、线性 Soft-NMS、自适应分类和 Q8 双线性插值。已复现并修复大分子截断、不同记录的字段相互填补两类错误。现在先单独检查每条记录，非法输入直接抛出异常。7 个 Python 负控和 4 个 CLI 负控另计，第 144 次全量运行已核验对应的内核负控。
 
 ## 附录：冻结的符号名单
 

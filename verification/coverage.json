@@ -16,13 +16,13 @@
       "total": 551
     },
     "public_complete_pending": {
-      "passed": 79,
-      "ratio": 0.143376,
+      "passed": 0,
+      "ratio": 0.0,
       "total": 551
     },
     "public_complete_verified": {
-      "passed": 38,
-      "ratio": 0.068966,
+      "passed": 117,
+      "ratio": 0.212341,
       "total": 551
     },
     "total_live_exports": 551
@@ -40,13 +40,13 @@
         "total": 551
       },
       "public_complete_pending": {
-        "passed": 79,
-        "ratio": 0.143376,
+        "passed": 0,
+        "ratio": 0.0,
         "total": 551
       },
       "public_complete_verified": {
-        "passed": 38,
-        "ratio": 0.068966,
+        "passed": 117,
+        "ratio": 0.212341,
         "total": 551
       }
     },
@@ -62,13 +62,13 @@
         "total": 312
       },
       "public_complete_pending": {
-        "passed": 9,
-        "ratio": 0.028846,
+        "passed": 0,
+        "ratio": 0.0,
         "total": 312
       },
       "public_complete_verified": {
-        "passed": 5,
-        "ratio": 0.016026,
+        "passed": 14,
+        "ratio": 0.044872,
         "total": 312
       }
     },
@@ -84,13 +84,13 @@
         "total": 266
       },
       "public_complete_pending": {
-        "passed": 8,
-        "ratio": 0.030075,
+        "passed": 0,
+        "ratio": 0.0,
         "total": 266
       },
       "public_complete_verified": {
-        "passed": 0,
-        "ratio": 0.0,
+        "passed": 8,
+        "ratio": 0.030075,
         "total": 266
       }
     }
@@ -107,13 +107,13 @@
       "total": 33
     },
     "C_constant_pending": {
-      "passed": 65,
-      "ratio": 0.398773,
+      "passed": 0,
+      "ratio": 0.0,
       "total": 163
     },
     "C_constant_verified": {
-      "passed": 22,
-      "ratio": 0.134969,
+      "passed": 87,
+      "ratio": 0.533742,
       "total": 163
     },
     "C_debug_pending": {
@@ -127,13 +127,13 @@
       "total": 8
     },
     "C_gui_pending": {
-      "passed": 5,
-      "ratio": 0.15625,
+      "passed": 0,
+      "ratio": 0.0,
       "total": 32
     },
     "C_gui_verified": {
-      "passed": 4,
-      "ratio": 0.125,
+      "passed": 9,
+      "ratio": 0.28125,
       "total": 32
     },
     "C_nonfree_api_pending": {
@@ -207,13 +207,36 @@
     "L5": 0
   },
   "negative_controls_registered": 70,
-  "public_complete_pending_symbols": [
+  "public_complete_pending_symbols": [],
+  "public_complete_verified_symbols": [
     "CMP_EQ",
     "CMP_GE",
     "CMP_GT",
     "CMP_LE",
     "CMP_LT",
     "CMP_NE",
+    "COLORMAP_AUTUMN",
+    "COLORMAP_BONE",
+    "COLORMAP_CIVIDIS",
+    "COLORMAP_COOL",
+    "COLORMAP_DEEPGREEN",
+    "COLORMAP_HOT",
+    "COLORMAP_HSV",
+    "COLORMAP_INFERNO",
+    "COLORMAP_JET",
+    "COLORMAP_MAGMA",
+    "COLORMAP_OCEAN",
+    "COLORMAP_PARULA",
+    "COLORMAP_PINK",
+    "COLORMAP_PLASMA",
+    "COLORMAP_RAINBOW",
+    "COLORMAP_SPRING",
+    "COLORMAP_SUMMER",
+    "COLORMAP_TURBO",
+    "COLORMAP_TWILIGHT",
+    "COLORMAP_TWILIGHT_SHIFTED",
+    "COLORMAP_VIRIDIS",
+    "COLORMAP_WINTER",
     "COLOR_BGR2BGRA",
     "COLOR_BGR2GRAY",
     "COLOR_BGR2HSV",
@@ -246,10 +269,13 @@
     "CONTOURS_MATCH_I3",
     "DICT_5X5_100",
     "DICT_6X6_250",
+    "DMatch",
+    "Frame",
     "HISTCMP_BHATTACHARYYA",
     "HISTCMP_CHISQR",
     "HISTCMP_CORREL",
     "HISTCMP_INTERSECT",
+    "KeyPoint",
     "MARKER_CROSS",
     "MARKER_DIAMOND",
     "MARKER_SQUARE",
@@ -266,6 +292,7 @@
     "MORPH_OPEN",
     "MORPH_RECT",
     "MORPH_TOPHAT",
+    "NonFreeAlgorithmError",
     "REDUCE_AVG",
     "REDUCE_MAX",
     "REDUCE_MIN",
@@ -274,59 +301,31 @@
     "ROTATE_90_CLOCKWISE",
     "ROTATE_90_COUNTERCLOCKWISE",
     "adaptive_classify",
+    "algorithm_info",
     "bilinear_q8",
     "clip_line",
     "clip_rect",
-    "diou_above",
-    "get_window_property",
-    "giou_above",
-    "letterbox_unmap_rect",
-    "poll_key",
-    "rect32_iou_above",
-    "save_window_parameters",
-    "soft_nms_score",
-    "wait_key",
-    "wait_key_ex"
-  ],
-  "public_complete_verified_symbols": [
-    "COLORMAP_AUTUMN",
-    "COLORMAP_BONE",
-    "COLORMAP_CIVIDIS",
-    "COLORMAP_COOL",
-    "COLORMAP_DEEPGREEN",
-    "COLORMAP_HOT",
-    "COLORMAP_HSV",
-    "COLORMAP_INFERNO",
-    "COLORMAP_JET",
-    "COLORMAP_MAGMA",
-    "COLORMAP_OCEAN",
-    "COLORMAP_PARULA",
-    "COLORMAP_PINK",
-    "COLORMAP_PLASMA",
-    "COLORMAP_RAINBOW",
-    "COLORMAP_SPRING",
-    "COLORMAP_SUMMER",
-    "COLORMAP_TURBO",
-    "COLORMAP_TWILIGHT",
-    "COLORMAP_TWILIGHT_SHIFTED",
-    "COLORMAP_VIRIDIS",
-    "COLORMAP_WINTER",
-    "DMatch",
-    "Frame",
-    "KeyPoint",
-    "NonFreeAlgorithmError",
-    "algorithm_info",
     "command",
     "current_ui_framework",
+    "diou_above",
     "encode",
     "get_optimal_dft_size",
     "get_trackbar_pos",
     "get_window_image_rect",
+    "get_window_property",
+    "giou_above",
     "have_image_reader",
     "have_image_writer",
+    "letterbox_unmap_rect",
     "list_algorithms",
     "nonfree_enabled",
-    "set_mouse_callback"
+    "poll_key",
+    "rect32_iou_above",
+    "save_window_parameters",
+    "set_mouse_callback",
+    "soft_nms_score",
+    "wait_key",
+    "wait_key_ex"
   ],
   "schema_version": 4
 }
