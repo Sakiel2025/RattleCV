@@ -152,6 +152,7 @@ def main():
         ("morph", "MORPH_PROOF selectors 9 9"),
         ("clipline", "CLIPLINE_PROOF interval 1 4"),
         ("array", "ARRAY_PROOF byte_stream 2 7"),
+        ("bitwise", "BITWISE_PROOF mask_layout 4 8"),
         ("options", "OPTIONS_PROOF dispatch 13 13"),
         ("localui", "LOCALUI_PROOF queue_snapshot 5 9"),
         ("rect16", "RECT16_PROOF optional_rect 2 4"),
@@ -164,6 +165,8 @@ def main():
             require(len(markers) == 1, f"Missing or repeated {backend} proof result")
             if backend == "array":
                 require(logs["verify"].count("ARRAY_LINUX 72") == 1, "Missing byte array checks")
+            if backend == "bitwise":
+                require(logs["verify"].count("BITWISE_LINUX 168") == 1, "Missing bitwise checks")
             if backend == "morph":
                 require(logs["verify"].count("MORPH_LINUX 11907") == 1, "Missing morphology checks")
             if backend == "rect16":

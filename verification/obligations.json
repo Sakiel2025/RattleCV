@@ -5209,7 +5209,7 @@
       "spec_ref": "vision/src/lib.rt::bilinear_q8"
     },
     "bitwise_and": {
-      "audit_notes": "Phase 2 Batch 6: complete L4 proof across both production paths: unmasked AVX2 u8x32 SIMD + scalar tail (bitwise_op_simd_u8, op 80) and masked path (masked_core_op_u8, op 156), with wrong_bitwise_simd negative control.",
+      "audit_notes": "Plain SIMD plus masked op 156. Per-element and spatial mask indexing. See bitwise-contract.md for native size limits and fault scope.",
       "backend": "cvextra",
       "baseline_group": "A2",
       "ci_status": "verified",
@@ -5218,13 +5218,13 @@
       "id": "SYM-216",
       "kernel_level": "L4",
       "kind": "operator",
-      "missing_obligations": [
-        "public_python_ipc_contract_refinement"
-      ],
+      "missing_obligations": [],
       "negative_controls": [
         "wrong_bitwise_simd"
       ],
-      "public_api_level": "L0",
+      "public_api_level": "L4",
+      "public_ci_status": "pending",
+      "public_spec_ref": "verification/bitwise-contract.md",
       "python_module": "rattlecv._imgproc",
       "rattle_impl_ref": "vision/src/lib.rt::bitwise_op_simd_u8",
       "required_obligations": [
@@ -5237,7 +5237,7 @@
       "spec_ref": "vision/specs/Lib.antt::bit_and_u8_spec"
     },
     "bitwise_not": {
-      "audit_notes": "Phase 2 Batch 6: complete L4 proof across both production paths: unmasked AVX2 u8x32 SIMD + scalar tail (bitwise_op_simd_u8, op 80) and masked path (masked_core_op_u8, op 156), with wrong_bitwise_simd negative control.",
+      "audit_notes": "Plain SIMD plus masked op 156. Per-element and spatial mask indexing. See bitwise-contract.md for native size limits and fault scope.",
       "backend": "cvextra",
       "baseline_group": "A2",
       "ci_status": "verified",
@@ -5246,13 +5246,13 @@
       "id": "SYM-217",
       "kernel_level": "L4",
       "kind": "operator",
-      "missing_obligations": [
-        "public_python_ipc_contract_refinement"
-      ],
+      "missing_obligations": [],
       "negative_controls": [
         "wrong_bitwise_not_simd"
       ],
-      "public_api_level": "L0",
+      "public_api_level": "L4",
+      "public_ci_status": "pending",
+      "public_spec_ref": "verification/bitwise-contract.md",
       "python_module": "rattlecv._imgproc",
       "rattle_impl_ref": "vision/src/lib.rt::bitwise_op_simd_u8",
       "required_obligations": [
@@ -5265,7 +5265,7 @@
       "spec_ref": "vision/specs/Lib.antt::bit_not_u8_spec"
     },
     "bitwise_or": {
-      "audit_notes": "Phase 2 Batch 6: complete L4 proof across both production paths: unmasked AVX2 u8x32 SIMD + scalar tail (bitwise_op_simd_u8, op 80) and masked path (masked_core_op_u8, op 156), with wrong_bitwise_simd negative control.",
+      "audit_notes": "Plain SIMD plus masked op 156. Per-element and spatial mask indexing. See bitwise-contract.md for native size limits and fault scope.",
       "backend": "cvextra",
       "baseline_group": "A2",
       "ci_status": "verified",
@@ -5274,13 +5274,13 @@
       "id": "SYM-218",
       "kernel_level": "L4",
       "kind": "operator",
-      "missing_obligations": [
-        "public_python_ipc_contract_refinement"
-      ],
+      "missing_obligations": [],
       "negative_controls": [
         "wrong_bitwise_or_simd"
       ],
-      "public_api_level": "L0",
+      "public_api_level": "L4",
+      "public_ci_status": "pending",
+      "public_spec_ref": "verification/bitwise-contract.md",
       "python_module": "rattlecv._imgproc",
       "rattle_impl_ref": "vision/src/lib.rt::bitwise_op_simd_u8",
       "required_obligations": [
@@ -5293,7 +5293,7 @@
       "spec_ref": "vision/specs/Lib.antt::bit_or_u8_spec"
     },
     "bitwise_xor": {
-      "audit_notes": "Phase 2 Batch 6: complete L4 proof across both production paths: unmasked AVX2 u8x32 SIMD + scalar tail (bitwise_op_simd_u8, op 80) and masked path (masked_core_op_u8, op 156), with wrong_bitwise_simd negative control.",
+      "audit_notes": "Plain SIMD plus masked op 156. Per-element and spatial mask indexing. See bitwise-contract.md for native size limits and fault scope.",
       "backend": "cvextra",
       "baseline_group": "A2",
       "ci_status": "verified",
@@ -5302,13 +5302,13 @@
       "id": "SYM-219",
       "kernel_level": "L4",
       "kind": "operator",
-      "missing_obligations": [
-        "public_python_ipc_contract_refinement"
-      ],
+      "missing_obligations": [],
       "negative_controls": [
         "wrong_bitwise_xor_simd"
       ],
-      "public_api_level": "L0",
+      "public_api_level": "L4",
+      "public_ci_status": "pending",
+      "public_spec_ref": "verification/bitwise-contract.md",
       "python_module": "rattlecv._imgproc",
       "rattle_impl_ref": "vision/src/lib.rt::bitwise_op_simd_u8",
       "required_obligations": [

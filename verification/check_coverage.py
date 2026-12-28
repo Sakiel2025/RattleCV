@@ -110,6 +110,9 @@ def compute_coverage(rect42_digest=None) -> tuple[dict, list[str]]:
     import array_proof
     array_digest = array_proof.verify(rect42_digest)
     print("ARRAY_PROOF byte_stream 2 7 " + array_digest)
+    import bitwise_proof
+    bitwise_digest = bitwise_proof.verify(array_digest)
+    print("BITWISE_PROOF mask_layout 4 8 " + bitwise_digest)
     import fixed_proof
     fixed_digest = fixed_proof.verify()
     print("FIXED_PROOF one_shot 5 11 " + fixed_digest)
@@ -282,8 +285,12 @@ def compute_coverage(rect42_digest=None) -> tuple[dict, list[str]]:
             and not ob.get("missing_obligations")
         ):
             if (name == "rect32_iou_above" or name in fixed_proof.CONTROLS
-                    or name in rect16_proof.CONTROLS or name in array_proof.CONTROLS):
-                if name in array_proof.CONTROLS:
+                    or name in rect16_proof.CONTROLS or name in array_proof.CONTROLS
+                    or name in bitwise_proof.CONTROLS):
+                if name in bitwise_proof.CONTROLS:
+                    backend, digest = "bitwise", bitwise_digest
+                    controls, spec = bitwise_proof.CONTROLS[name], bitwise_proof.SPECS[name]
+                elif name in array_proof.CONTROLS:
                     backend, digest = "array", array_digest
                     controls, spec = array_proof.CONTROLS[name], array_proof.SPECS[name]
                 elif name in rect16_proof.CONTROLS:

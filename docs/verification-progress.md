@@ -22,13 +22,13 @@ Runs #139–144 succeeded. [Run #144](https://github.com/Sakiel2025/RattleCV/act
 
 | Frozen set | Accepted public contracts | Pending | Remaining |
 |---|---:|---:|---:|
-| Non-composite operators | 8/266 (3.01%) | 2 | 258 |
-| All operators | 14/312 (4.49%) | 2 | 298 |
-| All public symbols | 117/551 (21.23%) | 2 | 434 |
+| Non-composite operators | 8/266 (3.01%) | 6 | 258 |
+| All operators | 14/312 (4.49%) | 6 | 298 |
+| All public symbols | 117/551 (21.23%) | 6 | 434 |
 
 | Contract family | Accepted | Pending |
 |---|---:|---:|
-| Non-composite operators | 8/266 | 2 |
+| Non-composite operators | 8/266 | 6 |
 | Python operators | 6/46 | 0 |
 | Constants | 87/163 | 0 |
 | Classes | 4/33 | 0 |
@@ -39,6 +39,8 @@ Runs #139–144 succeeded. [Run #144](https://github.com/Sakiel2025/RattleCV/act
 Public evidence runs  [52073753176](https://github.com/Sakiel2025/RattleCV/actions/runs/52073753176) (1) · [52108904262](https://github.com/Sakiel2025/RattleCV/actions/runs/52108904262) (4) · [52205880189](https://github.com/Sakiel2025/RattleCV/actions/runs/52205880189) (33) · [52267887232](https://github.com/Sakiel2025/RattleCV/actions/runs/52267887232) (79)
 
 <!-- public-coverage:end -->
+
+[Bitwise routes](../verification/bitwise-contract.md) cover four public operators including spatial and per-element masks. The audit requires eight mutations and 168 Linux cases.
 
 [Variable-length byte streams](../verification/array-contract.md) cover swap_rb and count_non_zero. The check requires seven source mutations and 72 Linux comparisons and validation cases across both transports.
 

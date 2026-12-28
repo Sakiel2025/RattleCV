@@ -158,4 +158,7 @@ class V05Tests(unittest.TestCase):
 
 
 if __name__ == "__main__":
+    import runpy
+    from pathlib import Path
+    BitwiseRoutes = runpy.run_path(str(Path(__file__).resolve().parents[1] / "verification/bitwise_linux.py"))["BitwiseRoutes"]
     unittest.main()
