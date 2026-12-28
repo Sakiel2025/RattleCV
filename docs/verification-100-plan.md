@@ -6,9 +6,9 @@
 
 | 固定范围 | 已验收的完整契约 | 待验收的完整契约 | 距目标还差 |
 |---|---:|---:|---:|
-| 非 Python 组合算子 | 0/266 | 0 | 266 |
-| 全部算子 | 0/312 | 5 | 312 |
-| 全部公开符号 | 5/551（0.91%） | 33 | 546 |
+| 非 Python 组合算子 | 0/266 | 1 | 266 |
+| 全部算子 | 0/312 | 6 | 312 |
+| 全部公开符号 | 5/551（0.91%） | 34 | 546 |
 
 已验收 `list_algorithms` 和四项本地 GUI 契约。后四项为 `current_ui_framework`、`get_trackbar_pos`、`get_window_image_rect` 和 `set_mouse_callback`，范围限于本地 GUI 状态。163 项常量一致性检查另计。
 
@@ -53,7 +53,7 @@
 
 ### 试点一，精确 IoU 判定
 
-**2026-12-27 进展**　[协议检查器](../verification/wire_proof.py)已在 [#133](https://github.com/Sakiel2025/RattleCV/actions/runs/52118600500) 通过 12 个协议负控，17 个任务全部成功，另有 70 个内核负控通过日志审计。新增检查覆盖输入约束、分派顺序、单次调用结束标记、38 和 40 字节的所有正长度分段读取，以及 C 桥接层 78 种收发计数状态下的缓冲区切片。[几何检查器](../verification/rect_geometry.py)在本地通过了 169 种端点次序的符号面积恒等式与三个规格变异检查。[持久工作进程检查器](../verification/worker_proof.py)核对了正长度字节请求的缓冲区来源、长度、锁内调用和错误分支，7 个负控均在本地被拒绝。[Linux 差分测试](../verification/rect_linux.py)在 WSL 上完成 1,352 次真实调用。本地 Linux 加固测试 27 项全部通过。[路径检查器](../verification/transport_selectors.py)覆盖 12 个选择分支组合及 16 个 Linux 产物配对，另有 3 个负控。当前仍缺运行时产物来源与异常路径的完整组合证据。公开契约暂不计入。
+**2026-12-27 进展**　[协议检查器](../verification/wire_proof.py)已在 [#133](https://github.com/Sakiel2025/RattleCV/actions/runs/52118600500) 通过 12 个协议负控，17 个任务全部成功，另有 70 个内核负控通过日志审计。新增检查覆盖输入约束、分派顺序、单次调用结束标记、38 和 40 字节的所有正长度分段读取，以及 C 桥接层 78 种收发计数状态下的缓冲区切片。[几何检查器](../verification/rect_geometry.py)在本地通过了 169 种端点次序的符号面积恒等式与三个规格变异检查。[持久工作进程检查器](../verification/worker_proof.py)核对了正长度字节请求的缓冲区来源、长度、锁内调用和错误分支，7 个负控均在本地被拒绝。[Linux 差分测试](../verification/rect_linux.py)在 WSL 上完成 1,352 次真实调用。本地 Linux 加固测试 27 项全部通过。[路径检查器](../verification/transport_selectors.py)覆盖 12 个选择分支组合及 16 个 Linux 产物配对，另有 3 个负控。[组合契约](../verification/rect42-contract.md)已列入待验收。公开路径需单独核验 CI 运行版本、两份二进制摘要、源文件摘要、两条传输路径及内核负控。任一缺失时不计入已完成项。
 
 沿 [Python 包装](../python/rattlecv/_imgproc.py) 的 `rect32_iou_above` → [op 42](../extra_cli/src/main.rt) → [Rattle 内核](../vision/src/lib.rt) → [AnTT 规格](../vision/specs/Lib.antt) 逐层检查。
 

@@ -97,7 +97,7 @@ def class_inventory():
     return result
 
 
-def compute_coverage() -> tuple[dict, list[str]]:
+def compute_coverage(rect42_digest=None) -> tuple[dict, list[str]]:
     import rattlecv as rcv
     import registry_proof
     import gui_proof
@@ -237,6 +237,37 @@ def compute_coverage() -> tuple[dict, list[str]]:
             and ob.get("complete_path_inventory")
             and not ob.get("missing_obligations")
         ):
+            if name == "rect32_iou_above":
+                if rect42_digest is None:
+                    from rect42_proof import verify as verify_rect42
+                    rect42_digest = verify_rect42()
+                if (ob.get("required_obligations") != ["independent_math_spec",
+                        "kernel_L4_functional_proof", "dedicated_negative_control",
+                        "public_python_ipc_contract_refinement"]
+                        or ob.get("negative_controls") != ["inclusive_rect32_iou"]
+                        or ob.get("spec_ref") != "vision/specs/Lib.antt::rect32_iou_above_spec"
+                        or ob.get("public_spec_ref") != "verification/rect42-contract.md"
+                        or ob.get("public_ci_status") not in ("verified", "pending")):
+                    errors.append("Incomplete Rect32 public declaration")
+                    continue
+                if ob["public_ci_status"] == "pending" or name not in kernel_l4_verified:
+                    public_pending.add(name)
+                    continue
+                record = json.loads((ROOT / "verification/rect42_run.json").read_bytes())
+                if (record.get("rect42_digest") != rect42_digest
+                        or record.get("input_digest") != evidence["input_digest"]
+                        or record.get("run_id") != ob.get("public_run_id")
+                        or record.get("revision") != ob.get("public_revision")
+                        or not re.fullmatch("[0-9a-f]{40}", record.get("revision", ""))
+                        or not record.get("run_id")
+                        or len(record.get("rect42_checks", [])) != 5
+                        or "inclusive_rect32_iou" not in record.get("labels", [])
+                        or any(not re.fullmatch("[0-9a-f]{64}", record.get(key, ""))
+                               for key in ("cvextra_sha256", "bridge_sha256"))):
+                    errors.append("Stale or incomplete Rect32 evidence")
+                    continue
+                public_verified.add(name)
+                continue
             required = ["public_contract_spec_and_verification"]
             if name in scalar_proof.CONTROLS or name in batch_proof.CONTROLS:
                 if name in batch_proof.CONTROLS:
@@ -386,24 +417,19 @@ def render_report(cov: dict) -> str:
 
 
 def main() -> int:
-    from transport_selectors import verify as verify_selectors
-    from worker_proof import verify as verify_worker
-    from rect_geometry import verify as verify_geometry
-    from wire_proof import verify as verify_wire
+    from rect42_proof import verify as verify_rect42
     from bytetrack_partition import verify as verify_partition
     verify_partition()
     print("ByteTrack order proof and six controls passed")
     verify_bindings()
     print("163 constant binding derivations and three mutations passed")
-    verify_selectors()
+    rect42_digest = verify_rect42()
     print("twelve selector cases, sixteen Linux pairings and three mutations passed")
-    verify_worker()
     print("worker initialization, buffer provenance and seven mutations passed")
-    verify_geometry()
     print("169 symbolic rectangle orders and three specification controls passed")
-    verify_wire()
     print("op 42 guards, dispatch, stream identity, bridge slices and twelve mutations passed")
-    cov, errors = compute_coverage()
+    print("RECT42_PROOF composition 1 2 " + rect42_digest)
+    cov, errors = compute_coverage(rect42_digest)
     if errors:
         for e in errors:
             print(f"ERROR: {e}", file=sys.stderr)

@@ -16,8 +16,8 @@
       "total": 551
     },
     "public_complete_pending": {
-      "passed": 33,
-      "ratio": 0.059891,
+      "passed": 34,
+      "ratio": 0.061706,
       "total": 551
     },
     "public_complete_verified": {
@@ -40,8 +40,8 @@
         "total": 551
       },
       "public_complete_pending": {
-        "passed": 33,
-        "ratio": 0.059891,
+        "passed": 34,
+        "ratio": 0.061706,
         "total": 551
       },
       "public_complete_verified": {
@@ -62,8 +62,8 @@
         "total": 312
       },
       "public_complete_pending": {
-        "passed": 5,
-        "ratio": 0.016026,
+        "passed": 6,
+        "ratio": 0.019231,
         "total": 312
       },
       "public_complete_verified": {
@@ -84,8 +84,8 @@
         "total": 266
       },
       "public_complete_pending": {
-        "passed": 0,
-        "ratio": 0.0,
+        "passed": 1,
+        "ratio": 0.003759,
         "total": 266
       },
       "public_complete_verified": {
@@ -220,7 +220,8 @@
     "get_optimal_dft_size",
     "have_image_reader",
     "have_image_writer",
-    "nonfree_enabled"
+    "nonfree_enabled",
+    "rect32_iou_above"
   ],
   "public_complete_verified_symbols": [
     "current_ui_framework",

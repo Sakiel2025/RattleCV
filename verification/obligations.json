@@ -12296,7 +12296,7 @@
       "spec_ref": null
     },
     "rect32_iou_above": {
-      "audit_notes": "Phase 1 Pilot 1: Complete u128 overflow-free exact fraction comparison proved against independent spec rect32_iou_above_spec, with universal symmetry, equal-threshold-false, and disjoint-false corollaries + inclusive_rect32_iou negative control. Python/IPC op 42 wrapper remains outside Rattle/AnTT proof boundary.",
+      "audit_notes": "Op 42 joined public derivation under the documented transport and runtime semantics. Independent full-run digest and artifact identities required in addition to the AnTT kernel evidence.",
       "backend": "cvextra",
       "baseline_group": "A2",
       "ci_status": "verified",
@@ -12305,13 +12305,13 @@
       "id": "SYM-480",
       "kernel_level": "L4",
       "kind": "operator",
-      "missing_obligations": [
-        "public_python_ipc_contract_refinement"
-      ],
+      "missing_obligations": [],
       "negative_controls": [
         "inclusive_rect32_iou"
       ],
-      "public_api_level": "L0",
+      "public_api_level": "L4",
+      "public_ci_status": "pending",
+      "public_spec_ref": "verification/rect42-contract.md",
       "python_module": "rattlecv._imgproc",
       "rattle_impl_ref": "vision/src/lib.rt::rect32_iou_above",
       "required_obligations": [

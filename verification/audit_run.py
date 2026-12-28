@@ -131,7 +131,16 @@ def main():
                                  logs.get("verify", ""), re.M)
             require(len(matches) == 1, "Missing or repeated op 42 evidence: " + message)
         evidence["rect42_checks"] = list(checks)
+    if subprocess.check_output(["git", "ls-tree", "-r", "--name-only", revision,
+                                "verification/rect42_proof.py"], cwd=ROOT):
+        artifact = re.findall(r"^\S+Z RECT42_ARTIFACTS ([0-9a-f]{40}) ([0-9a-f]{64}) ([0-9a-f]{64})\s*$",
+                              logs.get("verify", ""), re.M)
+        require(len(artifact) == 1 and artifact[0][0] == revision, "Missing or mismatched op 42 artifacts")
+        require("inclusive_rect32_iou" in evidence["labels"], "Missing IoU mutation")
+        require(len(evidence.get("rect42_checks", [])) == 5, "Missing op 42 evidence")
+        evidence["cvextra_sha256"], evidence["bridge_sha256"] = artifact[0][1:]
     for backend, marker in [
+        ("rect42", "RECT42_PROOF composition 1 2"),
         ("scalar", "SCALAR_PROOF radix_suffix 3 6"),
         ("capability", "CAPABILITY_PROOF query_handshake 2 7"),
         ("batch", "BATCH_PROOF command_encode 2 7"),
