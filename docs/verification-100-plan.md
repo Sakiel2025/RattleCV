@@ -8,7 +8,7 @@
 |---|---:|---:|---:|
 | 非 Python 组合算子 | 0/266 | 0 | 266 |
 | 全部算子 | 0/312 | 5 | 312 |
-| 全部公开符号 | 5/551（0.91%） | 11 | 546 |
+| 全部公开符号 | 5/551（0.91%） | 33 | 546 |
 
 已验收 `list_algorithms` 和四项本地 GUI 契约。后四项为 `current_ui_framework`、`get_trackbar_pos`、`get_window_image_rect` 和 `set_mouse_callback`，范围限于本地 GUI 状态。163 项常量一致性检查另计。
 
@@ -17,6 +17,8 @@
 **管理接口新增 2 项待验收**　[能力查询契约](../verification/capability-contract.md)覆盖 `algorithm_info` 的注册表副本、未知键和可用性判断，以及 `nonfree_enabled` 的后端选择与握手。检查器覆盖 64 组配置观察和 7 个负控。WSL 启用隔离测试后端后，11 项测试均通过。握手只能证明协议响应符合预期。
 
 **类新增 4 项待验收**　[对象契约](../verification/records-contract.md)覆盖 `KeyPoint`、`DMatch`、`Frame` 和 `NonFreeAlgorithmError`，共 8 个负控。清单补录了 33 个类中 123 项直接写入的公开实例字段，按类分别计数。字段清单本身不贡献覆盖率。
+
+**常量新增 22 项待验收**　[色表编号契约](../verification/palette-contract.md)核对 `COLORMAP_*` 的整数绑定、导出、op 187 参数和原生分支。22 次替换原生色表的负控逐项被拒绝。WSL 双路径差分覆盖 22 × 256 × 2 个 RGB 输出。色标取自项目现有实现并单独冻结，不声明与其他库逐像素相同，也不计入算子证明。
 
 ### 内核证明进展
 

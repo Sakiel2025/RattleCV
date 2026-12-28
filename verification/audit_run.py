@@ -136,6 +136,7 @@ def main():
         ("capability", "CAPABILITY_PROOF query_handshake 2 7"),
         ("batch", "BATCH_PROOF command_encode 2 7"),
         ("records", "RECORDS_PROOF records 4 8"),
+        ("palette", "PALETTE_PROOF preset_mapping 22 22"),
     ]:
         if subprocess.check_output(["git", "ls-tree", "-r", "--name-only", revision,
                                     f"verification/{backend}_proof.py"], cwd=ROOT):

@@ -522,510 +522,510 @@
       "spec_ref": "verification/constants_spec.json"
     },
     "COLORMAP_AUTUMN": {
-      "audit_notes": "Value, type and export consistency tested. Formal refinement of export and consumer mappings remains open.",
+      "audit_notes": "Identifier mapping from Python assignment and export through op 187 to the named nine-stop RGB palette. No image algorithm or external palette equivalence claim.",
       "backend": "none",
       "baseline_group": "C_constant",
       "ci_status": "pending",
-      "complete_path_inventory": false,
+      "complete_path_inventory": true,
       "id": "SYM-024",
       "kernel_level": "L0",
       "kind": "constant",
-      "missing_obligations": [
-        "public_export_and_consumer_refinement"
+      "missing_obligations": [],
+      "negative_controls": [
+        "misroute_colormap_autumn"
       ],
-      "negative_controls": [],
-      "public_api_level": "L0",
+      "public_api_level": "L4",
       "python_module": "rattlecv",
       "rattle_impl_ref": null,
       "required_obligations": [
         "constant_spec_and_export_consistency",
         "public_export_and_consumer_refinement"
       ],
-      "reviewed_spec": false,
-      "spec_ref": "verification/constants_spec.json"
+      "reviewed_spec": true,
+      "spec_ref": "verification/palette-contract.md"
     },
     "COLORMAP_BONE": {
-      "audit_notes": "Value, type and export consistency tested. Formal refinement of export and consumer mappings remains open.",
+      "audit_notes": "Identifier mapping from Python assignment and export through op 187 to the named nine-stop RGB palette. No image algorithm or external palette equivalence claim.",
       "backend": "none",
       "baseline_group": "C_constant",
       "ci_status": "pending",
-      "complete_path_inventory": false,
+      "complete_path_inventory": true,
       "id": "SYM-025",
       "kernel_level": "L0",
       "kind": "constant",
-      "missing_obligations": [
-        "public_export_and_consumer_refinement"
+      "missing_obligations": [],
+      "negative_controls": [
+        "misroute_colormap_bone"
       ],
-      "negative_controls": [],
-      "public_api_level": "L0",
+      "public_api_level": "L4",
       "python_module": "rattlecv",
       "rattle_impl_ref": null,
       "required_obligations": [
         "constant_spec_and_export_consistency",
         "public_export_and_consumer_refinement"
       ],
-      "reviewed_spec": false,
-      "spec_ref": "verification/constants_spec.json"
+      "reviewed_spec": true,
+      "spec_ref": "verification/palette-contract.md"
     },
     "COLORMAP_CIVIDIS": {
-      "audit_notes": "Value, type and export consistency tested. Formal refinement of export and consumer mappings remains open.",
+      "audit_notes": "Identifier mapping from Python assignment and export through op 187 to the named nine-stop RGB palette. No image algorithm or external palette equivalence claim.",
       "backend": "none",
       "baseline_group": "C_constant",
       "ci_status": "pending",
-      "complete_path_inventory": false,
+      "complete_path_inventory": true,
       "id": "SYM-026",
       "kernel_level": "L0",
       "kind": "constant",
-      "missing_obligations": [
-        "public_export_and_consumer_refinement"
+      "missing_obligations": [],
+      "negative_controls": [
+        "misroute_colormap_cividis"
       ],
-      "negative_controls": [],
-      "public_api_level": "L0",
+      "public_api_level": "L4",
       "python_module": "rattlecv",
       "rattle_impl_ref": null,
       "required_obligations": [
         "constant_spec_and_export_consistency",
         "public_export_and_consumer_refinement"
       ],
-      "reviewed_spec": false,
-      "spec_ref": "verification/constants_spec.json"
+      "reviewed_spec": true,
+      "spec_ref": "verification/palette-contract.md"
     },
     "COLORMAP_COOL": {
-      "audit_notes": "Value, type and export consistency tested. Formal refinement of export and consumer mappings remains open.",
+      "audit_notes": "Identifier mapping from Python assignment and export through op 187 to the named nine-stop RGB palette. No image algorithm or external palette equivalence claim.",
       "backend": "none",
       "baseline_group": "C_constant",
       "ci_status": "pending",
-      "complete_path_inventory": false,
+      "complete_path_inventory": true,
       "id": "SYM-027",
       "kernel_level": "L0",
       "kind": "constant",
-      "missing_obligations": [
-        "public_export_and_consumer_refinement"
+      "missing_obligations": [],
+      "negative_controls": [
+        "misroute_colormap_cool"
       ],
-      "negative_controls": [],
-      "public_api_level": "L0",
+      "public_api_level": "L4",
       "python_module": "rattlecv",
       "rattle_impl_ref": null,
       "required_obligations": [
         "constant_spec_and_export_consistency",
         "public_export_and_consumer_refinement"
       ],
-      "reviewed_spec": false,
-      "spec_ref": "verification/constants_spec.json"
+      "reviewed_spec": true,
+      "spec_ref": "verification/palette-contract.md"
     },
     "COLORMAP_DEEPGREEN": {
-      "audit_notes": "Value, type and export consistency tested. Formal refinement of export and consumer mappings remains open.",
+      "audit_notes": "Identifier mapping from Python assignment and export through op 187 to the named nine-stop RGB palette. No image algorithm or external palette equivalence claim.",
       "backend": "none",
       "baseline_group": "C_constant",
       "ci_status": "pending",
-      "complete_path_inventory": false,
+      "complete_path_inventory": true,
       "id": "SYM-028",
       "kernel_level": "L0",
       "kind": "constant",
-      "missing_obligations": [
-        "public_export_and_consumer_refinement"
+      "missing_obligations": [],
+      "negative_controls": [
+        "misroute_colormap_deepgreen"
       ],
-      "negative_controls": [],
-      "public_api_level": "L0",
+      "public_api_level": "L4",
       "python_module": "rattlecv",
       "rattle_impl_ref": null,
       "required_obligations": [
         "constant_spec_and_export_consistency",
         "public_export_and_consumer_refinement"
       ],
-      "reviewed_spec": false,
-      "spec_ref": "verification/constants_spec.json"
+      "reviewed_spec": true,
+      "spec_ref": "verification/palette-contract.md"
     },
     "COLORMAP_HOT": {
-      "audit_notes": "Value, type and export consistency tested. Formal refinement of export and consumer mappings remains open.",
+      "audit_notes": "Identifier mapping from Python assignment and export through op 187 to the named nine-stop RGB palette. No image algorithm or external palette equivalence claim.",
       "backend": "none",
       "baseline_group": "C_constant",
       "ci_status": "pending",
-      "complete_path_inventory": false,
+      "complete_path_inventory": true,
       "id": "SYM-029",
       "kernel_level": "L0",
       "kind": "constant",
-      "missing_obligations": [
-        "public_export_and_consumer_refinement"
+      "missing_obligations": [],
+      "negative_controls": [
+        "misroute_colormap_hot"
       ],
-      "negative_controls": [],
-      "public_api_level": "L0",
+      "public_api_level": "L4",
       "python_module": "rattlecv",
       "rattle_impl_ref": null,
       "required_obligations": [
         "constant_spec_and_export_consistency",
         "public_export_and_consumer_refinement"
       ],
-      "reviewed_spec": false,
-      "spec_ref": "verification/constants_spec.json"
+      "reviewed_spec": true,
+      "spec_ref": "verification/palette-contract.md"
     },
     "COLORMAP_HSV": {
-      "audit_notes": "Value, type and export consistency tested. Formal refinement of export and consumer mappings remains open.",
+      "audit_notes": "Identifier mapping from Python assignment and export through op 187 to the named nine-stop RGB palette. No image algorithm or external palette equivalence claim.",
       "backend": "none",
       "baseline_group": "C_constant",
       "ci_status": "pending",
-      "complete_path_inventory": false,
+      "complete_path_inventory": true,
       "id": "SYM-030",
       "kernel_level": "L0",
       "kind": "constant",
-      "missing_obligations": [
-        "public_export_and_consumer_refinement"
+      "missing_obligations": [],
+      "negative_controls": [
+        "misroute_colormap_hsv"
       ],
-      "negative_controls": [],
-      "public_api_level": "L0",
+      "public_api_level": "L4",
       "python_module": "rattlecv",
       "rattle_impl_ref": null,
       "required_obligations": [
         "constant_spec_and_export_consistency",
         "public_export_and_consumer_refinement"
       ],
-      "reviewed_spec": false,
-      "spec_ref": "verification/constants_spec.json"
+      "reviewed_spec": true,
+      "spec_ref": "verification/palette-contract.md"
     },
     "COLORMAP_INFERNO": {
-      "audit_notes": "Value, type and export consistency tested. Formal refinement of export and consumer mappings remains open.",
+      "audit_notes": "Identifier mapping from Python assignment and export through op 187 to the named nine-stop RGB palette. No image algorithm or external palette equivalence claim.",
       "backend": "none",
       "baseline_group": "C_constant",
       "ci_status": "pending",
-      "complete_path_inventory": false,
+      "complete_path_inventory": true,
       "id": "SYM-031",
       "kernel_level": "L0",
       "kind": "constant",
-      "missing_obligations": [
-        "public_export_and_consumer_refinement"
+      "missing_obligations": [],
+      "negative_controls": [
+        "misroute_colormap_inferno"
       ],
-      "negative_controls": [],
-      "public_api_level": "L0",
+      "public_api_level": "L4",
       "python_module": "rattlecv",
       "rattle_impl_ref": null,
       "required_obligations": [
         "constant_spec_and_export_consistency",
         "public_export_and_consumer_refinement"
       ],
-      "reviewed_spec": false,
-      "spec_ref": "verification/constants_spec.json"
+      "reviewed_spec": true,
+      "spec_ref": "verification/palette-contract.md"
     },
     "COLORMAP_JET": {
-      "audit_notes": "Value, type and export consistency tested. Formal refinement of export and consumer mappings remains open.",
+      "audit_notes": "Identifier mapping from Python assignment and export through op 187 to the named nine-stop RGB palette. No image algorithm or external palette equivalence claim.",
       "backend": "none",
       "baseline_group": "C_constant",
       "ci_status": "pending",
-      "complete_path_inventory": false,
+      "complete_path_inventory": true,
       "id": "SYM-032",
       "kernel_level": "L0",
       "kind": "constant",
-      "missing_obligations": [
-        "public_export_and_consumer_refinement"
+      "missing_obligations": [],
+      "negative_controls": [
+        "misroute_colormap_jet"
       ],
-      "negative_controls": [],
-      "public_api_level": "L0",
+      "public_api_level": "L4",
       "python_module": "rattlecv",
       "rattle_impl_ref": null,
       "required_obligations": [
         "constant_spec_and_export_consistency",
         "public_export_and_consumer_refinement"
       ],
-      "reviewed_spec": false,
-      "spec_ref": "verification/constants_spec.json"
+      "reviewed_spec": true,
+      "spec_ref": "verification/palette-contract.md"
     },
     "COLORMAP_MAGMA": {
-      "audit_notes": "Value, type and export consistency tested. Formal refinement of export and consumer mappings remains open.",
+      "audit_notes": "Identifier mapping from Python assignment and export through op 187 to the named nine-stop RGB palette. No image algorithm or external palette equivalence claim.",
       "backend": "none",
       "baseline_group": "C_constant",
       "ci_status": "pending",
-      "complete_path_inventory": false,
+      "complete_path_inventory": true,
       "id": "SYM-033",
       "kernel_level": "L0",
       "kind": "constant",
-      "missing_obligations": [
-        "public_export_and_consumer_refinement"
+      "missing_obligations": [],
+      "negative_controls": [
+        "misroute_colormap_magma"
       ],
-      "negative_controls": [],
-      "public_api_level": "L0",
+      "public_api_level": "L4",
       "python_module": "rattlecv",
       "rattle_impl_ref": null,
       "required_obligations": [
         "constant_spec_and_export_consistency",
         "public_export_and_consumer_refinement"
       ],
-      "reviewed_spec": false,
-      "spec_ref": "verification/constants_spec.json"
+      "reviewed_spec": true,
+      "spec_ref": "verification/palette-contract.md"
     },
     "COLORMAP_OCEAN": {
-      "audit_notes": "Value, type and export consistency tested. Formal refinement of export and consumer mappings remains open.",
+      "audit_notes": "Identifier mapping from Python assignment and export through op 187 to the named nine-stop RGB palette. No image algorithm or external palette equivalence claim.",
       "backend": "none",
       "baseline_group": "C_constant",
       "ci_status": "pending",
-      "complete_path_inventory": false,
+      "complete_path_inventory": true,
       "id": "SYM-034",
       "kernel_level": "L0",
       "kind": "constant",
-      "missing_obligations": [
-        "public_export_and_consumer_refinement"
+      "missing_obligations": [],
+      "negative_controls": [
+        "misroute_colormap_ocean"
       ],
-      "negative_controls": [],
-      "public_api_level": "L0",
+      "public_api_level": "L4",
       "python_module": "rattlecv",
       "rattle_impl_ref": null,
       "required_obligations": [
         "constant_spec_and_export_consistency",
         "public_export_and_consumer_refinement"
       ],
-      "reviewed_spec": false,
-      "spec_ref": "verification/constants_spec.json"
+      "reviewed_spec": true,
+      "spec_ref": "verification/palette-contract.md"
     },
     "COLORMAP_PARULA": {
-      "audit_notes": "Value, type and export consistency tested. Formal refinement of export and consumer mappings remains open.",
+      "audit_notes": "Identifier mapping from Python assignment and export through op 187 to the named nine-stop RGB palette. No image algorithm or external palette equivalence claim.",
       "backend": "none",
       "baseline_group": "C_constant",
       "ci_status": "pending",
-      "complete_path_inventory": false,
+      "complete_path_inventory": true,
       "id": "SYM-035",
       "kernel_level": "L0",
       "kind": "constant",
-      "missing_obligations": [
-        "public_export_and_consumer_refinement"
+      "missing_obligations": [],
+      "negative_controls": [
+        "misroute_colormap_parula"
       ],
-      "negative_controls": [],
-      "public_api_level": "L0",
+      "public_api_level": "L4",
       "python_module": "rattlecv",
       "rattle_impl_ref": null,
       "required_obligations": [
         "constant_spec_and_export_consistency",
         "public_export_and_consumer_refinement"
       ],
-      "reviewed_spec": false,
-      "spec_ref": "verification/constants_spec.json"
+      "reviewed_spec": true,
+      "spec_ref": "verification/palette-contract.md"
     },
     "COLORMAP_PINK": {
-      "audit_notes": "Value, type and export consistency tested. Formal refinement of export and consumer mappings remains open.",
+      "audit_notes": "Identifier mapping from Python assignment and export through op 187 to the named nine-stop RGB palette. No image algorithm or external palette equivalence claim.",
       "backend": "none",
       "baseline_group": "C_constant",
       "ci_status": "pending",
-      "complete_path_inventory": false,
+      "complete_path_inventory": true,
       "id": "SYM-036",
       "kernel_level": "L0",
       "kind": "constant",
-      "missing_obligations": [
-        "public_export_and_consumer_refinement"
+      "missing_obligations": [],
+      "negative_controls": [
+        "misroute_colormap_pink"
       ],
-      "negative_controls": [],
-      "public_api_level": "L0",
+      "public_api_level": "L4",
       "python_module": "rattlecv",
       "rattle_impl_ref": null,
       "required_obligations": [
         "constant_spec_and_export_consistency",
         "public_export_and_consumer_refinement"
       ],
-      "reviewed_spec": false,
-      "spec_ref": "verification/constants_spec.json"
+      "reviewed_spec": true,
+      "spec_ref": "verification/palette-contract.md"
     },
     "COLORMAP_PLASMA": {
-      "audit_notes": "Value, type and export consistency tested. Formal refinement of export and consumer mappings remains open.",
+      "audit_notes": "Identifier mapping from Python assignment and export through op 187 to the named nine-stop RGB palette. No image algorithm or external palette equivalence claim.",
       "backend": "none",
       "baseline_group": "C_constant",
       "ci_status": "pending",
-      "complete_path_inventory": false,
+      "complete_path_inventory": true,
       "id": "SYM-037",
       "kernel_level": "L0",
       "kind": "constant",
-      "missing_obligations": [
-        "public_export_and_consumer_refinement"
+      "missing_obligations": [],
+      "negative_controls": [
+        "misroute_colormap_plasma"
       ],
-      "negative_controls": [],
-      "public_api_level": "L0",
+      "public_api_level": "L4",
       "python_module": "rattlecv",
       "rattle_impl_ref": null,
       "required_obligations": [
         "constant_spec_and_export_consistency",
         "public_export_and_consumer_refinement"
       ],
-      "reviewed_spec": false,
-      "spec_ref": "verification/constants_spec.json"
+      "reviewed_spec": true,
+      "spec_ref": "verification/palette-contract.md"
     },
     "COLORMAP_RAINBOW": {
-      "audit_notes": "Value, type and export consistency tested. Formal refinement of export and consumer mappings remains open.",
+      "audit_notes": "Identifier mapping from Python assignment and export through op 187 to the named nine-stop RGB palette. No image algorithm or external palette equivalence claim.",
       "backend": "none",
       "baseline_group": "C_constant",
       "ci_status": "pending",
-      "complete_path_inventory": false,
+      "complete_path_inventory": true,
       "id": "SYM-038",
       "kernel_level": "L0",
       "kind": "constant",
-      "missing_obligations": [
-        "public_export_and_consumer_refinement"
+      "missing_obligations": [],
+      "negative_controls": [
+        "misroute_colormap_rainbow"
       ],
-      "negative_controls": [],
-      "public_api_level": "L0",
+      "public_api_level": "L4",
       "python_module": "rattlecv",
       "rattle_impl_ref": null,
       "required_obligations": [
         "constant_spec_and_export_consistency",
         "public_export_and_consumer_refinement"
       ],
-      "reviewed_spec": false,
-      "spec_ref": "verification/constants_spec.json"
+      "reviewed_spec": true,
+      "spec_ref": "verification/palette-contract.md"
     },
     "COLORMAP_SPRING": {
-      "audit_notes": "Value, type and export consistency tested. Formal refinement of export and consumer mappings remains open.",
+      "audit_notes": "Identifier mapping from Python assignment and export through op 187 to the named nine-stop RGB palette. No image algorithm or external palette equivalence claim.",
       "backend": "none",
       "baseline_group": "C_constant",
       "ci_status": "pending",
-      "complete_path_inventory": false,
+      "complete_path_inventory": true,
       "id": "SYM-039",
       "kernel_level": "L0",
       "kind": "constant",
-      "missing_obligations": [
-        "public_export_and_consumer_refinement"
+      "missing_obligations": [],
+      "negative_controls": [
+        "misroute_colormap_spring"
       ],
-      "negative_controls": [],
-      "public_api_level": "L0",
+      "public_api_level": "L4",
       "python_module": "rattlecv",
       "rattle_impl_ref": null,
       "required_obligations": [
         "constant_spec_and_export_consistency",
         "public_export_and_consumer_refinement"
       ],
-      "reviewed_spec": false,
-      "spec_ref": "verification/constants_spec.json"
+      "reviewed_spec": true,
+      "spec_ref": "verification/palette-contract.md"
     },
     "COLORMAP_SUMMER": {
-      "audit_notes": "Value, type and export consistency tested. Formal refinement of export and consumer mappings remains open.",
+      "audit_notes": "Identifier mapping from Python assignment and export through op 187 to the named nine-stop RGB palette. No image algorithm or external palette equivalence claim.",
       "backend": "none",
       "baseline_group": "C_constant",
       "ci_status": "pending",
-      "complete_path_inventory": false,
+      "complete_path_inventory": true,
       "id": "SYM-040",
       "kernel_level": "L0",
       "kind": "constant",
-      "missing_obligations": [
-        "public_export_and_consumer_refinement"
+      "missing_obligations": [],
+      "negative_controls": [
+        "misroute_colormap_summer"
       ],
-      "negative_controls": [],
-      "public_api_level": "L0",
+      "public_api_level": "L4",
       "python_module": "rattlecv",
       "rattle_impl_ref": null,
       "required_obligations": [
         "constant_spec_and_export_consistency",
         "public_export_and_consumer_refinement"
       ],
-      "reviewed_spec": false,
-      "spec_ref": "verification/constants_spec.json"
+      "reviewed_spec": true,
+      "spec_ref": "verification/palette-contract.md"
     },
     "COLORMAP_TURBO": {
-      "audit_notes": "Value, type and export consistency tested. Formal refinement of export and consumer mappings remains open.",
+      "audit_notes": "Identifier mapping from Python assignment and export through op 187 to the named nine-stop RGB palette. No image algorithm or external palette equivalence claim.",
       "backend": "none",
       "baseline_group": "C_constant",
       "ci_status": "pending",
-      "complete_path_inventory": false,
+      "complete_path_inventory": true,
       "id": "SYM-041",
       "kernel_level": "L0",
       "kind": "constant",
-      "missing_obligations": [
-        "public_export_and_consumer_refinement"
+      "missing_obligations": [],
+      "negative_controls": [
+        "misroute_colormap_turbo"
       ],
-      "negative_controls": [],
-      "public_api_level": "L0",
+      "public_api_level": "L4",
       "python_module": "rattlecv",
       "rattle_impl_ref": null,
       "required_obligations": [
         "constant_spec_and_export_consistency",
         "public_export_and_consumer_refinement"
       ],
-      "reviewed_spec": false,
-      "spec_ref": "verification/constants_spec.json"
+      "reviewed_spec": true,
+      "spec_ref": "verification/palette-contract.md"
     },
     "COLORMAP_TWILIGHT": {
-      "audit_notes": "Value, type and export consistency tested. Formal refinement of export and consumer mappings remains open.",
+      "audit_notes": "Identifier mapping from Python assignment and export through op 187 to the named nine-stop RGB palette. No image algorithm or external palette equivalence claim.",
       "backend": "none",
       "baseline_group": "C_constant",
       "ci_status": "pending",
-      "complete_path_inventory": false,
+      "complete_path_inventory": true,
       "id": "SYM-042",
       "kernel_level": "L0",
       "kind": "constant",
-      "missing_obligations": [
-        "public_export_and_consumer_refinement"
+      "missing_obligations": [],
+      "negative_controls": [
+        "misroute_colormap_twilight"
       ],
-      "negative_controls": [],
-      "public_api_level": "L0",
+      "public_api_level": "L4",
       "python_module": "rattlecv",
       "rattle_impl_ref": null,
       "required_obligations": [
         "constant_spec_and_export_consistency",
         "public_export_and_consumer_refinement"
       ],
-      "reviewed_spec": false,
-      "spec_ref": "verification/constants_spec.json"
+      "reviewed_spec": true,
+      "spec_ref": "verification/palette-contract.md"
     },
     "COLORMAP_TWILIGHT_SHIFTED": {
-      "audit_notes": "Value, type and export consistency tested. Formal refinement of export and consumer mappings remains open.",
+      "audit_notes": "Identifier mapping from Python assignment and export through op 187 to the named nine-stop RGB palette. No image algorithm or external palette equivalence claim.",
       "backend": "none",
       "baseline_group": "C_constant",
       "ci_status": "pending",
-      "complete_path_inventory": false,
+      "complete_path_inventory": true,
       "id": "SYM-043",
       "kernel_level": "L0",
       "kind": "constant",
-      "missing_obligations": [
-        "public_export_and_consumer_refinement"
+      "missing_obligations": [],
+      "negative_controls": [
+        "misroute_colormap_twilight_shifted"
       ],
-      "negative_controls": [],
-      "public_api_level": "L0",
+      "public_api_level": "L4",
       "python_module": "rattlecv",
       "rattle_impl_ref": null,
       "required_obligations": [
         "constant_spec_and_export_consistency",
         "public_export_and_consumer_refinement"
       ],
-      "reviewed_spec": false,
-      "spec_ref": "verification/constants_spec.json"
+      "reviewed_spec": true,
+      "spec_ref": "verification/palette-contract.md"
     },
     "COLORMAP_VIRIDIS": {
-      "audit_notes": "Value, type and export consistency tested. Formal refinement of export and consumer mappings remains open.",
+      "audit_notes": "Identifier mapping from Python assignment and export through op 187 to the named nine-stop RGB palette. No image algorithm or external palette equivalence claim.",
       "backend": "none",
       "baseline_group": "C_constant",
       "ci_status": "pending",
-      "complete_path_inventory": false,
+      "complete_path_inventory": true,
       "id": "SYM-044",
       "kernel_level": "L0",
       "kind": "constant",
-      "missing_obligations": [
-        "public_export_and_consumer_refinement"
+      "missing_obligations": [],
+      "negative_controls": [
+        "misroute_colormap_viridis"
       ],
-      "negative_controls": [],
-      "public_api_level": "L0",
+      "public_api_level": "L4",
       "python_module": "rattlecv",
       "rattle_impl_ref": null,
       "required_obligations": [
         "constant_spec_and_export_consistency",
         "public_export_and_consumer_refinement"
       ],
-      "reviewed_spec": false,
-      "spec_ref": "verification/constants_spec.json"
+      "reviewed_spec": true,
+      "spec_ref": "verification/palette-contract.md"
     },
     "COLORMAP_WINTER": {
-      "audit_notes": "Value, type and export consistency tested. Formal refinement of export and consumer mappings remains open.",
+      "audit_notes": "Identifier mapping from Python assignment and export through op 187 to the named nine-stop RGB palette. No image algorithm or external palette equivalence claim.",
       "backend": "none",
       "baseline_group": "C_constant",
       "ci_status": "pending",
-      "complete_path_inventory": false,
+      "complete_path_inventory": true,
       "id": "SYM-045",
       "kernel_level": "L0",
       "kind": "constant",
-      "missing_obligations": [
-        "public_export_and_consumer_refinement"
+      "missing_obligations": [],
+      "negative_controls": [
+        "misroute_colormap_winter"
       ],
-      "negative_controls": [],
-      "public_api_level": "L0",
+      "public_api_level": "L4",
       "python_module": "rattlecv",
       "rattle_impl_ref": null,
       "required_obligations": [
         "constant_spec_and_export_consistency",
         "public_export_and_consumer_refinement"
       ],
-      "reviewed_spec": false,
-      "spec_ref": "verification/constants_spec.json"
+      "reviewed_spec": true,
+      "spec_ref": "verification/palette-contract.md"
     },
     "COLOR_BGR2BGRA": {
       "audit_notes": "Value, type and export consistency tested. Formal refinement of export and consumer mappings remains open.",

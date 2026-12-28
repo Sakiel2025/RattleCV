@@ -101,6 +101,9 @@ def compute_coverage() -> tuple[dict, list[str]]:
     import rattlecv as rcv
     import registry_proof
     import gui_proof
+    import palette_proof
+    palette_digest = palette_proof.verify()
+    print("PALETTE_PROOF preset_mapping 22 22 " + palette_digest)
     import records_proof
     records_digest = records_proof.verify()
     print("RECORDS_PROOF records 4 8 " + records_digest)
@@ -247,6 +250,13 @@ def compute_coverage() -> tuple[dict, list[str]]:
                 if ob.get("backend") != "python" or name not in set(groups["B"]):
                     errors.append(f"{name}: wrong Python operator backend")
                     continue
+            elif name in palette_proof.CONTROLS:
+                contract, digest = "palette", palette_digest
+                controls = palette_proof.CONTROLS[name]
+                required = ["constant_spec_and_export_consistency", "public_export_and_consumer_refinement"]
+                if name not in const_verified:
+                    errors.append(f"{name}: constant binding missing")
+                    continue
             elif name in records_proof.CONTROLS:
                 contract, digest = "records", records_digest
                 controls = records_proof.CONTROLS[name]
@@ -269,7 +279,7 @@ def compute_coverage() -> tuple[dict, list[str]]:
                 errors.append(f"{name}: mismatched public proof declaration")
                 continue
             if ci_status == "verified":
-                # Bind the pure Python operation to its own proof inputs.
+                # Each backend binds its own public proof inputs.
                 record = json.loads((ROOT / f"verification/{contract}_run.json").read_bytes())
                 if (record.get(contract + "_digest") != digest
                         or record.get("run_id") != ob.get("public_run_id")

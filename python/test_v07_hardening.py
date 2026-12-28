@@ -110,6 +110,28 @@ class MorphologyLaneTests(unittest.TestCase):
                                                           reduction(windows, axis=(-2, -1)))
 
 
+class PaletteContractTests(unittest.TestCase):
+    @unittest.skipUnless(sys.platform.startswith("linux"), "requires Linux ExtraWorker")
+    def test_all_native_palette_values(self):
+        # Independent scalar interpolation from the reviewed named stops.
+        pixels = np.arange(256, dtype=np.uint8).reshape(16, 16)
+        spec = (ROOT / "verification/palette_stops.txt").read_text(encoding="utf8")
+        with rcv.ExtraWorker() as worker:
+            for line in spec.splitlines():
+                name, *colors = line.split()
+                stops = [bytes.fromhex(color) for color in colors]
+                rows = []
+                for k in range(255):
+                    j, f = divmod(k, 32)
+                    rows.append([(a*(32-f)+b*f+16)//32 for a, b in zip(stops[j], stops[j+1])])
+                rows.append(list(stops[-1]))
+                expected = np.array(rows, dtype=np.uint8).reshape(16, 16, 3)
+                for route in (None, worker):
+                    with self.subTest(name=name, persistent=route is not None):
+                        got = rcv.apply_color_map(pixels, getattr(rcv, "COLORMAP_" + name), worker=route)
+                        np.testing.assert_array_equal(got, expected)
+
+
 class Rect32WireTests(unittest.TestCase):
     A = (1, 2, 0x12345678, 0xffffffff)
     B = (5, 6, 7, 8)

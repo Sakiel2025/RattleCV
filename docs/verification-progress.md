@@ -30,6 +30,10 @@ Two [batch contracts](../verification/batch-contract.md) also await CI. The enco
 
 Four [class contracts](../verification/records-contract.md) await CI. Ordered conversion traces include the state at each possible failure. The class inventory now records direct writes to public instance fields separately from annotations and properties. Dynamic attribute creation remains outside that scan.
 
+## Palette identifier candidates
+
+The [22 preset mappings](../verification/palette-contract.md) now have a restricted source derivation and one native branch substitution per preset. WSL checked all 256 intensities on both routes for each preset. This contributes no algorithm-level proof for apply_color_map.
+
 ## Op 42 refinement
 
 The [wire checker](../verification/wire_proof.py) now checks integer guards, opcode reachability, one-shot framing, all positive read partitions and C buffer offsets for the 38-byte request and one-byte reply. All twelve mutations were rejected in [#133](https://github.com/Sakiel2025/RattleCV/actions/runs/52118600500). The full audit also confirmed 70 kernel controls. The [geometry checker](../verification/rect_geometry.py) independently verifies 169 order types using symbolic cell areas. See the [remaining assumptions](../verification/trusted_base.md#6-symbolic-frame-lemma-for-op-42). A [worker check](../verification/worker_proof.py) derives buffer provenance and rejects seven mutations. Running `python3 verification/rect_linux.py` in WSL exercised 1,352 calls across both real transports with an independent rational oracle. The Linux hardening suite now includes these calls, and the full-run auditor requires all five op 42 log markers. Selection checks distinguish overrides and mixed artifacts. This adds no public-complete operator.

@@ -16,8 +16,8 @@
       "total": 551
     },
     "public_complete_pending": {
-      "passed": 11,
-      "ratio": 0.019964,
+      "passed": 33,
+      "ratio": 0.059891,
       "total": 551
     },
     "public_complete_verified": {
@@ -40,8 +40,8 @@
         "total": 551
       },
       "public_complete_pending": {
-        "passed": 11,
-        "ratio": 0.019964,
+        "passed": 33,
+        "ratio": 0.059891,
         "total": 551
       },
       "public_complete_verified": {
@@ -102,8 +102,8 @@
       "total": 33
     },
     "C_constant_pending": {
-      "passed": 0,
-      "ratio": 0.0,
+      "passed": 22,
+      "ratio": 0.134969,
       "total": 163
     },
     "C_constant_verified": {
@@ -188,6 +188,28 @@
   },
   "negative_controls_registered": 70,
   "public_complete_pending_symbols": [
+    "COLORMAP_AUTUMN",
+    "COLORMAP_BONE",
+    "COLORMAP_CIVIDIS",
+    "COLORMAP_COOL",
+    "COLORMAP_DEEPGREEN",
+    "COLORMAP_HOT",
+    "COLORMAP_HSV",
+    "COLORMAP_INFERNO",
+    "COLORMAP_JET",
+    "COLORMAP_MAGMA",
+    "COLORMAP_OCEAN",
+    "COLORMAP_PARULA",
+    "COLORMAP_PINK",
+    "COLORMAP_PLASMA",
+    "COLORMAP_RAINBOW",
+    "COLORMAP_SPRING",
+    "COLORMAP_SUMMER",
+    "COLORMAP_TURBO",
+    "COLORMAP_TWILIGHT",
+    "COLORMAP_TWILIGHT_SHIFTED",
+    "COLORMAP_VIRIDIS",
+    "COLORMAP_WINTER",
     "DMatch",
     "Frame",
     "KeyPoint",
