@@ -6,9 +6,9 @@
 
 | 固定范围 | 已验收的完整契约 | 待验收 | 距目标还差 |
 |---|---:|---:|---:|
-| 非 Python 组合算子 | 5/266（1.88%） | 9 | 261 |
-| 全部算子 | 7/312（2.24%） | 13 | 305 |
-| 全部公开符号 | 23/551（4.17%） | 100 | 528 |
+| 非 Python 组合算子 | 5/266（1.88%） | 11 | 261 |
+| 全部算子 | 7/312（2.24%） | 15 | 305 |
+| 全部公开符号 | 23/551（4.17%） | 102 | 528 |
 
 三个范围逐层包含，不能相加。待验收项仍计入缺口。只有公开接口的完整契约通过验收，才计入已验收列。
 
@@ -16,7 +16,7 @@
 
 | 契约类型 | 已验收 | 待验收 |
 |---|---:|---:|
-| 非组合算子 | 5/266 | 9 |
+| 非组合算子 | 5/266 | 11 |
 | Python 组合算子 | 2/46 | 4 |
 | 常量 | 0/163 | 87 |
 | 类 | 4/33 | 0 |
@@ -24,11 +24,11 @@
 | 调试 | 0/8 | 0 |
 | 管理接口 | 3/3 | 0 |
 
-**待验收算子**　`bitwise_and`、`bitwise_not`、`bitwise_or`、`bitwise_xor`、`clip_line`、`clip_rect`、`count_non_zero`、`get_optimal_dft_size`、`have_image_reader`、`have_image_writer`、`letterbox_unmap_rect`、`rect32_iou_above`、`swap_rb`
+**待验收算子**　`bitwise_and`、`bitwise_not`、`bitwise_or`、`bitwise_xor`、`clip_line`、`clip_rect`、`count_non_zero`、`get_optimal_dft_size`、`have_image_reader`、`have_image_writer`、`in_range`、`letterbox_unmap_rect`、`lut`、`rect32_iou_above`、`swap_rb`
 
 内核功能证明已验收 **43/266**。这项单独统计，不直接计入上方三个目标。
 
-**已有内核证明、尚未验收公开契约的算子共 38 项**，其中 9 项待验收。
+**已有内核证明、尚未验收公开契约的算子共 38 项**，其中 11 项待验收。
 
 <details><summary>展开优先处理的算子名单</summary>
 
@@ -45,6 +45,8 @@
 **优先批次一**　[变长字节数组契约](../verification/array-contract.md)覆盖 `swap_rb` 和 `count_non_zero` 的参数检查、数组布局、分段读写、内核调用及结果解码。Linux 对照包含负步长、空数组、跨缓冲区请求和连续复用工作进程。按数组接口的索引语义验证，不包含 NumPy 底层实现。
 
 **优先批次二**　[位运算契约](../verification/bitwise-contract.md)覆盖与、或、异或、取反，包含无掩码、逐像素掩码和逐元素掩码。已检查 8 个错误变体和 184 个 Linux 用例。带掩码路径在发送前检查掩码元素数和通道数，非法尺寸不再传入工作进程。
+
+**优先批次三**　[查找表与范围契约](../verification/lookup-contract.md)覆盖 `lut` 的共享 256 项表和平面 3×256 表两条路由，以及 `in_range` 的单通道和三通道闭区间掩码。已检查 5 个错误变体和 114 个 Linux 用例，样本覆盖全部 256 个字节值。空的三通道图像不进入工作进程。
 
 ## 当前阻塞
 

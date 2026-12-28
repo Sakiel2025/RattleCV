@@ -10143,7 +10143,7 @@
       "spec_ref": null
     },
     "in_range": {
-      "audit_notes": "Phase 2 Batch 4: Complete L4 ElemSpec/in_range_pix proof for both 1-channel and 3-channel HWC3 paths + wrong_in_range negative control. Python/IPC wrapper still unproved.",
+      "audit_notes": "Shared table op 82, planar table op 193 and range op 81. Closed intervals and channel-major table addresses. See lookup-contract.md for limits and fault scope.",
       "backend": "cvextra",
       "baseline_group": "A2",
       "ci_status": "verified",
@@ -10152,13 +10152,13 @@
       "id": "SYM-401",
       "kernel_level": "L4",
       "kind": "operator",
-      "missing_obligations": [
-        "public_python_ipc_contract_refinement"
-      ],
+      "missing_obligations": [],
       "negative_controls": [
         "wrong_in_range"
       ],
-      "public_api_level": "L0",
+      "public_api_level": "L4",
+      "public_ci_status": "pending",
+      "public_spec_ref": "verification/lookup-contract.md",
       "python_module": "rattlecv._imgproc",
       "rattle_impl_ref": "vision/src/lib.rt::in_range_u8",
       "required_obligations": [
@@ -10633,7 +10633,7 @@
       "spec_ref": null
     },
     "lut": {
-      "audit_notes": "Phase 2 Batch 1: Complete L4 functional proofs for both single-channel lut_u8 (ElemSpec / lut_spec) and 3-channel lut_u8_3ch (Lut3Ch) + wrong_lut negative control.",
+      "audit_notes": "Shared table op 82, planar table op 193 and range op 81. Closed intervals and channel-major table addresses. See lookup-contract.md for limits and fault scope.",
       "backend": "cvextra",
       "baseline_group": "A2",
       "ci_status": "verified",
@@ -10642,13 +10642,13 @@
       "id": "SYM-419",
       "kernel_level": "L4",
       "kind": "operator",
-      "missing_obligations": [
-        "public_python_ipc_contract_refinement"
-      ],
+      "missing_obligations": [],
       "negative_controls": [
         "wrong_lut"
       ],
-      "public_api_level": "L0",
+      "public_api_level": "L4",
+      "public_ci_status": "pending",
+      "public_spec_ref": "verification/lookup-contract.md",
       "python_module": "rattlecv._imgproc",
       "rattle_impl_ref": "vision/src/lib.rt::lut_u8",
       "required_obligations": [

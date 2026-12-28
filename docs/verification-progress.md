@@ -22,13 +22,13 @@ Runs #139–144 succeeded. [Run #144](https://github.com/Sakiel2025/RattleCV/act
 
 | Frozen set | Accepted public contracts | Pending | Remaining |
 |---|---:|---:|---:|
-| Non-composite operators | 5/266 (1.88%) | 9 | 261 |
-| All operators | 7/312 (2.24%) | 13 | 305 |
-| All public symbols | 23/551 (4.17%) | 100 | 528 |
+| Non-composite operators | 5/266 (1.88%) | 11 | 261 |
+| All operators | 7/312 (2.24%) | 15 | 305 |
+| All public symbols | 23/551 (4.17%) | 102 | 528 |
 
 | Contract family | Accepted | Pending |
 |---|---:|---:|
-| Non-composite operators | 5/266 | 9 |
+| Non-composite operators | 5/266 | 11 |
 | Python operators | 2/46 | 4 |
 | Constants | 0/163 | 87 |
 | Classes | 4/33 | 0 |
@@ -41,6 +41,8 @@ Public evidence runs  [52073753176](https://github.com/Sakiel2025/RattleCV/actio
 <!-- public-coverage:end -->
 
 The empty three-channel LUT now returns an empty image on both transports. Invalid mask sizes are rejected before IPC. The shared wrapper digest changed, so 94 previously accepted contracts require a new full audit.
+
+[Lookup tables and range masks](../verification/lookup-contract.md) cover `lut` through the shared and planar table routes and `in_range` for one and three channels with closed bounds. The audit requires five mutations and 114 Linux cases.
 
 [Bitwise routes](../verification/bitwise-contract.md) cover four public operators including spatial and per-element masks. The audit requires eight mutations and 184 Linux cases.
 

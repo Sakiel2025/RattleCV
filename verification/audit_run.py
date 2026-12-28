@@ -153,6 +153,7 @@ def main():
         ("clipline", "CLIPLINE_PROOF interval 1 4"),
         ("array", "ARRAY_PROOF byte_stream 2 7"),
         ("bitwise", "BITWISE_PROOF mask_layout 4 8"),
+        ("lookup", "LOOKUP_PROOF table_address 2 5"),
         ("options", "OPTIONS_PROOF dispatch 13 13"),
         ("localui", "LOCALUI_PROOF queue_snapshot 5 9"),
         ("rect16", "RECT16_PROOF optional_rect 2 4"),
@@ -169,6 +170,8 @@ def main():
                 test_src = subprocess.check_output(["git", "show", revision+":verification/bitwise_linux.py"], cwd=ROOT)
                 expected_count = 184 if b"count, 184" in test_src else 168
                 require(logs["verify"].count(f"BITWISE_LINUX {expected_count}") == 1, "Missing bitwise checks")
+            if backend == "lookup":
+                require(logs["verify"].count("LOOKUP_LINUX 114") == 1, "Missing lookup checks")
             if backend == "morph":
                 require(logs["verify"].count("MORPH_LINUX 11907") == 1, "Missing morphology checks")
             if backend == "rect16":
