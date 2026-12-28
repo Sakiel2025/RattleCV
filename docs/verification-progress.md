@@ -3,7 +3,7 @@
 - **Branch**: `verify/functional-coverage-100`
 - **Base commit (`main`)**: `23dea0c54d90cc5d6b48016689f342da3f88eda2`
 
-## Coverage snapshot for `61bd652` (2026-12-27)
+## Coverage snapshot for `61bd652` (2026-12-28)
 
 | Run | Revision | L4 kernels out of 266 | Negative controls | Evidence |
 |---|---|---:|---:|---|
@@ -14,25 +14,27 @@
 
 The 43 audited kernel proofs cover 16.17% of the 266 non-composite operators and 13.78% of all 312 operators. The [generated report](../verification/reports/latest.md) matches the archived inputs for #132. [#131](https://github.com/Sakiel2025/RattleCV/actions/runs/52108359376) also passed its audit with 69 controls.
 
+Runs #134–138 passed all 17 jobs and 70 kernel negative controls each. Run #138 qualified 33 additional public symbols. Transport inputs subsequently changed, so rect32_iou_above awaits revalidation.
+
 <!-- public-coverage:start -->
 
 | Frozen set | Accepted public contracts | Pending | Remaining |
 |---|---:|---:|---:|
 | Non-composite operators | 0/266 (0.00%) | 6 | 266 |
-| All operators | 0/312 (0.00%) | 11 | 312 |
-| All public symbols | 5/551 (0.91%) | 57 | 546 |
+| All operators | 5/312 (1.60%) | 6 | 307 |
+| All public symbols | 38/551 (6.90%) | 24 | 513 |
 
 | Contract family | Accepted | Pending |
 |---|---:|---:|
 | Non-composite operators | 0/266 | 6 |
-| Python operators | 0/46 | 5 |
-| Constants | 0/163 | 35 |
-| Classes | 0/33 | 4 |
+| Python operators | 5/46 | 0 |
+| Constants | 22/163 | 13 |
+| Classes | 4/33 | 0 |
 | GUI | 4/32 | 5 |
 | Debug | 0/8 | 0 |
-| Registry queries | 1/3 | 2 |
+| Registry queries | 3/3 | 0 |
 
-Public evidence runs  [52073753176](https://github.com/Sakiel2025/RattleCV/actions/runs/52073753176) (1) · [52108904262](https://github.com/Sakiel2025/RattleCV/actions/runs/52108904262) (4)
+Public evidence runs  [52073753176](https://github.com/Sakiel2025/RattleCV/actions/runs/52073753176) (1) · [52108904262](https://github.com/Sakiel2025/RattleCV/actions/runs/52108904262) (4) · [52205880189](https://github.com/Sakiel2025/RattleCV/actions/runs/52205880189) (33)
 
 <!-- public-coverage:end -->
 

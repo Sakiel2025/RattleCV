@@ -16,13 +16,13 @@
       "total": 551
     },
     "public_complete_pending": {
-      "passed": 57,
-      "ratio": 0.103448,
+      "passed": 24,
+      "ratio": 0.043557,
       "total": 551
     },
     "public_complete_verified": {
-      "passed": 5,
-      "ratio": 0.009074,
+      "passed": 38,
+      "ratio": 0.068966,
       "total": 551
     },
     "total_live_exports": 551
@@ -40,13 +40,13 @@
         "total": 551
       },
       "public_complete_pending": {
-        "passed": 57,
-        "ratio": 0.103448,
+        "passed": 24,
+        "ratio": 0.043557,
         "total": 551
       },
       "public_complete_verified": {
-        "passed": 5,
-        "ratio": 0.009074,
+        "passed": 38,
+        "ratio": 0.068966,
         "total": 551
       }
     },
@@ -62,13 +62,13 @@
         "total": 312
       },
       "public_complete_pending": {
-        "passed": 11,
-        "ratio": 0.035256,
+        "passed": 6,
+        "ratio": 0.019231,
         "total": 312
       },
       "public_complete_verified": {
-        "passed": 0,
-        "ratio": 0.0,
+        "passed": 5,
+        "ratio": 0.016026,
         "total": 312
       }
     },
@@ -97,23 +97,23 @@
   },
   "group_C_contracts": {
     "C_class_pending": {
+      "passed": 0,
+      "ratio": 0.0,
+      "total": 33
+    },
+    "C_class_verified": {
       "passed": 4,
       "ratio": 0.121212,
       "total": 33
     },
-    "C_class_verified": {
-      "passed": 0,
-      "ratio": 0.0,
-      "total": 33
-    },
     "C_constant_pending": {
-      "passed": 35,
-      "ratio": 0.214724,
+      "passed": 13,
+      "ratio": 0.079755,
       "total": 163
     },
     "C_constant_verified": {
-      "passed": 0,
-      "ratio": 0.0,
+      "passed": 22,
+      "ratio": 0.134969,
       "total": 163
     },
     "C_debug_pending": {
@@ -137,13 +137,13 @@
       "total": 32
     },
     "C_nonfree_api_pending": {
-      "passed": 2,
-      "ratio": 0.666667,
+      "passed": 0,
+      "ratio": 0.0,
       "total": 3
     },
     "C_nonfree_api_verified": {
-      "passed": 1,
-      "ratio": 0.333333,
+      "passed": 3,
+      "ratio": 1.0,
       "total": 3
     }
   },
@@ -214,6 +214,26 @@
     "CMP_LE",
     "CMP_LT",
     "CMP_NE",
+    "REDUCE_AVG",
+    "REDUCE_MAX",
+    "REDUCE_MIN",
+    "REDUCE_SUM",
+    "ROTATE_180",
+    "ROTATE_90_CLOCKWISE",
+    "ROTATE_90_COUNTERCLOCKWISE",
+    "adaptive_classify",
+    "bilinear_q8",
+    "diou_above",
+    "get_window_property",
+    "giou_above",
+    "poll_key",
+    "rect32_iou_above",
+    "save_window_parameters",
+    "soft_nms_score",
+    "wait_key",
+    "wait_key_ex"
+  ],
+  "public_complete_verified_symbols": [
     "COLORMAP_AUTUMN",
     "COLORMAP_BONE",
     "COLORMAP_CIVIDIS",
@@ -240,37 +260,17 @@
     "Frame",
     "KeyPoint",
     "NonFreeAlgorithmError",
-    "REDUCE_AVG",
-    "REDUCE_MAX",
-    "REDUCE_MIN",
-    "REDUCE_SUM",
-    "ROTATE_180",
-    "ROTATE_90_CLOCKWISE",
-    "ROTATE_90_COUNTERCLOCKWISE",
-    "adaptive_classify",
     "algorithm_info",
-    "bilinear_q8",
     "command",
-    "diou_above",
+    "current_ui_framework",
     "encode",
     "get_optimal_dft_size",
-    "get_window_property",
-    "giou_above",
-    "have_image_reader",
-    "have_image_writer",
-    "nonfree_enabled",
-    "poll_key",
-    "rect32_iou_above",
-    "save_window_parameters",
-    "soft_nms_score",
-    "wait_key",
-    "wait_key_ex"
-  ],
-  "public_complete_verified_symbols": [
-    "current_ui_framework",
     "get_trackbar_pos",
     "get_window_image_rect",
+    "have_image_reader",
+    "have_image_writer",
     "list_algorithms",
+    "nonfree_enabled",
     "set_mouse_callback"
   ],
   "schema_version": 4
