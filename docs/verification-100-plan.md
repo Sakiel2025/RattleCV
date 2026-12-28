@@ -45,7 +45,7 @@
 
 ### 试点一，精确 IoU 判定
 
-**2026-12-27 进展**　[协议检查器](../verification/wire_proof.py)已在本地通过 12 个负控。新增检查覆盖输入约束、分派顺序、单次调用结束标记、38 和 40 字节的所有正长度分段读取，以及 C 桥接层 78 种收发计数状态下的缓冲区切片。仍需核对持久工作进程的指针生命周期、错误传递、可执行文件选择和几何规格的完整推导。公开契约暂不计入。
+**2026-12-27 进展**　[协议检查器](../verification/wire_proof.py)已在 [#133](https://github.com/Sakiel2025/RattleCV/actions/runs/52118600500) 通过 12 个协议负控，17 个任务全部成功，另有 70 个内核负控通过日志审计。新增检查覆盖输入约束、分派顺序、单次调用结束标记、38 和 40 字节的所有正长度分段读取，以及 C 桥接层 78 种收发计数状态下的缓冲区切片。[几何检查器](../verification/rect_geometry.py)在本地通过了 169 种端点次序的符号面积恒等式与三个规格变异检查。仍需核对持久工作进程的指针生命周期、错误传递和可执行文件选择。公开契约暂不计入。
 
 沿 [Python 包装](../python/rattlecv/_imgproc.py) 的 `rect32_iou_above` → [op 42](../extra_cli/src/main.rt) → [Rattle 内核](../vision/src/lib.rt) → [AnTT 规格](../vision/specs/Lib.antt) 逐层检查。
 

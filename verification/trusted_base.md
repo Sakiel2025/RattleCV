@@ -58,3 +58,9 @@ Twelve mutations exercise guard bounds, dispatch and field mapping, reply coding
 ## 7. Constant bindings
 
 The restricted evaluator in `verification/constant_bindings.py` derives the type and value of each literal, follows explicit imports in dependency order, and requires exactly one matching public export. It rejects renamed constants even when their values agree. The version is specified by project metadata so a release candidate must agree with the candidate version. Assumptions include Python import semantics and absence of unrelated import-time side effects. The derivations do not establish consumer behavior. See the ByteTrack contract for the separate rank proof and its assumptions.
+
+## 8. Rectangle geometry
+
+Each axis has four endpoints. Compress ties to the same rank and preserve the two strict lower-to-upper inequalities. This gives 13 orders per axis. Each consecutive gap has arbitrary positive length. Half-open cells are disjoint and their areas are formal monomials in the two gap lengths. The checker compares the coefficients of each monomial, including negative coefficients, across all 169 order pairs. This gives the geometric meanings of the two AnTT area expressions and proves the union contains the nonempty first rectangle.
+
+For union area U and denominator q, U and q are positive. Multiplication by Uq therefore preserves strict order, so I/U > p/q exactly when U p < I q. This last step uses the ordered-field law. The checker verifies the corresponding strict comparator in the specification and the worst-case integer bounds. The production implementation is connected by the separately audited AnTT return theorem. Three source mutations exercise the specification link, not the AnTT compiler.
