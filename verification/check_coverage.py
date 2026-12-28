@@ -116,12 +116,28 @@ def compute_coverage(rect42_digest=None) -> tuple[dict, list[str]]:
     import imageopts_proof
     imageopts_digest = imageopts_proof.verify()
     print("IMAGEOPTS_PROOF selector 14 14 " + imageopts_digest)
+    import colors_proof
+    colors_digest = colors_proof.verify()
+    print("COLORS_PROOF routes 27 27 " + colors_digest)
+    import dictionaries_proof
+    dictionaries_digest = dictionaries_proof.verify()
+    print("DICTIONARIES_PROOF rotation 2 2 " + dictionaries_digest)
+    constant_contracts = {}
     import options_proof
     options_digest = options_proof.verify()
     print("OPTIONS_PROOF dispatch 13 13 " + options_digest)
     import palette_proof
     palette_digest = palette_proof.verify()
     print("PALETTE_PROOF preset_mapping 22 22 " + palette_digest)
+    for backend, module, checksum in [
+        ("dictionaries", dictionaries_proof, dictionaries_digest),
+        ("colors", colors_proof, colors_digest), ("imageopts", imageopts_proof, imageopts_digest),
+        ("options", options_proof, options_digest), ("palette", palette_proof, palette_digest),
+    ]:
+        for symbol, labels in module.CONTROLS.items():
+            if symbol in constant_contracts:
+                raise ValueError(f"Duplicate constant contract for {symbol}")
+            constant_contracts[symbol] = backend, checksum, labels
     import records_proof
     records_digest = records_proof.verify()
     print("RECORDS_PROOF records 4 8 " + records_digest)
@@ -306,16 +322,8 @@ def compute_coverage(rect42_digest=None) -> tuple[dict, list[str]]:
                 if ob.get("backend") != "python" or name not in set(groups["B"]):
                     errors.append(f"{name}: wrong Python operator backend")
                     continue
-            elif name in palette_proof.CONTROLS or name in options_proof.CONTROLS or name in imageopts_proof.CONTROLS:
-                if name in imageopts_proof.CONTROLS:
-                    contract, digest = "imageopts", imageopts_digest
-                    controls = imageopts_proof.CONTROLS[name]
-                elif name in palette_proof.CONTROLS:
-                    contract, digest = "palette", palette_digest
-                    controls = palette_proof.CONTROLS[name]
-                else:
-                    contract, digest = "options", options_digest
-                    controls = options_proof.CONTROLS[name]
+            elif name in constant_contracts:
+                contract, digest, controls = constant_contracts[name]
                 required = ["constant_spec_and_export_consistency", "public_export_and_consumer_refinement"]
                 if name not in const_verified:
                     errors.append(f"{name}: constant binding missing")

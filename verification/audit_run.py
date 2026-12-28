@@ -147,6 +147,8 @@ def main():
         ("records", "RECORDS_PROOF records 4 8"),
         ("palette", "PALETTE_PROOF preset_mapping 22 22"),
         ("imageopts", "IMAGEOPTS_PROOF selector 14 14"),
+        ("colors", "COLORS_PROOF routes 27 27"),
+        ("dictionaries", "DICTIONARIES_PROOF rotation 2 2"),
         ("options", "OPTIONS_PROOF dispatch 13 13"),
         ("localui", "LOCALUI_PROOF queue_snapshot 5 9"),
         ("rect16", "RECT16_PROOF optional_rect 2 4"),

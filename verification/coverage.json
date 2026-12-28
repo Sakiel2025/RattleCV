@@ -16,8 +16,8 @@
       "total": 551
     },
     "public_complete_pending": {
-      "passed": 40,
-      "ratio": 0.072595,
+      "passed": 69,
+      "ratio": 0.125227,
       "total": 551
     },
     "public_complete_verified": {
@@ -40,8 +40,8 @@
         "total": 551
       },
       "public_complete_pending": {
-        "passed": 40,
-        "ratio": 0.072595,
+        "passed": 69,
+        "ratio": 0.125227,
         "total": 551
       },
       "public_complete_verified": {
@@ -107,8 +107,8 @@
       "total": 33
     },
     "C_constant_pending": {
-      "passed": 27,
-      "ratio": 0.165644,
+      "passed": 56,
+      "ratio": 0.343558,
       "total": 163
     },
     "C_constant_verified": {
@@ -214,9 +214,38 @@
     "CMP_LE",
     "CMP_LT",
     "CMP_NE",
+    "COLOR_BGR2BGRA",
+    "COLOR_BGR2GRAY",
+    "COLOR_BGR2HSV",
+    "COLOR_BGR2LAB",
+    "COLOR_BGR2RGB",
+    "COLOR_BGR2YCrCb",
+    "COLOR_BGRA2BGR",
+    "COLOR_BGRA2GRAY",
+    "COLOR_GRAY2RGB",
+    "COLOR_HLS2RGB",
+    "COLOR_HSV2BGR",
+    "COLOR_HSV2RGB",
+    "COLOR_LAB2BGR",
+    "COLOR_LAB2RGB",
+    "COLOR_RGB2BGR",
+    "COLOR_RGB2GRAY",
+    "COLOR_RGB2HLS",
+    "COLOR_RGB2HSV",
+    "COLOR_RGB2LAB",
+    "COLOR_RGB2RGBA",
+    "COLOR_RGB2XYZ",
+    "COLOR_RGB2YCrCb",
+    "COLOR_RGBA2GRAY",
+    "COLOR_RGBA2RGB",
+    "COLOR_XYZ2RGB",
+    "COLOR_YCrCb2BGR",
+    "COLOR_YCrCb2RGB",
     "CONTOURS_MATCH_I1",
     "CONTOURS_MATCH_I2",
     "CONTOURS_MATCH_I3",
+    "DICT_5X5_100",
+    "DICT_6X6_250",
     "HISTCMP_BHATTACHARYYA",
     "HISTCMP_CHISQR",
     "HISTCMP_CORREL",
