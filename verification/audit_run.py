@@ -166,7 +166,9 @@ def main():
             if backend == "array":
                 require(logs["verify"].count("ARRAY_LINUX 72") == 1, "Missing byte array checks")
             if backend == "bitwise":
-                require(logs["verify"].count("BITWISE_LINUX 168") == 1, "Missing bitwise checks")
+                test_src = subprocess.check_output(["git", "show", revision+":verification/bitwise_linux.py"], cwd=ROOT)
+                expected_count = 184 if b"count, 184" in test_src else 168
+                require(logs["verify"].count(f"BITWISE_LINUX {expected_count}") == 1, "Missing bitwise checks")
             if backend == "morph":
                 require(logs["verify"].count("MORPH_LINUX 11907") == 1, "Missing morphology checks")
             if backend == "rect16":

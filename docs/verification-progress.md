@@ -22,25 +22,27 @@ Runs #139–144 succeeded. [Run #144](https://github.com/Sakiel2025/RattleCV/act
 
 | Frozen set | Accepted public contracts | Pending | Remaining |
 |---|---:|---:|---:|
-| Non-composite operators | 8/266 (3.01%) | 6 | 258 |
-| All operators | 14/312 (4.49%) | 6 | 298 |
-| All public symbols | 117/551 (21.23%) | 6 | 434 |
+| Non-composite operators | 5/266 (1.88%) | 9 | 261 |
+| All operators | 7/312 (2.24%) | 13 | 305 |
+| All public symbols | 23/551 (4.17%) | 100 | 528 |
 
 | Contract family | Accepted | Pending |
 |---|---:|---:|
-| Non-composite operators | 8/266 | 6 |
-| Python operators | 6/46 | 0 |
-| Constants | 87/163 | 0 |
+| Non-composite operators | 5/266 | 9 |
+| Python operators | 2/46 | 4 |
+| Constants | 0/163 | 87 |
 | Classes | 4/33 | 0 |
 | GUI | 9/32 | 0 |
 | Debug | 0/8 | 0 |
 | Registry queries | 3/3 | 0 |
 
-Public evidence runs  [52073753176](https://github.com/Sakiel2025/RattleCV/actions/runs/52073753176) (1) · [52108904262](https://github.com/Sakiel2025/RattleCV/actions/runs/52108904262) (4) · [52205880189](https://github.com/Sakiel2025/RattleCV/actions/runs/52205880189) (33) · [52267887232](https://github.com/Sakiel2025/RattleCV/actions/runs/52267887232) (79)
+Public evidence runs  [52073753176](https://github.com/Sakiel2025/RattleCV/actions/runs/52073753176) (1) · [52108904262](https://github.com/Sakiel2025/RattleCV/actions/runs/52108904262) (4) · [52205880189](https://github.com/Sakiel2025/RattleCV/actions/runs/52205880189) (8) · [52267887232](https://github.com/Sakiel2025/RattleCV/actions/runs/52267887232) (10)
 
 <!-- public-coverage:end -->
 
-[Bitwise routes](../verification/bitwise-contract.md) cover four public operators including spatial and per-element masks. The audit requires eight mutations and 168 Linux cases.
+The empty three-channel LUT now returns an empty image on both transports. Invalid mask sizes are rejected before IPC. The shared wrapper digest changed, so 94 previously accepted contracts require a new full audit.
+
+[Bitwise routes](../verification/bitwise-contract.md) cover four public operators including spatial and per-element masks. The audit requires eight mutations and 184 Linux cases.
 
 [Variable-length byte streams](../verification/array-contract.md) cover swap_rb and count_non_zero. The check requires seven source mutations and 72 Linux comparisons and validation cases across both transports.
 

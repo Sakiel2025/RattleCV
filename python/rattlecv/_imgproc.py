@@ -162,6 +162,8 @@ def _masked_core_op(np, a, b, mask, sub_op, worker):
         n, ch = int(aa.size), 1
     else:
         raise ValueError("mask shape must match image spatial shape")
+    if not (1 <= n <= 67108864 and 1 <= ch <= 4):
+        raise ValueError("masked operation requires 1..67108864 mask entries and 1..4 channels")
     out = np.empty_like(aa)
     hdr = struct.pack("<HI2H", 156, n, ch, int(sub_op))
     _exec(hdr + aa.tobytes() + bb.tobytes() + mm.ravel().tobytes(), out, worker)
@@ -1726,7 +1728,11 @@ def lut(image, table, *, worker=None):
     if tbl_arr.shape in ((3, 256), (256, 3)) and src.ndim == 3 and src.shape[2] == 3:
         tbl3 = tbl_arr if tbl_arr.shape == (3, 256) else np.ascontiguousarray(tbl_arr.T)
         n_pix = int(src.shape[0] * src.shape[1])
+        if n_pix > 67108864:
+            raise ValueError("three-channel LUT supports at most 67108864 pixels")
         out = np.empty_like(src)
+        if n_pix == 0:
+            return out
         _exec(struct.pack("<HI", 193, n_pix) + tbl3.tobytes() + src.tobytes(), out, worker)
         return out
     tbl = tbl_arr.ravel()

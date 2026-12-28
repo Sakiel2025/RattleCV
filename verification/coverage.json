@@ -16,13 +16,13 @@
       "total": 551
     },
     "public_complete_pending": {
-      "passed": 6,
-      "ratio": 0.010889,
+      "passed": 100,
+      "ratio": 0.181488,
       "total": 551
     },
     "public_complete_verified": {
-      "passed": 117,
-      "ratio": 0.212341,
+      "passed": 23,
+      "ratio": 0.041742,
       "total": 551
     },
     "total_live_exports": 551
@@ -40,13 +40,13 @@
         "total": 551
       },
       "public_complete_pending": {
-        "passed": 6,
-        "ratio": 0.010889,
+        "passed": 100,
+        "ratio": 0.181488,
         "total": 551
       },
       "public_complete_verified": {
-        "passed": 117,
-        "ratio": 0.212341,
+        "passed": 23,
+        "ratio": 0.041742,
         "total": 551
       }
     },
@@ -62,13 +62,13 @@
         "total": 312
       },
       "public_complete_pending": {
-        "passed": 6,
-        "ratio": 0.019231,
+        "passed": 13,
+        "ratio": 0.041667,
         "total": 312
       },
       "public_complete_verified": {
-        "passed": 14,
-        "ratio": 0.044872,
+        "passed": 7,
+        "ratio": 0.022436,
         "total": 312
       }
     },
@@ -84,13 +84,13 @@
         "total": 266
       },
       "public_complete_pending": {
-        "passed": 6,
-        "ratio": 0.022556,
+        "passed": 9,
+        "ratio": 0.033835,
         "total": 266
       },
       "public_complete_verified": {
-        "passed": 8,
-        "ratio": 0.030075,
+        "passed": 5,
+        "ratio": 0.018797,
         "total": 266
       }
     }
@@ -107,13 +107,13 @@
       "total": 33
     },
     "C_constant_pending": {
-      "passed": 0,
-      "ratio": 0.0,
+      "passed": 87,
+      "ratio": 0.533742,
       "total": 163
     },
     "C_constant_verified": {
-      "passed": 87,
-      "ratio": 0.533742,
+      "passed": 0,
+      "ratio": 0.0,
       "total": 163
     },
     "C_debug_pending": {
@@ -208,14 +208,6 @@
   },
   "negative_controls_registered": 70,
   "public_complete_pending_symbols": [
-    "bitwise_and",
-    "bitwise_not",
-    "bitwise_or",
-    "bitwise_xor",
-    "count_non_zero",
-    "swap_rb"
-  ],
-  "public_complete_verified_symbols": [
     "CMP_EQ",
     "CMP_GE",
     "CMP_GT",
@@ -276,13 +268,10 @@
     "CONTOURS_MATCH_I3",
     "DICT_5X5_100",
     "DICT_6X6_250",
-    "DMatch",
-    "Frame",
     "HISTCMP_BHATTACHARYYA",
     "HISTCMP_CHISQR",
     "HISTCMP_CORREL",
     "HISTCMP_INTERSECT",
-    "KeyPoint",
     "MARKER_CROSS",
     "MARKER_DIAMOND",
     "MARKER_SQUARE",
@@ -299,7 +288,6 @@
     "MORPH_OPEN",
     "MORPH_RECT",
     "MORPH_TOPHAT",
-    "NonFreeAlgorithmError",
     "REDUCE_AVG",
     "REDUCE_MAX",
     "REDUCE_MIN",
@@ -307,27 +295,39 @@
     "ROTATE_180",
     "ROTATE_90_CLOCKWISE",
     "ROTATE_90_COUNTERCLOCKWISE",
+    "bitwise_and",
+    "bitwise_not",
+    "bitwise_or",
+    "bitwise_xor",
+    "clip_line",
+    "clip_rect",
+    "count_non_zero",
+    "get_optimal_dft_size",
+    "have_image_reader",
+    "have_image_writer",
+    "letterbox_unmap_rect",
+    "rect32_iou_above",
+    "swap_rb"
+  ],
+  "public_complete_verified_symbols": [
+    "DMatch",
+    "Frame",
+    "KeyPoint",
+    "NonFreeAlgorithmError",
     "adaptive_classify",
     "algorithm_info",
     "bilinear_q8",
-    "clip_line",
-    "clip_rect",
     "command",
     "current_ui_framework",
     "diou_above",
     "encode",
-    "get_optimal_dft_size",
     "get_trackbar_pos",
     "get_window_image_rect",
     "get_window_property",
     "giou_above",
-    "have_image_reader",
-    "have_image_writer",
-    "letterbox_unmap_rect",
     "list_algorithms",
     "nonfree_enabled",
     "poll_key",
-    "rect32_iou_above",
     "save_window_parameters",
     "set_mouse_callback",
     "soft_nms_score",

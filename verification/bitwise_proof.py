@@ -65,6 +65,8 @@ def _masked_core_op(np, a, b, mask, sub_op, worker):
         n, ch = int(aa.size), 1
     else:
         raise ValueError("mask shape must match image spatial shape")
+    if not (1 <= n <= 67108864 and 1 <= ch <= 4):
+        raise ValueError("masked operation requires 1..67108864 mask entries and 1..4 channels")
     out = np.empty_like(aa)
     hdr = struct.pack("<HI2H",156,n,ch,int(sub_op))
     _exec(hdr + aa.tobytes() + bb.tobytes() + mm.ravel().tobytes(), out, worker)

@@ -6,9 +6,9 @@
 
 | 固定范围 | 已验收的完整契约 | 待验收 | 距目标还差 |
 |---|---:|---:|---:|
-| 非 Python 组合算子 | 8/266（3.01%） | 6 | 258 |
-| 全部算子 | 14/312（4.49%） | 6 | 298 |
-| 全部公开符号 | 117/551（21.23%） | 6 | 434 |
+| 非 Python 组合算子 | 5/266（1.88%） | 9 | 261 |
+| 全部算子 | 7/312（2.24%） | 13 | 305 |
+| 全部公开符号 | 23/551（4.17%） | 100 | 528 |
 
 三个范围逐层包含，不能相加。待验收项仍计入缺口。只有公开接口的完整契约通过验收，才计入已验收列。
 
@@ -16,33 +16,35 @@
 
 | 契约类型 | 已验收 | 待验收 |
 |---|---:|---:|
-| 非组合算子 | 8/266 | 6 |
-| Python 组合算子 | 6/46 | 0 |
-| 常量 | 87/163 | 0 |
+| 非组合算子 | 5/266 | 9 |
+| Python 组合算子 | 2/46 | 4 |
+| 常量 | 0/163 | 87 |
 | 类 | 4/33 | 0 |
 | 图形界面 | 9/32 | 0 |
 | 调试 | 0/8 | 0 |
 | 管理接口 | 3/3 | 0 |
 
-**待验收算子**　`bitwise_and`、`bitwise_not`、`bitwise_or`、`bitwise_xor`、`count_non_zero`、`swap_rb`
+**待验收算子**　`bitwise_and`、`bitwise_not`、`bitwise_or`、`bitwise_xor`、`clip_line`、`clip_rect`、`count_non_zero`、`get_optimal_dft_size`、`have_image_reader`、`have_image_writer`、`letterbox_unmap_rect`、`rect32_iou_above`、`swap_rb`
 
 内核功能证明已验收 **43/266**。这项单独统计，不直接计入上方三个目标。
 
-**已有内核证明、尚未验收公开契约的算子共 35 项**，其中 6 项待验收。
+**已有内核证明、尚未验收公开契约的算子共 38 项**，其中 9 项待验收。
 
 <details><summary>展开优先处理的算子名单</summary>
 
-`absdiff`、`add`、`add_weighted`、`bitwise_and`、`bitwise_not`、`bitwise_or`、`bitwise_xor`、`box_blur_3x3`、`compare_mask`、`conv3x3_i32`、`convert_scale_abs`、`count_non_zero`、`crop_roi`、`detect`、`dilate_3x3`、`divide`、`erode_3x3`、`flip`、`gaussian_blur_3x3`、`in_range`、`lut`、`magnitude`、`multiply`、`nms`、`patch_nans`、`pixel_max`、`pixel_min`、`rgb_to_gray`、`rotate`、`scale_add`、`sobel_mag_3x3`、`sqrt`、`subtract`、`swap_rb`、`threshold_binary`
+`absdiff`、`add`、`add_weighted`、`bitwise_and`、`bitwise_not`、`bitwise_or`、`bitwise_xor`、`box_blur_3x3`、`clip_rect`、`compare_mask`、`conv3x3_i32`、`convert_scale_abs`、`count_non_zero`、`crop_roi`、`detect`、`dilate_3x3`、`divide`、`erode_3x3`、`flip`、`gaussian_blur_3x3`、`in_range`、`letterbox_unmap_rect`、`lut`、`magnitude`、`multiply`、`nms`、`patch_nans`、`pixel_max`、`pixel_min`、`rect32_iou_above`、`rgb_to_gray`、`rotate`、`scale_add`、`sobel_mag_3x3`、`sqrt`、`subtract`、`swap_rb`、`threshold_binary`
 
 </details>
 
 <!-- public-coverage:end -->
 
-**2026-12-28 验收结果**　[#144 全量验证](https://github.com/Sakiel2025/RattleCV/actions/runs/52267887232)新增验收 79 项，包括 9 个算子、65 个常量和 5 个图形界面接口。本批待验收已清零，仍有 434 个公开符号未完成完整契约证明。
+**共享文件重验**　修复三通道查找表空图像在工作进程中抛出异常的问题，并在发送前拒绝非法掩码尺寸。共享包装文件的摘要改变，第 144 轮验收的范围中有 94 项须重新核验。历史版本的 117 项与当前版本分开统计。
+
+**第 144 轮历史结果**　[#144 全量验证](https://github.com/Sakiel2025/RattleCV/actions/runs/52267887232)新增验收 79 项，包括 9 个算子、65 个常量和 5 个图形界面接口。本批待验收已清零，仍有 434 个公开符号未完成完整契约证明。
 
 **优先批次一**　[变长字节数组契约](../verification/array-contract.md)覆盖 `swap_rb` 和 `count_non_zero` 的参数检查、数组布局、分段读写、内核调用及结果解码。Linux 对照包含负步长、空数组、跨缓冲区请求和连续复用工作进程。按数组接口的索引语义验证，不包含 NumPy 底层实现。
 
-**优先批次二**　[位运算契约](../verification/bitwise-contract.md)覆盖与、或、异或、取反，包含无掩码、逐像素掩码和逐元素掩码。已检查 8 个错误变体和 168 个 Linux 用例。带掩码路径要求掩码元素数为 1 至 67,108,864，每组 1 至 4 个通道。越界输入可能导致工作进程退出。
+**优先批次二**　[位运算契约](../verification/bitwise-contract.md)覆盖与、或、异或、取反，包含无掩码、逐像素掩码和逐元素掩码。已检查 8 个错误变体和 184 个 Linux 用例。带掩码路径在发送前检查掩码元素数和通道数，非法尺寸不再传入工作进程。
 
 ## 当前阻塞
 
@@ -169,7 +171,7 @@ coverage(S) = count(s in S where passed(s)) / size(S)
 
 <!-- evidence:start -->
 
-[52073753176](https://github.com/Sakiel2025/RattleCV/actions/runs/52073753176) （1 项） · [52108904262](https://github.com/Sakiel2025/RattleCV/actions/runs/52108904262) （4 项） · [52205880189](https://github.com/Sakiel2025/RattleCV/actions/runs/52205880189) （33 项） · [52267887232](https://github.com/Sakiel2025/RattleCV/actions/runs/52267887232) （79 项）
+[52073753176](https://github.com/Sakiel2025/RattleCV/actions/runs/52073753176) （1 项） · [52108904262](https://github.com/Sakiel2025/RattleCV/actions/runs/52108904262) （4 项） · [52205880189](https://github.com/Sakiel2025/RattleCV/actions/runs/52205880189) （8 项） · [52267887232](https://github.com/Sakiel2025/RattleCV/actions/runs/52267887232) （10 项）
 
 <!-- evidence:end -->
 

@@ -27,13 +27,10 @@ the unmasked operation. The theorem fixes every output byte, including
 the vector tail. Frame length is at most 10+9*67108864.
 
 Python rejects bad operand types, mismatched shapes, invalid mask shapes
-and invalid unmasked lengths with ValueError. Conversion and packing
-exceptions propagate. Out-of-domain masked sizes are not validated before
-IPC. An invalid header can terminate the worker, so callers must not rely
-on worker reuse, or on a reply for zero-size buffers. No successful
-computation for those sizes is claimed. Runtime and fault assumptions
+and invalid lengths with ValueError. Both masked dimensions are checked
+before IPC. Conversion and packing exceptions propagate. Runtime and fault assumptions
 are those for the byte array and rectangle contracts.
 
 Each public entry is checked against a wrong mode and each masked formula
 against a substituted identity. The native proof additionally requires
-the four audited SIMD negative controls. Linux exercises 168 cases.
+the four audited SIMD negative controls. Linux exercises 184 cases.

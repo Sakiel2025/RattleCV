@@ -31,11 +31,17 @@ class BitwiseRoutes(unittest.TestCase):
                             np.testing.assert_array_equal(actual, expected)
                             self.assertFalse(np.shares_memory(a, actual))
                             count += 1
+                    for shape in ((1, 0, 3), (2, 2, 5)):
+                        bad = np.zeros(shape, np.uint8)
+                        with self.assertRaisesRegex(ValueError, "mask entries"):
+                            fn(*((bad,) if name == "not" else (bad, bad)),
+                               mask=np.zeros(shape[:2], np.uint8), worker=route)
+                        count += 1
                     for bad in (np.zeros((2, 2), np.float32), np.empty(0, np.uint8)):
                         with self.assertRaises(ValueError):
                             fn(*((bad,) if name == "not" else (bad, bad)), worker=route)
                         count += 1
-        self.assertEqual(count, 168)
+        self.assertEqual(count, 184)
         print(f"BITWISE_LINUX {count}", flush=True)
 
 
