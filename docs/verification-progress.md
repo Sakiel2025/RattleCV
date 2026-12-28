@@ -22,13 +22,13 @@ Runs #134–138 passed all 17 jobs and 70 kernel negative controls each. Run #13
 |---|---:|---:|---:|
 | Non-composite operators | 0/266 (0.00%) | 6 | 266 |
 | All operators | 5/312 (1.60%) | 6 | 307 |
-| All public symbols | 38/551 (6.90%) | 24 | 513 |
+| All public symbols | 38/551 (6.90%) | 38 | 513 |
 
 | Contract family | Accepted | Pending |
 |---|---:|---:|
 | Non-composite operators | 0/266 | 6 |
 | Python operators | 5/46 | 0 |
-| Constants | 22/163 | 13 |
+| Constants | 22/163 | 27 |
 | Classes | 4/33 | 0 |
 | GUI | 4/32 | 5 |
 | Debug | 0/8 | 0 |

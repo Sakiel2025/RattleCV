@@ -1693,73 +1693,73 @@
       "spec_ref": "verification/constants_spec.json"
     },
     "CONTOURS_MATCH_I1": {
-      "audit_notes": "Value, type and export consistency tested. Formal refinement of export and consumer mappings remains open.",
+      "audit_notes": "Finite image selector specialization over symbolic arguments. Consumer algorithm correctness remains separate.",
       "backend": "none",
       "baseline_group": "C_constant",
       "ci_status": "pending",
-      "complete_path_inventory": false,
+      "complete_path_inventory": true,
       "id": "SYM-073",
       "kernel_level": "L0",
       "kind": "constant",
-      "missing_obligations": [
-        "public_export_and_consumer_refinement"
+      "missing_obligations": [],
+      "negative_controls": [
+        "misroute_contours_match_i1"
       ],
-      "negative_controls": [],
-      "public_api_level": "L0",
+      "public_api_level": "L4",
       "python_module": "rattlecv",
       "rattle_impl_ref": null,
       "required_obligations": [
         "constant_spec_and_export_consistency",
         "public_export_and_consumer_refinement"
       ],
-      "reviewed_spec": false,
-      "spec_ref": "verification/constants_spec.json"
+      "reviewed_spec": true,
+      "spec_ref": "verification/imageopts-contract.md"
     },
     "CONTOURS_MATCH_I2": {
-      "audit_notes": "Value, type and export consistency tested. Formal refinement of export and consumer mappings remains open.",
+      "audit_notes": "Finite image selector specialization over symbolic arguments. Consumer algorithm correctness remains separate.",
       "backend": "none",
       "baseline_group": "C_constant",
       "ci_status": "pending",
-      "complete_path_inventory": false,
+      "complete_path_inventory": true,
       "id": "SYM-074",
       "kernel_level": "L0",
       "kind": "constant",
-      "missing_obligations": [
-        "public_export_and_consumer_refinement"
+      "missing_obligations": [],
+      "negative_controls": [
+        "misroute_contours_match_i2"
       ],
-      "negative_controls": [],
-      "public_api_level": "L0",
+      "public_api_level": "L4",
       "python_module": "rattlecv",
       "rattle_impl_ref": null,
       "required_obligations": [
         "constant_spec_and_export_consistency",
         "public_export_and_consumer_refinement"
       ],
-      "reviewed_spec": false,
-      "spec_ref": "verification/constants_spec.json"
+      "reviewed_spec": true,
+      "spec_ref": "verification/imageopts-contract.md"
     },
     "CONTOURS_MATCH_I3": {
-      "audit_notes": "Value, type and export consistency tested. Formal refinement of export and consumer mappings remains open.",
+      "audit_notes": "Finite image selector specialization over symbolic arguments. Consumer algorithm correctness remains separate.",
       "backend": "none",
       "baseline_group": "C_constant",
       "ci_status": "pending",
-      "complete_path_inventory": false,
+      "complete_path_inventory": true,
       "id": "SYM-075",
       "kernel_level": "L0",
       "kind": "constant",
-      "missing_obligations": [
-        "public_export_and_consumer_refinement"
+      "missing_obligations": [],
+      "negative_controls": [
+        "misroute_contours_match_i3"
       ],
-      "negative_controls": [],
-      "public_api_level": "L0",
+      "public_api_level": "L4",
       "python_module": "rattlecv",
       "rattle_impl_ref": null,
       "required_obligations": [
         "constant_spec_and_export_consistency",
         "public_export_and_consumer_refinement"
       ],
-      "reviewed_spec": false,
-      "spec_ref": "verification/constants_spec.json"
+      "reviewed_spec": true,
+      "spec_ref": "verification/imageopts-contract.md"
     },
     "CascadeClassifier": {
       "audit_notes": "Pending Phase 1-7 formal audit and proof.",
@@ -2410,96 +2410,96 @@
       "spec_ref": "verification/constants_spec.json"
     },
     "HISTCMP_BHATTACHARYYA": {
-      "audit_notes": "Value, type and export consistency tested. Formal refinement of export and consumer mappings remains open.",
+      "audit_notes": "Finite image selector specialization over symbolic arguments. Consumer algorithm correctness remains separate.",
       "backend": "none",
       "baseline_group": "C_constant",
       "ci_status": "pending",
-      "complete_path_inventory": false,
+      "complete_path_inventory": true,
       "id": "SYM-104",
       "kernel_level": "L0",
       "kind": "constant",
-      "missing_obligations": [
-        "public_export_and_consumer_refinement"
+      "missing_obligations": [],
+      "negative_controls": [
+        "misroute_histcmp_bhattacharyya"
       ],
-      "negative_controls": [],
-      "public_api_level": "L0",
+      "public_api_level": "L4",
       "python_module": "rattlecv",
       "rattle_impl_ref": null,
       "required_obligations": [
         "constant_spec_and_export_consistency",
         "public_export_and_consumer_refinement"
       ],
-      "reviewed_spec": false,
-      "spec_ref": "verification/constants_spec.json"
+      "reviewed_spec": true,
+      "spec_ref": "verification/imageopts-contract.md"
     },
     "HISTCMP_CHISQR": {
-      "audit_notes": "Value, type and export consistency tested. Formal refinement of export and consumer mappings remains open.",
+      "audit_notes": "Finite image selector specialization over symbolic arguments. Consumer algorithm correctness remains separate.",
       "backend": "none",
       "baseline_group": "C_constant",
       "ci_status": "pending",
-      "complete_path_inventory": false,
+      "complete_path_inventory": true,
       "id": "SYM-105",
       "kernel_level": "L0",
       "kind": "constant",
-      "missing_obligations": [
-        "public_export_and_consumer_refinement"
+      "missing_obligations": [],
+      "negative_controls": [
+        "misroute_histcmp_chisqr"
       ],
-      "negative_controls": [],
-      "public_api_level": "L0",
+      "public_api_level": "L4",
       "python_module": "rattlecv",
       "rattle_impl_ref": null,
       "required_obligations": [
         "constant_spec_and_export_consistency",
         "public_export_and_consumer_refinement"
       ],
-      "reviewed_spec": false,
-      "spec_ref": "verification/constants_spec.json"
+      "reviewed_spec": true,
+      "spec_ref": "verification/imageopts-contract.md"
     },
     "HISTCMP_CORREL": {
-      "audit_notes": "Value, type and export consistency tested. Formal refinement of export and consumer mappings remains open.",
+      "audit_notes": "Finite image selector specialization over symbolic arguments. Consumer algorithm correctness remains separate.",
       "backend": "none",
       "baseline_group": "C_constant",
       "ci_status": "pending",
-      "complete_path_inventory": false,
+      "complete_path_inventory": true,
       "id": "SYM-106",
       "kernel_level": "L0",
       "kind": "constant",
-      "missing_obligations": [
-        "public_export_and_consumer_refinement"
+      "missing_obligations": [],
+      "negative_controls": [
+        "misroute_histcmp_correl"
       ],
-      "negative_controls": [],
-      "public_api_level": "L0",
+      "public_api_level": "L4",
       "python_module": "rattlecv",
       "rattle_impl_ref": null,
       "required_obligations": [
         "constant_spec_and_export_consistency",
         "public_export_and_consumer_refinement"
       ],
-      "reviewed_spec": false,
-      "spec_ref": "verification/constants_spec.json"
+      "reviewed_spec": true,
+      "spec_ref": "verification/imageopts-contract.md"
     },
     "HISTCMP_INTERSECT": {
-      "audit_notes": "Value, type and export consistency tested. Formal refinement of export and consumer mappings remains open.",
+      "audit_notes": "Finite image selector specialization over symbolic arguments. Consumer algorithm correctness remains separate.",
       "backend": "none",
       "baseline_group": "C_constant",
       "ci_status": "pending",
-      "complete_path_inventory": false,
+      "complete_path_inventory": true,
       "id": "SYM-107",
       "kernel_level": "L0",
       "kind": "constant",
-      "missing_obligations": [
-        "public_export_and_consumer_refinement"
+      "missing_obligations": [],
+      "negative_controls": [
+        "misroute_histcmp_intersect"
       ],
-      "negative_controls": [],
-      "public_api_level": "L0",
+      "public_api_level": "L4",
       "python_module": "rattlecv",
       "rattle_impl_ref": null,
       "required_obligations": [
         "constant_spec_and_export_consistency",
         "public_export_and_consumer_refinement"
       ],
-      "reviewed_spec": false,
-      "spec_ref": "verification/constants_spec.json"
+      "reviewed_spec": true,
+      "spec_ref": "verification/imageopts-contract.md"
     },
     "HOGDescriptor": {
       "audit_notes": "Pending Phase 1-7 formal audit and proof.",
@@ -2893,165 +2893,165 @@
       "spec_ref": "verification/constants_spec.json"
     },
     "MARKER_CROSS": {
-      "audit_notes": "Value, type and export consistency tested. Formal refinement of export and consumer mappings remains open.",
+      "audit_notes": "Finite image selector specialization over symbolic arguments. Consumer algorithm correctness remains separate.",
       "backend": "none",
       "baseline_group": "C_constant",
       "ci_status": "pending",
-      "complete_path_inventory": false,
+      "complete_path_inventory": true,
       "id": "SYM-125",
       "kernel_level": "L0",
       "kind": "constant",
-      "missing_obligations": [
-        "public_export_and_consumer_refinement"
+      "missing_obligations": [],
+      "negative_controls": [
+        "misroute_marker_cross"
       ],
-      "negative_controls": [],
-      "public_api_level": "L0",
+      "public_api_level": "L4",
       "python_module": "rattlecv",
       "rattle_impl_ref": null,
       "required_obligations": [
         "constant_spec_and_export_consistency",
         "public_export_and_consumer_refinement"
       ],
-      "reviewed_spec": false,
-      "spec_ref": "verification/constants_spec.json"
+      "reviewed_spec": true,
+      "spec_ref": "verification/imageopts-contract.md"
     },
     "MARKER_DIAMOND": {
-      "audit_notes": "Value, type and export consistency tested. Formal refinement of export and consumer mappings remains open.",
+      "audit_notes": "Finite image selector specialization over symbolic arguments. Consumer algorithm correctness remains separate.",
       "backend": "none",
       "baseline_group": "C_constant",
       "ci_status": "pending",
-      "complete_path_inventory": false,
+      "complete_path_inventory": true,
       "id": "SYM-126",
       "kernel_level": "L0",
       "kind": "constant",
-      "missing_obligations": [
-        "public_export_and_consumer_refinement"
+      "missing_obligations": [],
+      "negative_controls": [
+        "misroute_marker_diamond"
       ],
-      "negative_controls": [],
-      "public_api_level": "L0",
+      "public_api_level": "L4",
       "python_module": "rattlecv",
       "rattle_impl_ref": null,
       "required_obligations": [
         "constant_spec_and_export_consistency",
         "public_export_and_consumer_refinement"
       ],
-      "reviewed_spec": false,
-      "spec_ref": "verification/constants_spec.json"
+      "reviewed_spec": true,
+      "spec_ref": "verification/imageopts-contract.md"
     },
     "MARKER_SQUARE": {
-      "audit_notes": "Value, type and export consistency tested. Formal refinement of export and consumer mappings remains open.",
+      "audit_notes": "Finite image selector specialization over symbolic arguments. Consumer algorithm correctness remains separate.",
       "backend": "none",
       "baseline_group": "C_constant",
       "ci_status": "pending",
-      "complete_path_inventory": false,
+      "complete_path_inventory": true,
       "id": "SYM-127",
       "kernel_level": "L0",
       "kind": "constant",
-      "missing_obligations": [
-        "public_export_and_consumer_refinement"
+      "missing_obligations": [],
+      "negative_controls": [
+        "misroute_marker_square"
       ],
-      "negative_controls": [],
-      "public_api_level": "L0",
+      "public_api_level": "L4",
       "python_module": "rattlecv",
       "rattle_impl_ref": null,
       "required_obligations": [
         "constant_spec_and_export_consistency",
         "public_export_and_consumer_refinement"
       ],
-      "reviewed_spec": false,
-      "spec_ref": "verification/constants_spec.json"
+      "reviewed_spec": true,
+      "spec_ref": "verification/imageopts-contract.md"
     },
     "MARKER_STAR": {
-      "audit_notes": "Value, type and export consistency tested. Formal refinement of export and consumer mappings remains open.",
+      "audit_notes": "Finite image selector specialization over symbolic arguments. Consumer algorithm correctness remains separate.",
       "backend": "none",
       "baseline_group": "C_constant",
       "ci_status": "pending",
-      "complete_path_inventory": false,
+      "complete_path_inventory": true,
       "id": "SYM-128",
       "kernel_level": "L0",
       "kind": "constant",
-      "missing_obligations": [
-        "public_export_and_consumer_refinement"
+      "missing_obligations": [],
+      "negative_controls": [
+        "misroute_marker_star"
       ],
-      "negative_controls": [],
-      "public_api_level": "L0",
+      "public_api_level": "L4",
       "python_module": "rattlecv",
       "rattle_impl_ref": null,
       "required_obligations": [
         "constant_spec_and_export_consistency",
         "public_export_and_consumer_refinement"
       ],
-      "reviewed_spec": false,
-      "spec_ref": "verification/constants_spec.json"
+      "reviewed_spec": true,
+      "spec_ref": "verification/imageopts-contract.md"
     },
     "MARKER_TILTED_CROSS": {
-      "audit_notes": "Value, type and export consistency tested. Formal refinement of export and consumer mappings remains open.",
+      "audit_notes": "Finite image selector specialization over symbolic arguments. Consumer algorithm correctness remains separate.",
       "backend": "none",
       "baseline_group": "C_constant",
       "ci_status": "pending",
-      "complete_path_inventory": false,
+      "complete_path_inventory": true,
       "id": "SYM-129",
       "kernel_level": "L0",
       "kind": "constant",
-      "missing_obligations": [
-        "public_export_and_consumer_refinement"
+      "missing_obligations": [],
+      "negative_controls": [
+        "misroute_marker_tilted_cross"
       ],
-      "negative_controls": [],
-      "public_api_level": "L0",
+      "public_api_level": "L4",
       "python_module": "rattlecv",
       "rattle_impl_ref": null,
       "required_obligations": [
         "constant_spec_and_export_consistency",
         "public_export_and_consumer_refinement"
       ],
-      "reviewed_spec": false,
-      "spec_ref": "verification/constants_spec.json"
+      "reviewed_spec": true,
+      "spec_ref": "verification/imageopts-contract.md"
     },
     "MARKER_TRIANGLE_DOWN": {
-      "audit_notes": "Value, type and export consistency tested. Formal refinement of export and consumer mappings remains open.",
+      "audit_notes": "Finite image selector specialization over symbolic arguments. Consumer algorithm correctness remains separate.",
       "backend": "none",
       "baseline_group": "C_constant",
       "ci_status": "pending",
-      "complete_path_inventory": false,
+      "complete_path_inventory": true,
       "id": "SYM-130",
       "kernel_level": "L0",
       "kind": "constant",
-      "missing_obligations": [
-        "public_export_and_consumer_refinement"
+      "missing_obligations": [],
+      "negative_controls": [
+        "misroute_marker_triangle_down"
       ],
-      "negative_controls": [],
-      "public_api_level": "L0",
+      "public_api_level": "L4",
       "python_module": "rattlecv",
       "rattle_impl_ref": null,
       "required_obligations": [
         "constant_spec_and_export_consistency",
         "public_export_and_consumer_refinement"
       ],
-      "reviewed_spec": false,
-      "spec_ref": "verification/constants_spec.json"
+      "reviewed_spec": true,
+      "spec_ref": "verification/imageopts-contract.md"
     },
     "MARKER_TRIANGLE_UP": {
-      "audit_notes": "Value, type and export consistency tested. Formal refinement of export and consumer mappings remains open.",
+      "audit_notes": "Finite image selector specialization over symbolic arguments. Consumer algorithm correctness remains separate.",
       "backend": "none",
       "baseline_group": "C_constant",
       "ci_status": "pending",
-      "complete_path_inventory": false,
+      "complete_path_inventory": true,
       "id": "SYM-131",
       "kernel_level": "L0",
       "kind": "constant",
-      "missing_obligations": [
-        "public_export_and_consumer_refinement"
+      "missing_obligations": [],
+      "negative_controls": [
+        "misroute_marker_triangle_up"
       ],
-      "negative_controls": [],
-      "public_api_level": "L0",
+      "public_api_level": "L4",
       "python_module": "rattlecv",
       "rattle_impl_ref": null,
       "required_obligations": [
         "constant_spec_and_export_consistency",
         "public_export_and_consumer_refinement"
       ],
-      "reviewed_spec": false,
-      "spec_ref": "verification/constants_spec.json"
+      "reviewed_spec": true,
+      "spec_ref": "verification/imageopts-contract.md"
     },
     "MIXED_CLONE": {
       "audit_notes": "Value, type and export consistency tested. Formal refinement of export and consumer mappings remains open.",

@@ -107,6 +107,9 @@ def compute_coverage(rect42_digest=None) -> tuple[dict, list[str]]:
     import localui_proof
     localui_digest = localui_proof.verify()
     print("LOCALUI_PROOF queue_snapshot 5 9 " + localui_digest)
+    import imageopts_proof
+    imageopts_digest = imageopts_proof.verify()
+    print("IMAGEOPTS_PROOF selector 14 14 " + imageopts_digest)
     import options_proof
     options_digest = options_proof.verify()
     print("OPTIONS_PROOF dispatch 13 13 " + options_digest)
@@ -297,8 +300,11 @@ def compute_coverage(rect42_digest=None) -> tuple[dict, list[str]]:
                 if ob.get("backend") != "python" or name not in set(groups["B"]):
                     errors.append(f"{name}: wrong Python operator backend")
                     continue
-            elif name in palette_proof.CONTROLS or name in options_proof.CONTROLS:
-                if name in palette_proof.CONTROLS:
+            elif name in palette_proof.CONTROLS or name in options_proof.CONTROLS or name in imageopts_proof.CONTROLS:
+                if name in imageopts_proof.CONTROLS:
+                    contract, digest = "imageopts", imageopts_digest
+                    controls = imageopts_proof.CONTROLS[name]
+                elif name in palette_proof.CONTROLS:
                     contract, digest = "palette", palette_digest
                     controls = palette_proof.CONTROLS[name]
                 else:

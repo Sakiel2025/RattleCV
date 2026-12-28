@@ -146,6 +146,7 @@ def main():
         ("batch", "BATCH_PROOF command_encode 2 7"),
         ("records", "RECORDS_PROOF records 4 8"),
         ("palette", "PALETTE_PROOF preset_mapping 22 22"),
+        ("imageopts", "IMAGEOPTS_PROOF selector 14 14"),
         ("options", "OPTIONS_PROOF dispatch 13 13"),
         ("localui", "LOCALUI_PROOF queue_snapshot 5 9"),
         ("fixed", "FIXED_PROOF one_shot 5 11"),

@@ -16,8 +16,8 @@
       "total": 551
     },
     "public_complete_pending": {
-      "passed": 24,
-      "ratio": 0.043557,
+      "passed": 38,
+      "ratio": 0.068966,
       "total": 551
     },
     "public_complete_verified": {
@@ -40,8 +40,8 @@
         "total": 551
       },
       "public_complete_pending": {
-        "passed": 24,
-        "ratio": 0.043557,
+        "passed": 38,
+        "ratio": 0.068966,
         "total": 551
       },
       "public_complete_verified": {
@@ -107,8 +107,8 @@
       "total": 33
     },
     "C_constant_pending": {
-      "passed": 13,
-      "ratio": 0.079755,
+      "passed": 27,
+      "ratio": 0.165644,
       "total": 163
     },
     "C_constant_verified": {
@@ -214,6 +214,20 @@
     "CMP_LE",
     "CMP_LT",
     "CMP_NE",
+    "CONTOURS_MATCH_I1",
+    "CONTOURS_MATCH_I2",
+    "CONTOURS_MATCH_I3",
+    "HISTCMP_BHATTACHARYYA",
+    "HISTCMP_CHISQR",
+    "HISTCMP_CORREL",
+    "HISTCMP_INTERSECT",
+    "MARKER_CROSS",
+    "MARKER_DIAMOND",
+    "MARKER_SQUARE",
+    "MARKER_STAR",
+    "MARKER_TILTED_CROSS",
+    "MARKER_TRIANGLE_DOWN",
+    "MARKER_TRIANGLE_UP",
     "REDUCE_AVG",
     "REDUCE_MAX",
     "REDUCE_MIN",
