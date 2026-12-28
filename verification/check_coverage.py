@@ -81,6 +81,9 @@ def compute_coverage() -> tuple[dict, list[str]]:
     import rattlecv as rcv
     import registry_proof
     import gui_proof
+    import scalar_proof
+    scalar_digest = scalar_proof.verify()
+    print("SCALAR_PROOF radix_suffix 3 6 " + scalar_digest)
     gui_digest = gui_proof.verify()
     print("GUI_PROOF local_state 4 " + gui_digest)
     registry_proof.verify()
@@ -202,7 +205,16 @@ def compute_coverage() -> tuple[dict, list[str]]:
             and ob.get("complete_path_inventory")
             and not ob.get("missing_obligations")
         ):
-            if name in gui_proof.CONTROLS:
+            required = ["public_contract_spec_and_verification"]
+            if name in scalar_proof.CONTROLS:
+                contract, digest = "scalar", scalar_digest
+                controls = scalar_proof.CONTROLS[name]
+                required = ["independent_math_spec", "python_functional_derivation",
+                            "dedicated_negative_control", "public_export_binding"]
+                if ob.get("backend") != "python" or name not in set(groups["B"]):
+                    errors.append(f"{name}: wrong scalar backend")
+                    continue
+            elif name in gui_proof.CONTROLS:
                 contract, digest = "gui", gui_digest
                 controls = [gui_proof.CONTROLS[name]]
             elif name == "list_algorithms":
@@ -211,7 +223,7 @@ def compute_coverage() -> tuple[dict, list[str]]:
             else:
                 errors.append(f"{name}: no public proof backend")
                 continue
-            if (ob.get("required_obligations") != ["public_contract_spec_and_verification"]
+            if (ob.get("required_obligations") != required
                     or ob.get("spec_ref") != f"verification/{contract}-contract.md"
                     or ob.get("negative_controls") != controls):
                 errors.append(f"{name}: mismatched public proof declaration")
@@ -324,6 +336,7 @@ def render_report(cov: dict) -> str:
 
 
 def main() -> int:
+    from transport_selectors import verify as verify_selectors
     from worker_proof import verify as verify_worker
     from rect_geometry import verify as verify_geometry
     from wire_proof import verify as verify_wire
@@ -332,8 +345,10 @@ def main() -> int:
     print("ByteTrack order proof and six controls passed")
     verify_bindings()
     print("163 constant binding derivations and three mutations passed")
+    verify_selectors()
+    print("twelve selector cases, sixteen Linux pairings and three mutations passed")
     verify_worker()
-    print("worker buffer provenance and five mutations passed")
+    print("worker initialization, buffer provenance and seven mutations passed")
     verify_geometry()
     print("169 symbolic rectangle orders and three specification controls passed")
     verify_wire()

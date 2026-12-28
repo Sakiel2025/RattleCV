@@ -92,42 +92,91 @@ def exchange_into(self, payload, out_buf):
         ("ptr", "request"), ("size", "request"), ("ptr", "reply"), ("size", "reply")
     ], "buffer provenance")
     init = method(cls, "__init__")
-    # Check the FFI declaration and subprocess bindings, keeping initialization
-    # of unrelated SHM and variable-size protocols outside this derivation.
-    def contiguous(block, pattern):
-        statements = [ast.dump(n) for n in block]
-        expected = [ast.dump(n) for n in ast.parse(pattern).body]
-        return sum(statements[i:i+len(expected)] == expected for i in range(len(block))) == 1
-
-    require(contiguous(init.body, """
-lib = c.CDLL(_lib_path())
-self.exchange_bytes = lib.rcv_exchange_bytes
-self.exchange_bytes.argtypes = [c.c_int, c.c_void_p, c.c_size_t, c.c_void_p, c.c_size_t]
-self.exchange_bytes.restype = c.c_int
-"""), "bridge ABI")
-    require(contiguous(init.body, "self.sock, child = socket.socketpair()"), "socket pair")
-    require(isinstance(init.body[-1], ast.Try) and contiguous(init.body[-1].body, """
-with child:
-    self.proc = subprocess.Popen(_cmd(), stdin=child, stdout=child, pass_fds=pass_fds)
-"""), "worker peer")
+    # Fix the complete initialization flow, including the optional SHM
+    # setup. No later assignment may rebind the exchange function or peer.
+    require(equal(init, """
+def __init__(self, shm_bytes=0):
+    from rattlecv._extra import _cmd
+    self.lock = threading.RLock()
+    self.shm_bytes = int(shm_bytes)
+    self._shm_fd = -1
+    self._shm_mm = None
+    lib = c.CDLL(_lib_path())
+    self.exchange_bytes = lib.rcv_exchange_bytes
+    self.exchange_bytes.argtypes = [c.c_int, c.c_void_p, c.c_size_t, c.c_void_p, c.c_size_t]
+    self.exchange_bytes.restype = c.c_int
+    self.exchange_hdr_bytes = lib.rcv_exchange_hdr_bytes
+    self.exchange_hdr_bytes.argtypes = [
+        c.c_int, c.c_void_p, c.c_size_t, c.c_void_p, c.c_size_t, c.c_void_p, c.c_size_t]
+    self.exchange_hdr_bytes.restype = c.c_int
+    self.recv_exact = lib.rcv_recv_exact
+    self.recv_exact.argtypes = [c.c_int, c.c_void_p, c.c_size_t]
+    self.recv_exact.restype = c.c_int
+    self.sock, child = socket.socketpair()
+    try:
+        pass_fds = ()
+        if self.shm_bytes > 0:
+            if self.shm_bytes > 1073741824:
+                raise ValueError("shm_bytes must be <= 1 GiB")
+            fd = os.memfd_create("rattlecv_shm", 0)
+            os.ftruncate(fd, self.shm_bytes)
+            self._shm_fd = fd
+            self._shm_mm = mmap.mmap(fd, self.shm_bytes, mmap.MAP_SHARED, mmap.PROT_READ | mmap.PROT_WRITE)
+            pass_fds = (fd,)
+        with child:
+            self.proc = subprocess.Popen(_cmd(), stdin=child, stdout=child, pass_fds=pass_fds)
+    except BaseException:
+        self.sock.close()
+        if self._shm_mm is not None:
+            self._shm_mm.close()
+            self._shm_mm = None
+        if self._shm_fd >= 0:
+            os.close(self._shm_fd)
+            self._shm_fd = -1
+        raise
+"""), "bridge ABI or initialization")
+    require(equal(method(cls, "close"), r"""
+def close(self):
+    with self.lock:
+        if self.sock.fileno() >= 0:
+            try:
+                self.sock.sendall(b"\x00\x00")
+            except OSError:
+                pass
+            self.sock.close()
+        try:
+            self.proc.wait(timeout=2)
+        except subprocess.TimeoutExpired:
+            self.proc.kill()
+            self.proc.wait()
+        if self._shm_mm is not None:
+            self._shm_mm.close()
+            self._shm_mm = None
+        if self._shm_fd >= 0:
+            os.close(self._shm_fd)
+            self._shm_fd = -1
+"""), "error cleanup")
 
 
 def verify():
     src = (ROOT / "python/native_worker.py").read_text(encoding="utf8")
     worker_contract(src)
     start = src.index("class ExtraWorker:")
-    end = src.index("    def exchange_hdr_into(", start)
+    end = src.index("class ExtraWorkerPool:", start)
     fragment = src[start:end]
     for old, new, reason in [
+        ("stdout=child,", "stdout=None,", "bridge ABI or initialization"),
+        ("self.proc.kill()", "self.proc.wait()", "error cleanup"),
         ("in_ptr,\n                len(in_view),", "out_ptr,\n                len(in_view),", "buffer provenance"),
         ("out_ptr,\n                len(out_view),", "out_ptr,\n                len(in_view),", "buffer provenance"),
-        ("self.exchange_bytes = lib.rcv_exchange_bytes", "self.exchange_bytes = lib.rcv_exchange", "bridge ABI"),
+        ("self.exchange_bytes = lib.rcv_exchange_bytes", "self.exchange_bytes = lib.rcv_exchange", "bridge ABI or initialization"),
         ("self.exchange_into(payload, out)\n        return bytes(out)", "self.exchange_into(payload, out)\n        return bytes(payload)", "reply ownership"),
         ('raise OSError(-rc, "cvextra exchange failed")', 'return None', "exchange path"),
     ]:
-        require(fragment.count(old) == 1, "ambiguous mutation " + reason)
+        target = fragment.split("    def exchange_hdr_into(")[0] if reason == "exchange path" else fragment
+        require(target.count(old) == 1, "ambiguous mutation " + reason)
         try:
-            worker_contract(src[:start] + fragment.replace(old, new) + src[end:])
+            worker_contract(src[:start] + fragment.replace(old, new, 1) + src[end:])
         except ValueError as error:
             require(str(error) == reason, "unexpected rejection " + str(error))
         else:
@@ -136,4 +185,4 @@ def verify():
 
 if __name__ == "__main__":
     verify()
-    print("worker buffer provenance and five mutations passed")
+    print("worker initialization, buffer provenance and seven mutations passed")

@@ -4,9 +4,13 @@ from itertools import product
 from pathlib import Path
 import sys
 
-from rect_geometry import orders
+if __package__:
+    from .rect_geometry import orders
+else:
+    from rect_geometry import orders
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "python"))
+if not __package__:
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "python"))
 import rattlecv as cv
 
 

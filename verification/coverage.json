@@ -16,8 +16,8 @@
       "total": 551
     },
     "public_complete_pending": {
-      "passed": 0,
-      "ratio": 0.0,
+      "passed": 3,
+      "ratio": 0.005445,
       "total": 551
     },
     "public_complete_verified": {
@@ -40,8 +40,8 @@
         "total": 551
       },
       "public_complete_pending": {
-        "passed": 0,
-        "ratio": 0.0,
+        "passed": 3,
+        "ratio": 0.005445,
         "total": 551
       },
       "public_complete_verified": {
@@ -62,8 +62,8 @@
         "total": 312
       },
       "public_complete_pending": {
-        "passed": 0,
-        "ratio": 0.0,
+        "passed": 3,
+        "ratio": 0.009615,
         "total": 312
       },
       "public_complete_verified": {
@@ -187,7 +187,11 @@
     "L5": 0
   },
   "negative_controls_registered": 70,
-  "public_complete_pending_symbols": [],
+  "public_complete_pending_symbols": [
+    "get_optimal_dft_size",
+    "have_image_reader",
+    "have_image_writer"
+  ],
   "public_complete_verified_symbols": [
     "current_ui_framework",
     "get_trackbar_pos",

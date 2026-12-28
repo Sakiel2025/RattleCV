@@ -114,6 +114,15 @@ class Rect32WireTests(unittest.TestCase):
     A = (1, 2, 0x12345678, 0xffffffff)
     B = (5, 6, 7, 8)
 
+    @unittest.skipUnless(sys.platform.startswith("linux"), "requires Linux ExtraWorker")
+    def test_op42_both_linux_transports(self):
+        sys.path.insert(0, str(ROOT))
+        try:
+            from verification.rect_linux import run
+            run()
+        finally:
+            sys.path.pop(0)
+
     def test_both_wire_paths(self):
         expected = bytes.fromhex("2a00 01000000 02000000 78563412 ffffffff "
                                  "05000000 06000000 07000000 08000000 3412 ffff")

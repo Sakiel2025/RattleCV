@@ -2,3 +2,4 @@
 *.rt text eol=lf
 *.antt text eol=lf
 *.bazel text eol=lf
+scripts/check_theorem_rejection.py text eol=lf

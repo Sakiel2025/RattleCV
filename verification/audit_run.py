@@ -117,6 +117,26 @@ def main():
                              logs.get("verify", ""), re.M)
         require(len(markers) == 1, "Missing or repeated GUI proof result")
         evidence["gui_digest"] = markers[0]
+    if subprocess.check_output(["git", "ls-tree", "-r", "--name-only", revision,
+                                "verification/transport_selectors.py"], cwd=ROOT):
+        checks = (
+            "twelve selector cases, sixteen Linux pairings and three mutations passed",
+            "worker initialization, buffer provenance and seven mutations passed",
+            "169 symbolic rectangle orders and three specification controls passed",
+            "op 42 guards, dispatch, stream identity, bridge slices and twelve mutations passed",
+            "op 42 Linux differential checks passed: 1352",
+        )
+        for message in checks:
+            matches = re.findall(r"^\S+Z " + re.escape(message) + r"[ \t\r]*$",
+                                 logs.get("verify", ""), re.M)
+            require(len(matches) == 1, "Missing or repeated op 42 evidence: " + message)
+        evidence["rect42_checks"] = list(checks)
+    if subprocess.check_output(["git", "ls-tree", "-r", "--name-only", revision,
+                                "verification/scalar_proof.py"], cwd=ROOT):
+        markers = re.findall(r"^\S+Z SCALAR_PROOF radix_suffix 3 6 ([0-9a-f]{64})\s*$",
+                             logs.get("verify", ""), re.M)
+        require(len(markers) == 1, "Missing or repeated scalar proof result")
+        evidence["scalar_digest"] = markers[0]
     print(json.dumps(evidence, indent=2, sort_keys=True))
 
 

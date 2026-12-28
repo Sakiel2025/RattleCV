@@ -1,16 +1,18 @@
 # RattleCV 如何实现三个 100% 验证覆盖率
 
-## 进度快照（2026-12-27，`61bd652`）
+## 进度快照（2026-12-27，内核验收版本 `61bd652`）
 
 **三个目标按公开接口的完整契约验收。** 内核证明只覆盖其中一层。算子还要验证 Python 入口、参数转换、数据传输、实际调用及返回值。
 
 | 固定范围 | 已验收的完整契约 | 待验收的完整契约 | 距目标还差 |
 |---|---:|---:|---:|
 | 非 Python 组合算子 | 0/266 | 0 | 266 |
-| 全部算子 | 0/312 | 0 | 312 |
-| 全部公开符号 | 5/551（0.91%） | 0 | 546 |
+| 全部算子 | 0/312 | 3 | 312 |
+| 全部公开符号 | 5/551（0.91%） | 3 | 546 |
 
 已验收 `list_algorithms` 和四项本地 GUI 契约。后四项为 `current_ui_framework`、`get_trackbar_pos`、`get_window_image_rect` 和 `set_mouse_callback`，范围限于本地 GUI 状态。163 项常量一致性检查另计。
+
+**B 组新增 3 项待验收**　[标量算子契约](../verification/scalar-contract.md)覆盖 `get_optimal_dft_size` 的最小二次幂性质，以及 `have_image_reader` 和 `have_image_writer` 的文件名扩展名判断。后两项不推断实际文件一定能读写。三项共用 6 个负控，只在全量日志和源码摘要核验后计入。它们同时属于 312 和 551 两个集合。
 
 ### 内核证明进展
 
@@ -45,7 +47,7 @@
 
 ### 试点一，精确 IoU 判定
 
-**2026-12-27 进展**　[协议检查器](../verification/wire_proof.py)已在 [#133](https://github.com/Sakiel2025/RattleCV/actions/runs/52118600500) 通过 12 个协议负控，17 个任务全部成功，另有 70 个内核负控通过日志审计。新增检查覆盖输入约束、分派顺序、单次调用结束标记、38 和 40 字节的所有正长度分段读取，以及 C 桥接层 78 种收发计数状态下的缓冲区切片。[几何检查器](../verification/rect_geometry.py)在本地通过了 169 种端点次序的符号面积恒等式与三个规格变异检查。[持久工作进程检查器](../verification/worker_proof.py)核对了正长度字节请求的缓冲区来源、长度、锁内调用和错误分支，5 个负控均在本地被拒绝。[Linux 差分测试](../verification/rect_linux.py)在 WSL 上完成 1,352 次真实调用。仍需核对进程初始化、二进制选择及异常路径的组合关系。公开契约暂不计入。
+**2026-12-27 进展**　[协议检查器](../verification/wire_proof.py)已在 [#133](https://github.com/Sakiel2025/RattleCV/actions/runs/52118600500) 通过 12 个协议负控，17 个任务全部成功，另有 70 个内核负控通过日志审计。新增检查覆盖输入约束、分派顺序、单次调用结束标记、38 和 40 字节的所有正长度分段读取，以及 C 桥接层 78 种收发计数状态下的缓冲区切片。[几何检查器](../verification/rect_geometry.py)在本地通过了 169 种端点次序的符号面积恒等式与三个规格变异检查。[持久工作进程检查器](../verification/worker_proof.py)核对了正长度字节请求的缓冲区来源、长度、锁内调用和错误分支，7 个负控均在本地被拒绝。[Linux 差分测试](../verification/rect_linux.py)在 WSL 上完成 1,352 次真实调用。本地 Linux 加固测试 27 项全部通过。[路径检查器](../verification/transport_selectors.py)覆盖 12 个选择分支组合及 16 个 Linux 产物配对，另有 3 个负控。当前仍缺运行时产物来源与异常路径的完整组合证据。公开契约暂不计入。
 
 沿 [Python 包装](../python/rattlecv/_imgproc.py) 的 `rect32_iou_above` → [op 42](../extra_cli/src/main.rt) → [Rattle 内核](../vision/src/lib.rt) → [AnTT 规格](../vision/specs/Lib.antt) 逐层检查。
 
