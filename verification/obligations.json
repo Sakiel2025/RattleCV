@@ -12573,7 +12573,7 @@
       "spec_ref": null
     },
     "rgb_to_gray": {
-      "audit_notes": "cvextra 10 including shared-memory inner 10 and header worker. All call rgb_to_gray_image with H*W interleaved triples. Kernel only. Input validation, IPC and output conversion remain open.",
+      "audit_notes": "Byte stream op 10, header worker route and shared-memory inner 10 all reach rgb_to_gray_image. BT.601 fixed-point luma. See gray-contract.md for the three transports and their assumptions.",
       "backend": "cvextra",
       "baseline_group": "A1",
       "ci_status": "verified",
@@ -12582,13 +12582,13 @@
       "id": "SYM-489",
       "kernel_level": "L4",
       "kind": "operator",
-      "missing_obligations": [
-        "public_python_ipc_contract_refinement"
-      ],
+      "missing_obligations": [],
       "negative_controls": [
         "wrong_rgb_gray"
       ],
-      "public_api_level": "L0",
+      "public_api_level": "L4",
+      "public_ci_status": "pending",
+      "public_spec_ref": "verification/gray-contract.md",
       "python_module": "rattlecv._imgproc",
       "rattle_impl_ref": "vision/src/lib.rt::rgb_to_gray_image",
       "required_obligations": [

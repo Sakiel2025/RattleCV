@@ -116,6 +116,9 @@ def compute_coverage(rect42_digest=None) -> tuple[dict, list[str]]:
     import lookup_proof
     lookup_digest = lookup_proof.verify(bitwise_digest)
     print("LOOKUP_PROOF table_address 2 5 " + lookup_digest)
+    import gray_proof
+    gray_digest = gray_proof.verify(lookup_digest)
+    print("GRAY_PROOF luma_weights 1 7 " + gray_digest)
     import fixed_proof
     fixed_digest = fixed_proof.verify()
     print("FIXED_PROOF one_shot 5 11 " + fixed_digest)
@@ -289,8 +292,12 @@ def compute_coverage(rect42_digest=None) -> tuple[dict, list[str]]:
         ):
             if (name == "rect32_iou_above" or name in fixed_proof.CONTROLS
                     or name in rect16_proof.CONTROLS or name in array_proof.CONTROLS
-                    or name in bitwise_proof.CONTROLS or name in lookup_proof.CONTROLS):
-                if name in lookup_proof.CONTROLS:
+                    or name in bitwise_proof.CONTROLS or name in lookup_proof.CONTROLS
+                    or name in gray_proof.CONTROLS):
+                if name in gray_proof.CONTROLS:
+                    backend, digest = "gray", gray_digest
+                    controls, spec = gray_proof.CONTROLS[name], gray_proof.SPECS[name]
+                elif name in lookup_proof.CONTROLS:
                     backend, digest = "lookup", lookup_digest
                     controls, spec = lookup_proof.CONTROLS[name], lookup_proof.SPECS[name]
                 elif name in bitwise_proof.CONTROLS:

@@ -187,6 +187,17 @@ class LookupRoutes(unittest.TestCase):
             sys.path.pop(0)
 
 
+class GrayRoutes(unittest.TestCase):
+    @unittest.skipUnless(sys.platform.startswith("linux"), "requires Linux ExtraWorker")
+    def test_gray_three_linux_transports(self):
+        sys.path.insert(0, str(ROOT))
+        try:
+            from verification.gray_linux import run
+            run()
+        finally:
+            sys.path.pop(0)
+
+
 class ByteTrackContractTests(unittest.TestCase):
     A = (0, 0, 10, 10)
     B = (20, 0, 30, 10)
