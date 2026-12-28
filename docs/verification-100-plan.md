@@ -1,10 +1,6 @@
-# RattleCV 如何实现三个 100% 验证覆盖率
+# RattleCV 三个 100% 验证目标
 
-## 进度快照（2026-12-28，内核验收版本 `61bd652`）
-
-**三个目标按公开接口的完整契约验收。** 内核证明只覆盖其中一层。算子还要验证 Python 入口、参数转换、数据传输、实际调用及返回值。
-
-第 134 至 138 次运行均通过全部 17 项作业和 70 个内核负对照。第 138 次运行新增验收 33 个公开符号。此后传输层输入有改动，rect32_iou_above 等待重新验证。
+## 当前进度
 
 <!-- public-coverage:start -->
 
@@ -13,6 +9,10 @@
 | 非 Python 组合算子 | 0/266（0.00%） | 8 | 266 |
 | 全部算子 | 5/312（1.60%） | 9 | 307 |
 | 全部公开符号 | 38/551（6.90%） | 79 | 513 |
+
+三个范围逐层包含，不能相加。待验收项仍计入缺口。只有公开接口的完整契约通过验收，才计入已验收列。
+
+## 待验收明细
 
 | 契约类型 | 已验收 | 待验收 |
 |---|---:|---:|
@@ -24,60 +24,25 @@
 | 调试 | 0/8 | 0 |
 | 管理接口 | 3/3 | 0 |
 
-公开契约验收记录　[52073753176](https://github.com/Sakiel2025/RattleCV/actions/runs/52073753176) （1 项） · [52108904262](https://github.com/Sakiel2025/RattleCV/actions/runs/52108904262) （4 项） · [52205880189](https://github.com/Sakiel2025/RattleCV/actions/runs/52205880189) （33 项）
+**待验收算子**　`adaptive_classify`、`bilinear_q8`、`clip_line`、`clip_rect`、`diou_above`、`giou_above`、`letterbox_unmap_rect`、`rect32_iou_above`、`soft_nms_score`
+
+内核功能证明已验收 **43/266**。这项单独统计，不直接计入上方三个目标。
 
 <!-- public-coverage:end -->
 
-[线段裁剪契约](../verification/clipline-contract.md)验证了四条边的闭区间求交、相切保留、空集返回以及端点舍入。按实际双精度运算和近似平行阈值定义，未声称与精确实数几何完全一致。
+## 当前阻塞
 
-[形态学选项契约](../verification/morph-contract.md)覆盖 6 种操作和 3 种结构元素。Linux 穷举宽高各 1 至 63 的全部 11,907 个掩码。仅计选项，算子本身另验。
+- **标记识别存在歧义。** `DICT_4X4_50` 的 1 号标记逆时针旋转 90° 后与 17 号完全相同。Linux 检测器将旋转后的 1 号识别为 17 号。现有码表保持不变，这项暂不验收。[查看字典反例](../verification/dictionaries-contract.md)
+- **部分算子缺少公开调用路径的证明。** 需逐项核对 Python 参数转换、数据传输、实际内核调用和返回值。ByteTrack 还需证明两阶段匹配及剩余集合满足参考规格。
+- **待验收项缺少本次完整验收记录。** 必须核对 [GitHub Actions 全量运行](https://github.com/Sakiel2025/RattleCV/actions/workflows/verify.yml?query=branch%3Averify%2Ffunctional-coverage-100)、负向用例及源码摘要。涉及原生调用时还需匹配二进制产物。仅通过本地检查的项目不计入分子。
 
-[标记字典核验](../verification/dictionaries-contract.md)穷举了三个字典的 37,300 对不同编号及其相对旋转。5×5 和 6×6 最小汉明距离分别为 3 和 6。**4×4 暂不验收**。1 号逆时针旋转 90° 与 17 号完全相同，Linux 实测会误识别。保留原码表，以免已经打印的标记失效。
-
-[颜色选项契约](../verification/colors-contract.md)核对 27 个颜色转换选项，包括通道交换次序、透明通道和 4 个扩展模式。只计入常量，不代表转换算子的数值精度已证明。
-
-[图像选项契约](../verification/imageopts-contract.md)覆盖 7 个标记、4 个直方图方法和 3 个轮廓方法，仅核对选择的图形和公式。[矩形契约](../verification/rect16-contract.md)覆盖裁剪和逆映射。两种传输路径共通过 512 次 Linux 对照，验收还要求全量日志中出现相应记录。
-
-早期已验收 `list_algorithms` 和四项本地 GUI 契约。后四项为 `current_ui_framework`、`get_trackbar_pos`、`get_window_image_rect` 和 `set_mouse_callback`，范围限于本地 GUI 状态。163 项常量一致性检查另计。
-
-**B 组本批 5 项**　[标量算子契约](../verification/scalar-contract.md)覆盖 `get_optimal_dft_size` 的最小二次幂性质，以及 `have_image_reader` 和 `have_image_writer` 的文件名扩展名判断。后两项不推断实际文件一定能读写。三项共用 6 个负控，只在全量日志和源码摘要核验后计入。另有 [批处理协议契约](../verification/batch-contract.md)覆盖 `command` 的命令构造和 `encode` 的逐帧序列化，共 7 个负控。五项同时属于 312 和 551 两个集合。
-
-**管理接口本批 2 项**　[能力查询契约](../verification/capability-contract.md)覆盖 `algorithm_info` 的注册表副本、未知键和可用性判断，以及 `nonfree_enabled` 的后端选择与握手。检查器覆盖 64 组配置观察和 7 个负控。WSL 启用隔离测试后端后，11 项测试均通过。握手只能证明协议响应符合预期。
-
-**类本批 4 项**　[对象契约](../verification/records-contract.md)覆盖 `KeyPoint`、`DMatch`、`Frame` 和 `NonFreeAlgorithmError`，共 8 个负控。清单补录了 33 个类中 123 项直接写入的公开实例字段，按类分别计数。字段清单本身不贡献覆盖率。
-
-**常量累计提交 87 项**　[色表编号契约](../verification/palette-contract.md)核对 `COLORMAP_*` 的整数绑定、导出、op 187 参数和原生分支。22 次替换原生色表的负控逐项被拒绝。WSL 双路径差分覆盖 22 × 256 × 2 个 RGB 输出。色标取自项目现有实现并单独冻结，不声明与其他库逐像素相同，也不计入算子证明。
-
-[数值选项契约](../verification/options-contract.md)另覆盖 6 个比较选项、3 个旋转方向和 4 个归约方法，共 13 个逐项变异检查。WSL 对照检查包含 588 个比较结果、48 次旋转和 8 次归约。
-
-**GUI 本批 5 项**　[本地队列和快照契约](../verification/localui-contract.md)覆盖 `poll_key`、`wait_key`、`wait_key_ex`、`get_window_property` 和 `save_window_parameters`。9 个负控包括原生键码非负约束。直接向私有队列注入负值不满足此前提。未验证浏览器交付或调度时限。
-
-**固定长度请求新增 5 项**　[单次调用契约](../verification/fixed-contract.md)覆盖 GIoU、DIoU、线性 Soft-NMS、自适应分类和 Q8 双线性插值。已复现并修复大分子截断、不同记录的字段相互填补两类错误。现在先单独检查每条记录，非法输入直接抛出异常。7 个 Python 负控和 4 个 CLI 负控另计，仍需核验全量运行和对应的内核负控。
-
-### 内核证明进展
-
-| 验证轮次 | 非 Python 组合算子 | 全部算子 | 负向验证用例 | 证据状态 |
-|---|---:|---:|---:|---|
-| [#121](https://github.com/Sakiel2025/RattleCV/actions/runs/52063491709) | 28/266（10.53%） | 28/312（8.97%） | 49 | 历史版本已验收 |
-| [#129](https://github.com/Sakiel2025/RattleCV/actions/runs/52106433656) | 33/266（12.41%） | 33/312（10.58%） | 57 | 全量通过，已核验日志 |
-| [#130](https://github.com/Sakiel2025/RattleCV/actions/runs/52107154750) | 40/266（15.04%） | 40/312（12.82%） | 65 | 全量通过，已核验日志 |
-| [#132](https://github.com/Sakiel2025/RattleCV/actions/runs/52108904262) | 43/266（16.17%） | 43/312（13.78%） | 70 | 全量通过，已核验日志 |
-
-第 1 节的 29 是旧注册表标签数。第 121 轮的 28 是通过审查的内核项数，分母为 266 或 312。最新提交比第 121 轮多 15 项已验收内核证明。内核或验证脚本变更后，历史证据只适用于原提交，[自动生成的覆盖率报告](../verification/reports/latest.md)已匹配第 132 轮的验证输入。
-
-下一步优先跑通一个算子从 Python 入口到 Rattle 返回值的完整证明链，并故意改错一次，确认 CI 会拒绝它。
+[最新覆盖率报告](../verification/reports/latest.md) · [逐项验证清单](../verification/obligations.json) · [历史记录](#历史记录)
 
 ## 1. 冻结三个分母
 
 基线取自 2026-12-26 的本地工作区，HEAD 为 `23dea0c`，包含未提交修改。[注册表](../python/rattlecv/_assets/algorithm_registry.json) 的原始文件 SHA-256 为 `77B4398FF7F2DF1579B434733E5D3397EC9C83F31A3F4DADD6192F156597BC58`。附录保存了按名称划分的完整快照。换行转换可能改变文件哈希，审计时也要比较成员。
 
-| 固定集合 | 原标签统计 | 目标 | 通过条件 |
-|---|---:|---:|---|
-| A，原先未标为 Python 组合的算子 | 29/266，10.9% | 266/266 | 每个公开算子的实际执行路径满足完整功能规格 |
-| A + B，全部算子 | 29/312，9.3% | 312/312 | 在 A 基础上再验证 46 个组合算子 |
-| A + B + C，全部公开符号 | 29/551，5.3% | 551/551 | 再完成 239 个其他符号各自适用的契约证明 |
-
-[注册表生成脚本](../scripts/sync_registry.py) 通过手工集合分配标签。29 是旧标签数，不能直接作为新标准下的起点。A 中另有 237 个算子标为安全与终止。设重审后原 29 项中有 k 项通过，若其他项尚未审计，待验收量依次为 266−k、312−k、551−k。**三个集合嵌套，同一个通过项只做一次证明。**
+固定范围包含 266 个非组合算子、46 个 Python 组合算子和 239 个其他公开符号。旧注册表标签只用于追溯，详见[原始基线](#原始基线)。
 
 1. 把附录导入版本控制下的基线清单，按公开名称分配稳定 ID。迁移后端时保持原组，重命名时保留映射。删除、禁用或失去映射都不能自动算通过。
 2. 每次构建另算当前版本的全部导出及全部算子。比较实际导出、类型存根和注册表，新增项必须登记。发布时固定基线和当前版本均要达标。
@@ -174,6 +139,67 @@ coverage(S) = count(s in S where passed(s)) / size(S)
 - [ ] 在临时分支对候选提交执行全量 Linux 验证。按 [CI 选择逻辑](../scripts/ci_plan.py) 显式确认模式为 full。修复后重新验证最终 SHA，检查必需作业和步骤没有被跳过。
 - [ ] 从干净检出重建证据。固定集合分别达到 266/266、312/312、551/551，当前版本无遗漏。按整数检查，不用四舍五入后的百分数判断。
 - [ ] 发布报告列出规格、证明链接、假设、例外和工具版本。若任一项只达到部分性质，公布实际计数和缺口，不声明三个 100%。
+
+## 历史记录
+
+### 原始基线
+
+| 固定集合 | 原标签统计 | 目标 | 通过条件 |
+|---|---:|---:|---|
+| A，原先未标为 Python 组合的算子 | 29/266，10.9% | 266/266 | 每个公开算子的实际执行路径满足完整功能规格 |
+| A + B，全部算子 | 29/312，9.3% | 312/312 | 在 A 基础上再验证 46 个组合算子 |
+| A + B + C，全部公开符号 | 29/551，5.3% | 551/551 | 再完成 239 个其他符号各自适用的契约证明 |
+
+[注册表生成脚本](../scripts/sync_registry.py) 通过手工集合分配标签。29 是旧标签数，不能直接作为新标准下的起点。A 中另有 237 个算子标为安全与终止。设重审后原 29 项中有 k 项通过，若其他项尚未审计，待验收量依次为 266−k、312−k、551−k。**三个集合嵌套，同一个通过项只做一次证明。**
+
+### 公开契约验收
+
+<!-- evidence:start -->
+
+[52073753176](https://github.com/Sakiel2025/RattleCV/actions/runs/52073753176) （1 项） · [52108904262](https://github.com/Sakiel2025/RattleCV/actions/runs/52108904262) （4 项） · [52205880189](https://github.com/Sakiel2025/RattleCV/actions/runs/52205880189) （33 项）
+
+<!-- evidence:end -->
+
+第 134 至 138 次运行均通过全部 17 项作业和 70 个内核负对照。第 138 次运行新增验收 33 个公开符号。此后传输层输入有改动，该轮证据未用于验收 `rect32_iou_above`。
+
+### 内核证明进展
+
+| 验证轮次 | 非 Python 组合算子 | 全部算子 | 负向验证用例 | 证据状态 |
+|---|---:|---:|---:|---|
+| [#121](https://github.com/Sakiel2025/RattleCV/actions/runs/52063491709) | 28/266（10.53%） | 28/312（8.97%） | 49 | 历史版本已验收 |
+| [#129](https://github.com/Sakiel2025/RattleCV/actions/runs/52106433656) | 33/266（12.41%） | 33/312（10.58%） | 57 | 全量通过，已核验日志 |
+| [#130](https://github.com/Sakiel2025/RattleCV/actions/runs/52107154750) | 40/266（15.04%） | 40/312（12.82%） | 65 | 全量通过，已核验日志 |
+| [#132](https://github.com/Sakiel2025/RattleCV/actions/runs/52108904262) | 43/266（16.17%） | 43/312（13.78%） | 70 | 全量通过，已核验日志 |
+
+原始基线中的 29 是旧注册表标签数。第 121 轮的 28 是通过审查的内核项数，分母为 266 或 312。第 132 轮比第 121 轮多 15 项已验收内核证明。内核或验证脚本变更后，历史证据只适用于原提交，[自动生成的覆盖率报告](../verification/reports/latest.md)已匹配第 132 轮的验证输入。
+
+### 各批验证范围
+
+[线段裁剪契约](../verification/clipline-contract.md)验证了四条边的闭区间求交、相切保留、空集返回以及端点舍入。按实际双精度运算和近似平行阈值定义，未声称与精确实数几何完全一致。
+
+[形态学选项契约](../verification/morph-contract.md)覆盖 6 种操作和 3 种结构元素。Linux 穷举宽高各 1 至 63 的全部 11,907 个掩码。仅计选项，算子本身另验。
+
+[标记字典核验](../verification/dictionaries-contract.md)穷举了三个字典的 37,300 对不同编号及其相对旋转。5×5 和 6×6 最小汉明距离分别为 3 和 6。**4×4 暂不验收**。1 号逆时针旋转 90° 与 17 号完全相同，Linux 实测会误识别。保留原码表，以免已经打印的标记失效。
+
+[颜色选项契约](../verification/colors-contract.md)核对 27 个颜色转换选项，包括通道交换次序、透明通道和 4 个扩展模式。只计入常量，不代表转换算子的数值精度已证明。
+
+[图像选项契约](../verification/imageopts-contract.md)覆盖 7 个标记、4 个直方图方法和 3 个轮廓方法，仅核对选择的图形和公式。[矩形契约](../verification/rect16-contract.md)覆盖裁剪和逆映射。两种传输路径共通过 512 次 Linux 对照，验收还要求全量日志中出现相应记录。
+
+早期已验收 `list_algorithms` 和四项本地 GUI 契约。后四项为 `current_ui_framework`、`get_trackbar_pos`、`get_window_image_rect` 和 `set_mouse_callback`，范围限于本地 GUI 状态。163 项常量一致性检查另计。
+
+**B 组本批 5 项**　[标量算子契约](../verification/scalar-contract.md)覆盖 `get_optimal_dft_size` 的最小二次幂性质，以及 `have_image_reader` 和 `have_image_writer` 的文件名扩展名判断。后两项不推断实际文件一定能读写。三项共用 6 个负控，只在全量日志和源码摘要核验后计入。另有 [批处理协议契约](../verification/batch-contract.md)覆盖 `command` 的命令构造和 `encode` 的逐帧序列化，共 7 个负控。五项同时属于 312 和 551 两个集合。
+
+**管理接口本批 2 项**　[能力查询契约](../verification/capability-contract.md)覆盖 `algorithm_info` 的注册表副本、未知键和可用性判断，以及 `nonfree_enabled` 的后端选择与握手。检查器覆盖 64 组配置观察和 7 个负控。WSL 启用隔离测试后端后，11 项测试均通过。握手只能证明协议响应符合预期。
+
+**类本批 4 项**　[对象契约](../verification/records-contract.md)覆盖 `KeyPoint`、`DMatch`、`Frame` 和 `NonFreeAlgorithmError`，共 8 个负控。清单补录了 33 个类中 123 项直接写入的公开实例字段，按类分别计数。字段清单本身不贡献覆盖率。
+
+**常量累计提交 87 项**　[色表编号契约](../verification/palette-contract.md)核对 `COLORMAP_*` 的整数绑定、导出、op 187 参数和原生分支。22 次替换原生色表的负控逐项被拒绝。WSL 双路径差分覆盖 22 × 256 × 2 个 RGB 输出。色标取自项目现有实现并单独冻结，不声明与其他库逐像素相同，也不计入算子证明。
+
+[数值选项契约](../verification/options-contract.md)另覆盖 6 个比较选项、3 个旋转方向和 4 个归约方法，共 13 个逐项变异检查。WSL 对照检查包含 588 个比较结果、48 次旋转和 8 次归约。
+
+**GUI 本批 5 项**　[本地队列和快照契约](../verification/localui-contract.md)覆盖 `poll_key`、`wait_key`、`wait_key_ex`、`get_window_property` 和 `save_window_parameters`。9 个负控包括原生键码非负约束。直接向私有队列注入负值不满足此前提。未验证浏览器交付或调度时限。
+
+**固定长度请求新增 5 项**　[单次调用契约](../verification/fixed-contract.md)覆盖 GIoU、DIoU、线性 Soft-NMS、自适应分类和 Q8 双线性插值。已复现并修复大分子截断、不同记录的字段相互填补两类错误。现在先单独检查每条记录，非法输入直接抛出异常。7 个 Python 负控和 4 个 CLI 负控另计，仍需核验全量运行和对应的内核负控。
 
 ## 附录：冻结的符号名单
 

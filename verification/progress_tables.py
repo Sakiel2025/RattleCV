@@ -24,6 +24,9 @@ def render(cov, zh):
         ratio = f"{n / total:.2%}"
         cell = f"{n}/{total}（{ratio}）" if zh else f"{n}/{total} ({ratio})"
         rows.append(f"| {label if zh else en} | {cell} | {pending['passed']} | {total-n} |")
+    if zh:
+        rows += ["", "三个范围逐层包含，不能相加。待验收项仍计入缺口。只有公开接口的完整契约通过验收，才计入已验收列。",
+                 "", "## 待验收明细"]
     rows += ["", "| 契约类型 | 已验收 | 待验收 |" if zh else
              "| Contract family | Accepted | Pending |", "|---|---:|---:|"]
     obligations = json.loads((ROOT / "verification/obligations.json").read_bytes())["obligations"]
@@ -40,16 +43,25 @@ def render(cov, zh):
         members = {n for n, ob in obligations.items() if ob["baseline_group"] in
                    (("A1", "A2") if key == "A" else (key,))}
         rows.append(f"| {labels[0 if zh else 1]} | {len(accepted & members)}/{len(members)} | {len(awaiting & members)} |")
+    if zh:
+        pending_ops = sorted(n for n in awaiting if obligations[n]["baseline_group"] in ("A1", "A2", "B"))
+        if pending_ops:
+            rows += ["", "**待验收算子**　" + "、".join(f"`{n}`" for n in pending_ops)]
+        kernels = len(cov["kernel_L4_verified_symbols"])
+        rows += ["", f"内核功能证明已验收 **{kernels}/266**。这项单独统计，不直接计入上方三个目标。"]
+        return "\n".join(rows + ["", END])
+    return "\n".join(rows + ["", evidence_links(accepted, obligations, zh), "", END])
+
+
+def evidence_links(accepted, obligations, zh):
     runs = {}
     for name in accepted:
         run_id = obligations[name]["public_run_id"]
         runs[run_id] = runs.get(run_id, 0) + 1
-    rows.append("")
-    rows.append(("公开契约验收记录　" if zh else "Public evidence runs  ") +
+    return (("" if zh else "Public evidence runs  ") +
                 " · ".join(f"[{rid}](https://github.com/Sakiel2025/RattleCV/actions/runs/{rid}) "
                            + (f"（{count} 项）" if zh else f"({count})")
                            for rid, count in sorted(runs.items())))
-    return "\n".join(rows + ["", END])
 
 
 def sync(cov, check):
@@ -59,6 +71,13 @@ def sync(cov, check):
         if text.count(START) != 1 or text.count(END) != 1 or text.index(START) >= text.index(END):
             raise ValueError(f"Invalid coverage markers in {path.name}")
         revised = text[:text.index(START)] + render(cov, path == FILES[0]) + text[text.index(END)+len(END):]
+        if path == FILES[0]:
+            begin, end = "<!-- evidence:start -->", "<!-- evidence:end -->"
+            if revised.count(begin) != 1 or revised.count(end) != 1 or revised.index(begin) >= revised.index(end):
+                raise ValueError("Invalid evidence markers")
+            obs = json.loads((ROOT / "verification/obligations.json").read_bytes())["obligations"]
+            links = evidence_links(cov["public_complete_verified_symbols"], obs, True)
+            revised = "\n".join([revised[:revised.index(begin)+len(begin)], "", links, "", revised[revised.index(end):]])
         if text != revised:
             updates[path] = revised
     if check and updates:
