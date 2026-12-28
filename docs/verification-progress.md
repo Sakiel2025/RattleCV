@@ -18,13 +18,13 @@ The 43 audited kernel proofs cover 16.17% of the 266 non-composite operators and
 
 | Frozen set | Accepted public contracts | Pending | Remaining |
 |---|---:|---:|---:|
-| Non-composite operators | 0/266 (0.00%) | 1 | 266 |
-| All operators | 0/312 (0.00%) | 6 | 312 |
-| All public symbols | 5/551 (0.91%) | 52 | 546 |
+| Non-composite operators | 0/266 (0.00%) | 6 | 266 |
+| All operators | 0/312 (0.00%) | 11 | 312 |
+| All public symbols | 5/551 (0.91%) | 57 | 546 |
 
 | Contract family | Accepted | Pending |
 |---|---:|---:|
-| Non-composite operators | 0/266 | 1 |
+| Non-composite operators | 0/266 | 6 |
 | Python operators | 0/46 | 5 |
 | Constants | 0/163 | 35 |
 | Classes | 0/33 | 4 |
@@ -61,6 +61,10 @@ The [13 numerical option mappings](../verification/options-contract.md) cover co
 ## GUI queue and snapshot candidates
 
 Five [local GUI operations](../verification/localui-contract.md) are tracked above. The key domain follows the native nonnegative guard. A negative integer injected directly into the private queue is outside that domain. Nine mutations check key handling, window queries and copy isolation.
+
+## Fixed-width subprocess queries
+
+[Five fixed-width paths](../verification/fixed-contract.md) use explicit field validation. The earlier shifted-threshold packer silently reduced a numerator of 2^32 to zero. Two malformed rectangles of lengths three and five could also be interpreted as two four-field rectangles. Both cases were reproduced with the Linux binary. The fix rejects malformed inputs before launch and preserves the full legal high word. Seven Python mutations and four CLI mutations check the public route.
 
 ## Op 42 refinement
 

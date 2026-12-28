@@ -8,9 +8,9 @@ Constant value, type and export checks: 163/163. These checks do not establish p
 
 | Frozen Set | Kernel L4 (CI-Verified) | Kernel L4 (Pending CI) | Public Complete (CI-Verified) | Public Complete (Pending CI) | Target |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| A (Original non-Python ops) | 43/266 | 0 | 0/266 | 1 | 266/266 |
-| A + B (All operators) | 43/312 | 0 | 0/312 | 6 | 312/312 |
-| A + B + C (All public symbols) | 43/551 | 0 | 5/551 | 52 | 551/551 |
+| A (Original non-Python ops) | 43/266 | 0 | 0/266 | 6 | 266/266 |
+| A + B (All operators) | 43/312 | 0 | 0/312 | 11 | 312/312 |
+| A + B + C (All public symbols) | 43/551 | 0 | 5/551 | 57 | 551/551 |
 
 ## Group C Contract Verification Breakdown (Separate from Algorithm Mathematical Proofs)
 
@@ -23,7 +23,7 @@ Constant value, type and export checks: 163/163. These checks do not establish p
 | C_nonfree_api | 1/3 | 2 | 2 |
 
 - **Public contract proofs**: current_ui_framework, get_trackbar_pos, get_window_image_rect, list_algorithms, set_mouse_callback
-- **Public contracts awaiting CI**: CMP_EQ, CMP_GE, CMP_GT, CMP_LE, CMP_LT, CMP_NE, COLORMAP_AUTUMN, COLORMAP_BONE, COLORMAP_CIVIDIS, COLORMAP_COOL, COLORMAP_DEEPGREEN, COLORMAP_HOT, COLORMAP_HSV, COLORMAP_INFERNO, COLORMAP_JET, COLORMAP_MAGMA, COLORMAP_OCEAN, COLORMAP_PARULA, COLORMAP_PINK, COLORMAP_PLASMA, COLORMAP_RAINBOW, COLORMAP_SPRING, COLORMAP_SUMMER, COLORMAP_TURBO, COLORMAP_TWILIGHT, COLORMAP_TWILIGHT_SHIFTED, COLORMAP_VIRIDIS, COLORMAP_WINTER, DMatch, Frame, KeyPoint, NonFreeAlgorithmError, REDUCE_AVG, REDUCE_MAX, REDUCE_MIN, REDUCE_SUM, ROTATE_180, ROTATE_90_CLOCKWISE, ROTATE_90_COUNTERCLOCKWISE, algorithm_info, command, encode, get_optimal_dft_size, get_window_property, have_image_reader, have_image_writer, nonfree_enabled, poll_key, rect32_iou_above, save_window_parameters, wait_key, wait_key_ex
+- **Public contracts awaiting CI**: CMP_EQ, CMP_GE, CMP_GT, CMP_LE, CMP_LT, CMP_NE, COLORMAP_AUTUMN, COLORMAP_BONE, COLORMAP_CIVIDIS, COLORMAP_COOL, COLORMAP_DEEPGREEN, COLORMAP_HOT, COLORMAP_HSV, COLORMAP_INFERNO, COLORMAP_JET, COLORMAP_MAGMA, COLORMAP_OCEAN, COLORMAP_PARULA, COLORMAP_PINK, COLORMAP_PLASMA, COLORMAP_RAINBOW, COLORMAP_SPRING, COLORMAP_SUMMER, COLORMAP_TURBO, COLORMAP_TWILIGHT, COLORMAP_TWILIGHT_SHIFTED, COLORMAP_VIRIDIS, COLORMAP_WINTER, DMatch, Frame, KeyPoint, NonFreeAlgorithmError, REDUCE_AVG, REDUCE_MAX, REDUCE_MIN, REDUCE_SUM, ROTATE_180, ROTATE_90_CLOCKWISE, ROTATE_90_COUNTERCLOCKWISE, adaptive_classify, algorithm_info, bilinear_q8, command, diou_above, encode, get_optimal_dft_size, get_window_property, giou_above, have_image_reader, have_image_writer, nonfree_enabled, poll_key, rect32_iou_above, save_window_parameters, soft_nms_score, wait_key, wait_key_ex
 - **Registered negative controls in `scripts/verify.sh`**: 70
 - **Kernel level distribution**: `{'L0': 224, 'L1': 0, 'L2': 272, 'L3': 12, 'L4': 43, 'L5': 0}`
 - **CI-Verified Kernel L4 symbols (43)**: `absdiff`, `adaptive_classify`, `add`, `add_weighted`, `bilinear_q8`, `bitwise_and`, `bitwise_not`, `bitwise_or`, `bitwise_xor`, `box_blur_3x3`, `clip_rect`, `compare_mask`, `conv3x3_i32`, `convert_scale_abs`, `count_non_zero`, `crop_roi`, `detect`, `dilate_3x3`, `diou_above`, `divide`, `erode_3x3`, `flip`, `gaussian_blur_3x3`, `giou_above`, `in_range`, `letterbox_unmap_rect`, `lut`, `magnitude`, `multiply`, `nms`, `patch_nans`, `pixel_max`, `pixel_min`, `rect32_iou_above`, `rgb_to_gray`, `rotate`, `scale_add`, `sobel_mag_3x3`, `soft_nms_score`, `sqrt`, `subtract`, `swap_rb`, `threshold_binary`

@@ -198,7 +198,7 @@ return bool(raw[0])
         require(int(val) in (0, 1) and bool(int(val)) is result, "Boolean correspondence")
 
 
-def prove_stream(extra, cli):
+def prove_stream(extra, cli, lengths=(38, 40)):
     # Lower the one-shot subprocess call to a frame followed by a zero opcode.
     run = [n for n in ast.parse(extra).body if isinstance(n, ast.FunctionDef)
            and n.name == "_run"]
@@ -241,7 +241,7 @@ def _run(payload: bytes) -> bytes:
     # A state (base, size, pos) represents the slice [base, base+size)
     # of the symbolic stream held in Input.data. Merge equal states after
     # every byte. All positive short reads are possible, independently.
-    for length in (38, 40):
+    for length in lengths:
         states = {(0, 0, 0)}
         for offset in range(length):
             successors = set()

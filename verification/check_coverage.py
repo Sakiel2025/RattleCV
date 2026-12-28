@@ -101,6 +101,9 @@ def compute_coverage(rect42_digest=None) -> tuple[dict, list[str]]:
     import rattlecv as rcv
     import registry_proof
     import gui_proof
+    import fixed_proof
+    fixed_digest = fixed_proof.verify()
+    print("FIXED_PROOF one_shot 5 11 " + fixed_digest)
     import localui_proof
     localui_digest = localui_proof.verify()
     print("LOCALUI_PROOF queue_snapshot 5 9 " + localui_digest)
@@ -243,34 +246,41 @@ def compute_coverage(rect42_digest=None) -> tuple[dict, list[str]]:
             and ob.get("complete_path_inventory")
             and not ob.get("missing_obligations")
         ):
-            if name == "rect32_iou_above":
+            if name == "rect32_iou_above" or name in fixed_proof.CONTROLS:
                 if rect42_digest is None:
                     from rect42_proof import verify as verify_rect42
                     rect42_digest = verify_rect42()
+                if name in fixed_proof.CONTROLS:
+                    backend, digest = "fixed", fixed_digest
+                    controls, spec = fixed_proof.CONTROLS[name], fixed_proof.SPECS[name]
+                else:
+                    backend, digest = "rect42", rect42_digest
+                    controls = ["inclusive_rect32_iou"]
+                    spec = "vision/specs/Lib.antt::rect32_iou_above_spec"
                 if (ob.get("required_obligations") != ["independent_math_spec",
                         "kernel_L4_functional_proof", "dedicated_negative_control",
                         "public_python_ipc_contract_refinement"]
-                        or ob.get("negative_controls") != ["inclusive_rect32_iou"]
-                        or ob.get("spec_ref") != "vision/specs/Lib.antt::rect32_iou_above_spec"
-                        or ob.get("public_spec_ref") != "verification/rect42-contract.md"
+                        or ob.get("negative_controls") != controls
+                        or ob.get("spec_ref") != spec
+                        or ob.get("public_spec_ref") != f"verification/{backend}-contract.md"
                         or ob.get("public_ci_status") not in ("verified", "pending")):
-                    errors.append("Incomplete Rect32 public declaration")
+                    errors.append(f"Incomplete {name} public declaration")
                     continue
                 if ob["public_ci_status"] == "pending" or name not in kernel_l4_verified:
                     public_pending.add(name)
                     continue
-                record = json.loads((ROOT / "verification/rect42_run.json").read_bytes())
-                if (record.get("rect42_digest") != rect42_digest
+                record = json.loads((ROOT / f"verification/{backend}_run.json").read_bytes())
+                if (record.get(backend+"_digest") != digest
                         or record.get("input_digest") != evidence["input_digest"]
                         or record.get("run_id") != ob.get("public_run_id")
                         or record.get("revision") != ob.get("public_revision")
                         or not re.fullmatch("[0-9a-f]{40}", record.get("revision", ""))
                         or not record.get("run_id")
                         or len(record.get("rect42_checks", [])) != 5
-                        or "inclusive_rect32_iou" not in record.get("labels", [])
+                        or not set(controls) <= set(record.get("labels", []))
                         or any(not re.fullmatch("[0-9a-f]{64}", record.get(key, ""))
                                for key in ("cvextra_sha256", "bridge_sha256"))):
-                    errors.append("Stale or incomplete Rect32 evidence")
+                    errors.append(f"Stale or incomplete {name} evidence")
                     continue
                 public_verified.add(name)
                 continue

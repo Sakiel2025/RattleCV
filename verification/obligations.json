@@ -4633,7 +4633,7 @@
       "spec_ref": null
     },
     "adaptive_classify": {
-      "audit_notes": "cvextra op 4 returns adaptive_classify_code directly. The contract specifies the grid interval decision, not a continuous geometry theorem.",
+      "audit_notes": "Fixed-width one-shot protocol and kernel return contract joined under standard stream semantics. Separate kernel and public audit statuses.",
       "backend": "cvextra",
       "baseline_group": "A1",
       "ci_status": "verified",
@@ -4642,13 +4642,13 @@
       "id": "SYM-202",
       "kernel_level": "L4",
       "kind": "operator",
-      "missing_obligations": [
-        "public_python_ipc_contract_refinement"
-      ],
+      "missing_obligations": [],
       "negative_controls": [
         "wrong_adaptive_threshold"
       ],
-      "public_api_level": "L0",
+      "public_api_level": "L4",
+      "public_ci_status": "pending",
+      "public_spec_ref": "verification/fixed-contract.md",
       "python_module": "rattlecv._extra",
       "rattle_impl_ref": "metrics/src/lib.rt::adaptive_classify_code",
       "required_obligations": [
@@ -4993,7 +4993,7 @@
       "spec_ref": null
     },
     "bilinear_q8": {
-      "audit_notes": "cvextra 6. Pixel values 0..255, weights 0..256. The inline contract specifies the four weighted pixels with half-up rounding. Kernel only. Input validation, IPC and output conversion remain open.",
+      "audit_notes": "Fixed-width one-shot protocol and kernel return contract joined under standard stream semantics. Separate kernel and public audit statuses.",
       "backend": "cvextra",
       "baseline_group": "A1",
       "ci_status": "verified",
@@ -5002,13 +5002,13 @@
       "id": "SYM-215",
       "kernel_level": "L4",
       "kind": "operator",
-      "missing_obligations": [
-        "public_python_ipc_contract_refinement"
-      ],
+      "missing_obligations": [],
       "negative_controls": [
         "wrong_bilinear"
       ],
-      "public_api_level": "L0",
+      "public_api_level": "L4",
+      "public_ci_status": "pending",
+      "public_spec_ref": "verification/fixed-contract.md",
       "python_module": "rattlecv._extra",
       "rattle_impl_ref": "vision/src/lib.rt::bilinear_q8",
       "required_obligations": [
@@ -7369,7 +7369,7 @@
       "spec_ref": null
     },
     "diou_above": {
-      "audit_notes": "Phase 2 Batch 1: Added independent exact DIoU spec diou_gt in metrics/specs/Lib.antt and ensures clause on abs_diff_u64, center_dist_sq_4, diag_sq_4, and diou_above (previously missing ensures!) + inclusive_diou negative control.",
+      "audit_notes": "Fixed-width one-shot protocol and kernel return contract joined under standard stream semantics. Separate kernel and public audit statuses.",
       "backend": "cvextra",
       "baseline_group": "A1",
       "ci_status": "verified",
@@ -7378,13 +7378,13 @@
       "id": "SYM-301",
       "kernel_level": "L4",
       "kind": "operator",
-      "missing_obligations": [
-        "public_python_ipc_contract_refinement"
-      ],
+      "missing_obligations": [],
       "negative_controls": [
         "inclusive_diou"
       ],
-      "public_api_level": "L0",
+      "public_api_level": "L4",
+      "public_ci_status": "pending",
+      "public_spec_ref": "verification/fixed-contract.md",
       "python_module": "rattlecv._extra",
       "rattle_impl_ref": "metrics/src/lib.rt::diou_above",
       "required_obligations": [
@@ -9403,7 +9403,7 @@
       "spec_ref": "verification/localui-contract.md"
     },
     "giou_above": {
-      "audit_notes": "cvextra 1. Single shifted GIoU test using a split u32 numerator and positive u16 denominator. Packing an out-of-range p can truncate it in Python. Kernel only. Input validation, IPC and output conversion remain open.",
+      "audit_notes": "Fixed-width one-shot protocol and kernel return contract joined under standard stream semantics. Separate kernel and public audit statuses.",
       "backend": "cvextra",
       "baseline_group": "A1",
       "ci_status": "verified",
@@ -9412,13 +9412,13 @@
       "id": "SYM-375",
       "kernel_level": "L4",
       "kind": "operator",
-      "missing_obligations": [
-        "public_python_ipc_contract_refinement"
-      ],
+      "missing_obligations": [],
       "negative_controls": [
         "inclusive_giou"
       ],
-      "public_api_level": "L0",
+      "public_api_level": "L4",
+      "public_ci_status": "pending",
+      "public_spec_ref": "verification/fixed-contract.md",
       "python_module": "rattlecv._extra",
       "rattle_impl_ref": "metrics/src/lib.rt::giou_above",
       "required_obligations": [
@@ -13210,7 +13210,7 @@
       "spec_ref": "vision/specs/Lib.antt::sobel_mag_3x3"
     },
     "soft_nms_score": {
-      "audit_notes": "Single-step score, op 3: same class and strict rational IoU threshold, exact integer floor on decay. The public Python/IPC path remains outside this claim.",
+      "audit_notes": "Fixed-width one-shot protocol and kernel return contract joined under standard stream semantics. Separate kernel and public audit statuses.",
       "backend": "cvextra",
       "baseline_group": "A1",
       "ci_status": "verified",
@@ -13219,14 +13219,14 @@
       "id": "SYM-515",
       "kernel_level": "L4",
       "kind": "operator",
-      "missing_obligations": [
-        "public_python_ipc_contract_refinement"
-      ],
+      "missing_obligations": [],
       "negative_controls": [
         "wrong_soft_nms",
         "wrong_soft_class"
       ],
-      "public_api_level": "L0",
+      "public_api_level": "L4",
+      "public_ci_status": "pending",
+      "public_spec_ref": "verification/fixed-contract.md",
       "python_module": "rattlecv._extra",
       "rattle_impl_ref": "metrics/src/lib.rt::soft_nms_score",
       "required_obligations": [

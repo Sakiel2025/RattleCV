@@ -16,8 +16,8 @@
       "total": 551
     },
     "public_complete_pending": {
-      "passed": 52,
-      "ratio": 0.094374,
+      "passed": 57,
+      "ratio": 0.103448,
       "total": 551
     },
     "public_complete_verified": {
@@ -40,8 +40,8 @@
         "total": 551
       },
       "public_complete_pending": {
-        "passed": 52,
-        "ratio": 0.094374,
+        "passed": 57,
+        "ratio": 0.103448,
         "total": 551
       },
       "public_complete_verified": {
@@ -62,8 +62,8 @@
         "total": 312
       },
       "public_complete_pending": {
-        "passed": 6,
-        "ratio": 0.019231,
+        "passed": 11,
+        "ratio": 0.035256,
         "total": 312
       },
       "public_complete_verified": {
@@ -84,8 +84,8 @@
         "total": 266
       },
       "public_complete_pending": {
-        "passed": 1,
-        "ratio": 0.003759,
+        "passed": 6,
+        "ratio": 0.022556,
         "total": 266
       },
       "public_complete_verified": {
@@ -247,17 +247,22 @@
     "ROTATE_180",
     "ROTATE_90_CLOCKWISE",
     "ROTATE_90_COUNTERCLOCKWISE",
+    "adaptive_classify",
     "algorithm_info",
+    "bilinear_q8",
     "command",
+    "diou_above",
     "encode",
     "get_optimal_dft_size",
     "get_window_property",
+    "giou_above",
     "have_image_reader",
     "have_image_writer",
     "nonfree_enabled",
     "poll_key",
     "rect32_iou_above",
     "save_window_parameters",
+    "soft_nms_score",
     "wait_key",
     "wait_key_ex"
   ],

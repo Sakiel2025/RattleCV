@@ -57,8 +57,11 @@ def main():
         if not digest or entry != archived.get(name):
             continue
         markers = re.findall("^"+backend.upper()+r"_PROOF [^\n]* ([0-9a-f]{64})$", current, re.M)
-        require(markers == [digest], "Proof inputs differ for "+name)
-        if backend == "rect42":
+        require(len(markers) == 1, "No unique current proof for "+name)
+        if markers[0] != digest:
+            print("Stale proof inputs, keeping pending:", name)
+            continue
+        if backend in ("rect42", "fixed"):
             kernel = json.loads((HERE / "kernel_run.json").read_bytes())
             require(evidence["input_digest"] == kernel["input_digest"]
                     and name in cov["kernel_L4_verified_symbols"], "Kernel not validated")

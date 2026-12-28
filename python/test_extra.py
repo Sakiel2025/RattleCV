@@ -3,6 +3,7 @@
 from fractions import Fraction
 import random
 import unittest
+from unittest.mock import patch
 
 import rattlecv_extra as ext
 
@@ -59,6 +60,33 @@ def assoc_ref(prev, curr, p, q):
 
 
 class ExtraKernelTests(unittest.TestCase):
+    def test_invalid_fixed_frames_rejected_before_launch(self):
+        r = (0, 0, 4, 4)
+        with patch("rattlecv._extra._run") as run:
+            for query in (ext.giou_above, ext.diou_above, ext.adaptive_classify):
+                for a, b, p, q in [(r, r, 2**32, 1), (r, r, -2**32, 1),
+                                   (r[:3], (4,) + r, 1, 1), (r, r, 0, 0),
+                                   (r, r, 3, 1), (r, (1, 0, 1, 1), 1, 1)]:
+                    with self.subTest(query=query, p=p, q=q), self.assertRaises(ValueError):
+                        query(a, b, p, q)
+            with self.assertRaises(ValueError):
+                ext.soft_nms_score(r+(0,), (0,)+r+(0, 4), 0, 1)
+            for args in [(0, 0, 0, 256, 1, 1), (1, 2, 3, 4, -1, 0), (1, 2, 3, 4, 256, 257)]:
+                with self.assertRaises(ValueError):
+                    ext.bilinear_q8(*args)
+            run.assert_not_called()
+
+    def test_shifted_fraction_high_word_and_invalid_replies(self):
+        r = (0, 0, 65535, 65535)
+        for query in (ext.giou_above, ext.diou_above):
+            self.assertTrue(query(r, r, 131069, 65535))
+            self.assertFalse(query(r, r, 131070, 65535))
+            for raw in (b"", b"\x02", b"\x01\x00", None):
+                with patch("rattlecv._extra._run", return_value=raw), self.assertRaises(RuntimeError):
+                    query(r, r, 0, 1)
+        with patch("rattlecv._extra._run", return_value=b"\x03"), self.assertRaises(RuntimeError):
+            ext.adaptive_classify(r, r, 0, 1)
+
     def test_giou_diou_differential(self):
         rng = random.Random(42)
         for _ in range(15):

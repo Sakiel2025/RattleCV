@@ -148,6 +148,7 @@ def main():
         ("palette", "PALETTE_PROOF preset_mapping 22 22"),
         ("options", "OPTIONS_PROOF dispatch 13 13"),
         ("localui", "LOCALUI_PROOF queue_snapshot 5 9"),
+        ("fixed", "FIXED_PROOF one_shot 5 11"),
     ]:
         if subprocess.check_output(["git", "ls-tree", "-r", "--name-only", revision,
                                     f"verification/{backend}_proof.py"], cwd=ROOT):
