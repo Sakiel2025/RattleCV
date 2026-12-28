@@ -101,6 +101,9 @@ def compute_coverage(rect42_digest=None) -> tuple[dict, list[str]]:
     import rattlecv as rcv
     import registry_proof
     import gui_proof
+    import options_proof
+    options_digest = options_proof.verify()
+    print("OPTIONS_PROOF dispatch 13 13 " + options_digest)
     import palette_proof
     palette_digest = palette_proof.verify()
     print("PALETTE_PROOF preset_mapping 22 22 " + palette_digest)
@@ -281,9 +284,13 @@ def compute_coverage(rect42_digest=None) -> tuple[dict, list[str]]:
                 if ob.get("backend") != "python" or name not in set(groups["B"]):
                     errors.append(f"{name}: wrong Python operator backend")
                     continue
-            elif name in palette_proof.CONTROLS:
-                contract, digest = "palette", palette_digest
-                controls = palette_proof.CONTROLS[name]
+            elif name in palette_proof.CONTROLS or name in options_proof.CONTROLS:
+                if name in palette_proof.CONTROLS:
+                    contract, digest = "palette", palette_digest
+                    controls = palette_proof.CONTROLS[name]
+                else:
+                    contract, digest = "options", options_digest
+                    controls = options_proof.CONTROLS[name]
                 required = ["constant_spec_and_export_consistency", "public_export_and_consumer_refinement"]
                 if name not in const_verified:
                     errors.append(f"{name}: constant binding missing")
@@ -362,12 +369,9 @@ def compute_coverage(rect42_digest=None) -> tuple[dict, list[str]]:
         "constant_consistency_checks": _stat(set(groups["C_constant"]), const_verified),
         "kernel_level_distribution": level_counts,
         "group_C_contracts": {
-            "C_constant_verified": _stat(set(groups["C_constant"]), public_verified & const_verified),
-            "C_constant_pending": _stat(set(groups["C_constant"]), public_pending & const_verified),
-            "C_class_verified": _stat(set(groups["C_class"]), public_verified),
-            "C_gui_verified": _stat(set(groups["C_gui"]), public_verified),
-            "C_debug_verified": _stat(set(groups["C_debug"]), public_verified),
-            "C_nonfree_api_verified": _stat(set(groups["C_nonfree_api"]), public_verified),
+            f"{group}_{status}": _stat(set(groups[group]), symbols)
+            for group in ("C_constant", "C_class", "C_gui", "C_debug", "C_nonfree_api")
+            for status, symbols in (("verified", public_verified), ("pending", public_pending))
         },
         "negative_controls_registered": len(neg_labels),
         "kernel_L4_verified_symbols": sorted(kernel_l4_verified),
@@ -399,11 +403,12 @@ def render_report(cov: dict) -> str:
         "",
         "## Group C Contract Verification Breakdown (Separate from Algorithm Mathematical Proofs)",
         "",
-        f"- `C_constant`: {gc['C_constant_verified']['passed']}/{gc['C_constant_verified']['total']} CI-Verified ({gc['C_constant_pending']['passed']} Pending CI)",
-        f"- `C_class`: {gc['C_class_verified']['passed']}/{gc['C_class_verified']['total']} CI-Verified",
-        f"- `C_gui`: {gc['C_gui_verified']['passed']}/{gc['C_gui_verified']['total']} CI-Verified",
-        f"- `C_debug`: {gc['C_debug_verified']['passed']}/{gc['C_debug_verified']['total']} CI-Verified",
-        f"- `C_nonfree_api`: {gc['C_nonfree_api_verified']['passed']}/{gc['C_nonfree_api_verified']['total']} CI-Verified",
+        "| Type | Audited | Awaiting CI | Remaining including pending |",
+        "| --- | ---: | ---: | ---: |",
+        *(f"| {group} | {gc[group+'_verified']['passed']}/{gc[group+'_verified']['total']} | "
+          f"{gc[group+'_pending']['passed']} | "
+          f"{gc[group+'_verified']['total'] - gc[group+'_verified']['passed']} |"
+          for group in ("C_constant", "C_class", "C_gui", "C_debug", "C_nonfree_api")),
         "",
         f"- **Public contract proofs**: {', '.join(cov['public_complete_verified_symbols']) or 'none'}",
         f"- **Public contracts awaiting CI**: {', '.join(cov['public_complete_pending_symbols']) or 'none'}",

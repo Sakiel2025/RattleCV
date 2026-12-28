@@ -16,8 +16,8 @@
       "total": 551
     },
     "public_complete_pending": {
-      "passed": 34,
-      "ratio": 0.061706,
+      "passed": 47,
+      "ratio": 0.085299,
       "total": 551
     },
     "public_complete_verified": {
@@ -40,8 +40,8 @@
         "total": 551
       },
       "public_complete_pending": {
-        "passed": 34,
-        "ratio": 0.061706,
+        "passed": 47,
+        "ratio": 0.085299,
         "total": 551
       },
       "public_complete_verified": {
@@ -96,14 +96,19 @@
     }
   },
   "group_C_contracts": {
+    "C_class_pending": {
+      "passed": 4,
+      "ratio": 0.121212,
+      "total": 33
+    },
     "C_class_verified": {
       "passed": 0,
       "ratio": 0.0,
       "total": 33
     },
     "C_constant_pending": {
-      "passed": 22,
-      "ratio": 0.134969,
+      "passed": 35,
+      "ratio": 0.214724,
       "total": 163
     },
     "C_constant_verified": {
@@ -111,15 +116,30 @@
       "ratio": 0.0,
       "total": 163
     },
+    "C_debug_pending": {
+      "passed": 0,
+      "ratio": 0.0,
+      "total": 8
+    },
     "C_debug_verified": {
       "passed": 0,
       "ratio": 0.0,
       "total": 8
     },
+    "C_gui_pending": {
+      "passed": 0,
+      "ratio": 0.0,
+      "total": 32
+    },
     "C_gui_verified": {
       "passed": 4,
       "ratio": 0.125,
       "total": 32
+    },
+    "C_nonfree_api_pending": {
+      "passed": 2,
+      "ratio": 0.666667,
+      "total": 3
     },
     "C_nonfree_api_verified": {
       "passed": 1,
@@ -188,6 +208,12 @@
   },
   "negative_controls_registered": 70,
   "public_complete_pending_symbols": [
+    "CMP_EQ",
+    "CMP_GE",
+    "CMP_GT",
+    "CMP_LE",
+    "CMP_LT",
+    "CMP_NE",
     "COLORMAP_AUTUMN",
     "COLORMAP_BONE",
     "COLORMAP_CIVIDIS",
@@ -214,6 +240,13 @@
     "Frame",
     "KeyPoint",
     "NonFreeAlgorithmError",
+    "REDUCE_AVG",
+    "REDUCE_MAX",
+    "REDUCE_MIN",
+    "REDUCE_SUM",
+    "ROTATE_180",
+    "ROTATE_90_CLOCKWISE",
+    "ROTATE_90_COUNTERCLOCKWISE",
     "algorithm_info",
     "command",
     "encode",

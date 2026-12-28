@@ -384,142 +384,142 @@
       "spec_ref": "verification/constants_spec.json"
     },
     "CMP_EQ": {
-      "audit_notes": "Value, type and export consistency tested. Formal refinement of export and consumer mappings remains open.",
+      "audit_notes": "Finite numerical option dispatch through the reviewed production consumer. Separate from array or IPC correctness.",
       "backend": "none",
       "baseline_group": "C_constant",
       "ci_status": "pending",
-      "complete_path_inventory": false,
+      "complete_path_inventory": true,
       "id": "SYM-018",
       "kernel_level": "L0",
       "kind": "constant",
-      "missing_obligations": [
-        "public_export_and_consumer_refinement"
+      "missing_obligations": [],
+      "negative_controls": [
+        "wrong_cmp_eq_dispatch"
       ],
-      "negative_controls": [],
-      "public_api_level": "L0",
+      "public_api_level": "L4",
       "python_module": "rattlecv",
       "rattle_impl_ref": null,
       "required_obligations": [
         "constant_spec_and_export_consistency",
         "public_export_and_consumer_refinement"
       ],
-      "reviewed_spec": false,
-      "spec_ref": "verification/constants_spec.json"
+      "reviewed_spec": true,
+      "spec_ref": "verification/options-contract.md"
     },
     "CMP_GE": {
-      "audit_notes": "Value, type and export consistency tested. Formal refinement of export and consumer mappings remains open.",
+      "audit_notes": "Finite numerical option dispatch through the reviewed production consumer. Separate from array or IPC correctness.",
       "backend": "none",
       "baseline_group": "C_constant",
       "ci_status": "pending",
-      "complete_path_inventory": false,
+      "complete_path_inventory": true,
       "id": "SYM-019",
       "kernel_level": "L0",
       "kind": "constant",
-      "missing_obligations": [
-        "public_export_and_consumer_refinement"
+      "missing_obligations": [],
+      "negative_controls": [
+        "wrong_cmp_ge_dispatch"
       ],
-      "negative_controls": [],
-      "public_api_level": "L0",
+      "public_api_level": "L4",
       "python_module": "rattlecv",
       "rattle_impl_ref": null,
       "required_obligations": [
         "constant_spec_and_export_consistency",
         "public_export_and_consumer_refinement"
       ],
-      "reviewed_spec": false,
-      "spec_ref": "verification/constants_spec.json"
+      "reviewed_spec": true,
+      "spec_ref": "verification/options-contract.md"
     },
     "CMP_GT": {
-      "audit_notes": "Value, type and export consistency tested. Formal refinement of export and consumer mappings remains open.",
+      "audit_notes": "Finite numerical option dispatch through the reviewed production consumer. Separate from array or IPC correctness.",
       "backend": "none",
       "baseline_group": "C_constant",
       "ci_status": "pending",
-      "complete_path_inventory": false,
+      "complete_path_inventory": true,
       "id": "SYM-020",
       "kernel_level": "L0",
       "kind": "constant",
-      "missing_obligations": [
-        "public_export_and_consumer_refinement"
+      "missing_obligations": [],
+      "negative_controls": [
+        "wrong_cmp_gt_dispatch"
       ],
-      "negative_controls": [],
-      "public_api_level": "L0",
+      "public_api_level": "L4",
       "python_module": "rattlecv",
       "rattle_impl_ref": null,
       "required_obligations": [
         "constant_spec_and_export_consistency",
         "public_export_and_consumer_refinement"
       ],
-      "reviewed_spec": false,
-      "spec_ref": "verification/constants_spec.json"
+      "reviewed_spec": true,
+      "spec_ref": "verification/options-contract.md"
     },
     "CMP_LE": {
-      "audit_notes": "Value, type and export consistency tested. Formal refinement of export and consumer mappings remains open.",
+      "audit_notes": "Finite numerical option dispatch through the reviewed production consumer. Separate from array or IPC correctness.",
       "backend": "none",
       "baseline_group": "C_constant",
       "ci_status": "pending",
-      "complete_path_inventory": false,
+      "complete_path_inventory": true,
       "id": "SYM-021",
       "kernel_level": "L0",
       "kind": "constant",
-      "missing_obligations": [
-        "public_export_and_consumer_refinement"
+      "missing_obligations": [],
+      "negative_controls": [
+        "wrong_cmp_le_dispatch"
       ],
-      "negative_controls": [],
-      "public_api_level": "L0",
+      "public_api_level": "L4",
       "python_module": "rattlecv",
       "rattle_impl_ref": null,
       "required_obligations": [
         "constant_spec_and_export_consistency",
         "public_export_and_consumer_refinement"
       ],
-      "reviewed_spec": false,
-      "spec_ref": "verification/constants_spec.json"
+      "reviewed_spec": true,
+      "spec_ref": "verification/options-contract.md"
     },
     "CMP_LT": {
-      "audit_notes": "Value, type and export consistency tested. Formal refinement of export and consumer mappings remains open.",
+      "audit_notes": "Finite numerical option dispatch through the reviewed production consumer. Separate from array or IPC correctness.",
       "backend": "none",
       "baseline_group": "C_constant",
       "ci_status": "pending",
-      "complete_path_inventory": false,
+      "complete_path_inventory": true,
       "id": "SYM-022",
       "kernel_level": "L0",
       "kind": "constant",
-      "missing_obligations": [
-        "public_export_and_consumer_refinement"
+      "missing_obligations": [],
+      "negative_controls": [
+        "wrong_cmp_lt_dispatch"
       ],
-      "negative_controls": [],
-      "public_api_level": "L0",
+      "public_api_level": "L4",
       "python_module": "rattlecv",
       "rattle_impl_ref": null,
       "required_obligations": [
         "constant_spec_and_export_consistency",
         "public_export_and_consumer_refinement"
       ],
-      "reviewed_spec": false,
-      "spec_ref": "verification/constants_spec.json"
+      "reviewed_spec": true,
+      "spec_ref": "verification/options-contract.md"
     },
     "CMP_NE": {
-      "audit_notes": "Value, type and export consistency tested. Formal refinement of export and consumer mappings remains open.",
+      "audit_notes": "Finite numerical option dispatch through the reviewed production consumer. Separate from array or IPC correctness.",
       "backend": "none",
       "baseline_group": "C_constant",
       "ci_status": "pending",
-      "complete_path_inventory": false,
+      "complete_path_inventory": true,
       "id": "SYM-023",
       "kernel_level": "L0",
       "kind": "constant",
-      "missing_obligations": [
-        "public_export_and_consumer_refinement"
+      "missing_obligations": [],
+      "negative_controls": [
+        "wrong_cmp_ne_dispatch"
       ],
-      "negative_controls": [],
-      "public_api_level": "L0",
+      "public_api_level": "L4",
       "python_module": "rattlecv",
       "rattle_impl_ref": null,
       "required_obligations": [
         "constant_spec_and_export_consistency",
         "public_export_and_consumer_refinement"
       ],
-      "reviewed_spec": false,
-      "spec_ref": "verification/constants_spec.json"
+      "reviewed_spec": true,
+      "spec_ref": "verification/options-contract.md"
     },
     "COLORMAP_AUTUMN": {
       "audit_notes": "Identifier mapping from Python assignment and export through op 187 to the named nine-stop RGB palette. No image algorithm or external palette equivalence claim.",
@@ -3510,96 +3510,96 @@
       "spec_ref": "verification/constants_spec.json"
     },
     "REDUCE_AVG": {
-      "audit_notes": "Value, type and export consistency tested. Formal refinement of export and consumer mappings remains open.",
+      "audit_notes": "Finite numerical option dispatch through the reviewed production consumer. Separate from array or IPC correctness.",
       "backend": "none",
       "baseline_group": "C_constant",
       "ci_status": "pending",
-      "complete_path_inventory": false,
+      "complete_path_inventory": true,
       "id": "SYM-154",
       "kernel_level": "L0",
       "kind": "constant",
-      "missing_obligations": [
-        "public_export_and_consumer_refinement"
+      "missing_obligations": [],
+      "negative_controls": [
+        "wrong_reduce_avg_dispatch"
       ],
-      "negative_controls": [],
-      "public_api_level": "L0",
+      "public_api_level": "L4",
       "python_module": "rattlecv",
       "rattle_impl_ref": null,
       "required_obligations": [
         "constant_spec_and_export_consistency",
         "public_export_and_consumer_refinement"
       ],
-      "reviewed_spec": false,
-      "spec_ref": "verification/constants_spec.json"
+      "reviewed_spec": true,
+      "spec_ref": "verification/options-contract.md"
     },
     "REDUCE_MAX": {
-      "audit_notes": "Value, type and export consistency tested. Formal refinement of export and consumer mappings remains open.",
+      "audit_notes": "Finite numerical option dispatch through the reviewed production consumer. Separate from array or IPC correctness.",
       "backend": "none",
       "baseline_group": "C_constant",
       "ci_status": "pending",
-      "complete_path_inventory": false,
+      "complete_path_inventory": true,
       "id": "SYM-155",
       "kernel_level": "L0",
       "kind": "constant",
-      "missing_obligations": [
-        "public_export_and_consumer_refinement"
+      "missing_obligations": [],
+      "negative_controls": [
+        "wrong_reduce_max_dispatch"
       ],
-      "negative_controls": [],
-      "public_api_level": "L0",
+      "public_api_level": "L4",
       "python_module": "rattlecv",
       "rattle_impl_ref": null,
       "required_obligations": [
         "constant_spec_and_export_consistency",
         "public_export_and_consumer_refinement"
       ],
-      "reviewed_spec": false,
-      "spec_ref": "verification/constants_spec.json"
+      "reviewed_spec": true,
+      "spec_ref": "verification/options-contract.md"
     },
     "REDUCE_MIN": {
-      "audit_notes": "Value, type and export consistency tested. Formal refinement of export and consumer mappings remains open.",
+      "audit_notes": "Finite numerical option dispatch through the reviewed production consumer. Separate from array or IPC correctness.",
       "backend": "none",
       "baseline_group": "C_constant",
       "ci_status": "pending",
-      "complete_path_inventory": false,
+      "complete_path_inventory": true,
       "id": "SYM-156",
       "kernel_level": "L0",
       "kind": "constant",
-      "missing_obligations": [
-        "public_export_and_consumer_refinement"
+      "missing_obligations": [],
+      "negative_controls": [
+        "wrong_reduce_min_dispatch"
       ],
-      "negative_controls": [],
-      "public_api_level": "L0",
+      "public_api_level": "L4",
       "python_module": "rattlecv",
       "rattle_impl_ref": null,
       "required_obligations": [
         "constant_spec_and_export_consistency",
         "public_export_and_consumer_refinement"
       ],
-      "reviewed_spec": false,
-      "spec_ref": "verification/constants_spec.json"
+      "reviewed_spec": true,
+      "spec_ref": "verification/options-contract.md"
     },
     "REDUCE_SUM": {
-      "audit_notes": "Value, type and export consistency tested. Formal refinement of export and consumer mappings remains open.",
+      "audit_notes": "Finite numerical option dispatch through the reviewed production consumer. Separate from array or IPC correctness.",
       "backend": "none",
       "baseline_group": "C_constant",
       "ci_status": "pending",
-      "complete_path_inventory": false,
+      "complete_path_inventory": true,
       "id": "SYM-157",
       "kernel_level": "L0",
       "kind": "constant",
-      "missing_obligations": [
-        "public_export_and_consumer_refinement"
+      "missing_obligations": [],
+      "negative_controls": [
+        "wrong_reduce_sum_dispatch"
       ],
-      "negative_controls": [],
-      "public_api_level": "L0",
+      "public_api_level": "L4",
       "python_module": "rattlecv",
       "rattle_impl_ref": null,
       "required_obligations": [
         "constant_spec_and_export_consistency",
         "public_export_and_consumer_refinement"
       ],
-      "reviewed_spec": false,
-      "spec_ref": "verification/constants_spec.json"
+      "reviewed_spec": true,
+      "spec_ref": "verification/options-contract.md"
     },
     "RETR_CCOMP": {
       "audit_notes": "Value, type and export consistency tested. Formal refinement of export and consumer mappings remains open.",
@@ -3694,73 +3694,73 @@
       "spec_ref": "verification/constants_spec.json"
     },
     "ROTATE_180": {
-      "audit_notes": "Value, type and export consistency tested. Formal refinement of export and consumer mappings remains open.",
+      "audit_notes": "Finite numerical option dispatch through the reviewed production consumer. Separate from array or IPC correctness.",
       "backend": "none",
       "baseline_group": "C_constant",
       "ci_status": "pending",
-      "complete_path_inventory": false,
+      "complete_path_inventory": true,
       "id": "SYM-162",
       "kernel_level": "L0",
       "kind": "constant",
-      "missing_obligations": [
-        "public_export_and_consumer_refinement"
+      "missing_obligations": [],
+      "negative_controls": [
+        "wrong_rotate_180_dispatch"
       ],
-      "negative_controls": [],
-      "public_api_level": "L0",
+      "public_api_level": "L4",
       "python_module": "rattlecv",
       "rattle_impl_ref": null,
       "required_obligations": [
         "constant_spec_and_export_consistency",
         "public_export_and_consumer_refinement"
       ],
-      "reviewed_spec": false,
-      "spec_ref": "verification/constants_spec.json"
+      "reviewed_spec": true,
+      "spec_ref": "verification/options-contract.md"
     },
     "ROTATE_90_CLOCKWISE": {
-      "audit_notes": "Value, type and export consistency tested. Formal refinement of export and consumer mappings remains open.",
+      "audit_notes": "Finite numerical option dispatch through the reviewed production consumer. Separate from array or IPC correctness.",
       "backend": "none",
       "baseline_group": "C_constant",
       "ci_status": "pending",
-      "complete_path_inventory": false,
+      "complete_path_inventory": true,
       "id": "SYM-163",
       "kernel_level": "L0",
       "kind": "constant",
-      "missing_obligations": [
-        "public_export_and_consumer_refinement"
+      "missing_obligations": [],
+      "negative_controls": [
+        "wrong_rotate_90_clockwise_dispatch"
       ],
-      "negative_controls": [],
-      "public_api_level": "L0",
+      "public_api_level": "L4",
       "python_module": "rattlecv",
       "rattle_impl_ref": null,
       "required_obligations": [
         "constant_spec_and_export_consistency",
         "public_export_and_consumer_refinement"
       ],
-      "reviewed_spec": false,
-      "spec_ref": "verification/constants_spec.json"
+      "reviewed_spec": true,
+      "spec_ref": "verification/options-contract.md"
     },
     "ROTATE_90_COUNTERCLOCKWISE": {
-      "audit_notes": "Value, type and export consistency tested. Formal refinement of export and consumer mappings remains open.",
+      "audit_notes": "Finite numerical option dispatch through the reviewed production consumer. Separate from array or IPC correctness.",
       "backend": "none",
       "baseline_group": "C_constant",
       "ci_status": "pending",
-      "complete_path_inventory": false,
+      "complete_path_inventory": true,
       "id": "SYM-164",
       "kernel_level": "L0",
       "kind": "constant",
-      "missing_obligations": [
-        "public_export_and_consumer_refinement"
+      "missing_obligations": [],
+      "negative_controls": [
+        "wrong_rotate_90_counterclockwise_dispatch"
       ],
-      "negative_controls": [],
-      "public_api_level": "L0",
+      "public_api_level": "L4",
       "python_module": "rattlecv",
       "rattle_impl_ref": null,
       "required_obligations": [
         "constant_spec_and_export_consistency",
         "public_export_and_consumer_refinement"
       ],
-      "reviewed_spec": false,
-      "spec_ref": "verification/constants_spec.json"
+      "reviewed_spec": true,
+      "spec_ref": "verification/options-contract.md"
     },
     "RTrees": {
       "audit_notes": "Pending Phase 1-7 formal audit and proof.",

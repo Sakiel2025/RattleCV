@@ -8,7 +8,7 @@
 |---|---:|---:|---:|
 | 非 Python 组合算子 | 0/266 | 1 | 266 |
 | 全部算子 | 0/312 | 6 | 312 |
-| 全部公开符号 | 5/551（0.91%） | 34 | 546 |
+| 全部公开符号 | 5/551（0.91%） | 47 | 546 |
 
 已验收 `list_algorithms` 和四项本地 GUI 契约。后四项为 `current_ui_framework`、`get_trackbar_pos`、`get_window_image_rect` 和 `set_mouse_callback`，范围限于本地 GUI 状态。163 项常量一致性检查另计。
 
@@ -18,7 +18,9 @@
 
 **类新增 4 项待验收**　[对象契约](../verification/records-contract.md)覆盖 `KeyPoint`、`DMatch`、`Frame` 和 `NonFreeAlgorithmError`，共 8 个负控。清单补录了 33 个类中 123 项直接写入的公开实例字段，按类分别计数。字段清单本身不贡献覆盖率。
 
-**常量新增 22 项待验收**　[色表编号契约](../verification/palette-contract.md)核对 `COLORMAP_*` 的整数绑定、导出、op 187 参数和原生分支。22 次替换原生色表的负控逐项被拒绝。WSL 双路径差分覆盖 22 × 256 × 2 个 RGB 输出。色标取自项目现有实现并单独冻结，不声明与其他库逐像素相同，也不计入算子证明。
+**常量新增 35 项待验收**　[色表编号契约](../verification/palette-contract.md)核对 `COLORMAP_*` 的整数绑定、导出、op 187 参数和原生分支。22 次替换原生色表的负控逐项被拒绝。WSL 双路径差分覆盖 22 × 256 × 2 个 RGB 输出。色标取自项目现有实现并单独冻结，不声明与其他库逐像素相同，也不计入算子证明。
+
+[数值选项契约](../verification/options-contract.md)另覆盖 6 个比较选项、3 个旋转方向和 4 个归约方法，共 13 个逐项变异检查。WSL 对照检查包含 588 个比较结果、48 次旋转和 8 次归约。
 
 ### 内核证明进展
 
