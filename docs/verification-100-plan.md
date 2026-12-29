@@ -6,9 +6,9 @@
 
 | 固定范围 | 已验收的完整契约 | 待验收 | 距目标还差 |
 |---|---:|---:|---:|
-| 非 Python 组合算子 | 23/266（8.65%） | 20 | 243 |
-| 全部算子 | 29/312（9.29%） | 20 | 283 |
-| 全部公开符号 | 132/551（23.96%） | 20 | 419 |
+| 非 Python 组合算子 | 23/266（8.65%） | 24 | 243 |
+| 全部算子 | 29/312（9.29%） | 24 | 283 |
+| 全部公开符号 | 132/551（23.96%） | 24 | 419 |
 
 三个范围逐层包含，不能相加。待验收项仍计入缺口。只有公开接口的完整契约通过验收，才计入已验收列。
 
@@ -16,7 +16,7 @@
 
 | 契约类型 | 已验收 | 待验收 |
 |---|---:|---:|
-| 非组合算子 | 23/266 | 20 |
+| 非组合算子 | 23/266 | 24 |
 | Python 组合算子 | 6/46 | 0 |
 | 常量 | 87/163 | 0 |
 | 类 | 4/33 | 0 |
@@ -24,7 +24,7 @@
 | 调试 | 0/8 | 0 |
 | 管理接口 | 3/3 | 0 |
 
-**待验收算子**　`absdiff`、`add`、`add_weighted`、`compare_mask`、`convert_scale_abs`、`crop_roi`、`detect`、`divide`、`flip`、`magnitude`、`multiply`、`nms`、`patch_nans`、`pixel_max`、`pixel_min`、`rotate`、`scale_add`、`sqrt`、`subtract`、`threshold_binary`
+**待验收算子**　`absdiff`、`accumulate`、`accumulate_product`、`accumulate_square`、`accumulate_weighted`、`add`、`add_weighted`、`compare_mask`、`convert_scale_abs`、`crop_roi`、`detect`、`divide`、`flip`、`magnitude`、`multiply`、`nms`、`patch_nans`、`pixel_max`、`pixel_min`、`rotate`、`scale_add`、`sqrt`、`subtract`、`threshold_binary`
 
 内核功能证明已验收 **43/266**。这项单独统计，不直接计入上方三个目标。
 
@@ -183,6 +183,8 @@ coverage(S) = count(s in S where passed(s)) / size(S)
 原始基线中的 29 是旧注册表标签数。第 121 轮的 28 是通过审查的内核项数，分母为 266 或 312。第 132 轮比第 121 轮多 15 项已验收内核证明。内核或验证脚本变更后，历史证据只适用于原提交，[自动生成的覆盖率报告](../verification/reports/latest.md)已匹配第 132 轮的验证输入。
 
 ### 各批验证范围
+
+[累计算子契约](../verification/accum-contract.md)复用 op 192 的加法、乘法和加权内核，另核对两阶段广播和独立舍入。4 个错误变体均被拒绝，84 次 Linux 对照通过。
 
 [单帧检测契约](../verification/pipeline-contract.md)覆盖 detect 与 nms。已核对索引、稳定排序、阈值和类别，8 个错误变体均被拒绝，102 次 Linux 对照通过。
 

@@ -162,6 +162,7 @@ def main():
         ("float", "FLOAT_PROOF binary64 7 10"),
         ("mixed", "MIXED_PROOF mixed_paths 7 12"),
         ("pipeline", "PIPELINE_PROOF single_frame 2 8"),
+        ("accum", "ACCUM_PROOF rounded_expression 4 4"),
         ("options", "OPTIONS_PROOF dispatch 13 13"),
         ("localui", "LOCALUI_PROOF queue_snapshot 5 9"),
         ("rect16", "RECT16_PROOF optional_rect 2 4"),
@@ -196,6 +197,8 @@ def main():
                 require(logs["verify"].count("MIXED_LINUX 148") == 1, "Missing mixed checks")
             if backend == "pipeline":
                 require(logs["verify"].count("PIPELINE_LINUX 102") == 1, "Missing pipeline checks")
+            if backend == "accum":
+                require(logs["verify"].count("ACCUM_LINUX 84") == 1, "Missing accum checks")
             if backend == "morph":
                 require(logs["verify"].count("MORPH_LINUX 11907") == 1, "Missing morphology checks")
             if backend == "rect16":

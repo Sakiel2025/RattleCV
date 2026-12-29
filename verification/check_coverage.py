@@ -146,6 +146,9 @@ def compute_coverage(rect42_digest=None) -> tuple[dict, list[str]]:
     import pipeline_proof
     pipeline_digest = pipeline_proof.verify(batch_digest)
     print("PIPELINE_PROOF single_frame 2 8 " + pipeline_digest)
+    import accum_proof
+    accum_digest = accum_proof.verify(float_digest)
+    print("ACCUM_PROOF rounded_expression 4 4 " + accum_digest)
     native_contracts = {
         "rect32_iou_above": ("rect42", rect42_digest, ["inclusive_rect32_iou"],
                              "vision/specs/Lib.antt::rect32_iou_above_spec")
@@ -154,6 +157,7 @@ def compute_coverage(rect42_digest=None) -> tuple[dict, list[str]]:
         (float_proof, float_digest),
         (mixed_proof, mixed_digest),
         (pipeline_proof, pipeline_digest),
+        (accum_proof, accum_digest),
         (fixed_proof, fixed_digest), (rect16_proof, rect16_digest),
         (array_proof, array_digest), (bitwise_proof, bitwise_digest),
         (lookup_proof, lookup_digest), (gray_proof, gray_digest),

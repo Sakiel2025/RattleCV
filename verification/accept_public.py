@@ -61,10 +61,19 @@ def main():
         if markers[0] != digest:
             print("Stale proof inputs, keeping pending:", name)
             continue
-        if backend in ("rect42", "pipeline", "mixed", "float", "fixed", "rect16", "array", "bitwise", "lookup", "gray", "planar", "conv", "gauss", "planes"):
+        if backend in ("rect42", "accum", "pipeline", "mixed", "float", "fixed", "rect16", "array", "bitwise", "lookup", "gray", "planar", "conv", "gauss", "planes"):
             kernel = json.loads((HERE / "kernel_run.json").read_bytes())
-            require(evidence["input_digest"] == kernel["input_digest"]
-                    and name in cov["kernel_L4_verified_symbols"], "Kernel not validated")
+            if backend == "accum" and entry["ci_status"] == "pending":
+                controls = set(entry["negative_controls"])
+                require(evidence["input_digest"] == kernel["input_digest"]
+                        and name in cov["kernel_L4_pending_symbols"]
+                        and controls and controls <= set(evidence["labels"]) & set(kernel["labels"]),
+                        "Missing accumulation kernel evidence")
+                entry["ci_status"] = "verified"
+                entry["ci_verified_run"] = f"{kernel['run_id']} ({kernel['revision'][:7]})"
+            else:
+                require(evidence["input_digest"] == kernel["input_digest"]
+                        and name in cov["kernel_L4_verified_symbols"], "Kernel not validated")
             entry["public_ci_status"] = "verified"
         else:
             entry["ci_status"] = "verified"

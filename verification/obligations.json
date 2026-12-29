@@ -4703,116 +4703,114 @@
       "spec_ref": "vision/specs/Lib.antt::arith_sample"
     },
     "accumulate": {
-      "audit_notes": "Pending Phase 1-7 formal audit and proof.",
+      "audit_notes": "Composition of separately rounded op 192 modes 0, 2 and 7 with right-aligned broadcast projections.",
       "backend": "cvextra",
       "baseline_group": "A2",
       "ci_status": "pending",
-      "complete_path_inventory": false,
+      "complete_path_inventory": true,
       "id": "SYM-198",
-      "kernel_level": "L2",
+      "kernel_level": "L4",
       "kind": "operator",
-      "missing_obligations": [
-        "independent_math_spec",
-        "kernel_L4_functional_proof",
-        "dedicated_negative_control",
-        "public_python_ipc_contract_refinement"
+      "missing_obligations": [],
+      "negative_controls": [
+        "wrong_ieee_sum"
       ],
-      "negative_controls": [],
-      "public_api_level": "L0",
+      "public_api_level": "L4",
+      "public_ci_status": "pending",
+      "public_spec_ref": "verification/accum-contract.md",
       "python_module": "rattlecv._imgproc",
-      "rattle_impl_ref": null,
+      "rattle_impl_ref": "vision/src/lib.rt::elemwise_f64",
       "required_obligations": [
         "independent_math_spec",
         "kernel_L4_functional_proof",
         "dedicated_negative_control",
         "public_python_ipc_contract_refinement"
       ],
-      "reviewed_spec": false,
-      "spec_ref": null
+      "reviewed_spec": true,
+      "spec_ref": "vision/specs/Lib.antt::arith_sample"
     },
     "accumulate_product": {
-      "audit_notes": "Pending Phase 1-7 formal audit and proof.",
+      "audit_notes": "Composition of separately rounded op 192 modes 0, 2 and 7 with right-aligned broadcast projections.",
       "backend": "cvextra",
       "baseline_group": "A2",
       "ci_status": "pending",
-      "complete_path_inventory": false,
+      "complete_path_inventory": true,
       "id": "SYM-199",
-      "kernel_level": "L2",
+      "kernel_level": "L4",
       "kind": "operator",
-      "missing_obligations": [
-        "independent_math_spec",
-        "kernel_L4_functional_proof",
-        "dedicated_negative_control",
-        "public_python_ipc_contract_refinement"
+      "missing_obligations": [],
+      "negative_controls": [
+        "wrong_ieee_product",
+        "wrong_ieee_sum"
       ],
-      "negative_controls": [],
-      "public_api_level": "L0",
+      "public_api_level": "L4",
+      "public_ci_status": "pending",
+      "public_spec_ref": "verification/accum-contract.md",
       "python_module": "rattlecv._imgproc",
-      "rattle_impl_ref": null,
+      "rattle_impl_ref": "vision/src/lib.rt::elemwise_f64",
       "required_obligations": [
         "independent_math_spec",
         "kernel_L4_functional_proof",
         "dedicated_negative_control",
         "public_python_ipc_contract_refinement"
       ],
-      "reviewed_spec": false,
-      "spec_ref": null
+      "reviewed_spec": true,
+      "spec_ref": "vision/specs/Lib.antt::arith_sample"
     },
     "accumulate_square": {
-      "audit_notes": "Pending Phase 1-7 formal audit and proof.",
+      "audit_notes": "Composition of separately rounded op 192 modes 0, 2 and 7 with right-aligned broadcast projections.",
       "backend": "cvextra",
       "baseline_group": "A2",
       "ci_status": "pending",
-      "complete_path_inventory": false,
+      "complete_path_inventory": true,
       "id": "SYM-200",
-      "kernel_level": "L2",
+      "kernel_level": "L4",
       "kind": "operator",
-      "missing_obligations": [
-        "independent_math_spec",
-        "kernel_L4_functional_proof",
-        "dedicated_negative_control",
-        "public_python_ipc_contract_refinement"
+      "missing_obligations": [],
+      "negative_controls": [
+        "wrong_ieee_product",
+        "wrong_ieee_sum"
       ],
-      "negative_controls": [],
-      "public_api_level": "L0",
+      "public_api_level": "L4",
+      "public_ci_status": "pending",
+      "public_spec_ref": "verification/accum-contract.md",
       "python_module": "rattlecv._imgproc",
-      "rattle_impl_ref": null,
+      "rattle_impl_ref": "vision/src/lib.rt::elemwise_f64",
       "required_obligations": [
         "independent_math_spec",
         "kernel_L4_functional_proof",
         "dedicated_negative_control",
         "public_python_ipc_contract_refinement"
       ],
-      "reviewed_spec": false,
-      "spec_ref": null
+      "reviewed_spec": true,
+      "spec_ref": "vision/specs/Lib.antt::arith_sample"
     },
     "accumulate_weighted": {
-      "audit_notes": "Pending Phase 1-7 formal audit and proof.",
+      "audit_notes": "Composition of separately rounded op 192 modes 0, 2 and 7 with right-aligned broadcast projections.",
       "backend": "cvextra",
       "baseline_group": "A2",
       "ci_status": "pending",
-      "complete_path_inventory": false,
+      "complete_path_inventory": true,
       "id": "SYM-201",
-      "kernel_level": "L2",
+      "kernel_level": "L4",
       "kind": "operator",
-      "missing_obligations": [
-        "independent_math_spec",
-        "kernel_L4_functional_proof",
-        "dedicated_negative_control",
-        "public_python_ipc_contract_refinement"
+      "missing_obligations": [],
+      "negative_controls": [
+        "wrong_ieee_weighted"
       ],
-      "negative_controls": [],
-      "public_api_level": "L0",
+      "public_api_level": "L4",
+      "public_ci_status": "pending",
+      "public_spec_ref": "verification/accum-contract.md",
       "python_module": "rattlecv._imgproc",
-      "rattle_impl_ref": null,
+      "rattle_impl_ref": "vision/src/lib.rt::elemwise_f64",
       "required_obligations": [
         "independent_math_spec",
         "kernel_L4_functional_proof",
         "dedicated_negative_control",
         "public_python_ipc_contract_refinement"
       ],
-      "reviewed_spec": false,
-      "spec_ref": null
+      "reviewed_spec": true,
+      "spec_ref": "vision/specs/Lib.antt::arith_sample"
     },
     "adaptive_classify": {
       "audit_notes": "Fixed-width one-shot protocol and kernel return contract joined under standard stream semantics. Separate kernel and public audit statuses.",

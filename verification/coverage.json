@@ -6,8 +6,8 @@
   },
   "dynamic_current": {
     "kernel_L4_pending": {
-      "passed": 0,
-      "ratio": 0.0,
+      "passed": 4,
+      "ratio": 0.00726,
       "total": 551
     },
     "kernel_L4_verified": {
@@ -16,8 +16,8 @@
       "total": 551
     },
     "public_complete_pending": {
-      "passed": 20,
-      "ratio": 0.036298,
+      "passed": 24,
+      "ratio": 0.043557,
       "total": 551
     },
     "public_complete_verified": {
@@ -30,8 +30,8 @@
   "frozen_baseline": {
     "ABC_all_symbols": {
       "kernel_L4_pending": {
-        "passed": 0,
-        "ratio": 0.0,
+        "passed": 4,
+        "ratio": 0.00726,
         "total": 551
       },
       "kernel_L4_verified": {
@@ -40,8 +40,8 @@
         "total": 551
       },
       "public_complete_pending": {
-        "passed": 20,
-        "ratio": 0.036298,
+        "passed": 24,
+        "ratio": 0.043557,
         "total": 551
       },
       "public_complete_verified": {
@@ -52,8 +52,8 @@
     },
     "AB_all_ops": {
       "kernel_L4_pending": {
-        "passed": 0,
-        "ratio": 0.0,
+        "passed": 4,
+        "ratio": 0.012821,
         "total": 312
       },
       "kernel_L4_verified": {
@@ -62,8 +62,8 @@
         "total": 312
       },
       "public_complete_pending": {
-        "passed": 20,
-        "ratio": 0.064103,
+        "passed": 24,
+        "ratio": 0.076923,
         "total": 312
       },
       "public_complete_verified": {
@@ -74,8 +74,8 @@
     },
     "A_non_python_ops": {
       "kernel_L4_pending": {
-        "passed": 0,
-        "ratio": 0.0,
+        "passed": 4,
+        "ratio": 0.015038,
         "total": 266
       },
       "kernel_L4_verified": {
@@ -84,8 +84,8 @@
         "total": 266
       },
       "public_complete_pending": {
-        "passed": 20,
-        "ratio": 0.075188,
+        "passed": 24,
+        "ratio": 0.090226,
         "total": 266
       },
       "public_complete_verified": {
@@ -147,7 +147,12 @@
       "total": 3
     }
   },
-  "kernel_L4_pending_symbols": [],
+  "kernel_L4_pending_symbols": [
+    "accumulate",
+    "accumulate_product",
+    "accumulate_square",
+    "accumulate_weighted"
+  ],
   "kernel_L4_verified_symbols": [
     "absdiff",
     "adaptive_classify",
@@ -201,14 +206,18 @@
   "kernel_level_distribution": {
     "L0": 224,
     "L1": 0,
-    "L2": 272,
+    "L2": 268,
     "L3": 12,
-    "L4": 43,
+    "L4": 47,
     "L5": 0
   },
   "negative_controls_registered": 70,
   "public_complete_pending_symbols": [
     "absdiff",
+    "accumulate",
+    "accumulate_product",
+    "accumulate_square",
+    "accumulate_weighted",
     "add",
     "add_weighted",
     "compare_mask",
