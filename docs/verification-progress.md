@@ -24,19 +24,19 @@ Runs #139–144 succeeded. [Run #144](https://github.com/Sakiel2025/RattleCV/act
 |---|---:|---:|---:|
 | Non-composite operators | 47/266 (17.67%) | 0 | 219 |
 | All operators | 93/312 (29.81%) | 0 | 219 |
-| All public symbols | 196/551 (35.57%) | 46 | 355 |
+| All public symbols | 242/551 (43.92%) | 0 | 309 |
 
 | Contract family | Accepted | Pending |
 |---|---:|---:|
 | Non-composite operators | 47/266 | 0 |
 | Python operators | 46/46 | 0 |
-| Constants | 87/163 | 46 |
+| Constants | 133/163 | 0 |
 | Classes | 4/33 | 0 |
 | GUI | 9/32 | 0 |
 | Debug | 0/8 | 0 |
 | Registry queries | 3/3 | 0 |
 
-Public evidence runs  [52073753176](https://github.com/Sakiel2025/RattleCV/actions/runs/52073753176) (1) · [52108904262](https://github.com/Sakiel2025/RattleCV/actions/runs/52108904262) (4) · [52205880189](https://github.com/Sakiel2025/RattleCV/actions/runs/52205880189) (8) · [52267887232](https://github.com/Sakiel2025/RattleCV/actions/runs/52267887232) (10) · [52305660340](https://github.com/Sakiel2025/RattleCV/actions/runs/52305660340) (75) · [52445593112](https://github.com/Sakiel2025/RattleCV/actions/runs/52445593112) (17) · [52449230476](https://github.com/Sakiel2025/RattleCV/actions/runs/52449230476) (1) · [52452096033](https://github.com/Sakiel2025/RattleCV/actions/runs/52452096033) (4) · [52469347236](https://github.com/Sakiel2025/RattleCV/actions/runs/52469347236) (63) · [52489967714](https://github.com/Sakiel2025/RattleCV/actions/runs/52489967714) (13)
+Public evidence runs  [52073753176](https://github.com/Sakiel2025/RattleCV/actions/runs/52073753176) (1) · [52108904262](https://github.com/Sakiel2025/RattleCV/actions/runs/52108904262) (4) · [52205880189](https://github.com/Sakiel2025/RattleCV/actions/runs/52205880189) (8) · [52267887232](https://github.com/Sakiel2025/RattleCV/actions/runs/52267887232) (10) · [52305660340](https://github.com/Sakiel2025/RattleCV/actions/runs/52305660340) (75) · [52445593112](https://github.com/Sakiel2025/RattleCV/actions/runs/52445593112) (17) · [52449230476](https://github.com/Sakiel2025/RattleCV/actions/runs/52449230476) (1) · [52452096033](https://github.com/Sakiel2025/RattleCV/actions/runs/52452096033) (4) · [52469347236](https://github.com/Sakiel2025/RattleCV/actions/runs/52469347236) (63) · [52489967714](https://github.com/Sakiel2025/RattleCV/actions/runs/52489967714) (13) · [52496622972](https://github.com/Sakiel2025/RattleCV/actions/runs/52496622972) (46)
 
 <!-- public-coverage:end -->
 

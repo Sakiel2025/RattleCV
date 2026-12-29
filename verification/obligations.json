@@ -4,7 +4,7 @@
       "audit_notes": "Constant value, export binding, consumer AST dispatch and extra_cli opcode guard verified with dedicated misroute mutation.",
       "backend": "none",
       "baseline_group": "C_constant",
-      "ci_status": "pending",
+      "ci_status": "verified",
       "complete_path_inventory": true,
       "id": "SYM-001",
       "kernel_level": "L0",
@@ -14,6 +14,8 @@
         "misroute_adaptive_thresh_gaussian_c"
       ],
       "public_api_level": "L4",
+      "public_revision": "d486050b9469df5d23c07d9b5d588292bfc5ccbb",
+      "public_run_id": 52496622972,
       "python_module": "rattlecv",
       "rattle_impl_ref": null,
       "required_obligations": [
@@ -27,7 +29,7 @@
       "audit_notes": "Constant value, export binding, consumer AST dispatch and extra_cli opcode guard verified with dedicated misroute mutation.",
       "backend": "none",
       "baseline_group": "C_constant",
-      "ci_status": "pending",
+      "ci_status": "verified",
       "complete_path_inventory": true,
       "id": "SYM-002",
       "kernel_level": "L0",
@@ -37,6 +39,8 @@
         "misroute_adaptive_thresh_mean_c"
       ],
       "public_api_level": "L4",
+      "public_revision": "d486050b9469df5d23c07d9b5d588292bfc5ccbb",
+      "public_run_id": 52496622972,
       "python_module": "rattlecv",
       "rattle_impl_ref": null,
       "required_obligations": [
@@ -138,7 +142,7 @@
       "audit_notes": "Border/template/contour/warp/estimator/version constant value, export binding and consumer dispatch verified with dedicated misroute mutation.",
       "backend": "none",
       "baseline_group": "C_constant",
-      "ci_status": "pending",
+      "ci_status": "verified",
       "complete_path_inventory": true,
       "id": "SYM-007",
       "kernel_level": "L0",
@@ -148,6 +152,8 @@
         "misroute_border_constant"
       ],
       "public_api_level": "L4",
+      "public_revision": "d486050b9469df5d23c07d9b5d588292bfc5ccbb",
+      "public_run_id": 52496622972,
       "python_module": "rattlecv",
       "rattle_impl_ref": null,
       "required_obligations": [
@@ -161,7 +167,7 @@
       "audit_notes": "Border/template/contour/warp/estimator/version constant value, export binding and consumer dispatch verified with dedicated misroute mutation.",
       "backend": "none",
       "baseline_group": "C_constant",
-      "ci_status": "pending",
+      "ci_status": "verified",
       "complete_path_inventory": true,
       "id": "SYM-008",
       "kernel_level": "L0",
@@ -171,6 +177,8 @@
         "misroute_border_reflect"
       ],
       "public_api_level": "L4",
+      "public_revision": "d486050b9469df5d23c07d9b5d588292bfc5ccbb",
+      "public_run_id": 52496622972,
       "python_module": "rattlecv",
       "rattle_impl_ref": null,
       "required_obligations": [
@@ -184,7 +192,7 @@
       "audit_notes": "Border/template/contour/warp/estimator/version constant value, export binding and consumer dispatch verified with dedicated misroute mutation.",
       "backend": "none",
       "baseline_group": "C_constant",
-      "ci_status": "pending",
+      "ci_status": "verified",
       "complete_path_inventory": true,
       "id": "SYM-009",
       "kernel_level": "L0",
@@ -194,6 +202,8 @@
         "misroute_border_reflect_101"
       ],
       "public_api_level": "L4",
+      "public_revision": "d486050b9469df5d23c07d9b5d588292bfc5ccbb",
+      "public_run_id": 52496622972,
       "python_module": "rattlecv",
       "rattle_impl_ref": null,
       "required_obligations": [
@@ -207,7 +217,7 @@
       "audit_notes": "Border/template/contour/warp/estimator/version constant value, export binding and consumer dispatch verified with dedicated misroute mutation.",
       "backend": "none",
       "baseline_group": "C_constant",
-      "ci_status": "pending",
+      "ci_status": "verified",
       "complete_path_inventory": true,
       "id": "SYM-010",
       "kernel_level": "L0",
@@ -217,6 +227,8 @@
         "misroute_border_replicate"
       ],
       "public_api_level": "L4",
+      "public_revision": "d486050b9469df5d23c07d9b5d588292bfc5ccbb",
+      "public_run_id": 52496622972,
       "python_module": "rattlecv",
       "rattle_impl_ref": null,
       "required_obligations": [
@@ -230,7 +242,7 @@
       "audit_notes": "Border/template/contour/warp/estimator/version constant value, export binding and consumer dispatch verified with dedicated misroute mutation.",
       "backend": "none",
       "baseline_group": "C_constant",
-      "ci_status": "pending",
+      "ci_status": "verified",
       "complete_path_inventory": true,
       "id": "SYM-011",
       "kernel_level": "L0",
@@ -240,6 +252,8 @@
         "misroute_border_wrap"
       ],
       "public_api_level": "L4",
+      "public_revision": "d486050b9469df5d23c07d9b5d588292bfc5ccbb",
+      "public_run_id": 52496622972,
       "python_module": "rattlecv",
       "rattle_impl_ref": null,
       "required_obligations": [
@@ -341,7 +355,7 @@
       "audit_notes": "Border/template/contour/warp/estimator/version constant value, export binding and consumer dispatch verified with dedicated misroute mutation.",
       "backend": "none",
       "baseline_group": "C_constant",
-      "ci_status": "pending",
+      "ci_status": "verified",
       "complete_path_inventory": true,
       "id": "SYM-016",
       "kernel_level": "L0",
@@ -351,6 +365,8 @@
         "misroute_chain_approx_none"
       ],
       "public_api_level": "L4",
+      "public_revision": "d486050b9469df5d23c07d9b5d588292bfc5ccbb",
+      "public_run_id": 52496622972,
       "python_module": "rattlecv",
       "rattle_impl_ref": null,
       "required_obligations": [
@@ -364,7 +380,7 @@
       "audit_notes": "Border/template/contour/warp/estimator/version constant value, export binding and consumer dispatch verified with dedicated misroute mutation.",
       "backend": "none",
       "baseline_group": "C_constant",
-      "ci_status": "pending",
+      "ci_status": "verified",
       "complete_path_inventory": true,
       "id": "SYM-017",
       "kernel_level": "L0",
@@ -374,6 +390,8 @@
         "misroute_chain_approx_simple"
       ],
       "public_api_level": "L4",
+      "public_revision": "d486050b9469df5d23c07d9b5d588292bfc5ccbb",
+      "public_run_id": 52496622972,
       "python_module": "rattlecv",
       "rattle_impl_ref": null,
       "required_obligations": [
@@ -1932,7 +1950,7 @@
       "audit_notes": "Constant value, export binding, consumer AST dispatch and extra_cli opcode guard verified with dedicated misroute mutation.",
       "backend": "none",
       "baseline_group": "C_constant",
-      "ci_status": "pending",
+      "ci_status": "verified",
       "complete_path_inventory": true,
       "id": "SYM-080",
       "kernel_level": "L0",
@@ -1942,6 +1960,8 @@
         "misroute_dist_c"
       ],
       "public_api_level": "L4",
+      "public_revision": "d486050b9469df5d23c07d9b5d588292bfc5ccbb",
+      "public_run_id": 52496622972,
       "python_module": "rattlecv",
       "rattle_impl_ref": null,
       "required_obligations": [
@@ -1955,7 +1975,7 @@
       "audit_notes": "Constant value, export binding, consumer AST dispatch and extra_cli opcode guard verified with dedicated misroute mutation.",
       "backend": "none",
       "baseline_group": "C_constant",
-      "ci_status": "pending",
+      "ci_status": "verified",
       "complete_path_inventory": true,
       "id": "SYM-081",
       "kernel_level": "L0",
@@ -1965,6 +1985,8 @@
         "misroute_dist_huber"
       ],
       "public_api_level": "L4",
+      "public_revision": "d486050b9469df5d23c07d9b5d588292bfc5ccbb",
+      "public_run_id": 52496622972,
       "python_module": "rattlecv",
       "rattle_impl_ref": null,
       "required_obligations": [
@@ -1978,7 +2000,7 @@
       "audit_notes": "Constant value, export binding, consumer AST dispatch and extra_cli opcode guard verified with dedicated misroute mutation.",
       "backend": "none",
       "baseline_group": "C_constant",
-      "ci_status": "pending",
+      "ci_status": "verified",
       "complete_path_inventory": true,
       "id": "SYM-082",
       "kernel_level": "L0",
@@ -1988,6 +2010,8 @@
         "misroute_dist_l1"
       ],
       "public_api_level": "L4",
+      "public_revision": "d486050b9469df5d23c07d9b5d588292bfc5ccbb",
+      "public_run_id": 52496622972,
       "python_module": "rattlecv",
       "rattle_impl_ref": null,
       "required_obligations": [
@@ -2001,7 +2025,7 @@
       "audit_notes": "Constant value, export binding, consumer AST dispatch and extra_cli opcode guard verified with dedicated misroute mutation.",
       "backend": "none",
       "baseline_group": "C_constant",
-      "ci_status": "pending",
+      "ci_status": "verified",
       "complete_path_inventory": true,
       "id": "SYM-083",
       "kernel_level": "L0",
@@ -2011,6 +2035,8 @@
         "misroute_dist_l2"
       ],
       "public_api_level": "L4",
+      "public_revision": "d486050b9469df5d23c07d9b5d588292bfc5ccbb",
+      "public_run_id": 52496622972,
       "python_module": "rattlecv",
       "rattle_impl_ref": null,
       "required_obligations": [
@@ -2611,7 +2637,7 @@
       "audit_notes": "Constant value, export binding, consumer AST dispatch and extra_cli opcode guard verified with dedicated misroute mutation.",
       "backend": "none",
       "baseline_group": "C_constant",
-      "ci_status": "pending",
+      "ci_status": "verified",
       "complete_path_inventory": true,
       "id": "SYM-109",
       "kernel_level": "L0",
@@ -2621,6 +2647,8 @@
         "misroute_imread_color"
       ],
       "public_api_level": "L4",
+      "public_revision": "d486050b9469df5d23c07d9b5d588292bfc5ccbb",
+      "public_run_id": 52496622972,
       "python_module": "rattlecv",
       "rattle_impl_ref": null,
       "required_obligations": [
@@ -2634,7 +2662,7 @@
       "audit_notes": "Constant value, export binding, consumer AST dispatch and extra_cli opcode guard verified with dedicated misroute mutation.",
       "backend": "none",
       "baseline_group": "C_constant",
-      "ci_status": "pending",
+      "ci_status": "verified",
       "complete_path_inventory": true,
       "id": "SYM-110",
       "kernel_level": "L0",
@@ -2644,6 +2672,8 @@
         "misroute_imread_grayscale"
       ],
       "public_api_level": "L4",
+      "public_revision": "d486050b9469df5d23c07d9b5d588292bfc5ccbb",
+      "public_run_id": 52496622972,
       "python_module": "rattlecv",
       "rattle_impl_ref": null,
       "required_obligations": [
@@ -2657,7 +2687,7 @@
       "audit_notes": "Constant value, export binding, consumer AST dispatch and extra_cli opcode guard verified with dedicated misroute mutation.",
       "backend": "none",
       "baseline_group": "C_constant",
-      "ci_status": "pending",
+      "ci_status": "verified",
       "complete_path_inventory": true,
       "id": "SYM-111",
       "kernel_level": "L0",
@@ -2667,6 +2697,8 @@
         "misroute_imread_unchanged"
       ],
       "public_api_level": "L4",
+      "public_revision": "d486050b9469df5d23c07d9b5d588292bfc5ccbb",
+      "public_run_id": 52496622972,
       "python_module": "rattlecv",
       "rattle_impl_ref": null,
       "required_obligations": [
@@ -2726,7 +2758,7 @@
       "audit_notes": "Constant value, export binding, consumer AST dispatch and extra_cli opcode guard verified with dedicated misroute mutation.",
       "backend": "none",
       "baseline_group": "C_constant",
-      "ci_status": "pending",
+      "ci_status": "verified",
       "complete_path_inventory": true,
       "id": "SYM-114",
       "kernel_level": "L0",
@@ -2736,6 +2768,8 @@
         "misroute_inter_cubic"
       ],
       "public_api_level": "L4",
+      "public_revision": "d486050b9469df5d23c07d9b5d588292bfc5ccbb",
+      "public_run_id": 52496622972,
       "python_module": "rattlecv",
       "rattle_impl_ref": null,
       "required_obligations": [
@@ -2749,7 +2783,7 @@
       "audit_notes": "Constant value, export binding, consumer AST dispatch and extra_cli opcode guard verified with dedicated misroute mutation.",
       "backend": "none",
       "baseline_group": "C_constant",
-      "ci_status": "pending",
+      "ci_status": "verified",
       "complete_path_inventory": true,
       "id": "SYM-115",
       "kernel_level": "L0",
@@ -2759,6 +2793,8 @@
         "misroute_inter_linear"
       ],
       "public_api_level": "L4",
+      "public_revision": "d486050b9469df5d23c07d9b5d588292bfc5ccbb",
+      "public_run_id": 52496622972,
       "python_module": "rattlecv",
       "rattle_impl_ref": null,
       "required_obligations": [
@@ -2772,7 +2808,7 @@
       "audit_notes": "Constant value, export binding, consumer AST dispatch and extra_cli opcode guard verified with dedicated misroute mutation.",
       "backend": "none",
       "baseline_group": "C_constant",
-      "ci_status": "pending",
+      "ci_status": "verified",
       "complete_path_inventory": true,
       "id": "SYM-116",
       "kernel_level": "L0",
@@ -2782,6 +2818,8 @@
         "misroute_inter_nearest"
       ],
       "public_api_level": "L4",
+      "public_revision": "d486050b9469df5d23c07d9b5d588292bfc5ccbb",
+      "public_run_id": 52496622972,
       "python_module": "rattlecv",
       "rattle_impl_ref": null,
       "required_obligations": [
@@ -2957,7 +2995,7 @@
       "audit_notes": "Border/template/contour/warp/estimator/version constant value, export binding and consumer dispatch verified with dedicated misroute mutation.",
       "backend": "none",
       "baseline_group": "C_constant",
-      "ci_status": "pending",
+      "ci_status": "verified",
       "complete_path_inventory": true,
       "id": "SYM-124",
       "kernel_level": "L0",
@@ -2967,6 +3005,8 @@
         "misroute_lmeds"
       ],
       "public_api_level": "L4",
+      "public_revision": "d486050b9469df5d23c07d9b5d588292bfc5ccbb",
+      "public_run_id": 52496622972,
       "python_module": "rattlecv",
       "rattle_impl_ref": null,
       "required_obligations": [
@@ -3448,7 +3488,7 @@
       "audit_notes": "Constant value, export binding, consumer AST dispatch and extra_cli opcode guard verified with dedicated misroute mutation.",
       "backend": "none",
       "baseline_group": "C_constant",
-      "ci_status": "pending",
+      "ci_status": "verified",
       "complete_path_inventory": true,
       "id": "SYM-144",
       "kernel_level": "L0",
@@ -3458,6 +3498,8 @@
         "misroute_norm_inf"
       ],
       "public_api_level": "L4",
+      "public_revision": "d486050b9469df5d23c07d9b5d588292bfc5ccbb",
+      "public_run_id": 52496622972,
       "python_module": "rattlecv",
       "rattle_impl_ref": null,
       "required_obligations": [
@@ -3471,7 +3513,7 @@
       "audit_notes": "Constant value, export binding, consumer AST dispatch and extra_cli opcode guard verified with dedicated misroute mutation.",
       "backend": "none",
       "baseline_group": "C_constant",
-      "ci_status": "pending",
+      "ci_status": "verified",
       "complete_path_inventory": true,
       "id": "SYM-145",
       "kernel_level": "L0",
@@ -3481,6 +3523,8 @@
         "misroute_norm_l1"
       ],
       "public_api_level": "L4",
+      "public_revision": "d486050b9469df5d23c07d9b5d588292bfc5ccbb",
+      "public_run_id": 52496622972,
       "python_module": "rattlecv",
       "rattle_impl_ref": null,
       "required_obligations": [
@@ -3494,7 +3538,7 @@
       "audit_notes": "Constant value, export binding, consumer AST dispatch and extra_cli opcode guard verified with dedicated misroute mutation.",
       "backend": "none",
       "baseline_group": "C_constant",
-      "ci_status": "pending",
+      "ci_status": "verified",
       "complete_path_inventory": true,
       "id": "SYM-146",
       "kernel_level": "L0",
@@ -3504,6 +3548,8 @@
         "misroute_norm_l2"
       ],
       "public_api_level": "L4",
+      "public_revision": "d486050b9469df5d23c07d9b5d588292bfc5ccbb",
+      "public_run_id": 52496622972,
       "python_module": "rattlecv",
       "rattle_impl_ref": null,
       "required_obligations": [
@@ -3517,7 +3563,7 @@
       "audit_notes": "Constant value, export binding, consumer AST dispatch and extra_cli opcode guard verified with dedicated misroute mutation.",
       "backend": "none",
       "baseline_group": "C_constant",
-      "ci_status": "pending",
+      "ci_status": "verified",
       "complete_path_inventory": true,
       "id": "SYM-147",
       "kernel_level": "L0",
@@ -3527,6 +3573,8 @@
         "misroute_norm_minmax"
       ],
       "public_api_level": "L4",
+      "public_revision": "d486050b9469df5d23c07d9b5d588292bfc5ccbb",
+      "public_run_id": 52496622972,
       "python_module": "rattlecv",
       "rattle_impl_ref": null,
       "required_obligations": [
@@ -3658,7 +3706,7 @@
       "audit_notes": "Border/template/contour/warp/estimator/version constant value, export binding and consumer dispatch verified with dedicated misroute mutation.",
       "backend": "none",
       "baseline_group": "C_constant",
-      "ci_status": "pending",
+      "ci_status": "verified",
       "complete_path_inventory": true,
       "id": "SYM-153",
       "kernel_level": "L0",
@@ -3668,6 +3716,8 @@
         "misroute_ransac"
       ],
       "public_api_level": "L4",
+      "public_revision": "d486050b9469df5d23c07d9b5d588292bfc5ccbb",
+      "public_run_id": 52496622972,
       "python_module": "rattlecv",
       "rattle_impl_ref": null,
       "required_obligations": [
@@ -3781,7 +3831,7 @@
       "audit_notes": "Border/template/contour/warp/estimator/version constant value, export binding and consumer dispatch verified with dedicated misroute mutation.",
       "backend": "none",
       "baseline_group": "C_constant",
-      "ci_status": "pending",
+      "ci_status": "verified",
       "complete_path_inventory": true,
       "id": "SYM-158",
       "kernel_level": "L0",
@@ -3791,6 +3841,8 @@
         "misroute_retr_ccomp"
       ],
       "public_api_level": "L4",
+      "public_revision": "d486050b9469df5d23c07d9b5d588292bfc5ccbb",
+      "public_run_id": 52496622972,
       "python_module": "rattlecv",
       "rattle_impl_ref": null,
       "required_obligations": [
@@ -3804,7 +3856,7 @@
       "audit_notes": "Border/template/contour/warp/estimator/version constant value, export binding and consumer dispatch verified with dedicated misroute mutation.",
       "backend": "none",
       "baseline_group": "C_constant",
-      "ci_status": "pending",
+      "ci_status": "verified",
       "complete_path_inventory": true,
       "id": "SYM-159",
       "kernel_level": "L0",
@@ -3814,6 +3866,8 @@
         "misroute_retr_external"
       ],
       "public_api_level": "L4",
+      "public_revision": "d486050b9469df5d23c07d9b5d588292bfc5ccbb",
+      "public_run_id": 52496622972,
       "python_module": "rattlecv",
       "rattle_impl_ref": null,
       "required_obligations": [
@@ -3827,7 +3881,7 @@
       "audit_notes": "Border/template/contour/warp/estimator/version constant value, export binding and consumer dispatch verified with dedicated misroute mutation.",
       "backend": "none",
       "baseline_group": "C_constant",
-      "ci_status": "pending",
+      "ci_status": "verified",
       "complete_path_inventory": true,
       "id": "SYM-160",
       "kernel_level": "L0",
@@ -3837,6 +3891,8 @@
         "misroute_retr_list"
       ],
       "public_api_level": "L4",
+      "public_revision": "d486050b9469df5d23c07d9b5d588292bfc5ccbb",
+      "public_run_id": 52496622972,
       "python_module": "rattlecv",
       "rattle_impl_ref": null,
       "required_obligations": [
@@ -3850,7 +3906,7 @@
       "audit_notes": "Border/template/contour/warp/estimator/version constant value, export binding and consumer dispatch verified with dedicated misroute mutation.",
       "backend": "none",
       "baseline_group": "C_constant",
-      "ci_status": "pending",
+      "ci_status": "verified",
       "complete_path_inventory": true,
       "id": "SYM-161",
       "kernel_level": "L0",
@@ -3860,6 +3916,8 @@
         "misroute_retr_tree"
       ],
       "public_api_level": "L4",
+      "public_revision": "d486050b9469df5d23c07d9b5d588292bfc5ccbb",
+      "public_run_id": 52496622972,
       "python_module": "rattlecv",
       "rattle_impl_ref": null,
       "required_obligations": [
@@ -4080,7 +4138,7 @@
       "audit_notes": "Constant value, export binding, consumer AST dispatch and extra_cli opcode guard verified with dedicated misroute mutation.",
       "backend": "none",
       "baseline_group": "C_constant",
-      "ci_status": "pending",
+      "ci_status": "verified",
       "complete_path_inventory": true,
       "id": "SYM-171",
       "kernel_level": "L0",
@@ -4090,6 +4148,8 @@
         "misroute_thresh_binary"
       ],
       "public_api_level": "L4",
+      "public_revision": "d486050b9469df5d23c07d9b5d588292bfc5ccbb",
+      "public_run_id": 52496622972,
       "python_module": "rattlecv",
       "rattle_impl_ref": null,
       "required_obligations": [
@@ -4103,7 +4163,7 @@
       "audit_notes": "Constant value, export binding, consumer AST dispatch and extra_cli opcode guard verified with dedicated misroute mutation.",
       "backend": "none",
       "baseline_group": "C_constant",
-      "ci_status": "pending",
+      "ci_status": "verified",
       "complete_path_inventory": true,
       "id": "SYM-172",
       "kernel_level": "L0",
@@ -4113,6 +4173,8 @@
         "misroute_thresh_binary_inv"
       ],
       "public_api_level": "L4",
+      "public_revision": "d486050b9469df5d23c07d9b5d588292bfc5ccbb",
+      "public_run_id": 52496622972,
       "python_module": "rattlecv",
       "rattle_impl_ref": null,
       "required_obligations": [
@@ -4126,7 +4188,7 @@
       "audit_notes": "Constant value, export binding, consumer AST dispatch and extra_cli opcode guard verified with dedicated misroute mutation.",
       "backend": "none",
       "baseline_group": "C_constant",
-      "ci_status": "pending",
+      "ci_status": "verified",
       "complete_path_inventory": true,
       "id": "SYM-173",
       "kernel_level": "L0",
@@ -4136,6 +4198,8 @@
         "misroute_thresh_otsu"
       ],
       "public_api_level": "L4",
+      "public_revision": "d486050b9469df5d23c07d9b5d588292bfc5ccbb",
+      "public_run_id": 52496622972,
       "python_module": "rattlecv",
       "rattle_impl_ref": null,
       "required_obligations": [
@@ -4149,7 +4213,7 @@
       "audit_notes": "Constant value, export binding, consumer AST dispatch and extra_cli opcode guard verified with dedicated misroute mutation.",
       "backend": "none",
       "baseline_group": "C_constant",
-      "ci_status": "pending",
+      "ci_status": "verified",
       "complete_path_inventory": true,
       "id": "SYM-174",
       "kernel_level": "L0",
@@ -4159,6 +4223,8 @@
         "misroute_thresh_tozero"
       ],
       "public_api_level": "L4",
+      "public_revision": "d486050b9469df5d23c07d9b5d588292bfc5ccbb",
+      "public_run_id": 52496622972,
       "python_module": "rattlecv",
       "rattle_impl_ref": null,
       "required_obligations": [
@@ -4172,7 +4238,7 @@
       "audit_notes": "Constant value, export binding, consumer AST dispatch and extra_cli opcode guard verified with dedicated misroute mutation.",
       "backend": "none",
       "baseline_group": "C_constant",
-      "ci_status": "pending",
+      "ci_status": "verified",
       "complete_path_inventory": true,
       "id": "SYM-175",
       "kernel_level": "L0",
@@ -4182,6 +4248,8 @@
         "misroute_thresh_tozero_inv"
       ],
       "public_api_level": "L4",
+      "public_revision": "d486050b9469df5d23c07d9b5d588292bfc5ccbb",
+      "public_run_id": 52496622972,
       "python_module": "rattlecv",
       "rattle_impl_ref": null,
       "required_obligations": [
@@ -4195,7 +4263,7 @@
       "audit_notes": "Constant value, export binding, consumer AST dispatch and extra_cli opcode guard verified with dedicated misroute mutation.",
       "backend": "none",
       "baseline_group": "C_constant",
-      "ci_status": "pending",
+      "ci_status": "verified",
       "complete_path_inventory": true,
       "id": "SYM-176",
       "kernel_level": "L0",
@@ -4205,6 +4273,8 @@
         "misroute_thresh_triangle"
       ],
       "public_api_level": "L4",
+      "public_revision": "d486050b9469df5d23c07d9b5d588292bfc5ccbb",
+      "public_run_id": 52496622972,
       "python_module": "rattlecv",
       "rattle_impl_ref": null,
       "required_obligations": [
@@ -4218,7 +4288,7 @@
       "audit_notes": "Constant value, export binding, consumer AST dispatch and extra_cli opcode guard verified with dedicated misroute mutation.",
       "backend": "none",
       "baseline_group": "C_constant",
-      "ci_status": "pending",
+      "ci_status": "verified",
       "complete_path_inventory": true,
       "id": "SYM-177",
       "kernel_level": "L0",
@@ -4228,6 +4298,8 @@
         "misroute_thresh_trunc"
       ],
       "public_api_level": "L4",
+      "public_revision": "d486050b9469df5d23c07d9b5d588292bfc5ccbb",
+      "public_run_id": 52496622972,
       "python_module": "rattlecv",
       "rattle_impl_ref": null,
       "required_obligations": [
@@ -4241,7 +4313,7 @@
       "audit_notes": "Border/template/contour/warp/estimator/version constant value, export binding and consumer dispatch verified with dedicated misroute mutation.",
       "backend": "none",
       "baseline_group": "C_constant",
-      "ci_status": "pending",
+      "ci_status": "verified",
       "complete_path_inventory": true,
       "id": "SYM-178",
       "kernel_level": "L0",
@@ -4251,6 +4323,8 @@
         "misroute_tm_ccoeff"
       ],
       "public_api_level": "L4",
+      "public_revision": "d486050b9469df5d23c07d9b5d588292bfc5ccbb",
+      "public_run_id": 52496622972,
       "python_module": "rattlecv",
       "rattle_impl_ref": null,
       "required_obligations": [
@@ -4264,7 +4338,7 @@
       "audit_notes": "Border/template/contour/warp/estimator/version constant value, export binding and consumer dispatch verified with dedicated misroute mutation.",
       "backend": "none",
       "baseline_group": "C_constant",
-      "ci_status": "pending",
+      "ci_status": "verified",
       "complete_path_inventory": true,
       "id": "SYM-179",
       "kernel_level": "L0",
@@ -4274,6 +4348,8 @@
         "misroute_tm_ccoeff_normed"
       ],
       "public_api_level": "L4",
+      "public_revision": "d486050b9469df5d23c07d9b5d588292bfc5ccbb",
+      "public_run_id": 52496622972,
       "python_module": "rattlecv",
       "rattle_impl_ref": null,
       "required_obligations": [
@@ -4287,7 +4363,7 @@
       "audit_notes": "Border/template/contour/warp/estimator/version constant value, export binding and consumer dispatch verified with dedicated misroute mutation.",
       "backend": "none",
       "baseline_group": "C_constant",
-      "ci_status": "pending",
+      "ci_status": "verified",
       "complete_path_inventory": true,
       "id": "SYM-180",
       "kernel_level": "L0",
@@ -4297,6 +4373,8 @@
         "misroute_tm_ccorr"
       ],
       "public_api_level": "L4",
+      "public_revision": "d486050b9469df5d23c07d9b5d588292bfc5ccbb",
+      "public_run_id": 52496622972,
       "python_module": "rattlecv",
       "rattle_impl_ref": null,
       "required_obligations": [
@@ -4310,7 +4388,7 @@
       "audit_notes": "Border/template/contour/warp/estimator/version constant value, export binding and consumer dispatch verified with dedicated misroute mutation.",
       "backend": "none",
       "baseline_group": "C_constant",
-      "ci_status": "pending",
+      "ci_status": "verified",
       "complete_path_inventory": true,
       "id": "SYM-181",
       "kernel_level": "L0",
@@ -4320,6 +4398,8 @@
         "misroute_tm_ccorr_normed"
       ],
       "public_api_level": "L4",
+      "public_revision": "d486050b9469df5d23c07d9b5d588292bfc5ccbb",
+      "public_run_id": 52496622972,
       "python_module": "rattlecv",
       "rattle_impl_ref": null,
       "required_obligations": [
@@ -4333,7 +4413,7 @@
       "audit_notes": "Border/template/contour/warp/estimator/version constant value, export binding and consumer dispatch verified with dedicated misroute mutation.",
       "backend": "none",
       "baseline_group": "C_constant",
-      "ci_status": "pending",
+      "ci_status": "verified",
       "complete_path_inventory": true,
       "id": "SYM-182",
       "kernel_level": "L0",
@@ -4343,6 +4423,8 @@
         "misroute_tm_sqdiff"
       ],
       "public_api_level": "L4",
+      "public_revision": "d486050b9469df5d23c07d9b5d588292bfc5ccbb",
+      "public_run_id": 52496622972,
       "python_module": "rattlecv",
       "rattle_impl_ref": null,
       "required_obligations": [
@@ -4356,7 +4438,7 @@
       "audit_notes": "Border/template/contour/warp/estimator/version constant value, export binding and consumer dispatch verified with dedicated misroute mutation.",
       "backend": "none",
       "baseline_group": "C_constant",
-      "ci_status": "pending",
+      "ci_status": "verified",
       "complete_path_inventory": true,
       "id": "SYM-183",
       "kernel_level": "L0",
@@ -4366,6 +4448,8 @@
         "misroute_tm_sqdiff_normed"
       ],
       "public_api_level": "L4",
+      "public_revision": "d486050b9469df5d23c07d9b5d588292bfc5ccbb",
+      "public_run_id": 52496622972,
       "python_module": "rattlecv",
       "rattle_impl_ref": null,
       "required_obligations": [
@@ -4379,7 +4463,7 @@
       "audit_notes": "Border/template/contour/warp/estimator/version constant value, export binding and consumer dispatch verified with dedicated misroute mutation.",
       "backend": "none",
       "baseline_group": "C_constant",
-      "ci_status": "pending",
+      "ci_status": "verified",
       "complete_path_inventory": true,
       "id": "SYM-184",
       "kernel_level": "L0",
@@ -4389,6 +4473,8 @@
         "misroute_warp_inverse_map"
       ],
       "public_api_level": "L4",
+      "public_revision": "d486050b9469df5d23c07d9b5d588292bfc5ccbb",
+      "public_run_id": 52496622972,
       "python_module": "rattlecv",
       "rattle_impl_ref": null,
       "required_obligations": [
@@ -4402,7 +4488,7 @@
       "audit_notes": "Border/template/contour/warp/estimator/version constant value, export binding and consumer dispatch verified with dedicated misroute mutation.",
       "backend": "none",
       "baseline_group": "C_constant",
-      "ci_status": "pending",
+      "ci_status": "verified",
       "complete_path_inventory": true,
       "id": "SYM-185",
       "kernel_level": "L0",
@@ -4412,6 +4498,8 @@
         "misroute_warp_polar_linear"
       ],
       "public_api_level": "L4",
+      "public_revision": "d486050b9469df5d23c07d9b5d588292bfc5ccbb",
+      "public_run_id": 52496622972,
       "python_module": "rattlecv",
       "rattle_impl_ref": null,
       "required_obligations": [
@@ -4425,7 +4513,7 @@
       "audit_notes": "Border/template/contour/warp/estimator/version constant value, export binding and consumer dispatch verified with dedicated misroute mutation.",
       "backend": "none",
       "baseline_group": "C_constant",
-      "ci_status": "pending",
+      "ci_status": "verified",
       "complete_path_inventory": true,
       "id": "SYM-186",
       "kernel_level": "L0",
@@ -4435,6 +4523,8 @@
         "misroute_warp_polar_log"
       ],
       "public_api_level": "L4",
+      "public_revision": "d486050b9469df5d23c07d9b5d588292bfc5ccbb",
+      "public_run_id": 52496622972,
       "python_module": "rattlecv",
       "rattle_impl_ref": null,
       "required_obligations": [
@@ -4654,7 +4744,7 @@
       "audit_notes": "Border/template/contour/warp/estimator/version constant value, export binding and consumer dispatch verified with dedicated misroute mutation.",
       "backend": "none",
       "baseline_group": "C_constant",
-      "ci_status": "pending",
+      "ci_status": "verified",
       "complete_path_inventory": true,
       "id": "SYM-196",
       "kernel_level": "L0",
@@ -4664,6 +4754,8 @@
         "misroute_version"
       ],
       "public_api_level": "L4",
+      "public_revision": "d486050b9469df5d23c07d9b5d588292bfc5ccbb",
+      "public_run_id": 52496622972,
       "python_module": "rattlecv",
       "rattle_impl_ref": null,
       "required_obligations": [
