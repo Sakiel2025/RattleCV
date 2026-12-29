@@ -7,8 +7,8 @@
 | 固定范围 | 已验收的完整契约 | 待验收 | 距目标还差 |
 |---|---:|---:|---:|
 | 非 Python 组合算子 | 47/266（17.67%） | 0 | 219 |
-| 全部算子 | 80/312（25.64%） | 0 | 232 |
-| 全部公开符号 | 183/551（33.21%） | 0 | 368 |
+| 全部算子 | 80/312（25.64%） | 13 | 232 |
+| 全部公开符号 | 183/551（33.21%） | 13 | 368 |
 
 三个范围逐层包含，不能相加。待验收项仍计入缺口。只有公开接口的完整契约通过验收，才计入已验收列。
 
@@ -17,12 +17,14 @@
 | 契约类型 | 已验收 | 待验收 |
 |---|---:|---:|
 | 非组合算子 | 47/266 | 0 |
-| Python 组合算子 | 33/46 | 0 |
+| Python 组合算子 | 33/46 | 13 |
 | 常量 | 87/163 | 0 |
 | 类 | 4/33 | 0 |
 | 图形界面 | 9/32 | 0 |
 | 调试 | 0/8 | 0 |
 | 管理接口 | 3/3 | 0 |
+
+**待验收算子**　`aruco_generate_marker`、`calibration_matrix_values`、`compute_correspond_epilines`、`convexity_defects`、`create_hanning_window`、`decompose_projection_matrix`、`ellipse2poly`、`estimate_affine_partial_2d`、`get_gabor_kernel`、`get_optimal_new_camera_matrix`、`group_rectangles`、`is_contour_convex`、`stereo_rectify`
 
 内核功能证明已验收 **47/266**。这项单独统计，不直接计入上方三个目标。
 

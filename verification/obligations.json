@@ -5111,32 +5111,29 @@
       "spec_ref": null
     },
     "aruco_generate_marker": {
-      "audit_notes": "Pending Phase 1-7 formal audit and proof.",
+      "audit_notes": "Separable window, Gabor kernel, elliptic polyline, polygon convexity, convexity defects, ArUco marker rendering and rectangle clustering conditional on NumPy primitives.",
       "backend": "python",
       "baseline_group": "B",
       "ci_status": "pending",
-      "complete_path_inventory": false,
+      "complete_path_inventory": true,
       "id": "SYM-212",
       "kernel_level": "L0",
       "kind": "operator",
-      "missing_obligations": [
-        "independent_math_spec",
-        "kernel_L4_functional_proof",
-        "dedicated_negative_control",
-        "public_python_ipc_contract_refinement"
+      "missing_obligations": [],
+      "negative_controls": [
+        "aruco_border_offset"
       ],
-      "negative_controls": [],
-      "public_api_level": "L0",
+      "public_api_level": "L4",
       "python_module": "rattlecv._markers",
       "rattle_impl_ref": null,
       "required_obligations": [
         "independent_math_spec",
-        "kernel_L4_functional_proof",
+        "python_functional_derivation",
         "dedicated_negative_control",
-        "public_python_ipc_contract_refinement"
+        "public_export_binding"
       ],
-      "reviewed_spec": false,
-      "spec_ref": null
+      "reviewed_spec": true,
+      "spec_ref": "verification/signalgeom-contract.md"
     },
     "associate_greedy": {
       "audit_notes": "Proves one-to-one injectivity and threshold soundness; greedy best-match optimality needs audit.",
@@ -5776,32 +5773,29 @@
       "spec_ref": null
     },
     "calibration_matrix_values": {
-      "audit_notes": "Pending Phase 1-7 formal audit and proof.",
+      "audit_notes": "Epipolar lines, pinhole intrinsics, RQ projection decomposition, 4-DOF similarity RANSAC and Bouguet stereo rectification conditional on NumPy linear algebra and RNG primitives.",
       "backend": "python",
       "baseline_group": "B",
       "ci_status": "pending",
-      "complete_path_inventory": false,
+      "complete_path_inventory": true,
       "id": "SYM-235",
       "kernel_level": "L0",
       "kind": "operator",
-      "missing_obligations": [
-        "independent_math_spec",
-        "kernel_L4_functional_proof",
-        "dedicated_negative_control",
-        "public_python_ipc_contract_refinement"
+      "missing_obligations": [],
+      "negative_controls": [
+        "fov_double_angle"
       ],
-      "negative_controls": [],
-      "public_api_level": "L0",
+      "public_api_level": "L4",
       "python_module": "rattlecv._calib3d",
       "rattle_impl_ref": null,
       "required_obligations": [
         "independent_math_spec",
-        "kernel_L4_functional_proof",
+        "python_functional_derivation",
         "dedicated_negative_control",
-        "public_python_ipc_contract_refinement"
+        "public_export_binding"
       ],
-      "reviewed_spec": false,
-      "spec_ref": null
+      "reviewed_spec": true,
+      "spec_ref": "verification/calibgeom-contract.md"
     },
     "cam_shift": {
       "audit_notes": "Pending Phase 1-7 formal audit and proof.",
@@ -6189,32 +6183,29 @@
       "spec_ref": null
     },
     "compute_correspond_epilines": {
-      "audit_notes": "Pending Phase 1-7 formal audit and proof.",
+      "audit_notes": "Epipolar lines, pinhole intrinsics, RQ projection decomposition, 4-DOF similarity RANSAC and Bouguet stereo rectification conditional on NumPy linear algebra and RNG primitives.",
       "backend": "python",
       "baseline_group": "B",
       "ci_status": "pending",
-      "complete_path_inventory": false,
+      "complete_path_inventory": true,
       "id": "SYM-250",
       "kernel_level": "L0",
       "kind": "operator",
-      "missing_obligations": [
-        "independent_math_spec",
-        "kernel_L4_functional_proof",
-        "dedicated_negative_control",
-        "public_python_ipc_contract_refinement"
+      "missing_obligations": [],
+      "negative_controls": [
+        "epiline_which_image"
       ],
-      "negative_controls": [],
-      "public_api_level": "L0",
+      "public_api_level": "L4",
       "python_module": "rattlecv._calib3d",
       "rattle_impl_ref": null,
       "required_obligations": [
         "independent_math_spec",
-        "kernel_L4_functional_proof",
+        "python_functional_derivation",
         "dedicated_negative_control",
-        "public_python_ipc_contract_refinement"
+        "public_export_binding"
       ],
-      "reviewed_spec": false,
-      "spec_ref": null
+      "reviewed_spec": true,
+      "spec_ref": "verification/calibgeom-contract.md"
     },
     "compute_ecc": {
       "audit_notes": "Channel and axis reductions, mask semantics, histogram selection and centered similarity conditional on NumPy primitives.",
@@ -6416,32 +6407,29 @@
       "spec_ref": null
     },
     "convexity_defects": {
-      "audit_notes": "Pending Phase 1-7 formal audit and proof.",
+      "audit_notes": "Separable window, Gabor kernel, elliptic polyline, polygon convexity, convexity defects, ArUco marker rendering and rectangle clustering conditional on NumPy primitives.",
       "backend": "python",
       "baseline_group": "B",
       "ci_status": "pending",
-      "complete_path_inventory": false,
+      "complete_path_inventory": true,
       "id": "SYM-258",
       "kernel_level": "L0",
       "kind": "operator",
-      "missing_obligations": [
-        "independent_math_spec",
-        "kernel_L4_functional_proof",
-        "dedicated_negative_control",
-        "public_python_ipc_contract_refinement"
+      "missing_obligations": [],
+      "negative_controls": [
+        "defect_depth_scale"
       ],
-      "negative_controls": [],
-      "public_api_level": "L0",
+      "public_api_level": "L4",
       "python_module": "rattlecv._imgproc",
       "rattle_impl_ref": null,
       "required_obligations": [
         "independent_math_spec",
-        "kernel_L4_functional_proof",
+        "python_functional_derivation",
         "dedicated_negative_control",
-        "public_python_ipc_contract_refinement"
+        "public_export_binding"
       ],
-      "reviewed_spec": false,
-      "spec_ref": null
+      "reviewed_spec": true,
+      "spec_ref": "verification/signalgeom-contract.md"
     },
     "copy_make_border": {
       "audit_notes": "Constant gray border proved; op 191 replicate/reflect/reflect101/wrap and HWC3 paths are L2.",
@@ -6720,32 +6708,29 @@
       "spec_ref": null
     },
     "create_hanning_window": {
-      "audit_notes": "Pending Phase 1-7 formal audit and proof.",
+      "audit_notes": "Separable window, Gabor kernel, elliptic polyline, polygon convexity, convexity defects, ArUco marker rendering and rectangle clustering conditional on NumPy primitives.",
       "backend": "python",
       "baseline_group": "B",
       "ci_status": "pending",
-      "complete_path_inventory": false,
+      "complete_path_inventory": true,
       "id": "SYM-269",
       "kernel_level": "L0",
       "kind": "operator",
-      "missing_obligations": [
-        "independent_math_spec",
-        "kernel_L4_functional_proof",
-        "dedicated_negative_control",
-        "public_python_ipc_contract_refinement"
+      "missing_obligations": [],
+      "negative_controls": [
+        "hanning_order"
       ],
-      "negative_controls": [],
-      "public_api_level": "L0",
+      "public_api_level": "L4",
       "python_module": "rattlecv._imgproc",
       "rattle_impl_ref": null,
       "required_obligations": [
         "independent_math_spec",
-        "kernel_L4_functional_proof",
+        "python_functional_derivation",
         "dedicated_negative_control",
-        "public_python_ipc_contract_refinement"
+        "public_export_binding"
       ],
-      "reviewed_spec": false,
-      "spec_ref": null
+      "reviewed_spec": true,
+      "spec_ref": "verification/signalgeom-contract.md"
     },
     "create_kaze": {
       "audit_notes": "Pending Phase 1-7 formal audit and proof.",
@@ -7272,32 +7257,29 @@
       "spec_ref": null
     },
     "decompose_projection_matrix": {
-      "audit_notes": "Pending Phase 1-7 formal audit and proof.",
+      "audit_notes": "Epipolar lines, pinhole intrinsics, RQ projection decomposition, 4-DOF similarity RANSAC and Bouguet stereo rectification conditional on NumPy linear algebra and RNG primitives.",
       "backend": "python",
       "baseline_group": "B",
       "ci_status": "pending",
-      "complete_path_inventory": false,
+      "complete_path_inventory": true,
       "id": "SYM-289",
       "kernel_level": "L0",
       "kind": "operator",
-      "missing_obligations": [
-        "independent_math_spec",
-        "kernel_L4_functional_proof",
-        "dedicated_negative_control",
-        "public_python_ipc_contract_refinement"
+      "missing_obligations": [],
+      "negative_controls": [
+        "rq_det_fix"
       ],
-      "negative_controls": [],
-      "public_api_level": "L0",
+      "public_api_level": "L4",
       "python_module": "rattlecv._calib3d",
       "rattle_impl_ref": null,
       "required_obligations": [
         "independent_math_spec",
-        "kernel_L4_functional_proof",
+        "python_functional_derivation",
         "dedicated_negative_control",
-        "public_python_ipc_contract_refinement"
+        "public_export_binding"
       ],
-      "reviewed_spec": false,
-      "spec_ref": null
+      "reviewed_spec": true,
+      "spec_ref": "verification/calibgeom-contract.md"
     },
     "dehaze_dcp": {
       "audit_notes": "Pending Phase 1-7 formal audit and proof.",
@@ -8095,32 +8077,29 @@
       "spec_ref": null
     },
     "ellipse2poly": {
-      "audit_notes": "Pending Phase 1-7 formal audit and proof.",
+      "audit_notes": "Separable window, Gabor kernel, elliptic polyline, polygon convexity, convexity defects, ArUco marker rendering and rectangle clustering conditional on NumPy primitives.",
       "backend": "python",
       "baseline_group": "B",
       "ci_status": "pending",
-      "complete_path_inventory": false,
+      "complete_path_inventory": true,
       "id": "SYM-319",
       "kernel_level": "L0",
       "kind": "operator",
-      "missing_obligations": [
-        "independent_math_spec",
-        "kernel_L4_functional_proof",
-        "dedicated_negative_control",
-        "public_python_ipc_contract_refinement"
+      "missing_obligations": [],
+      "negative_controls": [
+        "ellipse_missing_end"
       ],
-      "negative_controls": [],
-      "public_api_level": "L0",
+      "public_api_level": "L4",
       "python_module": "rattlecv._imgproc",
       "rattle_impl_ref": null,
       "required_obligations": [
         "independent_math_spec",
-        "kernel_L4_functional_proof",
+        "python_functional_derivation",
         "dedicated_negative_control",
-        "public_python_ipc_contract_refinement"
+        "public_export_binding"
       ],
-      "reviewed_spec": false,
-      "spec_ref": null
+      "reviewed_spec": true,
+      "spec_ref": "verification/signalgeom-contract.md"
     },
     "enable_history": {
       "audit_notes": "Pending Phase 1-7 formal audit and proof.",
@@ -8541,32 +8520,29 @@
       "spec_ref": null
     },
     "estimate_affine_partial_2d": {
-      "audit_notes": "Pending Phase 1-7 formal audit and proof.",
+      "audit_notes": "Epipolar lines, pinhole intrinsics, RQ projection decomposition, 4-DOF similarity RANSAC and Bouguet stereo rectification conditional on NumPy linear algebra and RNG primitives.",
       "backend": "python",
       "baseline_group": "B",
       "ci_status": "pending",
-      "complete_path_inventory": false,
+      "complete_path_inventory": true,
       "id": "SYM-335",
       "kernel_level": "L0",
       "kind": "operator",
-      "missing_obligations": [
-        "independent_math_spec",
-        "kernel_L4_functional_proof",
-        "dedicated_negative_control",
-        "public_python_ipc_contract_refinement"
+      "missing_obligations": [],
+      "negative_controls": [
+        "similarity_skew_sign"
       ],
-      "negative_controls": [],
-      "public_api_level": "L0",
+      "public_api_level": "L4",
       "python_module": "rattlecv._calib3d",
       "rattle_impl_ref": null,
       "required_obligations": [
         "independent_math_spec",
-        "kernel_L4_functional_proof",
+        "python_functional_derivation",
         "dedicated_negative_control",
-        "public_python_ipc_contract_refinement"
+        "public_export_binding"
       ],
-      "reviewed_spec": false,
-      "spec_ref": null
+      "reviewed_spec": true,
+      "spec_ref": "verification/calibgeom-contract.md"
     },
     "exp": {
       "audit_notes": "Pending Phase 1-7 formal audit and proof.",
@@ -9322,32 +9298,29 @@
       "spec_ref": null
     },
     "get_gabor_kernel": {
-      "audit_notes": "Pending Phase 1-7 formal audit and proof.",
+      "audit_notes": "Separable window, Gabor kernel, elliptic polyline, polygon convexity, convexity defects, ArUco marker rendering and rectangle clustering conditional on NumPy primitives.",
       "backend": "python",
       "baseline_group": "B",
       "ci_status": "pending",
-      "complete_path_inventory": false,
+      "complete_path_inventory": true,
       "id": "SYM-363",
       "kernel_level": "L0",
       "kind": "operator",
-      "missing_obligations": [
-        "independent_math_spec",
-        "kernel_L4_functional_proof",
-        "dedicated_negative_control",
-        "public_python_ipc_contract_refinement"
+      "missing_obligations": [],
+      "negative_controls": [
+        "gabor_rotation_sign"
       ],
-      "negative_controls": [],
-      "public_api_level": "L0",
+      "public_api_level": "L4",
       "python_module": "rattlecv._imgproc",
       "rattle_impl_ref": null,
       "required_obligations": [
         "independent_math_spec",
-        "kernel_L4_functional_proof",
+        "python_functional_derivation",
         "dedicated_negative_control",
-        "public_python_ipc_contract_refinement"
+        "public_export_binding"
       ],
-      "reviewed_spec": false,
-      "spec_ref": null
+      "reviewed_spec": true,
+      "spec_ref": "verification/signalgeom-contract.md"
     },
     "get_gaussian_kernel": {
       "audit_notes": "Pending Phase 1-7 formal audit and proof.",
@@ -9407,32 +9380,29 @@
       "spec_ref": "verification/scalar-contract.md"
     },
     "get_optimal_new_camera_matrix": {
-      "audit_notes": "Pending Phase 1-7 formal audit and proof.",
+      "audit_notes": "Epipolar lines, pinhole intrinsics, RQ projection decomposition, 4-DOF similarity RANSAC and Bouguet stereo rectification conditional on NumPy linear algebra and RNG primitives.",
       "backend": "python",
       "baseline_group": "B",
       "ci_status": "pending",
-      "complete_path_inventory": false,
+      "complete_path_inventory": true,
       "id": "SYM-366",
       "kernel_level": "L0",
       "kind": "operator",
-      "missing_obligations": [
-        "independent_math_spec",
-        "kernel_L4_functional_proof",
-        "dedicated_negative_control",
-        "public_python_ipc_contract_refinement"
+      "missing_obligations": [],
+      "negative_controls": [
+        "alpha_scale_sign"
       ],
-      "negative_controls": [],
-      "public_api_level": "L0",
+      "public_api_level": "L4",
       "python_module": "rattlecv._calib3d",
       "rattle_impl_ref": null,
       "required_obligations": [
         "independent_math_spec",
-        "kernel_L4_functional_proof",
+        "python_functional_derivation",
         "dedicated_negative_control",
-        "public_python_ipc_contract_refinement"
+        "public_export_binding"
       ],
-      "reviewed_spec": false,
-      "spec_ref": null
+      "reviewed_spec": true,
+      "spec_ref": "verification/calibgeom-contract.md"
     },
     "get_perspective_transform": {
       "audit_notes": "Pending Phase 1-7 formal audit and proof.",
@@ -9734,32 +9704,29 @@
       "spec_ref": null
     },
     "group_rectangles": {
-      "audit_notes": "Pending Phase 1-7 formal audit and proof.",
+      "audit_notes": "Separable window, Gabor kernel, elliptic polyline, polygon convexity, convexity defects, ArUco marker rendering and rectangle clustering conditional on NumPy primitives.",
       "backend": "python",
       "baseline_group": "B",
       "ci_status": "pending",
-      "complete_path_inventory": false,
+      "complete_path_inventory": true,
       "id": "SYM-378",
       "kernel_level": "L0",
       "kind": "operator",
-      "missing_obligations": [
-        "independent_math_spec",
-        "kernel_L4_functional_proof",
-        "dedicated_negative_control",
-        "public_python_ipc_contract_refinement"
+      "missing_obligations": [],
+      "negative_controls": [
+        "group_threshold_strict"
       ],
-      "negative_controls": [],
-      "public_api_level": "L0",
+      "public_api_level": "L4",
       "python_module": "rattlecv._features_ext",
       "rattle_impl_ref": null,
       "required_obligations": [
         "independent_math_spec",
-        "kernel_L4_functional_proof",
+        "python_functional_derivation",
         "dedicated_negative_control",
-        "public_python_ipc_contract_refinement"
+        "public_export_binding"
       ],
-      "reviewed_spec": false,
-      "spec_ref": null
+      "reviewed_spec": true,
+      "spec_ref": "verification/signalgeom-contract.md"
     },
     "guided_filter": {
       "audit_notes": "Pending Phase 1-7 formal audit and proof.",
@@ -10586,32 +10553,29 @@
       "spec_ref": "verification/geometry-contract.md"
     },
     "is_contour_convex": {
-      "audit_notes": "Pending Phase 1-7 formal audit and proof.",
+      "audit_notes": "Separable window, Gabor kernel, elliptic polyline, polygon convexity, convexity defects, ArUco marker rendering and rectangle clustering conditional on NumPy primitives.",
       "backend": "python",
       "baseline_group": "B",
       "ci_status": "pending",
-      "complete_path_inventory": false,
+      "complete_path_inventory": true,
       "id": "SYM-409",
       "kernel_level": "L0",
       "kind": "operator",
-      "missing_obligations": [
-        "independent_math_spec",
-        "kernel_L4_functional_proof",
-        "dedicated_negative_control",
-        "public_python_ipc_contract_refinement"
+      "missing_obligations": [],
+      "negative_controls": [
+        "convex_sign_check"
       ],
-      "negative_controls": [],
-      "public_api_level": "L0",
+      "public_api_level": "L4",
       "python_module": "rattlecv._imgproc",
       "rattle_impl_ref": null,
       "required_obligations": [
         "independent_math_spec",
-        "kernel_L4_functional_proof",
+        "python_functional_derivation",
         "dedicated_negative_control",
-        "public_python_ipc_contract_refinement"
+        "public_export_binding"
       ],
-      "reviewed_spec": false,
-      "spec_ref": null
+      "reviewed_spec": true,
+      "spec_ref": "verification/signalgeom-contract.md"
     },
     "kmeans_pp": {
       "audit_notes": "Pending Phase 1-7 formal audit and proof.",
@@ -13757,32 +13721,29 @@
       "spec_ref": null
     },
     "stereo_rectify": {
-      "audit_notes": "Pending Phase 1-7 formal audit and proof.",
+      "audit_notes": "Epipolar lines, pinhole intrinsics, RQ projection decomposition, 4-DOF similarity RANSAC and Bouguet stereo rectification conditional on NumPy linear algebra and RNG primitives.",
       "backend": "python",
       "baseline_group": "B",
       "ci_status": "pending",
-      "complete_path_inventory": false,
+      "complete_path_inventory": true,
       "id": "SYM-525",
       "kernel_level": "L0",
       "kind": "operator",
-      "missing_obligations": [
-        "independent_math_spec",
-        "kernel_L4_functional_proof",
-        "dedicated_negative_control",
-        "public_python_ipc_contract_refinement"
+      "missing_obligations": [],
+      "negative_controls": [
+        "stereo_baseline_sign"
       ],
-      "negative_controls": [],
-      "public_api_level": "L0",
+      "public_api_level": "L4",
       "python_module": "rattlecv._video_photo",
       "rattle_impl_ref": null,
       "required_obligations": [
         "independent_math_spec",
-        "kernel_L4_functional_proof",
+        "python_functional_derivation",
         "dedicated_negative_control",
-        "public_python_ipc_contract_refinement"
+        "public_export_binding"
       ],
-      "reviewed_spec": false,
-      "spec_ref": null
+      "reviewed_spec": true,
+      "spec_ref": "verification/calibgeom-contract.md"
     },
     "stylization": {
       "audit_notes": "Pending Phase 1-7 formal audit and proof.",

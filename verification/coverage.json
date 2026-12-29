@@ -16,8 +16,8 @@
       "total": 551
     },
     "public_complete_pending": {
-      "passed": 0,
-      "ratio": 0.0,
+      "passed": 13,
+      "ratio": 0.023593,
       "total": 551
     },
     "public_complete_verified": {
@@ -40,8 +40,8 @@
         "total": 551
       },
       "public_complete_pending": {
-        "passed": 0,
-        "ratio": 0.0,
+        "passed": 13,
+        "ratio": 0.023593,
         "total": 551
       },
       "public_complete_verified": {
@@ -62,8 +62,8 @@
         "total": 312
       },
       "public_complete_pending": {
-        "passed": 0,
-        "ratio": 0.0,
+        "passed": 13,
+        "ratio": 0.041667,
         "total": 312
       },
       "public_complete_verified": {
@@ -211,7 +211,21 @@
     "L5": 0
   },
   "negative_controls_registered": 70,
-  "public_complete_pending_symbols": [],
+  "public_complete_pending_symbols": [
+    "aruco_generate_marker",
+    "calibration_matrix_values",
+    "compute_correspond_epilines",
+    "convexity_defects",
+    "create_hanning_window",
+    "decompose_projection_matrix",
+    "ellipse2poly",
+    "estimate_affine_partial_2d",
+    "get_gabor_kernel",
+    "get_optimal_new_camera_matrix",
+    "group_rectangles",
+    "is_contour_convex",
+    "stereo_rectify"
+  ],
   "public_complete_verified_symbols": [
     "CMP_EQ",
     "CMP_GE",

@@ -182,6 +182,8 @@ def main():
         ("flow", "FLOW_PROOF file_offsets 2 4"),
         ("geometry", "GEOMETRY_PROOF coordinate_rules 4 4"),
         ("stats", "STATS_PROOF reduction_maps 7 7"),
+        ("signalgeom", "SIGNALGEOM_PROOF signal_contours 7 7"),
+        ("calibgeom", "CALIBGEOM_PROOF camera_epipolar 6 6"),
         ("options", "OPTIONS_PROOF dispatch 13 13"),
         ("localui", "LOCALUI_PROOF queue_snapshot 5 9"),
         ("rect16", "RECT16_PROOF optional_rect 2 4"),
@@ -230,6 +232,10 @@ def main():
                 require(logs["verify"].count("GEOMETRY_LINUX 28") == 1, "Missing geometry checks")
             if backend == "stats":
                 require(logs["verify"].count("STATS_LINUX 123") == 1, "Missing stats checks")
+            if backend == "signalgeom":
+                require(logs["verify"].count("SIGNALGEOM_LINUX 31") == 1, "Missing signalgeom checks")
+            if backend == "calibgeom":
+                require(logs["verify"].count("CALIBGEOM_LINUX 44") == 1, "Missing calibgeom checks")
             if backend == "morph":
                 require(logs["verify"].count("MORPH_LINUX 11907") == 1, "Missing morphology checks")
             if backend == "rect16":

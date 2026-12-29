@@ -2117,6 +2117,8 @@ if __name__ == "__main__":
     import runpy
     from pathlib import Path
     verification_dir = Path(__file__).resolve().parents[1] / "verification"
+    runpy.run_path(str(verification_dir / "calibgeom_linux.py"))["run"]()
+    runpy.run_path(str(verification_dir / "signalgeom_linux.py"))["run"]()
     runpy.run_path(str(verification_dir / "stats_linux.py"))["run"]()
     runpy.run_path(str(verification_dir / "geometry_linux.py"))["run"]()
     runpy.run_path(str(verification_dir / "flow_linux.py"))["run"]()

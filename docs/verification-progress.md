@@ -23,13 +23,13 @@ Runs #139–144 succeeded. [Run #144](https://github.com/Sakiel2025/RattleCV/act
 | Frozen set | Accepted public contracts | Pending | Remaining |
 |---|---:|---:|---:|
 | Non-composite operators | 47/266 (17.67%) | 0 | 219 |
-| All operators | 80/312 (25.64%) | 0 | 232 |
-| All public symbols | 183/551 (33.21%) | 0 | 368 |
+| All operators | 80/312 (25.64%) | 13 | 232 |
+| All public symbols | 183/551 (33.21%) | 13 | 368 |
 
 | Contract family | Accepted | Pending |
 |---|---:|---:|
 | Non-composite operators | 47/266 | 0 |
-| Python operators | 33/46 | 0 |
+| Python operators | 33/46 | 13 |
 | Constants | 87/163 | 0 |
 | Classes | 4/33 | 0 |
 | GUI | 9/32 | 0 |

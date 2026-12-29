@@ -198,6 +198,12 @@ def compute_coverage(rect42_digest=None) -> tuple[dict, list[str]]:
     import stats_proof
     stats_digest = stats_proof.verify()
     print("STATS_PROOF reduction_maps 7 7 " + stats_digest)
+    import signalgeom_proof
+    signalgeom_digest = signalgeom_proof.verify()
+    print("SIGNALGEOM_PROOF signal_contours 7 7 " + signalgeom_digest)
+    import calibgeom_proof
+    calibgeom_digest = calibgeom_proof.verify()
+    print("CALIBGEOM_PROOF camera_epipolar 6 6 " + calibgeom_digest)
     import clipline_proof
     clipline_digest = clipline_proof.verify()
     print("CLIPLINE_PROOF interval 1 4 " + clipline_digest)
@@ -382,7 +388,7 @@ def compute_coverage(rect42_digest=None) -> tuple[dict, list[str]]:
                 public_verified.add(name)
                 continue
             required = ["public_contract_spec_and_verification"]
-            if name in scalar_proof.CONTROLS or name in batch_proof.CONTROLS or name in clipline_proof.CONTROLS or name in order_proof.CONTROLS or name in flow_proof.CONTROLS or name in geometry_proof.CONTROLS or name in stats_proof.CONTROLS or name in layout_proof.CONTROLS:
+            if name in scalar_proof.CONTROLS or name in batch_proof.CONTROLS or name in clipline_proof.CONTROLS or name in order_proof.CONTROLS or name in flow_proof.CONTROLS or name in geometry_proof.CONTROLS or name in stats_proof.CONTROLS or name in signalgeom_proof.CONTROLS or name in calibgeom_proof.CONTROLS or name in layout_proof.CONTROLS:
                 if name in layout_proof.CONTROLS:
                     contract, digest = "layout", layout_digest
                     controls = layout_proof.CONTROLS[name]
@@ -398,6 +404,12 @@ def compute_coverage(rect42_digest=None) -> tuple[dict, list[str]]:
                 elif name in stats_proof.CONTROLS:
                     contract, digest = "stats", stats_digest
                     controls = stats_proof.CONTROLS[name]
+                elif name in signalgeom_proof.CONTROLS:
+                    contract, digest = "signalgeom", signalgeom_digest
+                    controls = signalgeom_proof.CONTROLS[name]
+                elif name in calibgeom_proof.CONTROLS:
+                    contract, digest = "calibgeom", calibgeom_digest
+                    controls = calibgeom_proof.CONTROLS[name]
                 elif name in clipline_proof.CONTROLS:
                     contract, digest = "clipline", clipline_digest
                     controls = clipline_proof.CONTROLS[name]
