@@ -16,8 +16,8 @@
       "total": 551
     },
     "public_complete_pending": {
-      "passed": 5,
-      "ratio": 0.009074,
+      "passed": 12,
+      "ratio": 0.021779,
       "total": 551
     },
     "public_complete_verified": {
@@ -40,8 +40,8 @@
         "total": 551
       },
       "public_complete_pending": {
-        "passed": 5,
-        "ratio": 0.009074,
+        "passed": 12,
+        "ratio": 0.021779,
         "total": 551
       },
       "public_complete_verified": {
@@ -62,8 +62,8 @@
         "total": 312
       },
       "public_complete_pending": {
-        "passed": 5,
-        "ratio": 0.016026,
+        "passed": 12,
+        "ratio": 0.038462,
         "total": 312
       },
       "public_complete_verified": {
@@ -84,8 +84,8 @@
         "total": 266
       },
       "public_complete_pending": {
-        "passed": 5,
-        "ratio": 0.018797,
+        "passed": 12,
+        "ratio": 0.045113,
         "total": 266
       },
       "public_complete_verified": {
@@ -208,10 +208,17 @@
   },
   "negative_controls_registered": 70,
   "public_complete_pending_symbols": [
+    "compare_mask",
     "crop_roi",
+    "divide",
     "flip",
     "gaussian_blur_3x3",
+    "magnitude",
+    "multiply",
+    "patch_nans",
     "rotate",
+    "scale_add",
+    "sqrt",
     "threshold_binary"
   ],
   "public_complete_verified_symbols": [

@@ -6118,7 +6118,7 @@
       "spec_ref": null
     },
     "compare_mask": {
-      "audit_notes": "Sub 18 through 23 implement IEEE eq, gt, ge, lt, le, ne. Each output is binary64 255 or 0; Python uint8 conversion remains outside the kernel.",
+      "audit_notes": "Broadcast index projection and binary64 routes under the public array semantics. Arithmetic NaN payloads unspecified.",
       "backend": "cvextra",
       "baseline_group": "A2",
       "ci_status": "verified",
@@ -6127,13 +6127,13 @@
       "id": "SYM-248",
       "kernel_level": "L4",
       "kind": "operator",
-      "missing_obligations": [
-        "public_python_ipc_contract_refinement"
-      ],
+      "missing_obligations": [],
       "negative_controls": [
         "wrong_compare_eq"
       ],
-      "public_api_level": "L0",
+      "public_api_level": "L4",
+      "public_ci_status": "pending",
+      "public_spec_ref": "verification/float-contract.md",
       "python_module": "rattlecv._linalg_core",
       "rattle_impl_ref": "vision/src/lib.rt::elemwise_f64",
       "required_obligations": [
@@ -7709,7 +7709,7 @@
       "spec_ref": null
     },
     "divide": {
-      "audit_notes": "Sub 3 returns +0 unless abs(b) > 1e-300; otherwise multiply then divide, modulo NaN payloads.",
+      "audit_notes": "Broadcast index projection and binary64 routes under the public array semantics. Arithmetic NaN payloads unspecified.",
       "backend": "cvextra",
       "baseline_group": "A2",
       "ci_status": "verified",
@@ -7718,13 +7718,13 @@
       "id": "SYM-306",
       "kernel_level": "L4",
       "kind": "operator",
-      "missing_obligations": [
-        "public_python_ipc_contract_refinement"
-      ],
+      "missing_obligations": [],
       "negative_controls": [
         "wrong_divide_cutoff"
       ],
-      "public_api_level": "L0",
+      "public_api_level": "L4",
+      "public_ci_status": "pending",
+      "public_spec_ref": "verification/float-contract.md",
       "python_module": "rattlecv._linalg_core",
       "rattle_impl_ref": "vision/src/lib.rt::elemwise_f64",
       "required_obligations": [
@@ -10869,7 +10869,7 @@
       "spec_ref": "vision/specs/Lib.antt::lut_spec"
     },
     "magnitude": {
-      "audit_notes": "Op 192 sub 9: arith_f64 with separately rounded IEEE operations modulo NaN payloads. Two squares, sum, square root. No rescaling to avoid intermediate overflow.",
+      "audit_notes": "Broadcast index projection and binary64 routes under the public array semantics. Arithmetic NaN payloads unspecified.",
       "backend": "cvextra",
       "baseline_group": "A2",
       "ci_status": "verified",
@@ -10878,13 +10878,13 @@
       "id": "SYM-420",
       "kernel_level": "L4",
       "kind": "operator",
-      "missing_obligations": [
-        "public_python_ipc_contract_refinement"
-      ],
+      "missing_obligations": [],
       "negative_controls": [
         "wrong_ieee_magnitude"
       ],
-      "public_api_level": "L0",
+      "public_api_level": "L4",
+      "public_ci_status": "pending",
+      "public_spec_ref": "verification/float-contract.md",
       "python_module": "rattlecv._linalg_core",
       "rattle_impl_ref": "vision/src/lib.rt::elemwise_f64",
       "required_obligations": [
@@ -11507,7 +11507,7 @@
       "spec_ref": null
     },
     "multiply": {
-      "audit_notes": "Op 192 sub 2: arith_f64 with separately rounded IEEE operations modulo NaN payloads. Product rounded before scaling.",
+      "audit_notes": "Broadcast index projection and binary64 routes under the public array semantics. Arithmetic NaN payloads unspecified.",
       "backend": "cvextra",
       "baseline_group": "A2",
       "ci_status": "verified",
@@ -11516,13 +11516,13 @@
       "id": "SYM-443",
       "kernel_level": "L4",
       "kind": "operator",
-      "missing_obligations": [
-        "public_python_ipc_contract_refinement"
-      ],
+      "missing_obligations": [],
       "negative_controls": [
         "wrong_ieee_product"
       ],
-      "public_api_level": "L0",
+      "public_api_level": "L4",
+      "public_ci_status": "pending",
+      "public_spec_ref": "verification/float-contract.md",
       "python_module": "rattlecv._linalg_core",
       "rattle_impl_ref": "vision/src/lib.rt::elemwise_f64",
       "required_obligations": [
@@ -11952,7 +11952,7 @@
       "spec_ref": "vision/specs/Lib.antt::sum_list"
     },
     "patch_nans": {
-      "audit_notes": "Op 192 sub 15. For every position keep a self-equal IEEE value, otherwise return the supplied replacement.",
+      "audit_notes": "Broadcast index projection and binary64 routes under the public array semantics. Arithmetic NaN payloads unspecified.",
       "backend": "cvextra",
       "baseline_group": "A2",
       "ci_status": "verified",
@@ -11961,14 +11961,14 @@
       "id": "SYM-459",
       "kernel_level": "L4",
       "kind": "operator",
-      "missing_obligations": [
-        "public_python_ipc_contract_refinement"
-      ],
+      "missing_obligations": [],
       "negative_controls": [
         "wrong_nan_replacement",
         "wrong_float_dispatch"
       ],
-      "public_api_level": "L0",
+      "public_api_level": "L4",
+      "public_ci_status": "pending",
+      "public_spec_ref": "verification/float-contract.md",
       "python_module": "rattlecv._linalg_core",
       "rattle_impl_ref": "vision/src/lib.rt::elemwise_f64",
       "required_obligations": [
@@ -13034,7 +13034,7 @@
       "spec_ref": "verification/localui-contract.md"
     },
     "scale_add": {
-      "audit_notes": "Op 192 sub 8: arith_f64 with separately rounded IEEE operations modulo NaN payloads. Multiply then add, without fusion.",
+      "audit_notes": "Broadcast index projection and binary64 routes under the public array semantics. Arithmetic NaN payloads unspecified.",
       "backend": "cvextra",
       "baseline_group": "A2",
       "ci_status": "verified",
@@ -13043,13 +13043,13 @@
       "id": "SYM-498",
       "kernel_level": "L4",
       "kind": "operator",
-      "missing_obligations": [
-        "public_python_ipc_contract_refinement"
-      ],
+      "missing_obligations": [],
       "negative_controls": [
         "wrong_ieee_scale_add"
       ],
-      "public_api_level": "L0",
+      "public_api_level": "L4",
+      "public_ci_status": "pending",
+      "public_spec_ref": "verification/float-contract.md",
       "python_module": "rattlecv._linalg_core",
       "rattle_impl_ref": "vision/src/lib.rt::elemwise_f64",
       "required_obligations": [
@@ -13653,7 +13653,7 @@
       "spec_ref": null
     },
     "sqrt": {
-      "audit_notes": "Sub 14 computes binary64 square root on positive values and +0 otherwise, including NaN.",
+      "audit_notes": "Broadcast index projection and binary64 routes under the public array semantics. Arithmetic NaN payloads unspecified.",
       "backend": "cvextra",
       "baseline_group": "A2",
       "ci_status": "verified",
@@ -13662,13 +13662,13 @@
       "id": "SYM-522",
       "kernel_level": "L4",
       "kind": "operator",
-      "missing_obligations": [
-        "public_python_ipc_contract_refinement"
-      ],
+      "missing_obligations": [],
       "negative_controls": [
         "wrong_sqrt_fallback"
       ],
-      "public_api_level": "L0",
+      "public_api_level": "L4",
+      "public_ci_status": "pending",
+      "public_spec_ref": "verification/float-contract.md",
       "python_module": "rattlecv._linalg_core",
       "rattle_impl_ref": "vision/src/lib.rt::elemwise_f64",
       "required_obligations": [

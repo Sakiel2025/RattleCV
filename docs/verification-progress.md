@@ -22,13 +22,13 @@ Runs #139–144 succeeded. [Run #144](https://github.com/Sakiel2025/RattleCV/act
 
 | Frozen set | Accepted public contracts | Pending | Remaining |
 |---|---:|---:|---:|
-| Non-composite operators | 22/266 (8.27%) | 5 | 244 |
-| All operators | 28/312 (8.97%) | 5 | 284 |
-| All public symbols | 131/551 (23.77%) | 5 | 420 |
+| Non-composite operators | 22/266 (8.27%) | 12 | 244 |
+| All operators | 28/312 (8.97%) | 12 | 284 |
+| All public symbols | 131/551 (23.77%) | 12 | 420 |
 
 | Contract family | Accepted | Pending |
 |---|---:|---:|
-| Non-composite operators | 22/266 | 5 |
+| Non-composite operators | 22/266 | 12 |
 | Python operators | 6/46 | 0 |
 | Constants | 87/163 | 0 |
 | Classes | 4/33 | 0 |
@@ -39,6 +39,8 @@ Runs #139–144 succeeded. [Run #144](https://github.com/Sakiel2025/RattleCV/act
 Public evidence runs  [52073753176](https://github.com/Sakiel2025/RattleCV/actions/runs/52073753176) (1) · [52108904262](https://github.com/Sakiel2025/RattleCV/actions/runs/52108904262) (4) · [52205880189](https://github.com/Sakiel2025/RattleCV/actions/runs/52205880189) (8) · [52267887232](https://github.com/Sakiel2025/RattleCV/actions/runs/52267887232) (10) · [52305660340](https://github.com/Sakiel2025/RattleCV/actions/runs/52305660340) (91) · [52445593112](https://github.com/Sakiel2025/RattleCV/actions/runs/52445593112) (17)
 
 <!-- public-coverage:end -->
+
+[Binary64 operations](../verification/float-contract.md) cover seven operators, ten mutations and 100 Linux cases. Arithmetic NaN payloads are unspecified.
 
 [Image plane contracts](../verification/planes-contract.md) cover flip, rotate, crop_roi and threshold_binary on byte and word inputs. Eight mutations and 1,440 Linux cases are checked. Only tightly packed explicit row strides are accepted after contiguous conversion.
 
