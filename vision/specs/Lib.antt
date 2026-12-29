@@ -606,3 +606,45 @@ blend_value x y p q r =
 
 abbrev pub blend_sample : List ℕ → List ℕ → ℤ → ℤ → ℤ → ℕ → ℕ
 blend_sample a b p q r i = blend_value (get_or a i 0) (get_or b i 0) p q r
+
+-- Sum of squares prefix for uint8 arrays (mean_std_dev_u8).
+unfoldable pub sum_sq_prefix : List ℕ → ℕ → ℕ
+sum_sq_prefix src zero = 0
+sum_sq_prefix src (suc m) = sum_sq_prefix src m + get_or src m 0 * get_or src m 0
+
+-- Exact per-bin histogram prefix counts (calc_hist_u8 and masked_calc_hist_u8).
+unfoldable pub hist_bin_prefix : List ℕ → ℕ → ℕ → ℕ
+hist_bin_prefix src zero b = 0
+hist_bin_prefix src (suc m) b = hist_bin_prefix src m b + cond (eqb (get_or src m 0) b) 1 0
+
+unfoldable pub masked_hist_bin_prefix : List ℕ → List ℕ → ℕ → ℕ → ℕ
+masked_hist_bin_prefix src mask zero b = 0
+masked_hist_bin_prefix src mask (suc m) b =
+    masked_hist_bin_prefix src mask m b + cond (ltb 0 (get_or mask m 0)) (cond (eqb (get_or src m 0) b) 1 0) 0
+
+-- Masked grayscale statistics specifications (count, sum, sum_sq, min/max & witnesses).
+unfoldable pub masked_cnt_prefix : List ℕ → ℕ → ℕ
+masked_cnt_prefix mask zero = 0
+masked_cnt_prefix mask (suc m) = masked_cnt_prefix mask m + cond (ltb 0 (get_or mask m 0)) 1 0
+
+unfoldable pub masked_sum_prefix : List ℕ → List ℕ → ℕ → ℕ
+masked_sum_prefix src mask zero = 0
+masked_sum_prefix src mask (suc m) = masked_sum_prefix src mask m + cond (ltb 0 (get_or mask m 0)) (get_or src m 0) 0
+
+unfoldable pub masked_sum_sq_prefix : List ℕ → List ℕ → ℕ → ℕ
+masked_sum_sq_prefix src mask zero = 0
+masked_sum_sq_prefix src mask (suc m) = masked_sum_sq_prefix src mask m + cond (ltb 0 (get_or mask m 0)) (get_or src m 0 * get_or src m 0) 0
+
+abbrev pub MaskedMinMaxBound : List ℕ → List ℕ → ℕ → ℕ → ℕ → Type 0
+MaskedMinMaxBound src mask n mn mx =
+    (k : ℕ) → k < n → ¬ (get_or mask k 0 ≡ 0) → (mn ≤ get_or src k 0) × (get_or src k 0 ≤ mx)
+
+abbrev pub MaskedMinMaxInv : List ℕ → List ℕ → ℕ → ℕ → ℕ → ℕ → ℕ → ℕ → ℕ → ℕ → ℕ → ℕ → Type 0
+MaskedMinMaxInv src mask w h n cnt mn mx mnx mny mxx mxy =
+    (0 < cnt →
+        (mnx < w) × (mny < h) × (mxx < w) × (mxy < h)
+        × (¬ (get_or mask (mny * w + mnx) 0 ≡ 0))
+        × (get_or src (mny * w + mnx) 0 ≡ mn)
+        × (¬ (get_or mask (mxy * w + mxx) 0 ≡ 0))
+        × (get_or src (mxy * w + mxx) 0 ≡ mx)
+        × MaskedMinMaxBound src mask n mn mx)

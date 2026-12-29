@@ -1954,11 +1954,14 @@ pub fn rgb_to_hsv_image(rgb: &[u8], n_pixels: usize, hsv: &mut [u8])
     }
 }
 
-// Verified 256-bin grayscale histogram with conservation law: sum(hist) == n.
+// Verified 256-bin grayscale histogram with exact per-bin counts and conservation law.
 #[total]
 pub fn calc_hist_u8(src: &[u8], n: usize, hist: &mut [u32; 256])
     requires { (n ≤ 67108864) × (length src.now ≡ n) }
-    ensures { specs.sum_list hist.new ≡ n }
+    ensures {
+        (specs.sum_list hist.new ≡ n)
+        × ((b : ℕ) → b < 256 → get_or hist.new b 0 ≡ specs.hist_bin_prefix src.now n b)
+    }
 {
     let mut b: usize = 0;
     while b < 256 {
@@ -8264,7 +8267,11 @@ pub fn min_max_simd_u8(a: &[u8], b: &[u8], n: usize, mode: u8, dst: &mut [u8])
 #[total]
 pub fn mean_std_dev_u8(src: &[u8], n: usize) -> (u64, u64)
     requires { (n ≤ 201326592) × (length src.now ≡ n) }
-    ensures { (result.0 ≤ n * 255) × (result.1 ≤ n * 65025) }
+    ensures {
+        (result.0 ≤ n * 255) × (result.1 ≤ n * 65025)
+        × (result.0 ≡ specs.sum_prefix src.now n)
+        × (result.1 ≡ specs.sum_sq_prefix src.now n)
+    }
 {
     let mut sum: u64 = 0;
     let mut sum_sq: u64 = 0;
@@ -15528,6 +15535,14 @@ pub fn masked_stats_gray(
         × (length src.now ≡ w * h)
         × (length mask.now ≡ w * h)
     }
+    ensures {
+        (get_or out_stats.new 0 0 ≡ specs.masked_cnt_prefix mask.now (w * h))
+        × (get_or out_stats.new 1 0 ≡ specs.masked_sum_prefix src.now mask.now (w * h))
+        × (get_or out_stats.new 2 0 ≡ specs.masked_sum_sq_prefix src.now mask.now (w * h))
+        × specs.MaskedMinMaxInv src.now mask.now w h (w * h)
+            (get_or out_stats.new 0 0) (get_or out_stats.new 3 0) (get_or out_stats.new 4 0)
+            (get_or out_stats.new 5 0) (get_or out_stats.new 6 0) (get_or out_stats.new 7 0) (get_or out_stats.new 8 0)
+    }
 {
     let mut cnt: u64 = 0;
     let mut sum: u64 = 0;
@@ -15540,12 +15555,14 @@ pub fn masked_stats_gray(
     let mut max_y: u64 = 0;
     let mut y: usize = 0;
     while y < h {
+        let row = y * w;
         let mut x: usize = 0;
         while x < w {
-            let idx = y * w + x;
+            let idx = row + x;
             prove! { idx < w * h };
-            if mask[idx] != 0 {
-                let v = src[idx];
+            let mv = at_u8(mask, idx);
+            if mv != 0 {
+                let v = at_u8(src, idx);
                 let v64 = v as u64;
                 if cnt == 0 || v < min_v { min_v = v; min_x = x as u64; min_y = y as u64; }
                 if cnt == 0 || v > max_v { max_v = v; max_x = x as u64; max_y = y as u64; }
@@ -15577,15 +15594,21 @@ pub fn masked_calc_hist_u8(
     hist: &mut [u32; 256],
 )
     requires { (0 < n) × (n ≤ 67108864) × (length src.now ≡ n) × (length mask.now ≡ n) }
+    ensures {
+        (specs.sum_list hist.new ≡ specs.masked_cnt_prefix mask.now n)
+        × ((b : ℕ) → b < 256 → get_or hist.new b 0 ≡ specs.masked_hist_bin_prefix src.now mask.now n b)
+    }
 {
     let mut z: usize = 0;
     while z < 256 { hist[z] = 0; z += 1; }
     let mut i: usize = 0;
     while i < n {
-        prove! { i < n };
-        if mask[i] != 0 {
-            let b = src[i] as usize;
-            if hist[b] < 67108864 { hist[b] += 1; }
+        let mv = at_u8(mask, i);
+        if mv != 0 {
+            let b = at_u8(src, i) as usize;
+            let cur = hist[b];
+            prove! { cur ≤ i };
+            hist[b] = cur + 1;
         }
         i += 1;
     }

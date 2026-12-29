@@ -5,7 +5,7 @@ use Rattle.vision.crate.needs as needs
 from Prim.Native.Nat use ℕ, min, max, bit_and, bit_or, bit_xor, ◌*◌, ◌/◌, ◌≤◌, ◌-◌, zero, suc
 from Prim.Native.Nat use ◌+◌, ◌<◌
 from native.List use get_elem?-eq-get_or, get_or, get_or-set-ne, get_or-set_same, length-set, length, set, take, drop, replicate, lengths
-from native.Bool use ltb
+from native.Bool use eqb, ltb
 from std.Bool use Bool, cond, false
 from std.List use List, [], ◌∷◌, ◌++◌, zip_with, map
 from std.Path use ◌≡◌, refl, ap, ◌∙◌
@@ -13,7 +13,7 @@ from std.Logic use inl, inr, ◌⊎◌
 from RattleOwnership.Slice.Masks use select_lanes
 from Rattle.core.specs.Lemmas.Numbers.Simd use get_or-select_lanes, length-select_lanes, get_or-zip_with
 use Rattle.vision.specs as specs
-from Rattle.vision.specs use RoundedPrefix, normalized, FloatPrefix, Pixels, PixelsI32, ElemSpec, SwapRB, HsvSpec, Hwc3Nearest, Hwc4Nearest, sum_prefix, sum_list, f64_zero, Lut3Ch, PixelsHwc3, flip_h_idx, flip_v_idx, rot90_cw_idx, rot90_ccw_idx, rot180_idx, count_nz_prefix, MinMaxBound, PixelsHwc3Val, gaussian_3x3_hwc3, gaussian_3x3_border, absdiff_u8_spec, sat_sub_u8_spec, sat_add_u8_spec, bit_and_u8_spec, bit_or_u8_spec, bit_xor_u8_spec, bit_not_u8_spec, min_u8_spec, max_u8_spec, masked_core_spec, thresh_bin, convert_scale_abs_spec, erode_3x3_hwc3, dilate_3x3_hwc3, RowPrefix, erode_3x3, dilate_3x3, clamp_dec, clamp_inc
+from Rattle.vision.specs use RoundedPrefix, normalized, FloatPrefix, Pixels, PixelsI32, ElemSpec, SwapRB, HsvSpec, Hwc3Nearest, Hwc4Nearest, sum_prefix, sum_sq_prefix, sum_list, hist_bin_prefix, masked_hist_bin_prefix, masked_cnt_prefix, masked_sum_prefix, masked_sum_sq_prefix, MaskedMinMaxBound, MaskedMinMaxInv, f64_zero, Lut3Ch, PixelsHwc3, flip_h_idx, flip_v_idx, rot90_cw_idx, rot90_ccw_idx, rot180_idx, count_nz_prefix, MinMaxBound, PixelsHwc3Val, gaussian_3x3_hwc3, gaussian_3x3_border, absdiff_u8_spec, sat_sub_u8_spec, sat_add_u8_spec, bit_and_u8_spec, bit_or_u8_spec, bit_xor_u8_spec, bit_not_u8_spec, min_u8_spec, max_u8_spec, masked_core_spec, thresh_bin, convert_scale_abs_spec, erode_3x3_hwc3, dilate_3x3_hwc3, RowPrefix, erode_3x3, dilate_3x3, clamp_dec, clamp_inc
 from RattleIntegers.Integer use ℤ, pos, neg_ℤ, ◌≤ℤ◌, ◌+ℤ◌
 from RattleIeee.Float use Float
 
@@ -426,10 +426,16 @@ calc_hist_u8-loop-b-preserved h =
            | inr same ↦ grind get_or-set_same
          ])
 
+hist_bin_step : (src : List ℕ) (i b : ℕ) → hist_bin_prefix src (i + 1) b ≡ hist_bin_prefix src i b + cond (eqb (get_or src i 0) b) 1 0
+unfolding hist_bin_prefix
+hist_bin_step src i b = grind
+
 pub calc_hist_u8-loop-i-init {𝓁} : needs.calc_hist_u8-loop-i-init-goal {𝓁}
+unfolding hist_bin_prefix
 calc_hist_u8-loop-i-init h =
     (omega, h.loop-b.invariant.1, h.loop-b.invariant.2,
-     sum_zeros h.loop-b.hist 256 (λ j hj. h.loop-b.invariant.3 j omega))
+     sum_zeros h.loop-b.hist 256 (λ j hj. h.loop-b.invariant.3 j omega),
+     λ b hb. h.loop-b.invariant.3 b omega)
 
 pub calc_hist_u8-prove {𝓁} : needs.calc_hist_u8-prove-goal {𝓁}
 calc_hist_u8-prove h =
@@ -440,7 +446,19 @@ pub calc_hist_u8-loop-i-preserved {𝓁} : needs.calc_hist_u8-loop-i-preserved-g
 calc_hist_u8-loop-i-preserved h =
     let hs = sum_set_inc h.loop-i.hist 256 h.v.result omega omega in
     (omega, grind length-set, refl,
-     grind (hs, h.loop-i.invariant.3, get_elem?-eq-get_or {A = ℕ} _ 0))
+     grind (hs, h.loop-i.invariant.3, get_elem?-eq-get_or {A = ℕ} _ 0),
+     λ b hb.
+         let hstep = hist_bin_step h.args.src.now h.loop-i.i b in
+         let old = h.loop-i.invariant.4 b hb in
+         let cases : (b ≡ h.v.result) ⊎ ((b < h.v.result) ⊎ (h.v.result < b)) = omega in
+         elim cases [
+             inl same ↦ grind (hstep, old, same, get_or-set_same, get_elem?-eq-get_or {A = ℕ} _ 0)
+           | inr neq ↦
+                 elim neq [
+                     inl lt ↦ grind (hstep, old, lt, get_or-set-ne, get_elem?-eq-get_or {A = ℕ} _ 0)
+                   | inr gt ↦ grind (hstep, old, gt, get_or-set-ne, get_elem?-eq-get_or {A = ℕ} _ 0)
+                 ]
+         ])
 
 extend_hwc3_nearest : (dst src x_lut : List ℕ) (sw sh dw dh x y db next v0 v1 v2 : ℕ)
     → x < dw → db + 2 < length dst → db ≡ (y * dw + x) * 3 → next ≡ x + 1
@@ -2186,3 +2204,187 @@ add_weighted_q8_u8-loop-i-preserved h =
     (omega, grind length-set, refl,
      extend_elem _ _ _ _ _ omega h.i.is h.loop-i.invariant.3
          (grind (get_elem?-eq-get_or {A = ℕ} _ 0)))
+
+-- Batch 3: mean_std_dev_u8, masked_stats_gray, masked_calc_hist_u8 L4 proofs.
+sum_prefix_step : (src : List ℕ) (i : ℕ) → sum_prefix src (i + 1) ≡ sum_prefix src i + get_or src i 0
+unfolding sum_prefix
+sum_prefix_step src i = grind
+
+sum_sq_prefix_step : (src : List ℕ) (i : ℕ) → sum_sq_prefix src (i + 1) ≡ sum_sq_prefix src i + get_or src i 0 * get_or src i 0
+unfolding sum_sq_prefix
+sum_sq_prefix_step src i = grind
+
+pub mean_std_dev_u8-loop-i-init {𝓁} : needs.mean_std_dev_u8-loop-i-init-goal {𝓁}
+unfolding sum_prefix, sum_sq_prefix
+mean_std_dev_u8-loop-i-init h = (omega, omega, omega, refl, refl)
+
+pub mean_std_dev_u8-loop-i-preserved {𝓁} : needs.mean_std_dev_u8-loop-i-preserved-goal {𝓁}
+mean_std_dev_u8-loop-i-preserved h =
+    let hs = sum_prefix_step h.args.src.now h.loop-i.i in
+    let hsq = sum_sq_prefix_step h.args.src.now h.loop-i.i in
+    (omega, omega, omega,
+     grind (hs, h.loop-i.invariant.3, get_elem?-eq-get_or {A = ℕ} _ 0),
+     grind (hsq, h.loop-i.invariant.4, get_elem?-eq-get_or {A = ℕ} _ 0))
+
+masked_cnt_step : (mask : List ℕ) (i : ℕ) → masked_cnt_prefix mask (i + 1) ≡ masked_cnt_prefix mask i + cond (ltb 0 (get_or mask i 0)) 1 0
+unfolding masked_cnt_prefix
+masked_cnt_step mask i = grind
+
+masked_cnt_le : (mask : List ℕ) (n : ℕ) → masked_cnt_prefix mask n ≤ n
+unfolding masked_cnt_prefix
+masked_cnt_le _ zero = omega
+masked_cnt_le mask (suc m) =
+    let prev = masked_cnt_le mask m in
+    omega prev
+
+masked_sum_step : (src mask : List ℕ) (i : ℕ) → masked_sum_prefix src mask (i + 1) ≡ masked_sum_prefix src mask i + cond (ltb 0 (get_or mask i 0)) (get_or src i 0) 0
+unfolding masked_sum_prefix
+masked_sum_step src mask i = grind
+
+masked_sum_sq_step : (src mask : List ℕ) (i : ℕ) → masked_sum_sq_prefix src mask (i + 1) ≡ masked_sum_sq_prefix src mask i + cond (ltb 0 (get_or mask i 0)) (get_or src i 0 * get_or src i 0) 0
+unfolding masked_sum_sq_prefix
+masked_sum_sq_step src mask i = grind
+
+masked_cnt_zero : (mask : List ℕ) (n k : ℕ) → k < n → masked_cnt_prefix mask n ≡ 0 → get_or mask k 0 ≡ 0
+unfolding masked_cnt_prefix
+masked_cnt_zero _ zero _ hk _ = absurd (omega only hk)
+masked_cnt_zero mask (suc m) k hk hz =
+    let cases : (k < m) ⊎ (k ≡ m) = omega hk in
+    elim cases [
+        inl earlier ↦ masked_cnt_zero mask m k earlier (omega hz)
+      | inr same ↦ grind (hz, same)
+    ]
+
+pub masked_stats_gray-loop-y-init {𝓁} : needs.masked_stats_gray-loop-y-init-goal {𝓁}
+unfolding masked_cnt_prefix, masked_sum_prefix, masked_sum_sq_prefix
+masked_stats_gray-loop-y-init h = (omega, omega, omega, omega, refl, refl, refl, λ hpos. absurd (omega only hpos))
+
+pub masked_stats_gray-loop-x-preserved {𝓁} : needs.masked_stats_gray-loop-x-preserved-goal {𝓁}
+masked_stats_gray-loop-x-preserved h =
+    let n0 = h.loop-y.y * h.args.w + h.loop-x.x in
+    let hidx : h.idx.result ≡ n0 = omega (h.idx.is, h.row.is) in
+    let hnext : h.loop-y.y * h.args.w + h.x.result ≡ n0 + 1 = omega h.x.is in
+    let hmv : h.at_u8-mv.result ≡ get_or h.args.mask.now n0 0 = grind hidx in
+    let hcstep = masked_cnt_step h.args.mask.now n0 in
+    let hsstep = masked_sum_step h.args.src.now h.args.mask.now n0 in
+    let hsqstep = masked_sum_sq_step h.args.src.now h.args.mask.now n0 in
+    elim h.if-mv-ne0.branch [
+        inl taken ↦
+            let hv : taken.at_u8-v.result ≡ get_or h.args.src.now n0 0 = grind hidx in
+            let hmn_ok :
+                (taken.if-cnt-eq0-or-v-min_v.min_x < h.args.w)
+                × (taken.if-cnt-eq0-or-v-min_v.min_y < h.args.h)
+                × (¬ (get_or h.args.mask.now (taken.if-cnt-eq0-or-v-min_v.min_y * h.args.w + taken.if-cnt-eq0-or-v-min_v.min_x) 0 ≡ 0))
+                × (get_or h.args.src.now (taken.if-cnt-eq0-or-v-min_v.min_y * h.args.w + taken.if-cnt-eq0-or-v-min_v.min_x) 0 ≡ taken.if-cnt-eq0-or-v-min_v.min_v)
+                × (taken.if-cnt-eq0-or-v-min_v.min_v ≤ taken.at_u8-v.result)
+                × (0 < h.loop-x.cnt → taken.if-cnt-eq0-or-v-min_v.min_v ≤ h.loop-x.min_v) =
+                elim taken.if-cnt-eq0-or-v-min_v.branch [
+                    inl _ ↦ (omega, omega, grind hmv, grind hv, omega, λ hpos. omega)
+                  | inr _ ↦
+                        let p = h.loop-x.invariant.7 omega in
+                        (p.0, p.1, p.4, p.5, omega, λ _. omega)
+                ] in
+            let hmx_ok :
+                (taken.if-cnt-eq0-or-v-max_v.max_x < h.args.w)
+                × (taken.if-cnt-eq0-or-v-max_v.max_y < h.args.h)
+                × (¬ (get_or h.args.mask.now (taken.if-cnt-eq0-or-v-max_v.max_y * h.args.w + taken.if-cnt-eq0-or-v-max_v.max_x) 0 ≡ 0))
+                × (get_or h.args.src.now (taken.if-cnt-eq0-or-v-max_v.max_y * h.args.w + taken.if-cnt-eq0-or-v-max_v.max_x) 0 ≡ taken.if-cnt-eq0-or-v-max_v.max_v)
+                × (taken.at_u8-v.result ≤ taken.if-cnt-eq0-or-v-max_v.max_v)
+                × (0 < h.loop-x.cnt → h.loop-x.max_v ≤ taken.if-cnt-eq0-or-v-max_v.max_v) =
+                elim taken.if-cnt-eq0-or-v-max_v.branch [
+                    inl _ ↦ (omega, omega, grind hmv, grind hv, omega, λ hpos. omega)
+                  | inr _ ↦
+                        let p = h.loop-x.invariant.7 omega in
+                        (p.2, p.3, p.6, p.7, omega, λ _. omega)
+                ] in
+            (omega, omega, omega, omega,
+             grind (hcstep, hnext, hmv),
+             grind (hsstep, hnext, hmv, hv),
+             grind (hsqstep, hnext, hmv, hv),
+             λ _. (hmn_ok.0, hmn_ok.1, hmx_ok.0, hmx_ok.1, hmn_ok.2, hmn_ok.3, hmx_ok.2, hmx_ok.3,
+                   λ k hk hkm.
+                       let cases : (k < n0) ⊎ (k ≡ n0) = omega (hk, hnext) in
+                       elim cases [
+                           inl earlier ↦
+                               let c0 : (h.loop-x.cnt ≡ 0) ⊎ (0 < h.loop-x.cnt) = omega in
+                               elim c0 [
+                                   inl cz ↦ absurd (hkm (masked_cnt_zero h.args.mask.now n0 k earlier (omega (h.loop-x.invariant.4, cz))))
+                                 | inr cp ↦
+                                       let old = (h.loop-x.invariant.7 cp).8 k earlier hkm in
+                                       (omega (old.0, hmn_ok.5 cp), omega (old.1, hmx_ok.5 cp))
+                               ]
+                         | inr same ↦ (grind (hv, hmn_ok.4, same), grind (hv, hmx_ok.4, same))
+                       ]))
+      | inr _ ↦
+            (omega, omega, omega, omega,
+             grind (hcstep, hnext, hmv),
+             grind (hsstep, hnext, hmv),
+             grind (hsqstep, hnext, hmv),
+             λ hpos.
+                 let p = h.loop-x.invariant.7 hpos in
+                 (p.0, p.1, p.2, p.3, p.4, p.5, p.6, p.7,
+                  λ k hk hkm.
+                      let cases : (k < n0) ⊎ (k ≡ n0) = omega (hk, hnext) in
+                      elim cases [
+                          inl earlier ↦ p.8 k earlier hkm
+                        | inr same ↦ absurd (hkm (grind (hmv, same)))
+                      ]))
+    ]
+
+masked_hist_bin_step : (src mask : List ℕ) (i b : ℕ)
+    → masked_hist_bin_prefix src mask (i + 1) b
+      ≡ masked_hist_bin_prefix src mask i b + cond (ltb 0 (get_or mask i 0)) (cond (eqb (get_or src i 0) b) 1 0) 0
+unfolding masked_hist_bin_prefix
+masked_hist_bin_step src mask i b = grind
+
+pub masked_calc_hist_u8-loop-z-preserved {𝓁} : needs.masked_calc_hist_u8-loop-z-preserved-goal {𝓁}
+masked_calc_hist_u8-loop-z-preserved h =
+    (omega, grind length-set, refl,
+     λ j hj.
+         let cases : (j < h.loop-z.z) ⊎ (j ≡ h.loop-z.z) = omega in
+         elim cases [
+             inl earlier ↦ let old = h.loop-z.invariant.3 j earlier in grind get_or-set-ne
+           | inr same ↦ grind get_or-set_same
+         ])
+
+pub masked_calc_hist_u8-loop-i-init {𝓁} : needs.masked_calc_hist_u8-loop-i-init-goal {𝓁}
+unfolding masked_cnt_prefix, masked_hist_bin_prefix
+masked_calc_hist_u8-loop-i-init h =
+    (omega, h.loop-z.invariant.1, h.loop-z.invariant.2,
+     sum_zeros h.loop-z.hist 256 (λ j hj. h.loop-z.invariant.3 j omega),
+     λ b hb. h.loop-z.invariant.3 b omega)
+
+pub masked_calc_hist_u8-prove {𝓁} : needs.masked_calc_hist_u8-prove-goal {𝓁}
+masked_calc_hist_u8-prove h =
+    let le = elem_le_sum h.loop-i.hist 256 h.if-mv-ne0.at_u8-b.result omega in
+    let bound = masked_cnt_le h.args.mask.now h.loop-i.i in
+    grind (le, bound, h.loop-i.invariant.3, get_elem?-eq-get_or {A = ℕ} _ 0)
+
+pub masked_calc_hist_u8-loop-i-preserved {𝓁} : needs.masked_calc_hist_u8-loop-i-preserved-goal {𝓁}
+masked_calc_hist_u8-loop-i-preserved h =
+    let hcstep = masked_cnt_step h.args.mask.now h.loop-i.i in
+    elim h.if-mv-ne0.branch [
+        inl taken ↦
+            let hs = sum_set_inc h.loop-i.hist 256 taken.at_u8-b.result omega omega in
+            (omega, grind length-set, refl,
+             grind (hs, hcstep, h.loop-i.invariant.3, get_elem?-eq-get_or {A = ℕ} _ 0),
+             λ b hb.
+                 let hstep = masked_hist_bin_step h.args.src.now h.args.mask.now h.loop-i.i b in
+                 let old = h.loop-i.invariant.4 b hb in
+                 let cases : (b ≡ taken.at_u8-b.result) ⊎ ((b < taken.at_u8-b.result) ⊎ (taken.at_u8-b.result < b)) = omega in
+                 elim cases [
+                     inl same ↦ grind (hstep, old, same, get_or-set_same, get_elem?-eq-get_or {A = ℕ} _ 0)
+                   | inr neq ↦
+                         elim neq [
+                             inl lt ↦ grind (hstep, old, lt, get_or-set-ne, get_elem?-eq-get_or {A = ℕ} _ 0)
+                           | inr gt ↦ grind (hstep, old, gt, get_or-set-ne, get_elem?-eq-get_or {A = ℕ} _ 0)
+                         ]
+                 ])
+      | inr _ ↦
+            (omega, h.loop-i.invariant.1, h.loop-i.invariant.2,
+             grind (hcstep, h.loop-i.invariant.3),
+             λ b hb.
+                 let hstep = masked_hist_bin_step h.args.src.now h.args.mask.now h.loop-i.i b in
+                 let old = h.loop-i.invariant.4 b hb in
+                 grind (hstep, old))
+    ]

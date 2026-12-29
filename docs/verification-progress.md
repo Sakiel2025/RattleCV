@@ -22,21 +22,25 @@ Runs #139–144 succeeded. [Run #144](https://github.com/Sakiel2025/RattleCV/act
 
 | Frozen set | Accepted public contracts | Pending | Remaining |
 |---|---:|---:|---:|
-| Non-composite operators | 47/266 (17.67%) | 0 | 219 |
-| All operators | 93/312 (29.81%) | 0 | 219 |
-| All public symbols | 242/551 (43.92%) | 0 | 309 |
+| Non-composite operators | 0/266 (0.00%) | 47 | 266 |
+| All operators | 46/312 (14.74%) | 47 | 266 |
+| All public symbols | 124/551 (22.50%) | 118 | 427 |
 
 | Contract family | Accepted | Pending |
 |---|---:|---:|
-| Non-composite operators | 47/266 | 0 |
+| Non-composite operators | 0/266 | 47 |
 | Python operators | 46/46 | 0 |
-| Constants | 133/163 | 0 |
+| Constants | 62/163 | 71 |
 | Classes | 4/33 | 0 |
 | GUI | 9/32 | 0 |
 | Debug | 0/8 | 0 |
 | Registry queries | 3/3 | 0 |
 
-Public evidence runs  [52073753176](https://github.com/Sakiel2025/RattleCV/actions/runs/52073753176) (1) · [52108904262](https://github.com/Sakiel2025/RattleCV/actions/runs/52108904262) (4) · [52205880189](https://github.com/Sakiel2025/RattleCV/actions/runs/52205880189) (8) · [52267887232](https://github.com/Sakiel2025/RattleCV/actions/runs/52267887232) (10) · [52305660340](https://github.com/Sakiel2025/RattleCV/actions/runs/52305660340) (75) · [52445593112](https://github.com/Sakiel2025/RattleCV/actions/runs/52445593112) (17) · [52449230476](https://github.com/Sakiel2025/RattleCV/actions/runs/52449230476) (1) · [52452096033](https://github.com/Sakiel2025/RattleCV/actions/runs/52452096033) (4) · [52469347236](https://github.com/Sakiel2025/RattleCV/actions/runs/52469347236) (63) · [52489967714](https://github.com/Sakiel2025/RattleCV/actions/runs/52489967714) (13) · [52496622972](https://github.com/Sakiel2025/RattleCV/actions/runs/52496622972) (46)
+Pending includes 13 rechecks after the shared sorting module changed.
+
+`CMP_EQ`, `CMP_GE`, `CMP_GT`, `CMP_LE`, `CMP_LT`, `CMP_NE`, `REDUCE_AVG`, `REDUCE_MAX`, `REDUCE_MIN`, `REDUCE_SUM`, `ROTATE_180`, `ROTATE_90_CLOCKWISE`, `ROTATE_90_COUNTERCLOCKWISE`
+
+Public evidence runs  [52073753176](https://github.com/Sakiel2025/RattleCV/actions/runs/52073753176) (1) · [52108904262](https://github.com/Sakiel2025/RattleCV/actions/runs/52108904262) (4) · [52205880189](https://github.com/Sakiel2025/RattleCV/actions/runs/52205880189) (8) · [52267887232](https://github.com/Sakiel2025/RattleCV/actions/runs/52267887232) (5) · [52305660340](https://github.com/Sakiel2025/RattleCV/actions/runs/52305660340) (17) · [52469347236](https://github.com/Sakiel2025/RattleCV/actions/runs/52469347236) (30) · [52489967714](https://github.com/Sakiel2025/RattleCV/actions/runs/52489967714) (13) · [52496622972](https://github.com/Sakiel2025/RattleCV/actions/runs/52496622972) (46)
 
 <!-- public-coverage:end -->
 
