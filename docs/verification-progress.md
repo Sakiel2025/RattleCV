@@ -3,7 +3,7 @@
 - **Branch**: `verify/functional-coverage-100`
 - **Base commit (`main`)**: `23dea0c54d90cc5d6b48016689f342da3f88eda2`
 
-## Coverage snapshot for `61bd652` (2026-12-28)
+## Coverage snapshot for `8abcf7a` (2026-12-29)
 
 | Run | Revision | L4 kernels out of 266 | Negative controls | Evidence |
 |---|---|---:|---:|---|
@@ -16,11 +16,15 @@
 | [52496622972](https://github.com/Sakiel2025/RattleCV/actions/runs/52496622972) | `d486050` | 47 | 70 | 46 `C_constant` consumer dispatch contracts accepted (`d1cff5a`) |
 | [52518453788](https://github.com/Sakiel2025/RattleCV/actions/runs/52518453788) | `8abcf7a` | 50 | 74 | 4 L4 kernels (`mean_std_dev_u8`, `masked_stats_gray`, `calc_hist_u8`, `masked_calc_hist_u8`) → `min_max_loc`, `mean_std_dev`, `calc_hist` multi-path L4 |
 
-The 43 audited kernel proofs cover 16.17% of the 266 non-composite operators and 13.78% of all 312 operators. The [generated report](../verification/reports/latest.md) matches the archived inputs for #132. [#131](https://github.com/Sakiel2025/RattleCV/actions/runs/52108359376) also passed its audit with 69 controls.
+The **50 audited L4 kernel proofs** cover **18.80%** of the 266 non-composite operators and **16.03%** of all 312 operators, backed by **74 negative controls** across 12 CI shards. The [generated report](../verification/reports/latest.md) matches the archived inputs for Run [52518453788](https://github.com/Sakiel2025/RattleCV/actions/runs/52518453788) (`8abcf7a`).
 
-Runs #134–138 passed all 17 jobs and 70 kernel negative controls each. Run #138 qualified 33 additional public symbols. Transport inputs subsequently changed, so that run did not qualify rect32_iou_above.
+### Recent verified milestones (2026-12-29)
 
-Runs #139–144 succeeded. [Run #144](https://github.com/Sakiel2025/RattleCV/actions/runs/52267887232) at `ca75a72` passed 17 jobs with 12 shards and 70 kernel negative controls. The audit accepted all 79 pending contracts, including rect32_iou_above. The additions comprise eight native operators, one Python operator, 65 constants and five GUI interfaces. Of the 43 accepted kernels, 35 still lack accepted public contracts.
+- **Run [52469347236](https://github.com/Sakiel2025/RattleCV/actions/runs/52469347236) (`93e1214`)**: Accepted 4 accumulation L4 kernels + 63 public contracts (`c6b0424`), bringing Public Complete to `183/551`.
+- **Run [52489967714](https://github.com/Sakiel2025/RattleCV/actions/runs/52489967714) (`18fd4fa`)**: Proved and accepted all remaining 13 Group B Python operators ([signalgeom](../verification/signalgeom-contract.md) + [calibgeom](../verification/calibgeom-contract.md)), completing **100% of Group B (`46/46`)** (`470a5b7`).
+- **Run [52496622972](https://github.com/Sakiel2025/RattleCV/actions/runs/52496622972) (`d486050`)**: Proved and accepted 46 `C_constant` consumer-dispatch contracts ([imgflags](../verification/imgflags-contract.md) + [cvmodes](../verification/cvmodes-contract.md)), bringing `C_constant` to `133/163` and Public Complete to `242/551` (`d1cff5a`).
+- **Run [52518453788](https://github.com/Sakiel2025/RattleCV/actions/runs/52518453788) (`8abcf7a`)**: Proved 4 new L4 Rattle kernels (`mean_std_dev_u8`, `masked_stats_gray`, `calc_hist_u8`, `masked_calc_hist_u8`) with 4 new negative controls (74 total), elevating `min_max_loc`, `mean_std_dev`, and `calc_hist` to multi-path L4 (**50/266** kernels) and re-auditing all 242 public contracts (`63b9aff`).
+- **In progress — Run [52528578725](https://github.com/Sakiel2025/RattleCV/actions/runs/52528578725) (`0ac8ed2`)**: End-to-end IPC public contracts ([statskern](../verification/statskern-contract.md)) for `min_max_loc`, `mean_std_dev`, and `calc_hist` (+3 pending Set A public contracts → `50/266` Public Complete upon acceptance).
 
 <!-- public-coverage:start -->
 
@@ -48,7 +52,7 @@ Four accumulation contracts compose op 192 with checked broadcast projections an
 
 Single-frame detect and nms include both transports, eight mutations and 102 Linux checks.
 
-Seven mixed arithmetic contracts include byte, mask, binary64 and Q8 dispatch. Local Linux passed 148 checks. Full CI pending.
+Seven mixed arithmetic contracts include byte, mask, binary64 and Q8 dispatch with 148 Linux checks (accepted in Run 52469347236 and re-audited in Run 52518453788).
 
 [Binary64 operations](../verification/float-contract.md) cover seven operators, ten mutations and 100 Linux cases. Arithmetic NaN payloads are unspecified.
 
