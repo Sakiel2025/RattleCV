@@ -140,6 +140,12 @@ def compute_coverage(rect42_digest=None) -> tuple[dict, list[str]]:
     import mixed_proof
     mixed_digest = mixed_proof.verify(float_digest + bitwise_digest)
     print("MIXED_PROOF mixed_paths 7 12 " + mixed_digest)
+    import batch_proof
+    batch_digest = batch_proof.verify()
+    print("BATCH_PROOF command_encode 2 7 " + batch_digest)
+    import pipeline_proof
+    pipeline_digest = pipeline_proof.verify(batch_digest)
+    print("PIPELINE_PROOF single_frame 2 8 " + pipeline_digest)
     native_contracts = {
         "rect32_iou_above": ("rect42", rect42_digest, ["inclusive_rect32_iou"],
                              "vision/specs/Lib.antt::rect32_iou_above_spec")
@@ -147,6 +153,7 @@ def compute_coverage(rect42_digest=None) -> tuple[dict, list[str]]:
     for module, checksum in [
         (float_proof, float_digest),
         (mixed_proof, mixed_digest),
+        (pipeline_proof, pipeline_digest),
         (fixed_proof, fixed_digest), (rect16_proof, rect16_digest),
         (array_proof, array_digest), (bitwise_proof, bitwise_digest),
         (lookup_proof, lookup_digest), (gray_proof, gray_digest),
@@ -198,9 +205,6 @@ def compute_coverage(rect42_digest=None) -> tuple[dict, list[str]]:
     import records_proof
     records_digest = records_proof.verify()
     print("RECORDS_PROOF records 4 8 " + records_digest)
-    import batch_proof
-    batch_digest = batch_proof.verify()
-    print("BATCH_PROOF command_encode 2 7 " + batch_digest)
     import capability_proof
     capability_digest = capability_proof.verify()
     print("CAPABILITY_PROOF query_handshake 2 7 " + capability_digest)

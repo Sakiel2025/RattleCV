@@ -7382,7 +7382,7 @@
       "spec_ref": null
     },
     "detect": {
-      "audit_notes": "cvpipe. Single Frame via run_batch, then pipeline::detect with stable order, cutoff, class-aware suppression and compacted original indices. Kernel only. Input validation, IPC and output conversion remain open.",
+      "audit_notes": "Single frame, stable class-aware suppression and original indices via subprocess and serialized Worker.",
       "backend": "cvpipe",
       "baseline_group": "A1",
       "ci_status": "verified",
@@ -7391,9 +7391,7 @@
       "id": "SYM-294",
       "kernel_level": "L4",
       "kind": "operator",
-      "missing_obligations": [
-        "public_python_ipc_contract_refinement"
-      ],
+      "missing_obligations": [],
       "negative_controls": [
         "wrong_index",
         "unstable",
@@ -7401,7 +7399,9 @@
         "inclusive_iou",
         "classless"
       ],
-      "public_api_level": "L0",
+      "public_api_level": "L4",
+      "public_ci_status": "pending",
+      "public_spec_ref": "verification/pipeline-contract.md",
       "python_module": "rattlecv._core",
       "rattle_impl_ref": "pipeline/src/lib.rt::detect",
       "required_obligations": [
@@ -11559,7 +11559,7 @@
       "spec_ref": null
     },
     "nms": {
-      "audit_notes": "cvpipe. NumPy packet via _run_packet or Worker._exchange. Both call pipeline::detect including ordering and compaction. No separate rank-free public path. Kernel only. Input validation, IPC and output conversion remain open.",
+      "audit_notes": "Single frame, stable class-aware suppression and original indices via subprocess and serialized Worker.",
       "backend": "cvpipe",
       "baseline_group": "A1",
       "ci_status": "verified",
@@ -11568,9 +11568,7 @@
       "id": "SYM-445",
       "kernel_level": "L4",
       "kind": "operator",
-      "missing_obligations": [
-        "public_python_ipc_contract_refinement"
-      ],
+      "missing_obligations": [],
       "negative_controls": [
         "inclusive_iou",
         "classless",
@@ -11580,7 +11578,9 @@
         "cutoff_equality",
         "wrong_index"
       ],
-      "public_api_level": "L0",
+      "public_api_level": "L4",
+      "public_ci_status": "pending",
+      "public_spec_ref": "verification/pipeline-contract.md",
       "python_module": "rattlecv._numpy",
       "rattle_impl_ref": "pipeline/src/lib.rt::detect",
       "required_obligations": [

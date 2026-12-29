@@ -6,9 +6,9 @@
 
 | 固定范围 | 已验收的完整契约 | 待验收 | 距目标还差 |
 |---|---:|---:|---:|
-| 非 Python 组合算子 | 23/266（8.65%） | 18 | 243 |
-| 全部算子 | 29/312（9.29%） | 18 | 283 |
-| 全部公开符号 | 132/551（23.96%） | 18 | 419 |
+| 非 Python 组合算子 | 23/266（8.65%） | 20 | 243 |
+| 全部算子 | 29/312（9.29%） | 20 | 283 |
+| 全部公开符号 | 132/551（23.96%） | 20 | 419 |
 
 三个范围逐层包含，不能相加。待验收项仍计入缺口。只有公开接口的完整契约通过验收，才计入已验收列。
 
@@ -16,7 +16,7 @@
 
 | 契约类型 | 已验收 | 待验收 |
 |---|---:|---:|
-| 非组合算子 | 23/266 | 18 |
+| 非组合算子 | 23/266 | 20 |
 | Python 组合算子 | 6/46 | 0 |
 | 常量 | 87/163 | 0 |
 | 类 | 4/33 | 0 |
@@ -24,11 +24,11 @@
 | 调试 | 0/8 | 0 |
 | 管理接口 | 3/3 | 0 |
 
-**待验收算子**　`absdiff`、`add`、`add_weighted`、`compare_mask`、`convert_scale_abs`、`crop_roi`、`divide`、`flip`、`magnitude`、`multiply`、`patch_nans`、`pixel_max`、`pixel_min`、`rotate`、`scale_add`、`sqrt`、`subtract`、`threshold_binary`
+**待验收算子**　`absdiff`、`add`、`add_weighted`、`compare_mask`、`convert_scale_abs`、`crop_roi`、`detect`、`divide`、`flip`、`magnitude`、`multiply`、`nms`、`patch_nans`、`pixel_max`、`pixel_min`、`rotate`、`scale_add`、`sqrt`、`subtract`、`threshold_binary`
 
 内核功能证明已验收 **43/266**。这项单独统计，不直接计入上方三个目标。
 
-**已有内核证明、尚未验收公开契约的算子共 20 项**，其中 18 项待验收。
+**已有内核证明、尚未验收公开契约的算子共 20 项**，其中 20 项待验收。
 
 <details><summary>展开优先处理的算子名单</summary>
 
@@ -37,14 +37,6 @@
 </details>
 
 <!-- public-coverage:end -->
-
-混合算术 7 项已接入[分路径契约](../verification/mixed-contract.md)，本地 Linux 148 次对照通过，等待全量 CI。
-
-[浮点逐元素契约](../verification/float-contract.md)覆盖乘法、除法、缩放加法、向量模长、平方根、NaN 替换和比较掩码。核对广播索引、舍入顺序和除法阈值，不保证算术结果的 NaN 载荷。10 个错误变体和 100 个 Linux 用例均已检查。
-
-[图像变换契约](../verification/planes-contract.md)覆盖翻转、旋转、区域裁剪和二值阈值的 8 位与 16 位路径。8 个错误变体均被拒绝，1,440 次 Linux 对照通过。裁剪先将输入连续化，显式步长只接受紧密行宽。
-
-[第 151 轮](https://github.com/Sakiel2025/RattleCV/actions/runs/52445593112)通过全量验收，17 个算子与当前源码匹配，其中 3 项恢复验收，14 项首次验收。第 144 轮之后需要重验的 94 项现已全部恢复。
 
 ## 当前阻塞
 
@@ -191,6 +183,16 @@ coverage(S) = count(s in S where passed(s)) / size(S)
 原始基线中的 29 是旧注册表标签数。第 121 轮的 28 是通过审查的内核项数，分母为 266 或 312。第 132 轮比第 121 轮多 15 项已验收内核证明。内核或验证脚本变更后，历史证据只适用于原提交，[自动生成的覆盖率报告](../verification/reports/latest.md)已匹配第 132 轮的验证输入。
 
 ### 各批验证范围
+
+[单帧检测契约](../verification/pipeline-contract.md)覆盖 detect 与 nms。已核对索引、稳定排序、阈值和类别，8 个错误变体均被拒绝，102 次 Linux 对照通过。
+
+混合算术 7 项已接入[分路径契约](../verification/mixed-contract.md)，本地 Linux 148 次对照通过，等待全量 CI。
+
+[浮点逐元素契约](../verification/float-contract.md)覆盖乘法、除法、缩放加法、向量模长、平方根、NaN 替换和比较掩码。核对广播索引、舍入顺序和除法阈值，不保证算术结果的 NaN 载荷。10 个错误变体和 100 个 Linux 用例均已检查。
+
+[图像变换契约](../verification/planes-contract.md)覆盖翻转、旋转、区域裁剪和二值阈值的 8 位与 16 位路径。8 个错误变体均被拒绝，1,440 次 Linux 对照通过。裁剪先将输入连续化，显式步长只接受紧密行宽。
+
+[第 151 轮](https://github.com/Sakiel2025/RattleCV/actions/runs/52445593112)通过全量验收，17 个算子与当前源码匹配，其中 3 项恢复验收，14 项首次验收。第 144 轮之后需要重验的 94 项现已全部恢复。
 
 [高斯模糊契约](../verification/gauss-contract.md)按两个方向的权重推导 3×3 模板，核对常量填充、复制边缘和不重复边缘的反射。5 个错误变体均被拒绝，216 个 Linux 对照通过。
 

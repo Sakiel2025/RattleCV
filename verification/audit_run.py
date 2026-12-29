@@ -161,6 +161,7 @@ def main():
         ("planes", "PLANES_PROOF image_maps 4 8"),
         ("float", "FLOAT_PROOF binary64 7 10"),
         ("mixed", "MIXED_PROOF mixed_paths 7 12"),
+        ("pipeline", "PIPELINE_PROOF single_frame 2 8"),
         ("options", "OPTIONS_PROOF dispatch 13 13"),
         ("localui", "LOCALUI_PROOF queue_snapshot 5 9"),
         ("rect16", "RECT16_PROOF optional_rect 2 4"),
@@ -193,6 +194,8 @@ def main():
                 require(logs["verify"].count("FLOAT_LINUX 100") == 1, "Missing float checks")
             if backend == "mixed":
                 require(logs["verify"].count("MIXED_LINUX 148") == 1, "Missing mixed checks")
+            if backend == "pipeline":
+                require(logs["verify"].count("PIPELINE_LINUX 102") == 1, "Missing pipeline checks")
             if backend == "morph":
                 require(logs["verify"].count("MORPH_LINUX 11907") == 1, "Missing morphology checks")
             if backend == "rect16":
