@@ -6,9 +6,9 @@
 
 | 固定范围 | 已验收的完整契约 | 待验收 | 距目标还差 |
 |---|---:|---:|---:|
-| 非 Python 组合算子 | 27/266（10.15%） | 20 | 239 |
-| 全部算子 | 30/312（9.62%） | 50 | 282 |
-| 全部公开符号 | 120/551（21.78%） | 63 | 431 |
+| 非 Python 组合算子 | 47/266（17.67%） | 0 | 219 |
+| 全部算子 | 80/312（25.64%） | 0 | 232 |
+| 全部公开符号 | 183/551（33.21%） | 0 | 368 |
 
 三个范围逐层包含，不能相加。待验收项仍计入缺口。只有公开接口的完整契约通过验收，才计入已验收列。
 
@@ -16,29 +16,17 @@
 
 | 契约类型 | 已验收 | 待验收 |
 |---|---:|---:|
-| 非组合算子 | 27/266 | 20 |
-| Python 组合算子 | 3/46 | 30 |
-| 常量 | 74/163 | 13 |
+| 非组合算子 | 47/266 | 0 |
+| Python 组合算子 | 33/46 | 0 |
+| 常量 | 87/163 | 0 |
 | 类 | 4/33 | 0 |
 | 图形界面 | 9/32 | 0 |
 | 调试 | 0/8 | 0 |
 | 管理接口 | 3/3 | 0 |
 
-其中 16 项因排序修复涉及共享模块而重验，已包含在待验收数中。
+内核功能证明已验收 **47/266**。这项单独统计，不直接计入上方三个目标。
 
-`CMP_EQ`, `CMP_GE`, `CMP_GT`, `CMP_LE`, `CMP_LT`, `CMP_NE`, `REDUCE_AVG`, `REDUCE_MAX`, `REDUCE_MIN`, `REDUCE_SUM`, `ROTATE_180`, `ROTATE_90_CLOCKWISE`, `ROTATE_90_COUNTERCLOCKWISE`, `get_optimal_dft_size`, `have_image_reader`, `have_image_writer`
-
-**待验收算子**　`absdiff`、`accumulate`、`accumulate_product`、`accumulate_square`、`accumulate_weighted`、`add`、`add_weighted`、`calc_back_project`、`check_range`、`compare_hist`、`compare_mask`、`compute_ecc`、`convert_scale_abs`、`detect`、`divide`、`extract_channel`、`get_optimal_dft_size`、`have_image_reader`、`have_image_writer`、`hconcat`、`images_from_blob`、`insert_channel`、`invert_affine_transform`、`magnitude`、`mean`、`merge`、`mix_channels`、`multiply`、`nms`、`norm`、`patch_nans`、`pixel_max`、`pixel_min`、`read_optical_flow`、`reduce`、`reduce_arg_max`、`reduce_arg_min`、`repeat`、`reproject_image_to_3d`、`sampson_distance`、`scale_add`、`sort`、`sort_idx`、`split`、`sqrt`、`subtract`、`sum_elems`、`transpose`、`vconcat`、`write_optical_flow`
-
-内核功能证明已验收 **43/266**。这项单独统计，不直接计入上方三个目标。
-
-**已有内核证明、尚未验收公开契约的算子共 16 项**，其中 16 项待验收。
-
-<details><summary>展开优先处理的算子名单</summary>
-
-`absdiff`、`add`、`add_weighted`、`compare_mask`、`convert_scale_abs`、`detect`、`divide`、`magnitude`、`multiply`、`nms`、`patch_nans`、`pixel_max`、`pixel_min`、`scale_add`、`sqrt`、`subtract`
-
-</details>
+**已有内核证明、尚未验收公开契约的算子共 0 项**，其中 0 项待验收。
 
 <!-- public-coverage:end -->
 
@@ -169,7 +157,7 @@ coverage(S) = count(s in S where passed(s)) / size(S)
 
 <!-- evidence:start -->
 
-[52073753176](https://github.com/Sakiel2025/RattleCV/actions/runs/52073753176) （1 项） · [52108904262](https://github.com/Sakiel2025/RattleCV/actions/runs/52108904262) （4 项） · [52205880189](https://github.com/Sakiel2025/RattleCV/actions/runs/52205880189) （8 项） · [52267887232](https://github.com/Sakiel2025/RattleCV/actions/runs/52267887232) （10 项） · [52305660340](https://github.com/Sakiel2025/RattleCV/actions/runs/52305660340) （75 项） · [52445593112](https://github.com/Sakiel2025/RattleCV/actions/runs/52445593112) （17 项） · [52449230476](https://github.com/Sakiel2025/RattleCV/actions/runs/52449230476) （1 项） · [52452096033](https://github.com/Sakiel2025/RattleCV/actions/runs/52452096033) （4 项）
+[52073753176](https://github.com/Sakiel2025/RattleCV/actions/runs/52073753176) （1 项） · [52108904262](https://github.com/Sakiel2025/RattleCV/actions/runs/52108904262) （4 项） · [52205880189](https://github.com/Sakiel2025/RattleCV/actions/runs/52205880189) （8 项） · [52267887232](https://github.com/Sakiel2025/RattleCV/actions/runs/52267887232) （10 项） · [52305660340](https://github.com/Sakiel2025/RattleCV/actions/runs/52305660340) （75 项） · [52445593112](https://github.com/Sakiel2025/RattleCV/actions/runs/52445593112) （17 项） · [52449230476](https://github.com/Sakiel2025/RattleCV/actions/runs/52449230476) （1 项） · [52452096033](https://github.com/Sakiel2025/RattleCV/actions/runs/52452096033) （4 项） · [52469347236](https://github.com/Sakiel2025/RattleCV/actions/runs/52469347236) （63 项）
 
 <!-- evidence:end -->
 

@@ -22,25 +22,21 @@ Runs #139–144 succeeded. [Run #144](https://github.com/Sakiel2025/RattleCV/act
 
 | Frozen set | Accepted public contracts | Pending | Remaining |
 |---|---:|---:|---:|
-| Non-composite operators | 27/266 (10.15%) | 20 | 239 |
-| All operators | 30/312 (9.62%) | 50 | 282 |
-| All public symbols | 120/551 (21.78%) | 63 | 431 |
+| Non-composite operators | 47/266 (17.67%) | 0 | 219 |
+| All operators | 80/312 (25.64%) | 0 | 232 |
+| All public symbols | 183/551 (33.21%) | 0 | 368 |
 
 | Contract family | Accepted | Pending |
 |---|---:|---:|
-| Non-composite operators | 27/266 | 20 |
-| Python operators | 3/46 | 30 |
-| Constants | 74/163 | 13 |
+| Non-composite operators | 47/266 | 0 |
+| Python operators | 33/46 | 0 |
+| Constants | 87/163 | 0 |
 | Classes | 4/33 | 0 |
 | GUI | 9/32 | 0 |
 | Debug | 0/8 | 0 |
 | Registry queries | 3/3 | 0 |
 
-Pending includes 16 rechecks after the shared sorting module changed.
-
-`CMP_EQ`, `CMP_GE`, `CMP_GT`, `CMP_LE`, `CMP_LT`, `CMP_NE`, `REDUCE_AVG`, `REDUCE_MAX`, `REDUCE_MIN`, `REDUCE_SUM`, `ROTATE_180`, `ROTATE_90_CLOCKWISE`, `ROTATE_90_COUNTERCLOCKWISE`, `get_optimal_dft_size`, `have_image_reader`, `have_image_writer`
-
-Public evidence runs  [52073753176](https://github.com/Sakiel2025/RattleCV/actions/runs/52073753176) (1) · [52108904262](https://github.com/Sakiel2025/RattleCV/actions/runs/52108904262) (4) · [52205880189](https://github.com/Sakiel2025/RattleCV/actions/runs/52205880189) (8) · [52267887232](https://github.com/Sakiel2025/RattleCV/actions/runs/52267887232) (10) · [52305660340](https://github.com/Sakiel2025/RattleCV/actions/runs/52305660340) (75) · [52445593112](https://github.com/Sakiel2025/RattleCV/actions/runs/52445593112) (17) · [52449230476](https://github.com/Sakiel2025/RattleCV/actions/runs/52449230476) (1) · [52452096033](https://github.com/Sakiel2025/RattleCV/actions/runs/52452096033) (4)
+Public evidence runs  [52073753176](https://github.com/Sakiel2025/RattleCV/actions/runs/52073753176) (1) · [52108904262](https://github.com/Sakiel2025/RattleCV/actions/runs/52108904262) (4) · [52205880189](https://github.com/Sakiel2025/RattleCV/actions/runs/52205880189) (8) · [52267887232](https://github.com/Sakiel2025/RattleCV/actions/runs/52267887232) (10) · [52305660340](https://github.com/Sakiel2025/RattleCV/actions/runs/52305660340) (75) · [52445593112](https://github.com/Sakiel2025/RattleCV/actions/runs/52445593112) (17) · [52449230476](https://github.com/Sakiel2025/RattleCV/actions/runs/52449230476) (1) · [52452096033](https://github.com/Sakiel2025/RattleCV/actions/runs/52452096033) (4) · [52469347236](https://github.com/Sakiel2025/RattleCV/actions/runs/52469347236) (63)
 
 <!-- public-coverage:end -->
 

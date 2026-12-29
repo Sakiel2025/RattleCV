@@ -387,7 +387,7 @@
       "audit_notes": "Finite numerical option dispatch through the reviewed production consumer. Separate from array or IPC correctness.",
       "backend": "none",
       "baseline_group": "C_constant",
-      "ci_status": "pending",
+      "ci_status": "verified",
       "complete_path_inventory": true,
       "id": "SYM-018",
       "kernel_level": "L0",
@@ -397,6 +397,8 @@
         "wrong_cmp_eq_dispatch"
       ],
       "public_api_level": "L4",
+      "public_revision": "93e1214c472e0e15e4b89ecc46ba773f04964f08",
+      "public_run_id": 52469347236,
       "python_module": "rattlecv",
       "rattle_impl_ref": null,
       "required_obligations": [
@@ -410,7 +412,7 @@
       "audit_notes": "Finite numerical option dispatch through the reviewed production consumer. Separate from array or IPC correctness.",
       "backend": "none",
       "baseline_group": "C_constant",
-      "ci_status": "pending",
+      "ci_status": "verified",
       "complete_path_inventory": true,
       "id": "SYM-019",
       "kernel_level": "L0",
@@ -420,6 +422,8 @@
         "wrong_cmp_ge_dispatch"
       ],
       "public_api_level": "L4",
+      "public_revision": "93e1214c472e0e15e4b89ecc46ba773f04964f08",
+      "public_run_id": 52469347236,
       "python_module": "rattlecv",
       "rattle_impl_ref": null,
       "required_obligations": [
@@ -433,7 +437,7 @@
       "audit_notes": "Finite numerical option dispatch through the reviewed production consumer. Separate from array or IPC correctness.",
       "backend": "none",
       "baseline_group": "C_constant",
-      "ci_status": "pending",
+      "ci_status": "verified",
       "complete_path_inventory": true,
       "id": "SYM-020",
       "kernel_level": "L0",
@@ -443,6 +447,8 @@
         "wrong_cmp_gt_dispatch"
       ],
       "public_api_level": "L4",
+      "public_revision": "93e1214c472e0e15e4b89ecc46ba773f04964f08",
+      "public_run_id": 52469347236,
       "python_module": "rattlecv",
       "rattle_impl_ref": null,
       "required_obligations": [
@@ -456,7 +462,7 @@
       "audit_notes": "Finite numerical option dispatch through the reviewed production consumer. Separate from array or IPC correctness.",
       "backend": "none",
       "baseline_group": "C_constant",
-      "ci_status": "pending",
+      "ci_status": "verified",
       "complete_path_inventory": true,
       "id": "SYM-021",
       "kernel_level": "L0",
@@ -466,6 +472,8 @@
         "wrong_cmp_le_dispatch"
       ],
       "public_api_level": "L4",
+      "public_revision": "93e1214c472e0e15e4b89ecc46ba773f04964f08",
+      "public_run_id": 52469347236,
       "python_module": "rattlecv",
       "rattle_impl_ref": null,
       "required_obligations": [
@@ -479,7 +487,7 @@
       "audit_notes": "Finite numerical option dispatch through the reviewed production consumer. Separate from array or IPC correctness.",
       "backend": "none",
       "baseline_group": "C_constant",
-      "ci_status": "pending",
+      "ci_status": "verified",
       "complete_path_inventory": true,
       "id": "SYM-022",
       "kernel_level": "L0",
@@ -489,6 +497,8 @@
         "wrong_cmp_lt_dispatch"
       ],
       "public_api_level": "L4",
+      "public_revision": "93e1214c472e0e15e4b89ecc46ba773f04964f08",
+      "public_run_id": 52469347236,
       "python_module": "rattlecv",
       "rattle_impl_ref": null,
       "required_obligations": [
@@ -502,7 +512,7 @@
       "audit_notes": "Finite numerical option dispatch through the reviewed production consumer. Separate from array or IPC correctness.",
       "backend": "none",
       "baseline_group": "C_constant",
-      "ci_status": "pending",
+      "ci_status": "verified",
       "complete_path_inventory": true,
       "id": "SYM-023",
       "kernel_level": "L0",
@@ -512,6 +522,8 @@
         "wrong_cmp_ne_dispatch"
       ],
       "public_api_level": "L4",
+      "public_revision": "93e1214c472e0e15e4b89ecc46ba773f04964f08",
+      "public_run_id": 52469347236,
       "python_module": "rattlecv",
       "rattle_impl_ref": null,
       "required_obligations": [
@@ -3669,7 +3681,7 @@
       "audit_notes": "Finite numerical option dispatch through the reviewed production consumer. Separate from array or IPC correctness.",
       "backend": "none",
       "baseline_group": "C_constant",
-      "ci_status": "pending",
+      "ci_status": "verified",
       "complete_path_inventory": true,
       "id": "SYM-154",
       "kernel_level": "L0",
@@ -3679,6 +3691,8 @@
         "wrong_reduce_avg_dispatch"
       ],
       "public_api_level": "L4",
+      "public_revision": "93e1214c472e0e15e4b89ecc46ba773f04964f08",
+      "public_run_id": 52469347236,
       "python_module": "rattlecv",
       "rattle_impl_ref": null,
       "required_obligations": [
@@ -3692,7 +3706,7 @@
       "audit_notes": "Finite numerical option dispatch through the reviewed production consumer. Separate from array or IPC correctness.",
       "backend": "none",
       "baseline_group": "C_constant",
-      "ci_status": "pending",
+      "ci_status": "verified",
       "complete_path_inventory": true,
       "id": "SYM-155",
       "kernel_level": "L0",
@@ -3702,6 +3716,8 @@
         "wrong_reduce_max_dispatch"
       ],
       "public_api_level": "L4",
+      "public_revision": "93e1214c472e0e15e4b89ecc46ba773f04964f08",
+      "public_run_id": 52469347236,
       "python_module": "rattlecv",
       "rattle_impl_ref": null,
       "required_obligations": [
@@ -3715,7 +3731,7 @@
       "audit_notes": "Finite numerical option dispatch through the reviewed production consumer. Separate from array or IPC correctness.",
       "backend": "none",
       "baseline_group": "C_constant",
-      "ci_status": "pending",
+      "ci_status": "verified",
       "complete_path_inventory": true,
       "id": "SYM-156",
       "kernel_level": "L0",
@@ -3725,6 +3741,8 @@
         "wrong_reduce_min_dispatch"
       ],
       "public_api_level": "L4",
+      "public_revision": "93e1214c472e0e15e4b89ecc46ba773f04964f08",
+      "public_run_id": 52469347236,
       "python_module": "rattlecv",
       "rattle_impl_ref": null,
       "required_obligations": [
@@ -3738,7 +3756,7 @@
       "audit_notes": "Finite numerical option dispatch through the reviewed production consumer. Separate from array or IPC correctness.",
       "backend": "none",
       "baseline_group": "C_constant",
-      "ci_status": "pending",
+      "ci_status": "verified",
       "complete_path_inventory": true,
       "id": "SYM-157",
       "kernel_level": "L0",
@@ -3748,6 +3766,8 @@
         "wrong_reduce_sum_dispatch"
       ],
       "public_api_level": "L4",
+      "public_revision": "93e1214c472e0e15e4b89ecc46ba773f04964f08",
+      "public_run_id": 52469347236,
       "python_module": "rattlecv",
       "rattle_impl_ref": null,
       "required_obligations": [
@@ -3853,7 +3873,7 @@
       "audit_notes": "Finite numerical option dispatch through the reviewed production consumer. Separate from array or IPC correctness.",
       "backend": "none",
       "baseline_group": "C_constant",
-      "ci_status": "pending",
+      "ci_status": "verified",
       "complete_path_inventory": true,
       "id": "SYM-162",
       "kernel_level": "L0",
@@ -3863,6 +3883,8 @@
         "wrong_rotate_180_dispatch"
       ],
       "public_api_level": "L4",
+      "public_revision": "93e1214c472e0e15e4b89ecc46ba773f04964f08",
+      "public_run_id": 52469347236,
       "python_module": "rattlecv",
       "rattle_impl_ref": null,
       "required_obligations": [
@@ -3876,7 +3898,7 @@
       "audit_notes": "Finite numerical option dispatch through the reviewed production consumer. Separate from array or IPC correctness.",
       "backend": "none",
       "baseline_group": "C_constant",
-      "ci_status": "pending",
+      "ci_status": "verified",
       "complete_path_inventory": true,
       "id": "SYM-163",
       "kernel_level": "L0",
@@ -3886,6 +3908,8 @@
         "wrong_rotate_90_clockwise_dispatch"
       ],
       "public_api_level": "L4",
+      "public_revision": "93e1214c472e0e15e4b89ecc46ba773f04964f08",
+      "public_run_id": 52469347236,
       "python_module": "rattlecv",
       "rattle_impl_ref": null,
       "required_obligations": [
@@ -3899,7 +3923,7 @@
       "audit_notes": "Finite numerical option dispatch through the reviewed production consumer. Separate from array or IPC correctness.",
       "backend": "none",
       "baseline_group": "C_constant",
-      "ci_status": "pending",
+      "ci_status": "verified",
       "complete_path_inventory": true,
       "id": "SYM-164",
       "kernel_level": "L0",
@@ -3909,6 +3933,8 @@
         "wrong_rotate_90_counterclockwise_dispatch"
       ],
       "public_api_level": "L4",
+      "public_revision": "93e1214c472e0e15e4b89ecc46ba773f04964f08",
+      "public_run_id": 52469347236,
       "python_module": "rattlecv",
       "rattle_impl_ref": null,
       "required_obligations": [
@@ -4663,7 +4689,9 @@
         "wrong_absdiff_simd"
       ],
       "public_api_level": "L4",
-      "public_ci_status": "pending",
+      "public_ci_status": "verified",
+      "public_revision": "93e1214c472e0e15e4b89ecc46ba773f04964f08",
+      "public_run_id": 52469347236,
       "public_spec_ref": "verification/mixed-contract.md",
       "python_module": "rattlecv._imgproc",
       "rattle_impl_ref": "vision/src/lib.rt::elemwise_f64",
@@ -4680,7 +4708,8 @@
       "audit_notes": "Composition of separately rounded op 192 modes 0, 2 and 7 with right-aligned broadcast projections.",
       "backend": "cvextra",
       "baseline_group": "A2",
-      "ci_status": "pending",
+      "ci_status": "verified",
+      "ci_verified_run": "52108904262 (61bd652)",
       "complete_path_inventory": true,
       "id": "SYM-198",
       "kernel_level": "L4",
@@ -4690,7 +4719,9 @@
         "wrong_ieee_sum"
       ],
       "public_api_level": "L4",
-      "public_ci_status": "pending",
+      "public_ci_status": "verified",
+      "public_revision": "93e1214c472e0e15e4b89ecc46ba773f04964f08",
+      "public_run_id": 52469347236,
       "public_spec_ref": "verification/accum-contract.md",
       "python_module": "rattlecv._imgproc",
       "rattle_impl_ref": "vision/src/lib.rt::elemwise_f64",
@@ -4707,7 +4738,8 @@
       "audit_notes": "Composition of separately rounded op 192 modes 0, 2 and 7 with right-aligned broadcast projections.",
       "backend": "cvextra",
       "baseline_group": "A2",
-      "ci_status": "pending",
+      "ci_status": "verified",
+      "ci_verified_run": "52108904262 (61bd652)",
       "complete_path_inventory": true,
       "id": "SYM-199",
       "kernel_level": "L4",
@@ -4718,7 +4750,9 @@
         "wrong_ieee_sum"
       ],
       "public_api_level": "L4",
-      "public_ci_status": "pending",
+      "public_ci_status": "verified",
+      "public_revision": "93e1214c472e0e15e4b89ecc46ba773f04964f08",
+      "public_run_id": 52469347236,
       "public_spec_ref": "verification/accum-contract.md",
       "python_module": "rattlecv._imgproc",
       "rattle_impl_ref": "vision/src/lib.rt::elemwise_f64",
@@ -4735,7 +4769,8 @@
       "audit_notes": "Composition of separately rounded op 192 modes 0, 2 and 7 with right-aligned broadcast projections.",
       "backend": "cvextra",
       "baseline_group": "A2",
-      "ci_status": "pending",
+      "ci_status": "verified",
+      "ci_verified_run": "52108904262 (61bd652)",
       "complete_path_inventory": true,
       "id": "SYM-200",
       "kernel_level": "L4",
@@ -4746,7 +4781,9 @@
         "wrong_ieee_sum"
       ],
       "public_api_level": "L4",
-      "public_ci_status": "pending",
+      "public_ci_status": "verified",
+      "public_revision": "93e1214c472e0e15e4b89ecc46ba773f04964f08",
+      "public_run_id": 52469347236,
       "public_spec_ref": "verification/accum-contract.md",
       "python_module": "rattlecv._imgproc",
       "rattle_impl_ref": "vision/src/lib.rt::elemwise_f64",
@@ -4763,7 +4800,8 @@
       "audit_notes": "Composition of separately rounded op 192 modes 0, 2 and 7 with right-aligned broadcast projections.",
       "backend": "cvextra",
       "baseline_group": "A2",
-      "ci_status": "pending",
+      "ci_status": "verified",
+      "ci_verified_run": "52108904262 (61bd652)",
       "complete_path_inventory": true,
       "id": "SYM-201",
       "kernel_level": "L4",
@@ -4773,7 +4811,9 @@
         "wrong_ieee_weighted"
       ],
       "public_api_level": "L4",
-      "public_ci_status": "pending",
+      "public_ci_status": "verified",
+      "public_revision": "93e1214c472e0e15e4b89ecc46ba773f04964f08",
+      "public_run_id": 52469347236,
       "public_spec_ref": "verification/accum-contract.md",
       "python_module": "rattlecv._imgproc",
       "rattle_impl_ref": "vision/src/lib.rt::elemwise_f64",
@@ -4886,7 +4926,9 @@
         "wrong_ieee_sum"
       ],
       "public_api_level": "L4",
-      "public_ci_status": "pending",
+      "public_ci_status": "verified",
+      "public_revision": "93e1214c472e0e15e4b89ecc46ba773f04964f08",
+      "public_run_id": 52469347236,
       "public_spec_ref": "verification/mixed-contract.md",
       "python_module": "rattlecv._imgproc",
       "rattle_impl_ref": "vision/src/lib.rt::elemwise_f64",
@@ -4915,7 +4957,9 @@
         "wrong_q8_round"
       ],
       "public_api_level": "L4",
-      "public_ci_status": "pending",
+      "public_ci_status": "verified",
+      "public_revision": "93e1214c472e0e15e4b89ecc46ba773f04964f08",
+      "public_run_id": 52469347236,
       "public_spec_ref": "verification/mixed-contract.md",
       "python_module": "rattlecv._imgproc",
       "rattle_impl_ref": "vision/src/lib.rt::elemwise_f64",
@@ -5568,7 +5612,7 @@
       "audit_notes": "Channel and axis reductions, mask semantics, histogram selection and centered similarity conditional on NumPy primitives.",
       "backend": "python",
       "baseline_group": "B",
-      "ci_status": "pending",
+      "ci_status": "verified",
       "complete_path_inventory": true,
       "id": "SYM-229",
       "kernel_level": "L0",
@@ -5578,6 +5622,8 @@
         "upper_bin"
       ],
       "public_api_level": "L4",
+      "public_revision": "93e1214c472e0e15e4b89ecc46ba773f04964f08",
+      "public_run_id": 52469347236,
       "python_module": "rattlecv._imgproc",
       "rattle_impl_ref": null,
       "required_obligations": [
@@ -5867,7 +5913,7 @@
       "audit_notes": "Stable index permutation, first extrema and C-order range witness using NumPy semantics.",
       "backend": "python",
       "baseline_group": "B",
-      "ci_status": "pending",
+      "ci_status": "verified",
       "complete_path_inventory": true,
       "id": "SYM-240",
       "kernel_level": "L0",
@@ -5877,6 +5923,8 @@
         "inclusive_upper"
       ],
       "public_api_level": "L4",
+      "public_revision": "93e1214c472e0e15e4b89ecc46ba773f04964f08",
+      "public_run_id": 52469347236,
       "python_module": "rattlecv._linalg_core",
       "rattle_impl_ref": null,
       "required_obligations": [
@@ -6059,7 +6107,7 @@
       "audit_notes": "Channel and axis reductions, mask semantics, histogram selection and centered similarity conditional on NumPy primitives.",
       "backend": "python",
       "baseline_group": "B",
-      "ci_status": "pending",
+      "ci_status": "verified",
       "complete_path_inventory": true,
       "id": "SYM-247",
       "kernel_level": "L0",
@@ -6069,6 +6117,8 @@
         "intersection"
       ],
       "public_api_level": "L4",
+      "public_revision": "93e1214c472e0e15e4b89ecc46ba773f04964f08",
+      "public_run_id": 52469347236,
       "python_module": "rattlecv._imgproc",
       "rattle_impl_ref": null,
       "required_obligations": [
@@ -6095,7 +6145,9 @@
         "wrong_compare_eq"
       ],
       "public_api_level": "L4",
-      "public_ci_status": "pending",
+      "public_ci_status": "verified",
+      "public_revision": "93e1214c472e0e15e4b89ecc46ba773f04964f08",
+      "public_run_id": 52469347236,
       "public_spec_ref": "verification/float-contract.md",
       "python_module": "rattlecv._linalg_core",
       "rattle_impl_ref": "vision/src/lib.rt::elemwise_f64",
@@ -6168,7 +6220,7 @@
       "audit_notes": "Channel and axis reductions, mask semantics, histogram selection and centered similarity conditional on NumPy primitives.",
       "backend": "python",
       "baseline_group": "B",
-      "ci_status": "pending",
+      "ci_status": "verified",
       "complete_path_inventory": true,
       "id": "SYM-251",
       "kernel_level": "L0",
@@ -6178,6 +6230,8 @@
         "uncentered"
       ],
       "public_api_level": "L4",
+      "public_revision": "93e1214c472e0e15e4b89ecc46ba773f04964f08",
+      "public_run_id": 52469347236,
       "python_module": "rattlecv._video_photo",
       "rattle_impl_ref": null,
       "required_obligations": [
@@ -6318,7 +6372,9 @@
         "wrong_convert_scale_abs"
       ],
       "public_api_level": "L4",
-      "public_ci_status": "pending",
+      "public_ci_status": "verified",
+      "public_revision": "93e1214c472e0e15e4b89ecc46ba773f04964f08",
+      "public_run_id": 52469347236,
       "public_spec_ref": "verification/mixed-contract.md",
       "python_module": "rattlecv._imgproc",
       "rattle_impl_ref": "vision/src/lib.rt::convert_scale_abs_i32",
@@ -7362,7 +7418,9 @@
         "classless"
       ],
       "public_api_level": "L4",
-      "public_ci_status": "pending",
+      "public_ci_status": "verified",
+      "public_revision": "93e1214c472e0e15e4b89ecc46ba773f04964f08",
+      "public_run_id": 52469347236,
       "public_spec_ref": "verification/pipeline-contract.md",
       "python_module": "rattlecv._core",
       "rattle_impl_ref": "pipeline/src/lib.rt::detect",
@@ -7685,7 +7743,9 @@
         "wrong_divide_cutoff"
       ],
       "public_api_level": "L4",
-      "public_ci_status": "pending",
+      "public_ci_status": "verified",
+      "public_revision": "93e1214c472e0e15e4b89ecc46ba773f04964f08",
+      "public_run_id": 52469347236,
       "public_spec_ref": "verification/float-contract.md",
       "python_module": "rattlecv._linalg_core",
       "rattle_impl_ref": "vision/src/lib.rt::elemwise_f64",
@@ -8562,7 +8622,7 @@
       "audit_notes": "HW/HWC coordinate maps, dtype and alias behavior conditional on NumPy primitives.",
       "backend": "python",
       "baseline_group": "B",
-      "ci_status": "pending",
+      "ci_status": "verified",
       "complete_path_inventory": true,
       "id": "SYM-338",
       "kernel_level": "L0",
@@ -8572,6 +8632,8 @@
         "wrong_plane"
       ],
       "public_api_level": "L4",
+      "public_revision": "93e1214c472e0e15e4b89ecc46ba773f04964f08",
+      "public_run_id": 52469347236,
       "python_module": "rattlecv._linalg_core",
       "rattle_impl_ref": null,
       "required_obligations": [
@@ -9319,7 +9381,7 @@
       "audit_notes": "Pure Python scalar path. No Rattle kernel or IPC. See scalar-contract.md for domain, exception and result semantics.",
       "backend": "python",
       "baseline_group": "B",
-      "ci_status": "pending",
+      "ci_status": "verified",
       "complete_path_inventory": true,
       "id": "SYM-365",
       "kernel_level": "L0",
@@ -9331,6 +9393,8 @@
         "wrong_base"
       ],
       "public_api_level": "L4",
+      "public_revision": "93e1214c472e0e15e4b89ecc46ba773f04964f08",
+      "public_run_id": 52469347236,
       "python_module": "rattlecv._linalg_core",
       "rattle_impl_ref": null,
       "required_obligations": [
@@ -9757,7 +9821,7 @@
       "audit_notes": "Pure Python scalar path. No Rattle kernel or IPC. See scalar-contract.md for domain, exception and result semantics.",
       "backend": "python",
       "baseline_group": "B",
-      "ci_status": "pending",
+      "ci_status": "verified",
       "complete_path_inventory": true,
       "id": "SYM-381",
       "kernel_level": "L0",
@@ -9768,6 +9832,8 @@
         "first_dot"
       ],
       "public_api_level": "L4",
+      "public_revision": "93e1214c472e0e15e4b89ecc46ba773f04964f08",
+      "public_run_id": 52469347236,
       "python_module": "rattlecv._codecs_ext",
       "rattle_impl_ref": null,
       "required_obligations": [
@@ -9783,7 +9849,7 @@
       "audit_notes": "Pure Python scalar path. No Rattle kernel or IPC. See scalar-contract.md for domain, exception and result semantics.",
       "backend": "python",
       "baseline_group": "B",
-      "ci_status": "pending",
+      "ci_status": "verified",
       "complete_path_inventory": true,
       "id": "SYM-382",
       "kernel_level": "L0",
@@ -9793,6 +9859,8 @@
         "constant_writer"
       ],
       "public_api_level": "L4",
+      "public_revision": "93e1214c472e0e15e4b89ecc46ba773f04964f08",
+      "public_run_id": 52469347236,
       "python_module": "rattlecv._codecs_ext",
       "rattle_impl_ref": null,
       "required_obligations": [
@@ -9808,7 +9876,7 @@
       "audit_notes": "HW/HWC coordinate maps, dtype and alias behavior conditional on NumPy primitives.",
       "backend": "python",
       "baseline_group": "B",
-      "ci_status": "pending",
+      "ci_status": "verified",
       "complete_path_inventory": true,
       "id": "SYM-383",
       "kernel_level": "L0",
@@ -9818,6 +9886,8 @@
         "stack_rows"
       ],
       "public_api_level": "L4",
+      "public_revision": "93e1214c472e0e15e4b89ecc46ba773f04964f08",
+      "public_run_id": 52469347236,
       "python_module": "rattlecv._linalg_core",
       "rattle_impl_ref": null,
       "required_obligations": [
@@ -10084,7 +10154,7 @@
       "audit_notes": "NCHW indexing, affine inverse, Sampson derivative and homogeneous projection subject to NumPy numeric semantics.",
       "backend": "python",
       "baseline_group": "B",
-      "ci_status": "pending",
+      "ci_status": "verified",
       "complete_path_inventory": true,
       "id": "SYM-393",
       "kernel_level": "L0",
@@ -10094,6 +10164,8 @@
         "channel_first"
       ],
       "public_api_level": "L4",
+      "public_revision": "93e1214c472e0e15e4b89ecc46ba773f04964f08",
+      "public_run_id": 52469347236,
       "python_module": "rattlecv._features_ext",
       "rattle_impl_ref": null,
       "required_obligations": [
@@ -10385,7 +10457,7 @@
       "audit_notes": "HW/HWC coordinate maps, dtype and alias behavior conditional on NumPy primitives.",
       "backend": "python",
       "baseline_group": "B",
-      "ci_status": "pending",
+      "ci_status": "verified",
       "complete_path_inventory": true,
       "id": "SYM-404",
       "kernel_level": "L0",
@@ -10395,6 +10467,8 @@
         "write_through"
       ],
       "public_api_level": "L4",
+      "public_revision": "93e1214c472e0e15e4b89ecc46ba773f04964f08",
+      "public_run_id": 52469347236,
       "python_module": "rattlecv._linalg_core",
       "rattle_impl_ref": null,
       "required_obligations": [
@@ -10488,7 +10562,7 @@
       "audit_notes": "NCHW indexing, affine inverse, Sampson derivative and homogeneous projection subject to NumPy numeric semantics.",
       "backend": "python",
       "baseline_group": "B",
-      "ci_status": "pending",
+      "ci_status": "verified",
       "complete_path_inventory": true,
       "id": "SYM-408",
       "kernel_level": "L0",
@@ -10498,6 +10572,8 @@
         "translation_sign"
       ],
       "public_api_level": "L4",
+      "public_revision": "93e1214c472e0e15e4b89ecc46ba773f04964f08",
+      "public_run_id": 52469347236,
       "python_module": "rattlecv._imgproc",
       "rattle_impl_ref": null,
       "required_obligations": [
@@ -10828,7 +10904,9 @@
         "wrong_ieee_magnitude"
       ],
       "public_api_level": "L4",
-      "public_ci_status": "pending",
+      "public_ci_status": "verified",
+      "public_revision": "93e1214c472e0e15e4b89ecc46ba773f04964f08",
+      "public_run_id": 52469347236,
       "public_spec_ref": "verification/float-contract.md",
       "python_module": "rattlecv._linalg_core",
       "rattle_impl_ref": "vision/src/lib.rt::elemwise_f64",
@@ -10985,7 +11063,7 @@
       "audit_notes": "Channel and axis reductions, mask semantics, histogram selection and centered similarity conditional on NumPy primitives.",
       "backend": "python",
       "baseline_group": "B",
-      "ci_status": "pending",
+      "ci_status": "verified",
       "complete_path_inventory": true,
       "id": "SYM-426",
       "kernel_level": "L0",
@@ -10995,6 +11073,8 @@
         "empty_mask"
       ],
       "public_api_level": "L4",
+      "public_revision": "93e1214c472e0e15e4b89ecc46ba773f04964f08",
+      "public_run_id": 52469347236,
       "python_module": "rattlecv._linalg_core",
       "rattle_impl_ref": null,
       "required_obligations": [
@@ -11122,7 +11202,7 @@
       "audit_notes": "HW/HWC coordinate maps, dtype and alias behavior conditional on NumPy primitives.",
       "backend": "python",
       "baseline_group": "B",
-      "ci_status": "pending",
+      "ci_status": "verified",
       "complete_path_inventory": true,
       "id": "SYM-431",
       "kernel_level": "L0",
@@ -11132,6 +11212,8 @@
         "leading_axis"
       ],
       "public_api_level": "L4",
+      "public_revision": "93e1214c472e0e15e4b89ecc46ba773f04964f08",
+      "public_run_id": 52469347236,
       "python_module": "rattlecv._linalg_core",
       "rattle_impl_ref": null,
       "required_obligations": [
@@ -11259,7 +11341,7 @@
       "audit_notes": "HW/HWC coordinate maps, dtype and alias behavior conditional on NumPy primitives.",
       "backend": "python",
       "baseline_group": "B",
-      "ci_status": "pending",
+      "ci_status": "verified",
       "complete_path_inventory": true,
       "id": "SYM-436",
       "kernel_level": "L0",
@@ -11269,6 +11351,8 @@
         "reverse_pairs"
       ],
       "public_api_level": "L4",
+      "public_revision": "93e1214c472e0e15e4b89ecc46ba773f04964f08",
+      "public_run_id": 52469347236,
       "python_module": "rattlecv._linalg_core",
       "rattle_impl_ref": null,
       "required_obligations": [
@@ -11457,7 +11541,9 @@
         "wrong_ieee_product"
       ],
       "public_api_level": "L4",
-      "public_ci_status": "pending",
+      "public_ci_status": "verified",
+      "public_revision": "93e1214c472e0e15e4b89ecc46ba773f04964f08",
+      "public_run_id": 52469347236,
       "public_spec_ref": "verification/float-contract.md",
       "python_module": "rattlecv._linalg_core",
       "rattle_impl_ref": "vision/src/lib.rt::elemwise_f64",
@@ -11513,7 +11599,9 @@
         "wrong_index"
       ],
       "public_api_level": "L4",
-      "public_ci_status": "pending",
+      "public_ci_status": "verified",
+      "public_revision": "93e1214c472e0e15e4b89ecc46ba773f04964f08",
+      "public_run_id": 52469347236,
       "public_spec_ref": "verification/pipeline-contract.md",
       "python_module": "rattlecv._numpy",
       "rattle_impl_ref": "pipeline/src/lib.rt::detect",
@@ -11585,7 +11673,7 @@
       "audit_notes": "Channel and axis reductions, mask semantics, histogram selection and centered similarity conditional on NumPy primitives.",
       "backend": "python",
       "baseline_group": "B",
-      "ci_status": "pending",
+      "ci_status": "verified",
       "complete_path_inventory": true,
       "id": "SYM-448",
       "kernel_level": "L0",
@@ -11595,6 +11683,8 @@
         "wrong_distance"
       ],
       "public_api_level": "L4",
+      "public_revision": "93e1214c472e0e15e4b89ecc46ba773f04964f08",
+      "public_run_id": 52469347236,
       "python_module": "rattlecv._linalg_core",
       "rattle_impl_ref": null,
       "required_obligations": [
@@ -11900,7 +11990,9 @@
         "wrong_float_dispatch"
       ],
       "public_api_level": "L4",
-      "public_ci_status": "pending",
+      "public_ci_status": "verified",
+      "public_revision": "93e1214c472e0e15e4b89ecc46ba773f04964f08",
+      "public_run_id": 52469347236,
       "public_spec_ref": "verification/float-contract.md",
       "python_module": "rattlecv._linalg_core",
       "rattle_impl_ref": "vision/src/lib.rt::elemwise_f64",
@@ -12119,7 +12211,9 @@
         "wrong_max_lane"
       ],
       "public_api_level": "L4",
-      "public_ci_status": "pending",
+      "public_ci_status": "verified",
+      "public_revision": "93e1214c472e0e15e4b89ecc46ba773f04964f08",
+      "public_run_id": 52469347236,
       "public_spec_ref": "verification/mixed-contract.md",
       "python_module": "rattlecv._imgproc",
       "rattle_impl_ref": "vision/src/lib.rt::elemwise_f64",
@@ -12148,7 +12242,9 @@
         "wrong_min_lane"
       ],
       "public_api_level": "L4",
-      "public_ci_status": "pending",
+      "public_ci_status": "verified",
+      "public_revision": "93e1214c472e0e15e4b89ecc46ba773f04964f08",
+      "public_run_id": 52469347236,
       "public_spec_ref": "verification/mixed-contract.md",
       "python_module": "rattlecv._imgproc",
       "rattle_impl_ref": "vision/src/lib.rt::elemwise_f64",
@@ -12414,7 +12510,7 @@
       "audit_notes": "Binary32 row order, signed dimensions, bounded prefix reads and error handling.",
       "backend": "python",
       "baseline_group": "B",
-      "ci_status": "pending",
+      "ci_status": "verified",
       "complete_path_inventory": true,
       "id": "SYM-478",
       "kernel_level": "L0",
@@ -12425,6 +12521,8 @@
         "skip_partial_chunk"
       ],
       "public_api_level": "L4",
+      "public_revision": "93e1214c472e0e15e4b89ecc46ba773f04964f08",
+      "public_run_id": 52469347236,
       "python_module": "rattlecv._video_photo",
       "rattle_impl_ref": null,
       "required_obligations": [
@@ -12498,7 +12596,7 @@
       "audit_notes": "Channel and axis reductions, mask semantics, histogram selection and centered similarity conditional on NumPy primitives.",
       "backend": "python",
       "baseline_group": "B",
-      "ci_status": "pending",
+      "ci_status": "verified",
       "complete_path_inventory": true,
       "id": "SYM-481",
       "kernel_level": "L0",
@@ -12508,6 +12606,8 @@
         "wrong_axis"
       ],
       "public_api_level": "L4",
+      "public_revision": "93e1214c472e0e15e4b89ecc46ba773f04964f08",
+      "public_run_id": 52469347236,
       "python_module": "rattlecv._linalg_core",
       "rattle_impl_ref": null,
       "required_obligations": [
@@ -12523,7 +12623,7 @@
       "audit_notes": "Stable index permutation, first extrema and C-order range witness using NumPy semantics.",
       "backend": "python",
       "baseline_group": "B",
-      "ci_status": "pending",
+      "ci_status": "verified",
       "complete_path_inventory": true,
       "id": "SYM-482",
       "kernel_level": "L0",
@@ -12533,6 +12633,8 @@
         "first_minimum"
       ],
       "public_api_level": "L4",
+      "public_revision": "93e1214c472e0e15e4b89ecc46ba773f04964f08",
+      "public_run_id": 52469347236,
       "python_module": "rattlecv._linalg_core",
       "rattle_impl_ref": null,
       "required_obligations": [
@@ -12548,7 +12650,7 @@
       "audit_notes": "Stable index permutation, first extrema and C-order range witness using NumPy semantics.",
       "backend": "python",
       "baseline_group": "B",
-      "ci_status": "pending",
+      "ci_status": "verified",
       "complete_path_inventory": true,
       "id": "SYM-483",
       "kernel_level": "L0",
@@ -12558,6 +12660,8 @@
         "last_extreme"
       ],
       "public_api_level": "L4",
+      "public_revision": "93e1214c472e0e15e4b89ecc46ba773f04964f08",
+      "public_run_id": 52469347236,
       "python_module": "rattlecv._linalg_core",
       "rattle_impl_ref": null,
       "required_obligations": [
@@ -12601,7 +12705,7 @@
       "audit_notes": "HW/HWC coordinate maps, dtype and alias behavior conditional on NumPy primitives.",
       "backend": "python",
       "baseline_group": "B",
-      "ci_status": "pending",
+      "ci_status": "verified",
       "complete_path_inventory": true,
       "id": "SYM-485",
       "kernel_level": "L0",
@@ -12611,6 +12715,8 @@
         "tile_axes"
       ],
       "public_api_level": "L4",
+      "public_revision": "93e1214c472e0e15e4b89ecc46ba773f04964f08",
+      "public_run_id": 52469347236,
       "python_module": "rattlecv._linalg_core",
       "rattle_impl_ref": null,
       "required_obligations": [
@@ -12626,7 +12732,7 @@
       "audit_notes": "NCHW indexing, affine inverse, Sampson derivative and homogeneous projection subject to NumPy numeric semantics.",
       "backend": "python",
       "baseline_group": "B",
-      "ci_status": "pending",
+      "ci_status": "verified",
       "complete_path_inventory": true,
       "id": "SYM-486",
       "kernel_level": "L0",
@@ -12636,6 +12742,8 @@
         "wrong_fixed_point"
       ],
       "public_api_level": "L4",
+      "public_revision": "93e1214c472e0e15e4b89ecc46ba773f04964f08",
+      "public_run_id": 52469347236,
       "python_module": "rattlecv._video_photo",
       "rattle_impl_ref": null,
       "required_obligations": [
@@ -12902,7 +13010,7 @@
       "audit_notes": "NCHW indexing, affine inverse, Sampson derivative and homogeneous projection subject to NumPy numeric semantics.",
       "backend": "python",
       "baseline_group": "B",
-      "ci_status": "pending",
+      "ci_status": "verified",
       "complete_path_inventory": true,
       "id": "SYM-496",
       "kernel_level": "L0",
@@ -12912,6 +13020,8 @@
         "transpose_gradient"
       ],
       "public_api_level": "L4",
+      "public_revision": "93e1214c472e0e15e4b89ecc46ba773f04964f08",
+      "public_run_id": 52469347236,
       "python_module": "rattlecv._calib3d",
       "rattle_impl_ref": null,
       "required_obligations": [
@@ -12963,7 +13073,9 @@
         "wrong_ieee_scale_add"
       ],
       "public_api_level": "L4",
-      "public_ci_status": "pending",
+      "public_ci_status": "verified",
+      "public_revision": "93e1214c472e0e15e4b89ecc46ba773f04964f08",
+      "public_run_id": 52469347236,
       "public_spec_ref": "verification/float-contract.md",
       "python_module": "rattlecv._linalg_core",
       "rattle_impl_ref": "vision/src/lib.rt::elemwise_f64",
@@ -13487,7 +13599,7 @@
       "audit_notes": "Stable index permutation, first extrema and C-order range witness using NumPy semantics.",
       "backend": "python",
       "baseline_group": "B",
-      "ci_status": "pending",
+      "ci_status": "verified",
       "complete_path_inventory": true,
       "id": "SYM-519",
       "kernel_level": "L0",
@@ -13497,6 +13609,8 @@
         "wrong_direction"
       ],
       "public_api_level": "L4",
+      "public_revision": "93e1214c472e0e15e4b89ecc46ba773f04964f08",
+      "public_run_id": 52469347236,
       "python_module": "rattlecv._linalg_core",
       "rattle_impl_ref": null,
       "required_obligations": [
@@ -13512,7 +13626,7 @@
       "audit_notes": "Stable index permutation, first extrema and C-order range witness using NumPy semantics.",
       "backend": "python",
       "baseline_group": "B",
-      "ci_status": "pending",
+      "ci_status": "verified",
       "complete_path_inventory": true,
       "id": "SYM-520",
       "kernel_level": "L0",
@@ -13522,6 +13636,8 @@
         "lost_tie_order"
       ],
       "public_api_level": "L4",
+      "public_revision": "93e1214c472e0e15e4b89ecc46ba773f04964f08",
+      "public_run_id": 52469347236,
       "python_module": "rattlecv._linalg_core",
       "rattle_impl_ref": null,
       "required_obligations": [
@@ -13537,7 +13653,7 @@
       "audit_notes": "HW/HWC coordinate maps, dtype and alias behavior conditional on NumPy primitives.",
       "backend": "python",
       "baseline_group": "B",
-      "ci_status": "pending",
+      "ci_status": "verified",
       "complete_path_inventory": true,
       "id": "SYM-521",
       "kernel_level": "L0",
@@ -13547,6 +13663,8 @@
         "skip_first"
       ],
       "public_api_level": "L4",
+      "public_revision": "93e1214c472e0e15e4b89ecc46ba773f04964f08",
+      "public_run_id": 52469347236,
       "python_module": "rattlecv._linalg_core",
       "rattle_impl_ref": null,
       "required_obligations": [
@@ -13573,7 +13691,9 @@
         "wrong_sqrt_fallback"
       ],
       "public_api_level": "L4",
-      "public_ci_status": "pending",
+      "public_ci_status": "verified",
+      "public_revision": "93e1214c472e0e15e4b89ecc46ba773f04964f08",
+      "public_run_id": 52469347236,
       "public_spec_ref": "verification/float-contract.md",
       "python_module": "rattlecv._linalg_core",
       "rattle_impl_ref": "vision/src/lib.rt::elemwise_f64",
@@ -13707,7 +13827,9 @@
         "wrong_ieee_difference"
       ],
       "public_api_level": "L4",
-      "public_ci_status": "pending",
+      "public_ci_status": "verified",
+      "public_revision": "93e1214c472e0e15e4b89ecc46ba773f04964f08",
+      "public_run_id": 52469347236,
       "public_spec_ref": "verification/mixed-contract.md",
       "python_module": "rattlecv._imgproc",
       "rattle_impl_ref": "vision/src/lib.rt::elemwise_f64",
@@ -13724,7 +13846,7 @@
       "audit_notes": "Channel and axis reductions, mask semantics, histogram selection and centered similarity conditional on NumPy primitives.",
       "backend": "python",
       "baseline_group": "B",
-      "ci_status": "pending",
+      "ci_status": "verified",
       "complete_path_inventory": true,
       "id": "SYM-528",
       "kernel_level": "L0",
@@ -13734,6 +13856,8 @@
         "channel_limit"
       ],
       "public_api_level": "L4",
+      "public_revision": "93e1214c472e0e15e4b89ecc46ba773f04964f08",
+      "public_run_id": 52469347236,
       "python_module": "rattlecv._linalg_core",
       "rattle_impl_ref": null,
       "required_obligations": [
@@ -13937,7 +14061,7 @@
       "audit_notes": "HW/HWC coordinate maps, dtype and alias behavior conditional on NumPy primitives.",
       "backend": "python",
       "baseline_group": "B",
-      "ci_status": "pending",
+      "ci_status": "verified",
       "complete_path_inventory": true,
       "id": "SYM-536",
       "kernel_level": "L0",
@@ -13947,6 +14071,8 @@
         "swap_channel"
       ],
       "public_api_level": "L4",
+      "public_revision": "93e1214c472e0e15e4b89ecc46ba773f04964f08",
+      "public_run_id": 52469347236,
       "python_module": "rattlecv._linalg_core",
       "rattle_impl_ref": null,
       "required_obligations": [
@@ -14074,7 +14200,7 @@
       "audit_notes": "HW/HWC coordinate maps, dtype and alias behavior conditional on NumPy primitives.",
       "backend": "python",
       "baseline_group": "B",
-      "ci_status": "pending",
+      "ci_status": "verified",
       "complete_path_inventory": true,
       "id": "SYM-541",
       "kernel_level": "L0",
@@ -14084,6 +14210,8 @@
         "stack_columns"
       ],
       "public_api_level": "L4",
+      "public_revision": "93e1214c472e0e15e4b89ecc46ba773f04964f08",
+      "public_run_id": 52469347236,
       "python_module": "rattlecv._linalg_core",
       "rattle_impl_ref": null,
       "required_obligations": [
@@ -14309,7 +14437,7 @@
       "audit_notes": "Binary32 row order, signed dimensions, bounded prefix reads and error handling.",
       "backend": "python",
       "baseline_group": "B",
-      "ci_status": "pending",
+      "ci_status": "verified",
       "complete_path_inventory": true,
       "id": "SYM-550",
       "kernel_level": "L0",
@@ -14320,6 +14448,8 @@
         "big_endian_payload"
       ],
       "public_api_level": "L4",
+      "public_revision": "93e1214c472e0e15e4b89ecc46ba773f04964f08",
+      "public_run_id": 52469347236,
       "python_module": "rattlecv._video_photo",
       "rattle_impl_ref": null,
       "required_obligations": [
