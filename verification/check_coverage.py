@@ -125,6 +125,9 @@ def compute_coverage(rect42_digest=None) -> tuple[dict, list[str]]:
     import conv_proof
     conv_digest = conv_proof.verify(lookup_digest)
     print("CONV_PROOF signed_taps 1 4 " + conv_digest)
+    import gauss_proof
+    gauss_digest = gauss_proof.verify(planar_digest)
+    print("GAUSS_PROOF stencil 1 5 " + gauss_digest)
     import fixed_proof
     fixed_digest = fixed_proof.verify()
     print("FIXED_PROOF one_shot 5 11 " + fixed_digest)
@@ -300,8 +303,11 @@ def compute_coverage(rect42_digest=None) -> tuple[dict, list[str]]:
                     or name in rect16_proof.CONTROLS or name in array_proof.CONTROLS
                     or name in bitwise_proof.CONTROLS or name in lookup_proof.CONTROLS
                     or name in gray_proof.CONTROLS or name in planar_proof.CONTROLS
-                    or name in conv_proof.CONTROLS):
-                if name in conv_proof.CONTROLS:
+                    or name in conv_proof.CONTROLS or name in gauss_proof.CONTROLS):
+                if name in gauss_proof.CONTROLS:
+                    backend, digest = "gauss", gauss_digest
+                    controls, spec = gauss_proof.CONTROLS[name], gauss_proof.SPECS[name]
+                elif name in conv_proof.CONTROLS:
                     backend, digest = "conv", conv_digest
                     controls, spec = conv_proof.CONTROLS[name], conv_proof.SPECS[name]
                 elif name in planar_proof.CONTROLS:

@@ -2113,6 +2113,7 @@ if __name__ == "__main__":
     from pathlib import Path
     verification_dir = Path(__file__).resolve().parents[1] / "verification"
     runpy.run_path(str(verification_dir / "conv_linux.py"))["run"]()
+    runpy.run_path(str(verification_dir / "gauss_linux.py"))["run"]()
     test_brief_orb_and_hamming()
     test_optical_flow_bm_and_lk()
     test_verified_codecs()

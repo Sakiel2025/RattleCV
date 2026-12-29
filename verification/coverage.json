@@ -16,8 +16,8 @@
       "total": 551
     },
     "public_complete_pending": {
-      "passed": 17,
-      "ratio": 0.030853,
+      "passed": 18,
+      "ratio": 0.032668,
       "total": 551
     },
     "public_complete_verified": {
@@ -40,8 +40,8 @@
         "total": 551
       },
       "public_complete_pending": {
-        "passed": 17,
-        "ratio": 0.030853,
+        "passed": 18,
+        "ratio": 0.032668,
         "total": 551
       },
       "public_complete_verified": {
@@ -62,8 +62,8 @@
         "total": 312
       },
       "public_complete_pending": {
-        "passed": 17,
-        "ratio": 0.054487,
+        "passed": 18,
+        "ratio": 0.057692,
         "total": 312
       },
       "public_complete_verified": {
@@ -84,8 +84,8 @@
         "total": 266
       },
       "public_complete_pending": {
-        "passed": 17,
-        "ratio": 0.06391,
+        "passed": 18,
+        "ratio": 0.067669,
         "total": 266
       },
       "public_complete_verified": {
@@ -218,6 +218,7 @@
     "count_non_zero",
     "dilate_3x3",
     "erode_3x3",
+    "gaussian_blur_3x3",
     "in_range",
     "letterbox_unmap_rect",
     "lut",

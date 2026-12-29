@@ -9193,7 +9193,7 @@
       "spec_ref": null
     },
     "gaussian_blur_3x3": {
-      "audit_notes": "Phase 2 Batch 5: all three production dispatch paths (gray replicate op 22, HWC3 replicate ops 47/49, gray selectable border op 59) proved to exact L4 functional specs, with wrong_gaussian_hwc3 negative control.",
+      "audit_notes": "Separable integer stencil on all three boundary modes. Includes the planar, HWC3, header and shared memory cases.",
       "backend": "cvextra",
       "baseline_group": "A1",
       "ci_status": "verified",
@@ -9202,13 +9202,13 @@
       "id": "SYM-360",
       "kernel_level": "L4",
       "kind": "operator",
-      "missing_obligations": [
-        "public_python_ipc_contract_refinement"
-      ],
+      "missing_obligations": [],
       "negative_controls": [
         "wrong_gaussian_hwc3"
       ],
-      "public_api_level": "L0",
+      "public_api_level": "L4",
+      "public_ci_status": "pending",
+      "public_spec_ref": "verification/gauss-contract.md",
       "python_module": "rattlecv._imgproc",
       "rattle_impl_ref": "vision/src/lib.rt::gaussian_blur_3x3_hwc3",
       "required_obligations": [
