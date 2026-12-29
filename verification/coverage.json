@@ -16,8 +16,8 @@
       "total": 551
     },
     "public_complete_pending": {
-      "passed": 0,
-      "ratio": 0.0,
+      "passed": 3,
+      "ratio": 0.005445,
       "total": 551
     },
     "public_complete_verified": {
@@ -40,8 +40,8 @@
         "total": 551
       },
       "public_complete_pending": {
-        "passed": 0,
-        "ratio": 0.0,
+        "passed": 3,
+        "ratio": 0.005445,
         "total": 551
       },
       "public_complete_verified": {
@@ -62,8 +62,8 @@
         "total": 312
       },
       "public_complete_pending": {
-        "passed": 0,
-        "ratio": 0.0,
+        "passed": 3,
+        "ratio": 0.009615,
         "total": 312
       },
       "public_complete_verified": {
@@ -84,8 +84,8 @@
         "total": 266
       },
       "public_complete_pending": {
-        "passed": 0,
-        "ratio": 0.0,
+        "passed": 3,
+        "ratio": 0.011278,
         "total": 266
       },
       "public_complete_verified": {
@@ -214,7 +214,11 @@
     "L5": 0
   },
   "negative_controls_registered": 74,
-  "public_complete_pending_symbols": [],
+  "public_complete_pending_symbols": [
+    "calc_hist",
+    "mean_std_dev",
+    "min_max_loc"
+  ],
   "public_complete_verified_symbols": [
     "ADAPTIVE_THRESH_GAUSSIAN_C",
     "ADAPTIVE_THRESH_MEAN_C",
