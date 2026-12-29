@@ -137,12 +137,16 @@ def compute_coverage(rect42_digest=None) -> tuple[dict, list[str]]:
     import float_proof
     float_digest = float_proof.verify(array_digest)
     print("FLOAT_PROOF binary64 7 10 " + float_digest)
+    import mixed_proof
+    mixed_digest = mixed_proof.verify(float_digest + bitwise_digest)
+    print("MIXED_PROOF mixed_paths 7 12 " + mixed_digest)
     native_contracts = {
         "rect32_iou_above": ("rect42", rect42_digest, ["inclusive_rect32_iou"],
                              "vision/specs/Lib.antt::rect32_iou_above_spec")
     }
     for module, checksum in [
         (float_proof, float_digest),
+        (mixed_proof, mixed_digest),
         (fixed_proof, fixed_digest), (rect16_proof, rect16_digest),
         (array_proof, array_digest), (bitwise_proof, bitwise_digest),
         (lookup_proof, lookup_digest), (gray_proof, gray_digest),

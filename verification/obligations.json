@@ -4674,7 +4674,7 @@
       "spec_ref": "verification/constants_spec.json"
     },
     "absdiff": {
-      "audit_notes": "Op 192 sub 4: arith_f64 with separately rounded IEEE operations modulo NaN payloads. Op 79 absdiff_simd_u8 and masked op 156 sub 8.",
+      "audit_notes": "Byte, masked, broadcast and signed Q8 semantics with typed output conversion.",
       "backend": "cvextra",
       "baseline_group": "A2",
       "ci_status": "verified",
@@ -4683,14 +4683,14 @@
       "id": "SYM-197",
       "kernel_level": "L4",
       "kind": "operator",
-      "missing_obligations": [
-        "public_python_ipc_contract_refinement"
-      ],
+      "missing_obligations": [],
       "negative_controls": [
         "wrong_ieee_absdiff",
         "wrong_absdiff_simd"
       ],
-      "public_api_level": "L0",
+      "public_api_level": "L4",
+      "public_ci_status": "pending",
+      "public_spec_ref": "verification/mixed-contract.md",
       "python_module": "rattlecv._imgproc",
       "rattle_impl_ref": "vision/src/lib.rt::elemwise_f64",
       "required_obligations": [
@@ -4900,7 +4900,7 @@
       "spec_ref": null
     },
     "add": {
-      "audit_notes": "Op 192 sub 0: arith_f64 with separately rounded IEEE operations modulo NaN payloads. Op 103 sat_add_simd_u8 and masked op 156 sub 0.",
+      "audit_notes": "Byte, masked, broadcast and signed Q8 semantics with typed output conversion.",
       "backend": "cvextra",
       "baseline_group": "A2",
       "ci_status": "verified",
@@ -4909,13 +4909,13 @@
       "id": "SYM-205",
       "kernel_level": "L4",
       "kind": "operator",
-      "missing_obligations": [
-        "public_python_ipc_contract_refinement"
-      ],
+      "missing_obligations": [],
       "negative_controls": [
         "wrong_ieee_sum"
       ],
-      "public_api_level": "L0",
+      "public_api_level": "L4",
+      "public_ci_status": "pending",
+      "public_spec_ref": "verification/mixed-contract.md",
       "python_module": "rattlecv._imgproc",
       "rattle_impl_ref": "vision/src/lib.rt::elemwise_f64",
       "required_obligations": [
@@ -4928,7 +4928,7 @@
       "spec_ref": "vision/specs/Lib.antt::arith_sample"
     },
     "add_weighted": {
-      "audit_notes": "Op 192 sub 7: arith_f64 with separately rounded IEEE operations modulo NaN payloads. Op 83 add_weighted_q8_u8 specifies signed Q8 rounding with saturation via blend_sample.",
+      "audit_notes": "Byte, masked, broadcast and signed Q8 semantics with typed output conversion.",
       "backend": "cvextra",
       "baseline_group": "A2",
       "ci_status": "verified",
@@ -4937,14 +4937,14 @@
       "id": "SYM-206",
       "kernel_level": "L4",
       "kind": "operator",
-      "missing_obligations": [
-        "public_python_ipc_contract_refinement"
-      ],
+      "missing_obligations": [],
       "negative_controls": [
         "wrong_ieee_weighted",
         "wrong_q8_round"
       ],
-      "public_api_level": "L0",
+      "public_api_level": "L4",
+      "public_ci_status": "pending",
+      "public_spec_ref": "verification/mixed-contract.md",
       "python_module": "rattlecv._imgproc",
       "rattle_impl_ref": "vision/src/lib.rt::elemwise_f64",
       "required_obligations": [
@@ -6344,7 +6344,7 @@
       "spec_ref": "vision/specs/Lib.antt::conv3x3_i32"
     },
     "convert_scale_abs": {
-      "audit_notes": "Phase 2 Batch 7: complete L4 proof on single Rattle path convert_scale_abs_i32 (op 106) matching clamp_u8(round(|s*alpha_q8 + beta_q8|/256)), with wrong_convert_scale_abs negative control.",
+      "audit_notes": "Byte, masked, broadcast and signed Q8 semantics with typed output conversion.",
       "backend": "cvextra",
       "baseline_group": "A2",
       "ci_status": "verified",
@@ -6353,13 +6353,13 @@
       "id": "SYM-256",
       "kernel_level": "L4",
       "kind": "operator",
-      "missing_obligations": [
-        "public_python_ipc_contract_refinement"
-      ],
+      "missing_obligations": [],
       "negative_controls": [
         "wrong_convert_scale_abs"
       ],
-      "public_api_level": "L0",
+      "public_api_level": "L4",
+      "public_ci_status": "pending",
+      "public_spec_ref": "verification/mixed-contract.md",
       "python_module": "rattlecv._imgproc",
       "rattle_impl_ref": "vision/src/lib.rt::convert_scale_abs_i32",
       "required_obligations": [
@@ -12171,7 +12171,7 @@
       "spec_ref": null
     },
     "pixel_max": {
-      "audit_notes": "Op 104 mode 1 uses min_max_simd_u8, op 156 sub 7 uses masked_core_op_u8, op 192 sub 6 uses extrema_f64. Strict IEEE comparison selects the second argument on ties and unordered values.",
+      "audit_notes": "Byte, masked, broadcast and signed Q8 semantics with typed output conversion.",
       "backend": "cvextra",
       "baseline_group": "A2",
       "ci_status": "verified",
@@ -12180,14 +12180,14 @@
       "id": "SYM-467",
       "kernel_level": "L4",
       "kind": "operator",
-      "missing_obligations": [
-        "public_python_ipc_contract_refinement"
-      ],
+      "missing_obligations": [],
       "negative_controls": [
         "wrong_float_max",
         "wrong_max_lane"
       ],
-      "public_api_level": "L0",
+      "public_api_level": "L4",
+      "public_ci_status": "pending",
+      "public_spec_ref": "verification/mixed-contract.md",
       "python_module": "rattlecv._imgproc",
       "rattle_impl_ref": "vision/src/lib.rt::elemwise_f64",
       "required_obligations": [
@@ -12200,7 +12200,7 @@
       "spec_ref": "vision/specs/Lib.antt::extremum_sample"
     },
     "pixel_min": {
-      "audit_notes": "Op 104 mode 0 uses min_max_simd_u8, op 156 sub 6 uses masked_core_op_u8, op 192 sub 5 uses extrema_f64. Strict IEEE comparison selects the second argument on ties and unordered values.",
+      "audit_notes": "Byte, masked, broadcast and signed Q8 semantics with typed output conversion.",
       "backend": "cvextra",
       "baseline_group": "A2",
       "ci_status": "verified",
@@ -12209,14 +12209,14 @@
       "id": "SYM-468",
       "kernel_level": "L4",
       "kind": "operator",
-      "missing_obligations": [
-        "public_python_ipc_contract_refinement"
-      ],
+      "missing_obligations": [],
       "negative_controls": [
         "wrong_float_min",
         "wrong_min_lane"
       ],
-      "public_api_level": "L0",
+      "public_api_level": "L4",
+      "public_ci_status": "pending",
+      "public_spec_ref": "verification/mixed-contract.md",
       "python_module": "rattlecv._imgproc",
       "rattle_impl_ref": "vision/src/lib.rt::elemwise_f64",
       "required_obligations": [
@@ -13787,7 +13787,7 @@
       "spec_ref": null
     },
     "subtract": {
-      "audit_notes": "Op 192 sub 1: arith_f64 with separately rounded IEEE operations modulo NaN payloads. Op 71 saturating_sub_simd_u8 and masked op 156 sub 1.",
+      "audit_notes": "Byte, masked, broadcast and signed Q8 semantics with typed output conversion.",
       "backend": "cvextra",
       "baseline_group": "A2",
       "ci_status": "verified",
@@ -13796,13 +13796,13 @@
       "id": "SYM-527",
       "kernel_level": "L4",
       "kind": "operator",
-      "missing_obligations": [
-        "public_python_ipc_contract_refinement"
-      ],
+      "missing_obligations": [],
       "negative_controls": [
         "wrong_ieee_difference"
       ],
-      "public_api_level": "L0",
+      "public_api_level": "L4",
+      "public_ci_status": "pending",
+      "public_spec_ref": "verification/mixed-contract.md",
       "python_module": "rattlecv._imgproc",
       "rattle_impl_ref": "vision/src/lib.rt::elemwise_f64",
       "required_obligations": [

@@ -6,9 +6,9 @@
 
 | 固定范围 | 已验收的完整契约 | 待验收 | 距目标还差 |
 |---|---:|---:|---:|
-| 非 Python 组合算子 | 22/266（8.27%） | 12 | 244 |
-| 全部算子 | 28/312（8.97%） | 12 | 284 |
-| 全部公开符号 | 131/551（23.77%） | 12 | 420 |
+| 非 Python 组合算子 | 22/266（8.27%） | 19 | 244 |
+| 全部算子 | 28/312（8.97%） | 19 | 284 |
+| 全部公开符号 | 131/551（23.77%） | 19 | 420 |
 
 三个范围逐层包含，不能相加。待验收项仍计入缺口。只有公开接口的完整契约通过验收，才计入已验收列。
 
@@ -16,7 +16,7 @@
 
 | 契约类型 | 已验收 | 待验收 |
 |---|---:|---:|
-| 非组合算子 | 22/266 | 12 |
+| 非组合算子 | 22/266 | 19 |
 | Python 组合算子 | 6/46 | 0 |
 | 常量 | 87/163 | 0 |
 | 类 | 4/33 | 0 |
@@ -24,11 +24,11 @@
 | 调试 | 0/8 | 0 |
 | 管理接口 | 3/3 | 0 |
 
-**待验收算子**　`compare_mask`、`crop_roi`、`divide`、`flip`、`gaussian_blur_3x3`、`magnitude`、`multiply`、`patch_nans`、`rotate`、`scale_add`、`sqrt`、`threshold_binary`
+**待验收算子**　`absdiff`、`add`、`add_weighted`、`compare_mask`、`convert_scale_abs`、`crop_roi`、`divide`、`flip`、`gaussian_blur_3x3`、`magnitude`、`multiply`、`patch_nans`、`pixel_max`、`pixel_min`、`rotate`、`scale_add`、`sqrt`、`subtract`、`threshold_binary`
 
 内核功能证明已验收 **43/266**。这项单独统计，不直接计入上方三个目标。
 
-**已有内核证明、尚未验收公开契约的算子共 21 项**，其中 12 项待验收。
+**已有内核证明、尚未验收公开契约的算子共 21 项**，其中 19 项待验收。
 
 <details><summary>展开优先处理的算子名单</summary>
 
@@ -37,6 +37,8 @@
 </details>
 
 <!-- public-coverage:end -->
+
+混合算术 7 项已接入[分路径契约](../verification/mixed-contract.md)，本地 Linux 148 次对照通过，等待全量 CI。
 
 [浮点逐元素契约](../verification/float-contract.md)覆盖乘法、除法、缩放加法、向量模长、平方根、NaN 替换和比较掩码。核对广播索引、舍入顺序和除法阈值，不保证算术结果的 NaN 载荷。10 个错误变体和 100 个 Linux 用例均已检查。
 
