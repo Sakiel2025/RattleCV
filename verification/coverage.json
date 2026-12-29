@@ -16,13 +16,13 @@
       "total": 551
     },
     "public_complete_pending": {
-      "passed": 24,
-      "ratio": 0.043557,
+      "passed": 20,
+      "ratio": 0.036298,
       "total": 551
     },
     "public_complete_verified": {
-      "passed": 132,
-      "ratio": 0.239564,
+      "passed": 136,
+      "ratio": 0.246824,
       "total": 551
     },
     "total_live_exports": 551
@@ -40,13 +40,13 @@
         "total": 551
       },
       "public_complete_pending": {
-        "passed": 24,
-        "ratio": 0.043557,
+        "passed": 20,
+        "ratio": 0.036298,
         "total": 551
       },
       "public_complete_verified": {
-        "passed": 132,
-        "ratio": 0.239564,
+        "passed": 136,
+        "ratio": 0.246824,
         "total": 551
       }
     },
@@ -62,13 +62,13 @@
         "total": 312
       },
       "public_complete_pending": {
-        "passed": 24,
-        "ratio": 0.076923,
+        "passed": 20,
+        "ratio": 0.064103,
         "total": 312
       },
       "public_complete_verified": {
-        "passed": 29,
-        "ratio": 0.092949,
+        "passed": 33,
+        "ratio": 0.105769,
         "total": 312
       }
     },
@@ -84,13 +84,13 @@
         "total": 266
       },
       "public_complete_pending": {
-        "passed": 24,
-        "ratio": 0.090226,
+        "passed": 20,
+        "ratio": 0.075188,
         "total": 266
       },
       "public_complete_verified": {
-        "passed": 23,
-        "ratio": 0.086466,
+        "passed": 27,
+        "ratio": 0.101504,
         "total": 266
       }
     }
@@ -222,21 +222,17 @@
     "add_weighted",
     "compare_mask",
     "convert_scale_abs",
-    "crop_roi",
     "detect",
     "divide",
-    "flip",
     "magnitude",
     "multiply",
     "nms",
     "patch_nans",
     "pixel_max",
     "pixel_min",
-    "rotate",
     "scale_add",
     "sqrt",
-    "subtract",
-    "threshold_binary"
+    "subtract"
   ],
   "public_complete_verified_symbols": [
     "CMP_EQ",
@@ -343,11 +339,13 @@
     "command",
     "conv3x3_i32",
     "count_non_zero",
+    "crop_roi",
     "current_ui_framework",
     "dilate_3x3",
     "diou_above",
     "encode",
     "erode_3x3",
+    "flip",
     "gaussian_blur_3x3",
     "get_optimal_dft_size",
     "get_trackbar_pos",
@@ -364,11 +362,13 @@
     "poll_key",
     "rect32_iou_above",
     "rgb_to_gray",
+    "rotate",
     "save_window_parameters",
     "set_mouse_callback",
     "sobel_mag_3x3",
     "soft_nms_score",
     "swap_rb",
+    "threshold_binary",
     "wait_key",
     "wait_key_ex"
   ],

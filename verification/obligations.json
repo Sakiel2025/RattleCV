@@ -6906,7 +6906,9 @@
         "wrong_crop_roi"
       ],
       "public_api_level": "L4",
-      "public_ci_status": "pending",
+      "public_ci_status": "verified",
+      "public_revision": "23cf4eaf82d5bd6f9c3fd97fec6e5cb44ce894af",
+      "public_run_id": 52452096033,
       "public_spec_ref": "verification/planes-contract.md",
       "python_module": "rattlecv._imgproc",
       "rattle_impl_ref": "vision/src/lib.rt::copy_roi_u8",
@@ -9141,7 +9143,9 @@
         "wrong_flip_h"
       ],
       "public_api_level": "L4",
-      "public_ci_status": "pending",
+      "public_ci_status": "verified",
+      "public_revision": "23cf4eaf82d5bd6f9c3fd97fec6e5cb44ce894af",
+      "public_run_id": 52452096033,
       "public_spec_ref": "verification/planes-contract.md",
       "python_module": "rattlecv._imgproc",
       "rattle_impl_ref": "vision/src/lib.rt::flip_h_hwc3",
@@ -12939,7 +12943,9 @@
         "wrong_rot90_cw"
       ],
       "public_api_level": "L4",
-      "public_ci_status": "pending",
+      "public_ci_status": "verified",
+      "public_revision": "23cf4eaf82d5bd6f9c3fd97fec6e5cb44ce894af",
+      "public_run_id": 52452096033,
       "public_spec_ref": "verification/planes-contract.md",
       "python_module": "rattlecv._imgproc",
       "rattle_impl_ref": "vision/src/lib.rt::rotate_90_cw_hwc3",
@@ -13987,7 +13993,9 @@
         "wrong_thresh_simd"
       ],
       "public_api_level": "L4",
-      "public_ci_status": "pending",
+      "public_ci_status": "verified",
+      "public_revision": "23cf4eaf82d5bd6f9c3fd97fec6e5cb44ce894af",
+      "public_run_id": 52452096033,
       "public_spec_ref": "verification/planes-contract.md",
       "python_module": "rattlecv._imgproc",
       "rattle_impl_ref": "vision/src/lib.rt::threshold_binary_simd_u8",
