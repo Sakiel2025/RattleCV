@@ -6894,7 +6894,7 @@
       "spec_ref": null
     },
     "crop_roi": {
-      "audit_notes": "Phase 2 Batch 2: Complete L4 Pixels/roi_byte proofs for both copy_roi_u8 and copy_roi_u16 + wrong_crop_roi negative control. Python/IPC wrapper still unproved.",
+      "audit_notes": "Byte and word planes, interleaved channels, explicit frame decoding and universal index mapping. See planes-contract.md for stride and transport scope.",
       "backend": "cvextra",
       "baseline_group": "A2",
       "ci_status": "verified",
@@ -6903,13 +6903,13 @@
       "id": "SYM-276",
       "kernel_level": "L4",
       "kind": "operator",
-      "missing_obligations": [
-        "public_python_ipc_contract_refinement"
-      ],
+      "missing_obligations": [],
       "negative_controls": [
         "wrong_crop_roi"
       ],
-      "public_api_level": "L0",
+      "public_api_level": "L4",
+      "public_ci_status": "pending",
+      "public_spec_ref": "verification/planes-contract.md",
       "python_module": "rattlecv._imgproc",
       "rattle_impl_ref": "vision/src/lib.rt::copy_roi_u8",
       "required_obligations": [
@@ -9129,7 +9129,7 @@
       "spec_ref": null
     },
     "flip": {
-      "audit_notes": "Phase 2 Batch 3: Complete L4 pixel/channel proofs across all Rattle paths (flip_h_gray, flip_v_gray, flip_h_hwc3, flip_v_hwc3, flip_h_u16, flip_v_u16) + wrong_flip_h negative control. Python/IPC wrapper still unproved.",
+      "audit_notes": "Byte and word planes, interleaved channels, explicit frame decoding and universal index mapping. See planes-contract.md for stride and transport scope.",
       "backend": "cvextra",
       "baseline_group": "A1",
       "ci_status": "verified",
@@ -9138,13 +9138,13 @@
       "id": "SYM-357",
       "kernel_level": "L4",
       "kind": "operator",
-      "missing_obligations": [
-        "public_python_ipc_contract_refinement"
-      ],
+      "missing_obligations": [],
       "negative_controls": [
         "wrong_flip_h"
       ],
-      "public_api_level": "L0",
+      "public_api_level": "L4",
+      "public_ci_status": "pending",
+      "public_spec_ref": "verification/planes-contract.md",
       "python_module": "rattlecv._imgproc",
       "rattle_impl_ref": "vision/src/lib.rt::flip_h_hwc3",
       "required_obligations": [
@@ -12925,7 +12925,7 @@
       "spec_ref": null
     },
     "rotate": {
-      "audit_notes": "Phase 2 Batch 3: Complete L4 pixel/channel proofs across all Rattle paths (rotate_90_cw/ccw/180 gray, HWC3, and u16) + wrong_rot90_cw negative control. Python/IPC wrapper still unproved.",
+      "audit_notes": "Byte and word planes, interleaved channels, explicit frame decoding and universal index mapping. See planes-contract.md for stride and transport scope.",
       "backend": "cvextra",
       "baseline_group": "A1",
       "ci_status": "verified",
@@ -12934,13 +12934,13 @@
       "id": "SYM-494",
       "kernel_level": "L4",
       "kind": "operator",
-      "missing_obligations": [
-        "public_python_ipc_contract_refinement"
-      ],
+      "missing_obligations": [],
       "negative_controls": [
         "wrong_rot90_cw"
       ],
-      "public_api_level": "L0",
+      "public_api_level": "L4",
+      "public_ci_status": "pending",
+      "public_spec_ref": "verification/planes-contract.md",
       "python_module": "rattlecv._imgproc",
       "rattle_impl_ref": "vision/src/lib.rt::rotate_90_cw_hwc3",
       "required_obligations": [
@@ -13973,7 +13973,7 @@
       "spec_ref": null
     },
     "threshold_binary": {
-      "audit_notes": "Phase 2 Batch 7: complete L4 proof across all 3 dispatch paths: gray scalar (threshold_binary_gray), uint16 (threshold_binary_u16), and AVX2 u8x32 SIMD + scalar tail (threshold_binary_simd_u8), with wrong_thresh_simd negative control.",
+      "audit_notes": "Byte and word planes, interleaved channels, explicit frame decoding and universal index mapping. See planes-contract.md for stride and transport scope.",
       "backend": "cvextra",
       "baseline_group": "A1",
       "ci_status": "verified",
@@ -13982,13 +13982,13 @@
       "id": "SYM-534",
       "kernel_level": "L4",
       "kind": "operator",
-      "missing_obligations": [
-        "public_python_ipc_contract_refinement"
-      ],
+      "missing_obligations": [],
       "negative_controls": [
         "wrong_thresh_simd"
       ],
-      "public_api_level": "L0",
+      "public_api_level": "L4",
+      "public_ci_status": "pending",
+      "public_spec_ref": "verification/planes-contract.md",
       "python_module": "rattlecv._imgproc",
       "rattle_impl_ref": "vision/src/lib.rt::threshold_binary_simd_u8",
       "required_obligations": [

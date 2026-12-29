@@ -158,6 +158,7 @@ def main():
         ("planar", "PLANAR_PROOF window_frames 4 16"),
         ("conv", "CONV_PROOF signed_taps 1 4"),
         ("gauss", "GAUSS_PROOF stencil 1 5"),
+        ("planes", "PLANES_PROOF image_maps 4 8"),
         ("options", "OPTIONS_PROOF dispatch 13 13"),
         ("localui", "LOCALUI_PROOF queue_snapshot 5 9"),
         ("rect16", "RECT16_PROOF optional_rect 2 4"),
@@ -184,6 +185,8 @@ def main():
                 require(logs["verify"].count("CONV_LINUX 146") == 1, "Missing signed convolution checks")
             if backend == "gauss":
                 require(logs["verify"].count("GAUSS_LINUX 216") == 1, "Missing Gaussian checks")
+            if backend == "planes":
+                require(logs["verify"].count("PLANES_LINUX 1440") == 1, "Missing image plane checks")
             if backend == "morph":
                 require(logs["verify"].count("MORPH_LINUX 11907") == 1, "Missing morphology checks")
             if backend == "rect16":

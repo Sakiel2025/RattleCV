@@ -131,6 +131,27 @@ def compute_coverage(rect42_digest=None) -> tuple[dict, list[str]]:
     import fixed_proof
     fixed_digest = fixed_proof.verify()
     print("FIXED_PROOF one_shot 5 11 " + fixed_digest)
+    import planes_proof
+    planes_digest = planes_proof.verify(planar_digest)
+    print("PLANES_PROOF image_maps 4 8 " + planes_digest)
+    native_contracts = {
+        "rect32_iou_above": ("rect42", rect42_digest, ["inclusive_rect32_iou"],
+                             "vision/specs/Lib.antt::rect32_iou_above_spec")
+    }
+    for module, checksum in [
+        (fixed_proof, fixed_digest), (rect16_proof, rect16_digest),
+        (array_proof, array_digest), (bitwise_proof, bitwise_digest),
+        (lookup_proof, lookup_digest), (gray_proof, gray_digest),
+        (planar_proof, planar_digest), (conv_proof, conv_digest),
+        (gauss_proof, gauss_digest), (planes_proof, planes_digest),
+    ]:
+        backend = module.__name__.split(".")[-1].removesuffix("_proof")
+        if set(module.CONTROLS) != set(module.SPECS):
+            raise ValueError(f"Incomplete native specification list for {backend}")
+        for symbol, labels in module.CONTROLS.items():
+            if symbol in native_contracts:
+                raise ValueError(f"Duplicate native contract for {symbol}")
+            native_contracts[symbol] = backend, checksum, labels, module.SPECS[symbol]
     import localui_proof
     localui_digest = localui_proof.verify()
     print("LOCALUI_PROOF queue_snapshot 5 9 " + localui_digest)
@@ -299,42 +320,8 @@ def compute_coverage(rect42_digest=None) -> tuple[dict, list[str]]:
             and ob.get("complete_path_inventory")
             and not ob.get("missing_obligations")
         ):
-            if (name == "rect32_iou_above" or name in fixed_proof.CONTROLS
-                    or name in rect16_proof.CONTROLS or name in array_proof.CONTROLS
-                    or name in bitwise_proof.CONTROLS or name in lookup_proof.CONTROLS
-                    or name in gray_proof.CONTROLS or name in planar_proof.CONTROLS
-                    or name in conv_proof.CONTROLS or name in gauss_proof.CONTROLS):
-                if name in gauss_proof.CONTROLS:
-                    backend, digest = "gauss", gauss_digest
-                    controls, spec = gauss_proof.CONTROLS[name], gauss_proof.SPECS[name]
-                elif name in conv_proof.CONTROLS:
-                    backend, digest = "conv", conv_digest
-                    controls, spec = conv_proof.CONTROLS[name], conv_proof.SPECS[name]
-                elif name in planar_proof.CONTROLS:
-                    backend, digest = "planar", planar_digest
-                    controls, spec = planar_proof.CONTROLS[name], planar_proof.SPECS[name]
-                elif name in gray_proof.CONTROLS:
-                    backend, digest = "gray", gray_digest
-                    controls, spec = gray_proof.CONTROLS[name], gray_proof.SPECS[name]
-                elif name in lookup_proof.CONTROLS:
-                    backend, digest = "lookup", lookup_digest
-                    controls, spec = lookup_proof.CONTROLS[name], lookup_proof.SPECS[name]
-                elif name in bitwise_proof.CONTROLS:
-                    backend, digest = "bitwise", bitwise_digest
-                    controls, spec = bitwise_proof.CONTROLS[name], bitwise_proof.SPECS[name]
-                elif name in array_proof.CONTROLS:
-                    backend, digest = "array", array_digest
-                    controls, spec = array_proof.CONTROLS[name], array_proof.SPECS[name]
-                elif name in rect16_proof.CONTROLS:
-                    backend, digest = "rect16", rect16_digest
-                    controls, spec = rect16_proof.CONTROLS[name], rect16_proof.SPECS[name]
-                elif name in fixed_proof.CONTROLS:
-                    backend, digest = "fixed", fixed_digest
-                    controls, spec = fixed_proof.CONTROLS[name], fixed_proof.SPECS[name]
-                else:
-                    backend, digest = "rect42", rect42_digest
-                    controls = ["inclusive_rect32_iou"]
-                    spec = "vision/specs/Lib.antt::rect32_iou_above_spec"
+            if name in native_contracts:
+                backend, digest, controls, spec = native_contracts[name]
                 if (ob.get("required_obligations") != ["independent_math_spec",
                         "kernel_L4_functional_proof", "dedicated_negative_control",
                         "public_python_ipc_contract_refinement"]
