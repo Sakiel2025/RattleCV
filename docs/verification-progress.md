@@ -22,13 +22,13 @@ Runs #139–144 succeeded. [Run #144](https://github.com/Sakiel2025/RattleCV/act
 
 | Frozen set | Accepted public contracts | Pending | Remaining |
 |---|---:|---:|---:|
-| Non-composite operators | 5/266 (1.88%) | 16 | 261 |
-| All operators | 11/312 (3.53%) | 16 | 301 |
-| All public symbols | 114/551 (20.69%) | 16 | 437 |
+| Non-composite operators | 5/266 (1.88%) | 17 | 261 |
+| All operators | 11/312 (3.53%) | 17 | 301 |
+| All public symbols | 114/551 (20.69%) | 17 | 437 |
 
 | Contract family | Accepted | Pending |
 |---|---:|---:|
-| Non-composite operators | 5/266 | 16 |
+| Non-composite operators | 5/266 | 17 |
 | Python operators | 6/46 | 0 |
 | Constants | 87/163 | 0 |
 | Classes | 4/33 | 0 |
@@ -39,6 +39,8 @@ Runs #139–144 succeeded. [Run #144](https://github.com/Sakiel2025/RattleCV/act
 Public evidence runs  [52073753176](https://github.com/Sakiel2025/RattleCV/actions/runs/52073753176) (1) · [52108904262](https://github.com/Sakiel2025/RattleCV/actions/runs/52108904262) (4) · [52205880189](https://github.com/Sakiel2025/RattleCV/actions/runs/52205880189) (8) · [52267887232](https://github.com/Sakiel2025/RattleCV/actions/runs/52267887232) (10) · [52305660340](https://github.com/Sakiel2025/RattleCV/actions/runs/52305660340) (91)
 
 <!-- public-coverage:end -->
+
+Run #150 was cancelled during negative shard 8. No contracts were accepted from it. [Signed 3x3 correlation](../verification/conv-contract.md) adds four mutations and 146 Linux cases.
 
 [Run #149](https://github.com/Sakiel2025/RattleCV/actions/runs/52305660340) requalified 87 constants and four Python operators. Changes to the test inputs require a newer run for 12 contracts plus four new neighborhood operations.
 

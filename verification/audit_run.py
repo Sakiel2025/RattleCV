@@ -156,6 +156,7 @@ def main():
         ("lookup", "LOOKUP_PROOF table_address 2 5"),
         ("gray", "GRAY_PROOF luma_weights 1 7"),
         ("planar", "PLANAR_PROOF window_frames 4 16"),
+        ("conv", "CONV_PROOF signed_taps 1 4"),
         ("options", "OPTIONS_PROOF dispatch 13 13"),
         ("localui", "LOCALUI_PROOF queue_snapshot 5 9"),
         ("rect16", "RECT16_PROOF optional_rect 2 4"),
@@ -178,6 +179,8 @@ def main():
                 require(logs["verify"].count("GRAY_LINUX 84") == 1, "Missing gray checks")
             if backend == "planar":
                 require(logs["verify"].count("PLANAR_LINUX 345") == 1, "Missing planar checks")
+            if backend == "conv":
+                require(logs["verify"].count("CONV_LINUX 146") == 1, "Missing signed convolution checks")
             if backend == "morph":
                 require(logs["verify"].count("MORPH_LINUX 11907") == 1, "Missing morphology checks")
             if backend == "rect16":

@@ -6,9 +6,9 @@
 
 | 固定范围 | 已验收的完整契约 | 待验收 | 距目标还差 |
 |---|---:|---:|---:|
-| 非 Python 组合算子 | 5/266（1.88%） | 16 | 261 |
-| 全部算子 | 11/312（3.53%） | 16 | 301 |
-| 全部公开符号 | 114/551（20.69%） | 16 | 437 |
+| 非 Python 组合算子 | 5/266（1.88%） | 17 | 261 |
+| 全部算子 | 11/312（3.53%） | 17 | 301 |
+| 全部公开符号 | 114/551（20.69%） | 17 | 437 |
 
 三个范围逐层包含，不能相加。待验收项仍计入缺口。只有公开接口的完整契约通过验收，才计入已验收列。
 
@@ -16,7 +16,7 @@
 
 | 契约类型 | 已验收 | 待验收 |
 |---|---:|---:|
-| 非组合算子 | 5/266 | 16 |
+| 非组合算子 | 5/266 | 17 |
 | Python 组合算子 | 6/46 | 0 |
 | 常量 | 87/163 | 0 |
 | 类 | 4/33 | 0 |
@@ -24,11 +24,11 @@
 | 调试 | 0/8 | 0 |
 | 管理接口 | 3/3 | 0 |
 
-**待验收算子**　`bitwise_and`、`bitwise_not`、`bitwise_or`、`bitwise_xor`、`box_blur_3x3`、`clip_rect`、`count_non_zero`、`dilate_3x3`、`erode_3x3`、`in_range`、`letterbox_unmap_rect`、`lut`、`rect32_iou_above`、`rgb_to_gray`、`sobel_mag_3x3`、`swap_rb`
+**待验收算子**　`bitwise_and`、`bitwise_not`、`bitwise_or`、`bitwise_xor`、`box_blur_3x3`、`clip_rect`、`conv3x3_i32`、`count_non_zero`、`dilate_3x3`、`erode_3x3`、`in_range`、`letterbox_unmap_rect`、`lut`、`rect32_iou_above`、`rgb_to_gray`、`sobel_mag_3x3`、`swap_rb`
 
 内核功能证明已验收 **43/266**。这项单独统计，不直接计入上方三个目标。
 
-**已有内核证明、尚未验收公开契约的算子共 38 项**，其中 16 项待验收。
+**已有内核证明、尚未验收公开契约的算子共 38 项**，其中 17 项待验收。
 
 <details><summary>展开优先处理的算子名单</summary>
 
@@ -37,6 +37,8 @@
 </details>
 
 <!-- public-coverage:end -->
+
+[第 150 轮](https://github.com/Sakiel2025/RattleCV/actions/runs/52307377026)的负向分片 8 被取消，整轮不计入验收。新增的 [3×3 整数相关契约](../verification/conv-contract.md)检查系数顺序、边缘清零、有符号解码及范围。4 个错误变体均被拒绝，146 个 Linux 用例通过。
 
 **第 149 轮复核**　[全量运行](https://github.com/Sakiel2025/RattleCV/actions/runs/52305660340)恢复验收 87 个常量和 4 个 Python 组合算子。随后的测试文件变更影响了 12 项证明摘要，连同 4 个新增邻域算子共 16 项，须按更新后的提交验收。
 

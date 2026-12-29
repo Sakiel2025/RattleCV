@@ -6302,7 +6302,7 @@
       "spec_ref": null
     },
     "conv3x3_i32": {
-      "audit_notes": "Phase 2 Batch 1: Audited existing PixelsI32 / conv3x3_i32 proof in vision/proofs/Lib.antt and added dedicated wrong_conv3x3 negative control.",
+      "audit_notes": "Nine signed int16 taps, zero border, row-major cross-correlation and signed int32 response on little-endian Linux.",
       "backend": "cvextra",
       "baseline_group": "A2",
       "ci_status": "verified",
@@ -6311,13 +6311,13 @@
       "id": "SYM-255",
       "kernel_level": "L4",
       "kind": "operator",
-      "missing_obligations": [
-        "public_python_ipc_contract_refinement"
-      ],
+      "missing_obligations": [],
       "negative_controls": [
         "wrong_conv3x3"
       ],
-      "public_api_level": "L0",
+      "public_api_level": "L4",
+      "public_ci_status": "pending",
+      "public_spec_ref": "verification/conv-contract.md",
       "python_module": "rattlecv._imgproc",
       "rattle_impl_ref": "vision/src/lib.rt::conv3x3_image_i32",
       "required_obligations": [
