@@ -16,13 +16,13 @@
       "total": 551
     },
     "public_complete_pending": {
-      "passed": 19,
-      "ratio": 0.034483,
+      "passed": 18,
+      "ratio": 0.032668,
       "total": 551
     },
     "public_complete_verified": {
-      "passed": 131,
-      "ratio": 0.23775,
+      "passed": 132,
+      "ratio": 0.239564,
       "total": 551
     },
     "total_live_exports": 551
@@ -40,13 +40,13 @@
         "total": 551
       },
       "public_complete_pending": {
-        "passed": 19,
-        "ratio": 0.034483,
+        "passed": 18,
+        "ratio": 0.032668,
         "total": 551
       },
       "public_complete_verified": {
-        "passed": 131,
-        "ratio": 0.23775,
+        "passed": 132,
+        "ratio": 0.239564,
         "total": 551
       }
     },
@@ -62,13 +62,13 @@
         "total": 312
       },
       "public_complete_pending": {
-        "passed": 19,
-        "ratio": 0.060897,
+        "passed": 18,
+        "ratio": 0.057692,
         "total": 312
       },
       "public_complete_verified": {
-        "passed": 28,
-        "ratio": 0.089744,
+        "passed": 29,
+        "ratio": 0.092949,
         "total": 312
       }
     },
@@ -84,13 +84,13 @@
         "total": 266
       },
       "public_complete_pending": {
-        "passed": 19,
-        "ratio": 0.071429,
+        "passed": 18,
+        "ratio": 0.067669,
         "total": 266
       },
       "public_complete_verified": {
-        "passed": 22,
-        "ratio": 0.082707,
+        "passed": 23,
+        "ratio": 0.086466,
         "total": 266
       }
     }
@@ -216,7 +216,6 @@
     "crop_roi",
     "divide",
     "flip",
-    "gaussian_blur_3x3",
     "magnitude",
     "multiply",
     "patch_nans",
@@ -338,6 +337,7 @@
     "diou_above",
     "encode",
     "erode_3x3",
+    "gaussian_blur_3x3",
     "get_optimal_dft_size",
     "get_trackbar_pos",
     "get_window_image_rect",

@@ -9227,7 +9227,9 @@
         "wrong_gaussian_hwc3"
       ],
       "public_api_level": "L4",
-      "public_ci_status": "pending",
+      "public_ci_status": "verified",
+      "public_revision": "65a197d933b7557c96e878f4a93a001784698818",
+      "public_run_id": 52449230476,
       "public_spec_ref": "verification/gauss-contract.md",
       "python_module": "rattlecv._imgproc",
       "rattle_impl_ref": "vision/src/lib.rt::gaussian_blur_3x3_hwc3",
