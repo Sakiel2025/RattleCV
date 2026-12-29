@@ -15605,7 +15605,8 @@ pub fn masked_calc_hist_u8(
     while i < n {
         let mv = at_u8(mask, i);
         if mv != 0 {
-            let b = at_u8(src, i) as usize;
+            let bv = at_u8(src, i);
+            let b = bv as usize;
             let cur = hist[b];
             prove! { cur ≤ i };
             hist[b] = cur + 1;

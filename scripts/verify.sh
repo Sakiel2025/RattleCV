@@ -187,7 +187,7 @@ if [[ ${1:-} == --negative || ${1:-} == --negative-only ]]; then
     reject wrong_mean_std_dev '/pub fn mean_std_dev_u8(/,/^}/s/sum_sq += v \* v;/sum_sq += v;/' 'theorem:mean_std_dev_u8-loop-i-preserved' vision vision
     reject wrong_masked_stats '/pub fn masked_stats_gray(/,/^}/s/sum_sq += v64 \* v64;/sum_sq += v64;/' 'theorem:masked_stats_gray-loop-x-preserved' vision vision
     reject wrong_calc_hist_bin '/pub fn calc_hist_u8(/,/^}/s/let v = src\[i\] as usize;/let v = (255 - src[i]) as usize;/' 'theorem:calc_hist_u8-loop-i-preserved' vision vision
-    reject wrong_masked_calc_hist '/pub fn masked_calc_hist_u8(/,/^}/s/let b = at_u8(src, i) as usize;/let b = (255 - at_u8(src, i)) as usize;/' 'theorem:masked_calc_hist_u8-loop-i-preserved' vision vision
+    reject wrong_masked_calc_hist '/pub fn masked_calc_hist_u8(/,/^}/s/let b = bv as usize;/let b = (255 - bv) as usize;/' 'theorem:masked_calc_hist_u8-loop-i-preserved' vision vision
     (( count > 0 )) || exit 1
     echo "Negative shard $shard/$shards: $count of $index controls"
 fi

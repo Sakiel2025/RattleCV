@@ -2215,7 +2215,7 @@ unfolding sum_sq_prefix
 sum_sq_prefix_step src i = grind
 
 pub mean_std_dev_u8-loop-i-init {𝓁} : needs.mean_std_dev_u8-loop-i-init-goal {𝓁}
-unfolding sum_prefix, sum_sq_prefix
+unfolding sum_prefix sum_sq_prefix
 mean_std_dev_u8-loop-i-init h = (omega, omega, omega, refl, refl)
 
 pub mean_std_dev_u8-loop-i-preserved {𝓁} : needs.mean_std_dev_u8-loop-i-preserved-goal {𝓁}
@@ -2256,7 +2256,7 @@ masked_cnt_zero mask (suc m) k hk hz =
     ]
 
 pub masked_stats_gray-loop-y-init {𝓁} : needs.masked_stats_gray-loop-y-init-goal {𝓁}
-unfolding masked_cnt_prefix, masked_sum_prefix, masked_sum_sq_prefix
+unfolding masked_cnt_prefix masked_sum_prefix masked_sum_sq_prefix
 masked_stats_gray-loop-y-init h = (omega, omega, omega, omega, refl, refl, refl, λ hpos. absurd (omega only hpos))
 
 pub masked_stats_gray-loop-x-preserved {𝓁} : needs.masked_stats_gray-loop-x-preserved-goal {𝓁}
@@ -2348,7 +2348,7 @@ masked_calc_hist_u8-loop-z-preserved h =
          ])
 
 pub masked_calc_hist_u8-loop-i-init {𝓁} : needs.masked_calc_hist_u8-loop-i-init-goal {𝓁}
-unfolding masked_cnt_prefix, masked_hist_bin_prefix
+unfolding masked_cnt_prefix masked_hist_bin_prefix
 masked_calc_hist_u8-loop-i-init h =
     (omega, h.loop-z.invariant.1, h.loop-z.invariant.2,
      sum_zeros h.loop-z.hist 256 (λ j hj. h.loop-z.invariant.3 j omega),
@@ -2356,7 +2356,7 @@ masked_calc_hist_u8-loop-i-init h =
 
 pub masked_calc_hist_u8-prove {𝓁} : needs.masked_calc_hist_u8-prove-goal {𝓁}
 masked_calc_hist_u8-prove h =
-    let le = elem_le_sum h.loop-i.hist 256 h.if-mv-ne0.at_u8-b.result omega in
+    let le = elem_le_sum h.loop-i.hist 256 h.b.result omega in
     let bound = masked_cnt_le h.args.mask.now h.loop-i.i in
     grind (le, bound, h.loop-i.invariant.3, get_elem?-eq-get_or {A = ℕ} _ 0)
 
@@ -2365,13 +2365,13 @@ masked_calc_hist_u8-loop-i-preserved h =
     let hcstep = masked_cnt_step h.args.mask.now h.loop-i.i in
     elim h.if-mv-ne0.branch [
         inl taken ↦
-            let hs = sum_set_inc h.loop-i.hist 256 taken.at_u8-b.result omega omega in
+            let hs = sum_set_inc h.loop-i.hist 256 taken.b.result omega omega in
             (omega, grind length-set, refl,
              grind (hs, hcstep, h.loop-i.invariant.3, get_elem?-eq-get_or {A = ℕ} _ 0),
              λ b hb.
                  let hstep = masked_hist_bin_step h.args.src.now h.args.mask.now h.loop-i.i b in
                  let old = h.loop-i.invariant.4 b hb in
-                 let cases : (b ≡ taken.at_u8-b.result) ⊎ ((b < taken.at_u8-b.result) ⊎ (taken.at_u8-b.result < b)) = omega in
+                 let cases : (b ≡ taken.b.result) ⊎ ((b < taken.b.result) ⊎ (taken.b.result < b)) = omega in
                  elim cases [
                      inl same ↦ grind (hstep, old, same, get_or-set_same, get_elem?-eq-get_or {A = ℕ} _ 0)
                    | inr neq ↦
