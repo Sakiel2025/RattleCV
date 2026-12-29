@@ -178,6 +178,7 @@ def main():
         ("pipeline", "PIPELINE_PROOF single_frame 2 8"),
         ("accum", "ACCUM_PROOF rounded_expression 4 4"),
         ("layout", "LAYOUT_PROOF channel_maps 9 9"),
+        ("order", "ORDER_PROOF axis_order 5 5"),
         ("options", "OPTIONS_PROOF dispatch 13 13"),
         ("localui", "LOCALUI_PROOF queue_snapshot 5 9"),
         ("rect16", "RECT16_PROOF optional_rect 2 4"),
@@ -218,6 +219,8 @@ def main():
                 require(logs["verify"].count("ACCUM_LINUX 84") == 1, "Missing accum checks")
             if backend == "layout":
                 require(logs["verify"].count("LAYOUT_LINUX 92") == 1, "Missing layout checks")
+            if backend == "order":
+                require(logs["verify"].count("ORDER_LINUX 141") == 1, "Missing order checks")
             if backend == "morph":
                 require(logs["verify"].count("MORPH_LINUX 11907") == 1, "Missing morphology checks")
             if backend == "rect16":

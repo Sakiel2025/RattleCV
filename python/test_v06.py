@@ -1696,6 +1696,11 @@ def test_batch1_cpu_issues_parity():
         assert rcv.reduce_arg_max(a, axis=1).tolist() == [3, 3, 3]
         assert rcv.sort(np.array([[3, 1, 2]]), descending=True).tolist() == [[3, 2, 1]]
         assert rcv.sort_idx(np.array([[3, 1, 2]])).tolist() == [[1, 2, 0]]
+        for dtype in (np.int8, np.uint8, np.int16, np.uint16, np.int32, np.uint32, np.int64, np.uint64):
+            info = np.iinfo(dtype)
+            values = np.array([info.min, info.max, info.max, 1], dtype=dtype)
+            assert rcv.sort_idx(values, descending=True).tolist() == [1, 2, 3, 0]
+        assert rcv.sort_idx([False, True, True], descending=True).tolist() == [1, 2, 0]
 
         # Parity fixes: WARP_INVERSE_MAP, pyr_up dstsize, erode/dilate iterations, threshold uint16 & float OTSU
         M_shift = np.array([[1.0, 0.0, 1.0], [0.0, 1.0, 0.0]], dtype=np.float64)
@@ -2112,6 +2117,7 @@ if __name__ == "__main__":
     import runpy
     from pathlib import Path
     verification_dir = Path(__file__).resolve().parents[1] / "verification"
+    runpy.run_path(str(verification_dir / "order_linux.py"))["run"]()
     runpy.run_path(str(verification_dir / "layout_linux.py"))["run"]()
     runpy.run_path(str(verification_dir / "accum_linux.py"))["run"]()
     runpy.run_path(str(verification_dir / "pipeline_linux.py"))["run"]()

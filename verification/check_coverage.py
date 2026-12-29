@@ -186,6 +186,9 @@ def compute_coverage(rect42_digest=None) -> tuple[dict, list[str]]:
     import layout_proof
     layout_digest = layout_proof.verify()
     print("LAYOUT_PROOF channel_maps 9 9 " + layout_digest)
+    import order_proof
+    order_digest = order_proof.verify()
+    print("ORDER_PROOF axis_order 5 5 " + order_digest)
     import clipline_proof
     clipline_digest = clipline_proof.verify()
     print("CLIPLINE_PROOF interval 1 4 " + clipline_digest)
@@ -370,10 +373,13 @@ def compute_coverage(rect42_digest=None) -> tuple[dict, list[str]]:
                 public_verified.add(name)
                 continue
             required = ["public_contract_spec_and_verification"]
-            if name in scalar_proof.CONTROLS or name in batch_proof.CONTROLS or name in clipline_proof.CONTROLS or name in layout_proof.CONTROLS:
+            if name in scalar_proof.CONTROLS or name in batch_proof.CONTROLS or name in clipline_proof.CONTROLS or name in order_proof.CONTROLS or name in layout_proof.CONTROLS:
                 if name in layout_proof.CONTROLS:
                     contract, digest = "layout", layout_digest
                     controls = layout_proof.CONTROLS[name]
+                elif name in order_proof.CONTROLS:
+                    contract, digest = "order", order_digest
+                    controls = order_proof.CONTROLS[name]
                 elif name in clipline_proof.CONTROLS:
                     contract, digest = "clipline", clipline_digest
                     controls = clipline_proof.CONTROLS[name]

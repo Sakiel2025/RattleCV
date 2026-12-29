@@ -43,6 +43,12 @@ def render(cov, zh):
         members = {n for n, ob in obligations.items() if ob["baseline_group"] in
                    (("A1", "A2") if key == "A" else (key,))}
         rows.append(f"| {labels[0 if zh else 1]} | {len(accepted & members)}/{len(members)} | {len(awaiting & members)} |")
+    renewed = sorted(n for n in awaiting if obligations[n]["spec_ref"] in
+                     ("verification/options-contract.md", "verification/scalar-contract.md"))
+    if renewed:
+        rows += ["", (f"其中 {len(renewed)} 项因排序修复涉及共享模块而重验，已包含在待验收数中。" if zh else
+                     f"Pending includes {len(renewed)} rechecks after the shared sorting module changed."),
+                 "", ", ".join(f"`{name}`" for name in renewed)]
     if zh:
         pending_ops = sorted(n for n in awaiting if obligations[n]["baseline_group"] in ("A1", "A2", "B"))
         if pending_ops:

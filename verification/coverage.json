@@ -16,13 +16,13 @@
       "total": 551
     },
     "public_complete_pending": {
-      "passed": 29,
-      "ratio": 0.052632,
+      "passed": 50,
+      "ratio": 0.090744,
       "total": 551
     },
     "public_complete_verified": {
-      "passed": 136,
-      "ratio": 0.246824,
+      "passed": 120,
+      "ratio": 0.217786,
       "total": 551
     },
     "total_live_exports": 551
@@ -40,13 +40,13 @@
         "total": 551
       },
       "public_complete_pending": {
-        "passed": 29,
-        "ratio": 0.052632,
+        "passed": 50,
+        "ratio": 0.090744,
         "total": 551
       },
       "public_complete_verified": {
-        "passed": 136,
-        "ratio": 0.246824,
+        "passed": 120,
+        "ratio": 0.217786,
         "total": 551
       }
     },
@@ -62,13 +62,13 @@
         "total": 312
       },
       "public_complete_pending": {
-        "passed": 29,
-        "ratio": 0.092949,
+        "passed": 37,
+        "ratio": 0.11859,
         "total": 312
       },
       "public_complete_verified": {
-        "passed": 33,
-        "ratio": 0.105769,
+        "passed": 30,
+        "ratio": 0.096154,
         "total": 312
       }
     },
@@ -107,13 +107,13 @@
       "total": 33
     },
     "C_constant_pending": {
-      "passed": 0,
-      "ratio": 0.0,
+      "passed": 13,
+      "ratio": 0.079755,
       "total": 163
     },
     "C_constant_verified": {
-      "passed": 87,
-      "ratio": 0.533742,
+      "passed": 74,
+      "ratio": 0.453988,
       "total": 163
     },
     "C_debug_pending": {
@@ -213,6 +213,19 @@
   },
   "negative_controls_registered": 70,
   "public_complete_pending_symbols": [
+    "CMP_EQ",
+    "CMP_GE",
+    "CMP_GT",
+    "CMP_LE",
+    "CMP_LT",
+    "CMP_NE",
+    "REDUCE_AVG",
+    "REDUCE_MAX",
+    "REDUCE_MIN",
+    "REDUCE_SUM",
+    "ROTATE_180",
+    "ROTATE_90_CLOCKWISE",
+    "ROTATE_90_COUNTERCLOCKWISE",
     "absdiff",
     "accumulate",
     "accumulate_product",
@@ -220,11 +233,15 @@
     "accumulate_weighted",
     "add",
     "add_weighted",
+    "check_range",
     "compare_mask",
     "convert_scale_abs",
     "detect",
     "divide",
     "extract_channel",
+    "get_optimal_dft_size",
+    "have_image_reader",
+    "have_image_writer",
     "hconcat",
     "insert_channel",
     "magnitude",
@@ -235,8 +252,12 @@
     "patch_nans",
     "pixel_max",
     "pixel_min",
+    "reduce_arg_max",
+    "reduce_arg_min",
     "repeat",
     "scale_add",
+    "sort",
+    "sort_idx",
     "split",
     "sqrt",
     "subtract",
@@ -244,12 +265,6 @@
     "vconcat"
   ],
   "public_complete_verified_symbols": [
-    "CMP_EQ",
-    "CMP_GE",
-    "CMP_GT",
-    "CMP_LE",
-    "CMP_LT",
-    "CMP_NE",
     "COLORMAP_AUTUMN",
     "COLORMAP_BONE",
     "COLORMAP_CIVIDIS",
@@ -328,13 +343,6 @@
     "MORPH_RECT",
     "MORPH_TOPHAT",
     "NonFreeAlgorithmError",
-    "REDUCE_AVG",
-    "REDUCE_MAX",
-    "REDUCE_MIN",
-    "REDUCE_SUM",
-    "ROTATE_180",
-    "ROTATE_90_CLOCKWISE",
-    "ROTATE_90_COUNTERCLOCKWISE",
     "adaptive_classify",
     "algorithm_info",
     "bilinear_q8",
@@ -356,13 +364,10 @@
     "erode_3x3",
     "flip",
     "gaussian_blur_3x3",
-    "get_optimal_dft_size",
     "get_trackbar_pos",
     "get_window_image_rect",
     "get_window_property",
     "giou_above",
-    "have_image_reader",
-    "have_image_writer",
     "in_range",
     "letterbox_unmap_rect",
     "list_algorithms",

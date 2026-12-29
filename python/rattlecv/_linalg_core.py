@@ -543,6 +543,12 @@ def sort_idx(src, axis=-1, descending=False):
     """Return sorted indices along axis (int32)."""
     np = _import_numpy()
     arr = np.asarray(src)
-    idx = np.argsort(-arr if descending else arr, axis=int(axis), kind="stable")
+    # Reverse before and after stable sorting so ties keep their original order.
+    axis = int(axis)
+    if descending:
+        backward = np.argsort(np.flip(arr, axis=axis), axis=axis, kind="stable")
+        idx = arr.shape[axis] - 1 - np.flip(backward, axis=axis)
+    else:
+        idx = np.argsort(arr, axis=axis, kind="stable")
     return idx.astype(np.int32)
 
