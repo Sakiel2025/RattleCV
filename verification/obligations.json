@@ -5114,7 +5114,7 @@
       "audit_notes": "Separable window, Gabor kernel, elliptic polyline, polygon convexity, convexity defects, ArUco marker rendering and rectangle clustering conditional on NumPy primitives.",
       "backend": "python",
       "baseline_group": "B",
-      "ci_status": "pending",
+      "ci_status": "verified",
       "complete_path_inventory": true,
       "id": "SYM-212",
       "kernel_level": "L0",
@@ -5124,6 +5124,8 @@
         "aruco_border_offset"
       ],
       "public_api_level": "L4",
+      "public_revision": "18fd4fa984daa261220c334de67fa687a3bee66c",
+      "public_run_id": 52489967714,
       "python_module": "rattlecv._markers",
       "rattle_impl_ref": null,
       "required_obligations": [
@@ -5776,7 +5778,7 @@
       "audit_notes": "Epipolar lines, pinhole intrinsics, RQ projection decomposition, 4-DOF similarity RANSAC and Bouguet stereo rectification conditional on NumPy linear algebra and RNG primitives.",
       "backend": "python",
       "baseline_group": "B",
-      "ci_status": "pending",
+      "ci_status": "verified",
       "complete_path_inventory": true,
       "id": "SYM-235",
       "kernel_level": "L0",
@@ -5786,6 +5788,8 @@
         "fov_double_angle"
       ],
       "public_api_level": "L4",
+      "public_revision": "18fd4fa984daa261220c334de67fa687a3bee66c",
+      "public_run_id": 52489967714,
       "python_module": "rattlecv._calib3d",
       "rattle_impl_ref": null,
       "required_obligations": [
@@ -6186,7 +6190,7 @@
       "audit_notes": "Epipolar lines, pinhole intrinsics, RQ projection decomposition, 4-DOF similarity RANSAC and Bouguet stereo rectification conditional on NumPy linear algebra and RNG primitives.",
       "backend": "python",
       "baseline_group": "B",
-      "ci_status": "pending",
+      "ci_status": "verified",
       "complete_path_inventory": true,
       "id": "SYM-250",
       "kernel_level": "L0",
@@ -6196,6 +6200,8 @@
         "epiline_which_image"
       ],
       "public_api_level": "L4",
+      "public_revision": "18fd4fa984daa261220c334de67fa687a3bee66c",
+      "public_run_id": 52489967714,
       "python_module": "rattlecv._calib3d",
       "rattle_impl_ref": null,
       "required_obligations": [
@@ -6410,7 +6416,7 @@
       "audit_notes": "Separable window, Gabor kernel, elliptic polyline, polygon convexity, convexity defects, ArUco marker rendering and rectangle clustering conditional on NumPy primitives.",
       "backend": "python",
       "baseline_group": "B",
-      "ci_status": "pending",
+      "ci_status": "verified",
       "complete_path_inventory": true,
       "id": "SYM-258",
       "kernel_level": "L0",
@@ -6420,6 +6426,8 @@
         "defect_depth_scale"
       ],
       "public_api_level": "L4",
+      "public_revision": "18fd4fa984daa261220c334de67fa687a3bee66c",
+      "public_run_id": 52489967714,
       "python_module": "rattlecv._imgproc",
       "rattle_impl_ref": null,
       "required_obligations": [
@@ -6711,7 +6719,7 @@
       "audit_notes": "Separable window, Gabor kernel, elliptic polyline, polygon convexity, convexity defects, ArUco marker rendering and rectangle clustering conditional on NumPy primitives.",
       "backend": "python",
       "baseline_group": "B",
-      "ci_status": "pending",
+      "ci_status": "verified",
       "complete_path_inventory": true,
       "id": "SYM-269",
       "kernel_level": "L0",
@@ -6721,6 +6729,8 @@
         "hanning_order"
       ],
       "public_api_level": "L4",
+      "public_revision": "18fd4fa984daa261220c334de67fa687a3bee66c",
+      "public_run_id": 52489967714,
       "python_module": "rattlecv._imgproc",
       "rattle_impl_ref": null,
       "required_obligations": [
@@ -7260,7 +7270,7 @@
       "audit_notes": "Epipolar lines, pinhole intrinsics, RQ projection decomposition, 4-DOF similarity RANSAC and Bouguet stereo rectification conditional on NumPy linear algebra and RNG primitives.",
       "backend": "python",
       "baseline_group": "B",
-      "ci_status": "pending",
+      "ci_status": "verified",
       "complete_path_inventory": true,
       "id": "SYM-289",
       "kernel_level": "L0",
@@ -7270,6 +7280,8 @@
         "rq_det_fix"
       ],
       "public_api_level": "L4",
+      "public_revision": "18fd4fa984daa261220c334de67fa687a3bee66c",
+      "public_run_id": 52489967714,
       "python_module": "rattlecv._calib3d",
       "rattle_impl_ref": null,
       "required_obligations": [
@@ -8080,7 +8092,7 @@
       "audit_notes": "Separable window, Gabor kernel, elliptic polyline, polygon convexity, convexity defects, ArUco marker rendering and rectangle clustering conditional on NumPy primitives.",
       "backend": "python",
       "baseline_group": "B",
-      "ci_status": "pending",
+      "ci_status": "verified",
       "complete_path_inventory": true,
       "id": "SYM-319",
       "kernel_level": "L0",
@@ -8090,6 +8102,8 @@
         "ellipse_missing_end"
       ],
       "public_api_level": "L4",
+      "public_revision": "18fd4fa984daa261220c334de67fa687a3bee66c",
+      "public_run_id": 52489967714,
       "python_module": "rattlecv._imgproc",
       "rattle_impl_ref": null,
       "required_obligations": [
@@ -8523,7 +8537,7 @@
       "audit_notes": "Epipolar lines, pinhole intrinsics, RQ projection decomposition, 4-DOF similarity RANSAC and Bouguet stereo rectification conditional on NumPy linear algebra and RNG primitives.",
       "backend": "python",
       "baseline_group": "B",
-      "ci_status": "pending",
+      "ci_status": "verified",
       "complete_path_inventory": true,
       "id": "SYM-335",
       "kernel_level": "L0",
@@ -8533,6 +8547,8 @@
         "similarity_skew_sign"
       ],
       "public_api_level": "L4",
+      "public_revision": "18fd4fa984daa261220c334de67fa687a3bee66c",
+      "public_run_id": 52489967714,
       "python_module": "rattlecv._calib3d",
       "rattle_impl_ref": null,
       "required_obligations": [
@@ -9301,7 +9317,7 @@
       "audit_notes": "Separable window, Gabor kernel, elliptic polyline, polygon convexity, convexity defects, ArUco marker rendering and rectangle clustering conditional on NumPy primitives.",
       "backend": "python",
       "baseline_group": "B",
-      "ci_status": "pending",
+      "ci_status": "verified",
       "complete_path_inventory": true,
       "id": "SYM-363",
       "kernel_level": "L0",
@@ -9311,6 +9327,8 @@
         "gabor_rotation_sign"
       ],
       "public_api_level": "L4",
+      "public_revision": "18fd4fa984daa261220c334de67fa687a3bee66c",
+      "public_run_id": 52489967714,
       "python_module": "rattlecv._imgproc",
       "rattle_impl_ref": null,
       "required_obligations": [
@@ -9383,7 +9401,7 @@
       "audit_notes": "Epipolar lines, pinhole intrinsics, RQ projection decomposition, 4-DOF similarity RANSAC and Bouguet stereo rectification conditional on NumPy linear algebra and RNG primitives.",
       "backend": "python",
       "baseline_group": "B",
-      "ci_status": "pending",
+      "ci_status": "verified",
       "complete_path_inventory": true,
       "id": "SYM-366",
       "kernel_level": "L0",
@@ -9393,6 +9411,8 @@
         "alpha_scale_sign"
       ],
       "public_api_level": "L4",
+      "public_revision": "18fd4fa984daa261220c334de67fa687a3bee66c",
+      "public_run_id": 52489967714,
       "python_module": "rattlecv._calib3d",
       "rattle_impl_ref": null,
       "required_obligations": [
@@ -9707,7 +9727,7 @@
       "audit_notes": "Separable window, Gabor kernel, elliptic polyline, polygon convexity, convexity defects, ArUco marker rendering and rectangle clustering conditional on NumPy primitives.",
       "backend": "python",
       "baseline_group": "B",
-      "ci_status": "pending",
+      "ci_status": "verified",
       "complete_path_inventory": true,
       "id": "SYM-378",
       "kernel_level": "L0",
@@ -9717,6 +9737,8 @@
         "group_threshold_strict"
       ],
       "public_api_level": "L4",
+      "public_revision": "18fd4fa984daa261220c334de67fa687a3bee66c",
+      "public_run_id": 52489967714,
       "python_module": "rattlecv._features_ext",
       "rattle_impl_ref": null,
       "required_obligations": [
@@ -10556,7 +10578,7 @@
       "audit_notes": "Separable window, Gabor kernel, elliptic polyline, polygon convexity, convexity defects, ArUco marker rendering and rectangle clustering conditional on NumPy primitives.",
       "backend": "python",
       "baseline_group": "B",
-      "ci_status": "pending",
+      "ci_status": "verified",
       "complete_path_inventory": true,
       "id": "SYM-409",
       "kernel_level": "L0",
@@ -10566,6 +10588,8 @@
         "convex_sign_check"
       ],
       "public_api_level": "L4",
+      "public_revision": "18fd4fa984daa261220c334de67fa687a3bee66c",
+      "public_run_id": 52489967714,
       "python_module": "rattlecv._imgproc",
       "rattle_impl_ref": null,
       "required_obligations": [
@@ -13724,7 +13748,7 @@
       "audit_notes": "Epipolar lines, pinhole intrinsics, RQ projection decomposition, 4-DOF similarity RANSAC and Bouguet stereo rectification conditional on NumPy linear algebra and RNG primitives.",
       "backend": "python",
       "baseline_group": "B",
-      "ci_status": "pending",
+      "ci_status": "verified",
       "complete_path_inventory": true,
       "id": "SYM-525",
       "kernel_level": "L0",
@@ -13734,6 +13758,8 @@
         "stereo_baseline_sign"
       ],
       "public_api_level": "L4",
+      "public_revision": "18fd4fa984daa261220c334de67fa687a3bee66c",
+      "public_run_id": 52489967714,
       "python_module": "rattlecv._video_photo",
       "rattle_impl_ref": null,
       "required_obligations": [
