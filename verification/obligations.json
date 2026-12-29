@@ -5565,32 +5565,29 @@
       "spec_ref": "docs/bytetrack-contract.md"
     },
     "calc_back_project": {
-      "audit_notes": "Pending Phase 1-7 formal audit and proof.",
+      "audit_notes": "Channel and axis reductions, mask semantics, histogram selection and centered similarity conditional on NumPy primitives.",
       "backend": "python",
       "baseline_group": "B",
       "ci_status": "pending",
-      "complete_path_inventory": false,
+      "complete_path_inventory": true,
       "id": "SYM-229",
       "kernel_level": "L0",
       "kind": "operator",
-      "missing_obligations": [
-        "independent_math_spec",
-        "kernel_L4_functional_proof",
-        "dedicated_negative_control",
-        "public_python_ipc_contract_refinement"
+      "missing_obligations": [],
+      "negative_controls": [
+        "upper_bin"
       ],
-      "negative_controls": [],
-      "public_api_level": "L0",
+      "public_api_level": "L4",
       "python_module": "rattlecv._imgproc",
       "rattle_impl_ref": null,
       "required_obligations": [
         "independent_math_spec",
-        "kernel_L4_functional_proof",
+        "python_functional_derivation",
         "dedicated_negative_control",
-        "public_python_ipc_contract_refinement"
+        "public_export_binding"
       ],
-      "reviewed_spec": false,
-      "spec_ref": null
+      "reviewed_spec": true,
+      "spec_ref": "verification/stats-contract.md"
     },
     "calc_covar_matrix": {
       "audit_notes": "Pending Phase 1-7 formal audit and proof.",
@@ -6059,32 +6056,29 @@
       "spec_ref": null
     },
     "compare_hist": {
-      "audit_notes": "Pending Phase 1-7 formal audit and proof.",
+      "audit_notes": "Channel and axis reductions, mask semantics, histogram selection and centered similarity conditional on NumPy primitives.",
       "backend": "python",
       "baseline_group": "B",
       "ci_status": "pending",
-      "complete_path_inventory": false,
+      "complete_path_inventory": true,
       "id": "SYM-247",
       "kernel_level": "L0",
       "kind": "operator",
-      "missing_obligations": [
-        "independent_math_spec",
-        "kernel_L4_functional_proof",
-        "dedicated_negative_control",
-        "public_python_ipc_contract_refinement"
+      "missing_obligations": [],
+      "negative_controls": [
+        "intersection"
       ],
-      "negative_controls": [],
-      "public_api_level": "L0",
+      "public_api_level": "L4",
       "python_module": "rattlecv._imgproc",
       "rattle_impl_ref": null,
       "required_obligations": [
         "independent_math_spec",
-        "kernel_L4_functional_proof",
+        "python_functional_derivation",
         "dedicated_negative_control",
-        "public_python_ipc_contract_refinement"
+        "public_export_binding"
       ],
-      "reviewed_spec": false,
-      "spec_ref": null
+      "reviewed_spec": true,
+      "spec_ref": "verification/stats-contract.md"
     },
     "compare_mask": {
       "audit_notes": "Broadcast index projection and binary64 routes under the public array semantics. Arithmetic NaN payloads unspecified.",
@@ -6171,32 +6165,29 @@
       "spec_ref": null
     },
     "compute_ecc": {
-      "audit_notes": "Pending Phase 1-7 formal audit and proof.",
+      "audit_notes": "Channel and axis reductions, mask semantics, histogram selection and centered similarity conditional on NumPy primitives.",
       "backend": "python",
       "baseline_group": "B",
       "ci_status": "pending",
-      "complete_path_inventory": false,
+      "complete_path_inventory": true,
       "id": "SYM-251",
       "kernel_level": "L0",
       "kind": "operator",
-      "missing_obligations": [
-        "independent_math_spec",
-        "kernel_L4_functional_proof",
-        "dedicated_negative_control",
-        "public_python_ipc_contract_refinement"
+      "missing_obligations": [],
+      "negative_controls": [
+        "uncentered"
       ],
-      "negative_controls": [],
-      "public_api_level": "L0",
+      "public_api_level": "L4",
       "python_module": "rattlecv._video_photo",
       "rattle_impl_ref": null,
       "required_obligations": [
         "independent_math_spec",
-        "kernel_L4_functional_proof",
+        "python_functional_derivation",
         "dedicated_negative_control",
-        "public_python_ipc_contract_refinement"
+        "public_export_binding"
       ],
-      "reviewed_spec": false,
-      "spec_ref": null
+      "reviewed_spec": true,
+      "spec_ref": "verification/stats-contract.md"
     },
     "connected_components": {
       "audit_notes": "Pending Phase 1-7 formal audit and proof.",
@@ -10991,32 +10982,29 @@
       "spec_ref": null
     },
     "mean": {
-      "audit_notes": "Pending Phase 1-7 formal audit and proof.",
+      "audit_notes": "Channel and axis reductions, mask semantics, histogram selection and centered similarity conditional on NumPy primitives.",
       "backend": "python",
       "baseline_group": "B",
       "ci_status": "pending",
-      "complete_path_inventory": false,
+      "complete_path_inventory": true,
       "id": "SYM-426",
       "kernel_level": "L0",
       "kind": "operator",
-      "missing_obligations": [
-        "independent_math_spec",
-        "kernel_L4_functional_proof",
-        "dedicated_negative_control",
-        "public_python_ipc_contract_refinement"
+      "missing_obligations": [],
+      "negative_controls": [
+        "empty_mask"
       ],
-      "negative_controls": [],
-      "public_api_level": "L0",
+      "public_api_level": "L4",
       "python_module": "rattlecv._linalg_core",
       "rattle_impl_ref": null,
       "required_obligations": [
         "independent_math_spec",
-        "kernel_L4_functional_proof",
+        "python_functional_derivation",
         "dedicated_negative_control",
-        "public_python_ipc_contract_refinement"
+        "public_export_binding"
       ],
-      "reviewed_spec": false,
-      "spec_ref": null
+      "reviewed_spec": true,
+      "spec_ref": "verification/stats-contract.md"
     },
     "mean_shift": {
       "audit_notes": "Pending Phase 1-7 formal audit and proof.",
@@ -11594,32 +11582,29 @@
       "spec_ref": "verification/capability-contract.md"
     },
     "norm": {
-      "audit_notes": "Pending Phase 1-7 formal audit and proof.",
+      "audit_notes": "Channel and axis reductions, mask semantics, histogram selection and centered similarity conditional on NumPy primitives.",
       "backend": "python",
       "baseline_group": "B",
       "ci_status": "pending",
-      "complete_path_inventory": false,
+      "complete_path_inventory": true,
       "id": "SYM-448",
       "kernel_level": "L0",
       "kind": "operator",
-      "missing_obligations": [
-        "independent_math_spec",
-        "kernel_L4_functional_proof",
-        "dedicated_negative_control",
-        "public_python_ipc_contract_refinement"
+      "missing_obligations": [],
+      "negative_controls": [
+        "wrong_distance"
       ],
-      "negative_controls": [],
-      "public_api_level": "L0",
+      "public_api_level": "L4",
       "python_module": "rattlecv._linalg_core",
       "rattle_impl_ref": null,
       "required_obligations": [
         "independent_math_spec",
-        "kernel_L4_functional_proof",
+        "python_functional_derivation",
         "dedicated_negative_control",
-        "public_python_ipc_contract_refinement"
+        "public_export_binding"
       ],
-      "reviewed_spec": false,
-      "spec_ref": null
+      "reviewed_spec": true,
+      "spec_ref": "verification/stats-contract.md"
     },
     "normalize": {
       "audit_notes": "Pending Phase 1-7 formal audit and proof.",
@@ -12510,32 +12495,29 @@
       "spec_ref": "vision/specs/Lib.antt::rect32_iou_above_spec"
     },
     "reduce": {
-      "audit_notes": "Pending Phase 1-7 formal audit and proof.",
+      "audit_notes": "Channel and axis reductions, mask semantics, histogram selection and centered similarity conditional on NumPy primitives.",
       "backend": "python",
       "baseline_group": "B",
       "ci_status": "pending",
-      "complete_path_inventory": false,
+      "complete_path_inventory": true,
       "id": "SYM-481",
       "kernel_level": "L0",
       "kind": "operator",
-      "missing_obligations": [
-        "independent_math_spec",
-        "kernel_L4_functional_proof",
-        "dedicated_negative_control",
-        "public_python_ipc_contract_refinement"
+      "missing_obligations": [],
+      "negative_controls": [
+        "wrong_axis"
       ],
-      "negative_controls": [],
-      "public_api_level": "L0",
+      "public_api_level": "L4",
       "python_module": "rattlecv._linalg_core",
       "rattle_impl_ref": null,
       "required_obligations": [
         "independent_math_spec",
-        "kernel_L4_functional_proof",
+        "python_functional_derivation",
         "dedicated_negative_control",
-        "public_python_ipc_contract_refinement"
+        "public_export_binding"
       ],
-      "reviewed_spec": false,
-      "spec_ref": null
+      "reviewed_spec": true,
+      "spec_ref": "verification/stats-contract.md"
     },
     "reduce_arg_max": {
       "audit_notes": "Stable index permutation, first extrema and C-order range witness using NumPy semantics.",
@@ -13739,32 +13721,29 @@
       "spec_ref": "vision/specs/Lib.antt::arith_sample"
     },
     "sum_elems": {
-      "audit_notes": "Pending Phase 1-7 formal audit and proof.",
+      "audit_notes": "Channel and axis reductions, mask semantics, histogram selection and centered similarity conditional on NumPy primitives.",
       "backend": "python",
       "baseline_group": "B",
       "ci_status": "pending",
-      "complete_path_inventory": false,
+      "complete_path_inventory": true,
       "id": "SYM-528",
       "kernel_level": "L0",
       "kind": "operator",
-      "missing_obligations": [
-        "independent_math_spec",
-        "kernel_L4_functional_proof",
-        "dedicated_negative_control",
-        "public_python_ipc_contract_refinement"
+      "missing_obligations": [],
+      "negative_controls": [
+        "channel_limit"
       ],
-      "negative_controls": [],
-      "public_api_level": "L0",
+      "public_api_level": "L4",
       "python_module": "rattlecv._linalg_core",
       "rattle_impl_ref": null,
       "required_obligations": [
         "independent_math_spec",
-        "kernel_L4_functional_proof",
+        "python_functional_derivation",
         "dedicated_negative_control",
-        "public_python_ipc_contract_refinement"
+        "public_export_binding"
       ],
-      "reviewed_spec": false,
-      "spec_ref": null
+      "reviewed_spec": true,
+      "spec_ref": "verification/stats-contract.md"
     },
     "svd": {
       "audit_notes": "Pending Phase 1-7 formal audit and proof.",

@@ -16,8 +16,8 @@
       "total": 551
     },
     "public_complete_pending": {
-      "passed": 56,
-      "ratio": 0.101633,
+      "passed": 63,
+      "ratio": 0.114338,
       "total": 551
     },
     "public_complete_verified": {
@@ -40,8 +40,8 @@
         "total": 551
       },
       "public_complete_pending": {
-        "passed": 56,
-        "ratio": 0.101633,
+        "passed": 63,
+        "ratio": 0.114338,
         "total": 551
       },
       "public_complete_verified": {
@@ -62,8 +62,8 @@
         "total": 312
       },
       "public_complete_pending": {
-        "passed": 43,
-        "ratio": 0.137821,
+        "passed": 50,
+        "ratio": 0.160256,
         "total": 312
       },
       "public_complete_verified": {
@@ -233,8 +233,11 @@
     "accumulate_weighted",
     "add",
     "add_weighted",
+    "calc_back_project",
     "check_range",
+    "compare_hist",
     "compare_mask",
+    "compute_ecc",
     "convert_scale_abs",
     "detect",
     "divide",
@@ -247,14 +250,17 @@
     "insert_channel",
     "invert_affine_transform",
     "magnitude",
+    "mean",
     "merge",
     "mix_channels",
     "multiply",
     "nms",
+    "norm",
     "patch_nans",
     "pixel_max",
     "pixel_min",
     "read_optical_flow",
+    "reduce",
     "reduce_arg_max",
     "reduce_arg_min",
     "repeat",
@@ -266,6 +272,7 @@
     "split",
     "sqrt",
     "subtract",
+    "sum_elems",
     "transpose",
     "vconcat",
     "write_optical_flow"

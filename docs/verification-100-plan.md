@@ -7,8 +7,8 @@
 | 固定范围 | 已验收的完整契约 | 待验收 | 距目标还差 |
 |---|---:|---:|---:|
 | 非 Python 组合算子 | 27/266（10.15%） | 20 | 239 |
-| 全部算子 | 30/312（9.62%） | 43 | 282 |
-| 全部公开符号 | 120/551（21.78%） | 56 | 431 |
+| 全部算子 | 30/312（9.62%） | 50 | 282 |
+| 全部公开符号 | 120/551（21.78%） | 63 | 431 |
 
 三个范围逐层包含，不能相加。待验收项仍计入缺口。只有公开接口的完整契约通过验收，才计入已验收列。
 
@@ -17,7 +17,7 @@
 | 契约类型 | 已验收 | 待验收 |
 |---|---:|---:|
 | 非组合算子 | 27/266 | 20 |
-| Python 组合算子 | 3/46 | 23 |
+| Python 组合算子 | 3/46 | 30 |
 | 常量 | 74/163 | 13 |
 | 类 | 4/33 | 0 |
 | 图形界面 | 9/32 | 0 |
@@ -28,7 +28,7 @@
 
 `CMP_EQ`, `CMP_GE`, `CMP_GT`, `CMP_LE`, `CMP_LT`, `CMP_NE`, `REDUCE_AVG`, `REDUCE_MAX`, `REDUCE_MIN`, `REDUCE_SUM`, `ROTATE_180`, `ROTATE_90_CLOCKWISE`, `ROTATE_90_COUNTERCLOCKWISE`, `get_optimal_dft_size`, `have_image_reader`, `have_image_writer`
 
-**待验收算子**　`absdiff`、`accumulate`、`accumulate_product`、`accumulate_square`、`accumulate_weighted`、`add`、`add_weighted`、`check_range`、`compare_mask`、`convert_scale_abs`、`detect`、`divide`、`extract_channel`、`get_optimal_dft_size`、`have_image_reader`、`have_image_writer`、`hconcat`、`images_from_blob`、`insert_channel`、`invert_affine_transform`、`magnitude`、`merge`、`mix_channels`、`multiply`、`nms`、`patch_nans`、`pixel_max`、`pixel_min`、`read_optical_flow`、`reduce_arg_max`、`reduce_arg_min`、`repeat`、`reproject_image_to_3d`、`sampson_distance`、`scale_add`、`sort`、`sort_idx`、`split`、`sqrt`、`subtract`、`transpose`、`vconcat`、`write_optical_flow`
+**待验收算子**　`absdiff`、`accumulate`、`accumulate_product`、`accumulate_square`、`accumulate_weighted`、`add`、`add_weighted`、`calc_back_project`、`check_range`、`compare_hist`、`compare_mask`、`compute_ecc`、`convert_scale_abs`、`detect`、`divide`、`extract_channel`、`get_optimal_dft_size`、`have_image_reader`、`have_image_writer`、`hconcat`、`images_from_blob`、`insert_channel`、`invert_affine_transform`、`magnitude`、`mean`、`merge`、`mix_channels`、`multiply`、`nms`、`norm`、`patch_nans`、`pixel_max`、`pixel_min`、`read_optical_flow`、`reduce`、`reduce_arg_max`、`reduce_arg_min`、`repeat`、`reproject_image_to_3d`、`sampson_distance`、`scale_add`、`sort`、`sort_idx`、`split`、`sqrt`、`subtract`、`sum_elems`、`transpose`、`vconcat`、`write_optical_flow`
 
 内核功能证明已验收 **43/266**。这项单独统计，不直接计入上方三个目标。
 
@@ -189,6 +189,8 @@ coverage(S) = count(s in S where passed(s)) / size(S)
 原始基线中的 29 是旧注册表标签数。第 121 轮的 28 是通过审查的内核项数，分母为 266 或 312。第 132 轮比第 121 轮多 15 项已验收内核证明。内核或验证脚本变更后，历史证据只适用于原提交，[自动生成的覆盖率报告](../verification/reports/latest.md)已匹配第 132 轮的验证输入。
 
 ### 各批验证范围
+
+[统计与直方图契约](../verification/stats-contract.md)覆盖 7 项。核对归约轴、掩码、四通道截断、相关系数和直方图分箱。123 次 Linux 对照通过。
 
 [几何与图像批次契约](../verification/geometry-contract.md)核对通道坐标、仿射逆变换、Sampson 距离和三维重投影。28 次 Linux 对照通过。浮点矩阵求逆依赖 NumPy，不保证病态矩阵的统一误差界。
 
