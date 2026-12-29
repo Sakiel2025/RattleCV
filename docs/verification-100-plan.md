@@ -7,8 +7,8 @@
 | 固定范围 | 已验收的完整契约 | 待验收 | 距目标还差 |
 |---|---:|---:|---:|
 | 非 Python 组合算子 | 27/266（10.15%） | 20 | 239 |
-| 全部算子 | 30/312（9.62%） | 37 | 282 |
-| 全部公开符号 | 120/551（21.78%） | 50 | 431 |
+| 全部算子 | 30/312（9.62%） | 39 | 282 |
+| 全部公开符号 | 120/551（21.78%） | 52 | 431 |
 
 三个范围逐层包含，不能相加。待验收项仍计入缺口。只有公开接口的完整契约通过验收，才计入已验收列。
 
@@ -17,7 +17,7 @@
 | 契约类型 | 已验收 | 待验收 |
 |---|---:|---:|
 | 非组合算子 | 27/266 | 20 |
-| Python 组合算子 | 3/46 | 17 |
+| Python 组合算子 | 3/46 | 19 |
 | 常量 | 74/163 | 13 |
 | 类 | 4/33 | 0 |
 | 图形界面 | 9/32 | 0 |
@@ -28,7 +28,7 @@
 
 `CMP_EQ`, `CMP_GE`, `CMP_GT`, `CMP_LE`, `CMP_LT`, `CMP_NE`, `REDUCE_AVG`, `REDUCE_MAX`, `REDUCE_MIN`, `REDUCE_SUM`, `ROTATE_180`, `ROTATE_90_CLOCKWISE`, `ROTATE_90_COUNTERCLOCKWISE`, `get_optimal_dft_size`, `have_image_reader`, `have_image_writer`
 
-**待验收算子**　`absdiff`、`accumulate`、`accumulate_product`、`accumulate_square`、`accumulate_weighted`、`add`、`add_weighted`、`check_range`、`compare_mask`、`convert_scale_abs`、`detect`、`divide`、`extract_channel`、`get_optimal_dft_size`、`have_image_reader`、`have_image_writer`、`hconcat`、`insert_channel`、`magnitude`、`merge`、`mix_channels`、`multiply`、`nms`、`patch_nans`、`pixel_max`、`pixel_min`、`reduce_arg_max`、`reduce_arg_min`、`repeat`、`scale_add`、`sort`、`sort_idx`、`split`、`sqrt`、`subtract`、`transpose`、`vconcat`
+**待验收算子**　`absdiff`、`accumulate`、`accumulate_product`、`accumulate_square`、`accumulate_weighted`、`add`、`add_weighted`、`check_range`、`compare_mask`、`convert_scale_abs`、`detect`、`divide`、`extract_channel`、`get_optimal_dft_size`、`have_image_reader`、`have_image_writer`、`hconcat`、`insert_channel`、`magnitude`、`merge`、`mix_channels`、`multiply`、`nms`、`patch_nans`、`pixel_max`、`pixel_min`、`read_optical_flow`、`reduce_arg_max`、`reduce_arg_min`、`repeat`、`scale_add`、`sort`、`sort_idx`、`split`、`sqrt`、`subtract`、`transpose`、`vconcat`、`write_optical_flow`
 
 内核功能证明已验收 **43/266**。这项单独统计，不直接计入上方三个目标。
 
@@ -189,6 +189,8 @@ coverage(S) = count(s in S where passed(s)) / size(S)
 原始基线中的 29 是旧注册表标签数。第 121 轮的 28 是通过审查的内核项数，分母为 266 或 312。第 132 轮比第 121 轮多 15 项已验收内核证明。内核或验证脚本变更后，历史证据只适用于原提交，[自动生成的覆盖率报告](../verification/reports/latest.md)已匹配第 132 轮的验证输入。
 
 ### 各批验证范围
+
+[光流文件读写](../verification/flow-contract.md)核对宽高顺序、双分量字节地址和分块读取。非法维度在写入前拒绝，文件截断会引发 ValueError。35 次 Linux 对照通过。
 
 [排序与首个位置契约](../verification/order-contract.md)覆盖 5 项。修复降序索引在无符号零、有符号最小值和 NaN 上的顺序错误。141 次 Linux 对照通过。修改共享模块后，13 个选项常量和 3 个标量接口的旧验收记录需重新核验。
 

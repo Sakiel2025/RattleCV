@@ -12432,32 +12432,30 @@
       "spec_ref": null
     },
     "read_optical_flow": {
-      "audit_notes": "Pending Phase 1-7 formal audit and proof.",
+      "audit_notes": "Binary32 row order, signed dimensions, bounded prefix reads and error handling.",
       "backend": "python",
       "baseline_group": "B",
       "ci_status": "pending",
-      "complete_path_inventory": false,
+      "complete_path_inventory": true,
       "id": "SYM-478",
       "kernel_level": "L0",
       "kind": "operator",
-      "missing_obligations": [
-        "independent_math_spec",
-        "kernel_L4_functional_proof",
-        "dedicated_negative_control",
-        "public_python_ipc_contract_refinement"
+      "missing_obligations": [],
+      "negative_controls": [
+        "transpose_dimensions",
+        "skip_partial_chunk"
       ],
-      "negative_controls": [],
-      "public_api_level": "L0",
+      "public_api_level": "L4",
       "python_module": "rattlecv._video_photo",
       "rattle_impl_ref": null,
       "required_obligations": [
         "independent_math_spec",
-        "kernel_L4_functional_proof",
+        "python_functional_derivation",
         "dedicated_negative_control",
-        "public_python_ipc_contract_refinement"
+        "public_export_binding"
       ],
-      "reviewed_spec": false,
-      "spec_ref": null
+      "reviewed_spec": true,
+      "spec_ref": "verification/flow-contract.md"
     },
     "recover_pose": {
       "audit_notes": "Pending Phase 1-7 formal audit and proof.",
@@ -14341,32 +14339,30 @@
       "spec_ref": "vision/specs/Lib.antt::NonEmptyClusters"
     },
     "write_optical_flow": {
-      "audit_notes": "Pending Phase 1-7 formal audit and proof.",
+      "audit_notes": "Binary32 row order, signed dimensions, bounded prefix reads and error handling.",
       "backend": "python",
       "baseline_group": "B",
       "ci_status": "pending",
-      "complete_path_inventory": false,
+      "complete_path_inventory": true,
       "id": "SYM-550",
       "kernel_level": "L0",
       "kind": "operator",
-      "missing_obligations": [
-        "independent_math_spec",
-        "kernel_L4_functional_proof",
-        "dedicated_negative_control",
-        "public_python_ipc_contract_refinement"
+      "missing_obligations": [],
+      "negative_controls": [
+        "swap_dimensions",
+        "big_endian_payload"
       ],
-      "negative_controls": [],
-      "public_api_level": "L0",
+      "public_api_level": "L4",
       "python_module": "rattlecv._video_photo",
       "rattle_impl_ref": null,
       "required_obligations": [
         "independent_math_spec",
-        "kernel_L4_functional_proof",
+        "python_functional_derivation",
         "dedicated_negative_control",
-        "public_python_ipc_contract_refinement"
+        "public_export_binding"
       ],
-      "reviewed_spec": false,
-      "spec_ref": null
+      "reviewed_spec": true,
+      "spec_ref": "verification/flow-contract.md"
     },
     "ycrcb_to_rgb": {
       "audit_notes": "Pending Phase 1-7 formal audit and proof.",

@@ -62,6 +62,8 @@ def write_optical_flow(path, flow):
     h, w, c = fl.shape
     if c != 2:
         raise ValueError("flow must have shape (H, W, 2)")
+    if max(w, h) > 2147483647:
+        raise ValueError("flow dimensions exceed signed 32-bit range")
     with open(path, "wb") as f:
         f.write(b"PIEH")
         f.write(struct.pack("<2i", w, h))
@@ -75,8 +77,21 @@ def read_optical_flow(path):
         tag = f.read(4)
         if tag != b"PIEH":
             raise ValueError("invalid .flo header")
-        w, h = struct.unpack("<2i", f.read(8))
-        data = np.frombuffer(f.read(w * h * 8), dtype="<f4").reshape(h, w, 2).copy()
+        shape = f.read(8)
+        if len(shape) != 8:
+            raise ValueError("truncated .flo dimensions")
+        w, h = struct.unpack("<2i", shape)
+        if w < 0 or h < 0:
+            raise ValueError("negative .flo dimension")
+        remaining = w * h * 8
+        payload = bytearray()
+        while remaining:
+            chunk = f.read(min(remaining, 1048576))
+            if not chunk:
+                raise ValueError("truncated .flo data")
+            payload.extend(chunk)
+            remaining -= len(chunk)
+        data = np.frombuffer(payload, dtype="<f4").reshape(h, w, 2).copy()
     return data
 
 
