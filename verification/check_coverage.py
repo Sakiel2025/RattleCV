@@ -360,6 +360,7 @@ def compute_coverage(rect42_digest=None) -> tuple[dict, list[str]]:
                         or record.get("revision") != ob.get("public_revision")
                         or not re.fullmatch("[0-9a-f]{40}", record.get("revision", ""))
                         or not record.get("run_id")
+                        or (backend == "pipeline" and not re.fullmatch("[0-9a-f]{64}", record.get("cvpipe_sha256", "")))
                         or len(record.get("rect42_checks", [])) != 5
                         or not set(controls) <= set(record.get("labels", []))
                         or any(not re.fullmatch("[0-9a-f]{64}", record.get(key, ""))

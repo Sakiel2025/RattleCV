@@ -81,11 +81,25 @@ def audit(run, jobs, logs, revision, source):
             "shards": shards, "controls": len(labels)}
 
 
+def binary_identity(path, revision, cvextra):
+    """Check the exact single-revision verified-binaries artifact without extracting it."""
+    with zipfile.ZipFile(path) as archive:
+        names = ("cvpipe", "cvextra", "cvgui", "revision")
+        require(sorted(archive.namelist()) == sorted((*names, "SHA256SUMS")), "Unexpected binary archive")
+        require(archive.read("revision") == (revision + "\n").encode("ascii"), "Binary revision mismatch")
+        sums = {name: hashlib.sha256(archive.read(name)).hexdigest() for name in names}
+        manifest = "".join(f"{sums[name]}  {name}\n" for name in names)
+        require(archive.read("SHA256SUMS") == manifest.encode("ascii"), "Binary manifest mismatch")
+        require(sums["cvextra"] == cvextra, "Different verify job artifacts")
+        return sums["cvpipe"]
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     for name in ("run", "jobs", "archive"):
         parser.add_argument(name, type=Path)
     parser.add_argument("--revision", default="HEAD")
+    parser.add_argument("--binaries", type=Path, help="verified-binaries ZIP for cvpipe acceptance")
     args = parser.parse_args()
     revision = subprocess.check_output(["git", "rev-parse", "--verify", args.revision + "^{commit}"], text=True).strip()
     source = subprocess.check_output(["git", "show", revision + ":scripts/verify.sh"]).decode()
@@ -197,6 +211,8 @@ def main():
             if backend == "mixed":
                 require(logs["verify"].count("MIXED_LINUX 148") == 1, "Missing mixed checks")
             if backend == "pipeline":
+                if args.binaries:
+                    evidence["cvpipe_sha256"] = binary_identity(args.binaries, revision, evidence["cvextra_sha256"])
                 require(logs["verify"].count("PIPELINE_LINUX 102") == 1, "Missing pipeline checks")
             if backend == "accum":
                 require(logs["verify"].count("ACCUM_LINUX 84") == 1, "Missing accum checks")

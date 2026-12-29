@@ -110,6 +110,8 @@
 
 ## 5. 让 CI 根据证据计数
 
+验收 `detect` 和 `nms` 时，从同一次运行下载 `verified-binaries` 构建包并核对 GitHub 返回的压缩包摘要。向 `verification/accept_public.py` 传入 `--binaries <ZIP路径>`。脚本核对提交号、包内清单和已测试的 `cvextra` 摘要，并记录 `cvpipe` 摘要。缺包时这两项继续待验收。工作流仅保留构建包 3 天。
+
 保留现有 [Linux 工作流](../.github/workflows/verify.yml)。下载同一次全量运行的运行信息、作业信息和原始日志压缩包后，用以下命令预览符合条件的公开契约。加上 `--apply` 才会写入，写入后自动重新生成报告并校验增量。输入文件需从 GitHub 直接取得，脚本只核验一致性。
 
 ```text

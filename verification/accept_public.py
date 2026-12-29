@@ -33,13 +33,14 @@ def main():
         parser.add_argument(key, type=Path)
     parser.add_argument("--revision", required=True)
     parser.add_argument("--apply", action="store_true")
+    parser.add_argument("--binaries", type=Path, help="verified-binaries ZIP required for detect/nms")
     args = parser.parse_args()
     require(re.fullmatch("[a-f0-9]{7,40}", args.revision), "Use a commit hash")
     revision = run("git", "rev-parse", "--verify", args.revision+"^{commit}").strip()
     run("git", "merge-base", "--is-ancestor", revision, "HEAD")
     evidence = json.loads(run(sys.executable, "verification/audit_run.py",
                               args.run.resolve(), args.jobs.resolve(), args.archive.resolve(),
-                              "--revision", revision))
+                              "--revision", revision, *(["--binaries", args.binaries.resolve()] if args.binaries else [])))
     require(evidence["revision"] == revision, "Wrong audit revision")
     archived = json.loads(subprocess.check_output(
         ["git", "show", revision+":verification/obligations.json"], cwd=ROOT))["obligations"]
@@ -53,6 +54,9 @@ def main():
         entry = doc["obligations"][name]
         ref = entry.get("public_spec_ref", entry["spec_ref"])
         backend = re.fullmatch(r"verification/(\w+)-contract\.md", ref)[1]
+        if backend == "pipeline" and not evidence.get("cvpipe_sha256"):
+            print("No verified-binaries archive, keeping pending:", name)
+            continue
         digest = evidence.get(backend+"_digest")
         if not digest or entry != archived.get(name):
             continue
