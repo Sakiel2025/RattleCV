@@ -22,13 +22,13 @@ Runs #139–144 succeeded. [Run #144](https://github.com/Sakiel2025/RattleCV/act
 
 | Frozen set | Accepted public contracts | Pending | Remaining |
 |---|---:|---:|---:|
-| Non-composite operators | 5/266 (1.88%) | 18 | 261 |
-| All operators | 11/312 (3.53%) | 18 | 301 |
-| All public symbols | 114/551 (20.69%) | 18 | 437 |
+| Non-composite operators | 22/266 (8.27%) | 1 | 244 |
+| All operators | 28/312 (8.97%) | 1 | 284 |
+| All public symbols | 131/551 (23.77%) | 1 | 420 |
 
 | Contract family | Accepted | Pending |
 |---|---:|---:|
-| Non-composite operators | 5/266 | 18 |
+| Non-composite operators | 22/266 | 1 |
 | Python operators | 6/46 | 0 |
 | Constants | 87/163 | 0 |
 | Classes | 4/33 | 0 |
@@ -36,9 +36,11 @@ Runs #139–144 succeeded. [Run #144](https://github.com/Sakiel2025/RattleCV/act
 | Debug | 0/8 | 0 |
 | Registry queries | 3/3 | 0 |
 
-Public evidence runs  [52073753176](https://github.com/Sakiel2025/RattleCV/actions/runs/52073753176) (1) · [52108904262](https://github.com/Sakiel2025/RattleCV/actions/runs/52108904262) (4) · [52205880189](https://github.com/Sakiel2025/RattleCV/actions/runs/52205880189) (8) · [52267887232](https://github.com/Sakiel2025/RattleCV/actions/runs/52267887232) (10) · [52305660340](https://github.com/Sakiel2025/RattleCV/actions/runs/52305660340) (91)
+Public evidence runs  [52073753176](https://github.com/Sakiel2025/RattleCV/actions/runs/52073753176) (1) · [52108904262](https://github.com/Sakiel2025/RattleCV/actions/runs/52108904262) (4) · [52205880189](https://github.com/Sakiel2025/RattleCV/actions/runs/52205880189) (8) · [52267887232](https://github.com/Sakiel2025/RattleCV/actions/runs/52267887232) (10) · [52305660340](https://github.com/Sakiel2025/RattleCV/actions/runs/52305660340) (91) · [52445593112](https://github.com/Sakiel2025/RattleCV/actions/runs/52445593112) (17)
 
 <!-- public-coverage:end -->
+
+[Run #151](https://github.com/Sakiel2025/RattleCV/actions/runs/52445593112) accepted 17 operators, including three revalidations and 14 first-time approvals. This completes all 94 revalidations after the shared wrapper change.
 
 [Gaussian blur](../verification/gauss-contract.md) adds three boundary modes, five mutations and 216 Linux cases across three transport configurations.
 

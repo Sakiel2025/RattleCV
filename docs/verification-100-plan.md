@@ -6,9 +6,9 @@
 
 | 固定范围 | 已验收的完整契约 | 待验收 | 距目标还差 |
 |---|---:|---:|---:|
-| 非 Python 组合算子 | 5/266（1.88%） | 18 | 261 |
-| 全部算子 | 11/312（3.53%） | 18 | 301 |
-| 全部公开符号 | 114/551（20.69%） | 18 | 437 |
+| 非 Python 组合算子 | 22/266（8.27%） | 1 | 244 |
+| 全部算子 | 28/312（8.97%） | 1 | 284 |
+| 全部公开符号 | 131/551（23.77%） | 1 | 420 |
 
 三个范围逐层包含，不能相加。待验收项仍计入缺口。只有公开接口的完整契约通过验收，才计入已验收列。
 
@@ -16,7 +16,7 @@
 
 | 契约类型 | 已验收 | 待验收 |
 |---|---:|---:|
-| 非组合算子 | 5/266 | 18 |
+| 非组合算子 | 22/266 | 1 |
 | Python 组合算子 | 6/46 | 0 |
 | 常量 | 87/163 | 0 |
 | 类 | 4/33 | 0 |
@@ -24,39 +24,21 @@
 | 调试 | 0/8 | 0 |
 | 管理接口 | 3/3 | 0 |
 
-**待验收算子**　`bitwise_and`、`bitwise_not`、`bitwise_or`、`bitwise_xor`、`box_blur_3x3`、`clip_rect`、`conv3x3_i32`、`count_non_zero`、`dilate_3x3`、`erode_3x3`、`gaussian_blur_3x3`、`in_range`、`letterbox_unmap_rect`、`lut`、`rect32_iou_above`、`rgb_to_gray`、`sobel_mag_3x3`、`swap_rb`
+**待验收算子**　`gaussian_blur_3x3`
 
 内核功能证明已验收 **43/266**。这项单独统计，不直接计入上方三个目标。
 
-**已有内核证明、尚未验收公开契约的算子共 38 项**，其中 18 项待验收。
+**已有内核证明、尚未验收公开契约的算子共 21 项**，其中 1 项待验收。
 
 <details><summary>展开优先处理的算子名单</summary>
 
-`absdiff`、`add`、`add_weighted`、`bitwise_and`、`bitwise_not`、`bitwise_or`、`bitwise_xor`、`box_blur_3x3`、`clip_rect`、`compare_mask`、`conv3x3_i32`、`convert_scale_abs`、`count_non_zero`、`crop_roi`、`detect`、`dilate_3x3`、`divide`、`erode_3x3`、`flip`、`gaussian_blur_3x3`、`in_range`、`letterbox_unmap_rect`、`lut`、`magnitude`、`multiply`、`nms`、`patch_nans`、`pixel_max`、`pixel_min`、`rect32_iou_above`、`rgb_to_gray`、`rotate`、`scale_add`、`sobel_mag_3x3`、`sqrt`、`subtract`、`swap_rb`、`threshold_binary`
+`absdiff`、`add`、`add_weighted`、`compare_mask`、`convert_scale_abs`、`crop_roi`、`detect`、`divide`、`flip`、`gaussian_blur_3x3`、`magnitude`、`multiply`、`nms`、`patch_nans`、`pixel_max`、`pixel_min`、`rotate`、`scale_add`、`sqrt`、`subtract`、`threshold_binary`
 
 </details>
 
 <!-- public-coverage:end -->
 
-[高斯模糊契约](../verification/gauss-contract.md)按两个方向的权重推导 3×3 模板，核对常量填充、复制边缘和不重复边缘的反射。5 个错误变体均被拒绝，216 个 Linux 对照通过。
-
-[第 150 轮](https://github.com/Sakiel2025/RattleCV/actions/runs/52307377026)的负向分片 8 被取消，整轮不计入验收。新增的 [3×3 整数相关契约](../verification/conv-contract.md)检查系数顺序、边缘清零、有符号解码及范围。4 个错误变体均被拒绝，146 个 Linux 用例通过。
-
-**第 149 轮复核**　[全量运行](https://github.com/Sakiel2025/RattleCV/actions/runs/52305660340)恢复验收 87 个常量和 4 个 Python 组合算子。随后的测试文件变更影响了 12 项证明摘要，连同 4 个新增邻域算子共 16 项，须按更新后的提交验收。
-
-**共享文件重验**　修复三通道查找表空图像在工作进程中抛出异常的问题，并在发送前拒绝非法掩码尺寸。共享包装文件的摘要改变，第 144 轮验收的范围中有 94 项须重新核验。历史版本的 117 项与当前版本分开统计。
-
-**第 144 轮历史结果**　[#144 全量验证](https://github.com/Sakiel2025/RattleCV/actions/runs/52267887232)新增验收 79 项，包括 9 个算子、65 个常量和 5 个图形界面接口。本批待验收已清零，仍有 434 个公开符号未完成完整契约证明。
-
-**优先批次一**　[变长字节数组契约](../verification/array-contract.md)覆盖 `swap_rb` 和 `count_non_zero` 的参数检查、数组布局、分段读写、内核调用及结果解码。Linux 对照包含负步长、空数组、跨缓冲区请求和连续复用工作进程。按数组接口的索引语义验证，不包含 NumPy 底层实现。
-
-**优先批次二**　[位运算契约](../verification/bitwise-contract.md)覆盖与、或、异或、取反，包含无掩码、逐像素掩码和逐元素掩码。已检查 8 个错误变体和 184 个 Linux 用例。带掩码路径在发送前检查掩码元素数和通道数，非法尺寸不再传入工作进程。
-
-**优先批次三**　[查找表与范围契约](../verification/lookup-contract.md)覆盖 `lut` 的共享 256 项表和平面 3×256 表两条路由，以及 `in_range` 的单通道和三通道闭区间掩码。已检查 5 个错误变体和 114 个 Linux 用例，样本覆盖全部 256 个字节值。空的三通道图像不进入工作进程。
-
-**优先批次四**　[灰度转换契约](../verification/gray-contract.md)覆盖 `rgb_to_gray` 的三条传输路径：一次性字节流、header 工作进程和共享内存工作进程。已检查 13 个错误变体和 84 个 Linux 用例。header 与共享内存传输的检查可复用于其余使用这两种传输的算子。
-
-**优先批次五**　[平面邻域契约](../verification/planar-contract.md)覆盖 `box_blur_3x3`、`sobel_mag_3x3`、`erode_3x3`、`dilate_3x3`：每个平面一帧，经字节流、header 或共享内存传输；腐蚀和膨胀另有交织 HWC3 路由。已检查 22 个错误变体和 345 个 Linux 用例，对照独立的填充窗口参考实现。
+[第 151 轮](https://github.com/Sakiel2025/RattleCV/actions/runs/52445593112)通过全量验收，17 个算子与当前源码匹配，其中 3 项恢复验收，14 项首次验收。第 144 轮之后需要重验的 94 项现已全部恢复。
 
 ## 当前阻塞
 
@@ -183,7 +165,7 @@ coverage(S) = count(s in S where passed(s)) / size(S)
 
 <!-- evidence:start -->
 
-[52073753176](https://github.com/Sakiel2025/RattleCV/actions/runs/52073753176) （1 项） · [52108904262](https://github.com/Sakiel2025/RattleCV/actions/runs/52108904262) （4 项） · [52205880189](https://github.com/Sakiel2025/RattleCV/actions/runs/52205880189) （8 项） · [52267887232](https://github.com/Sakiel2025/RattleCV/actions/runs/52267887232) （10 项） · [52305660340](https://github.com/Sakiel2025/RattleCV/actions/runs/52305660340) （91 项）
+[52073753176](https://github.com/Sakiel2025/RattleCV/actions/runs/52073753176) （1 项） · [52108904262](https://github.com/Sakiel2025/RattleCV/actions/runs/52108904262) （4 项） · [52205880189](https://github.com/Sakiel2025/RattleCV/actions/runs/52205880189) （8 项） · [52267887232](https://github.com/Sakiel2025/RattleCV/actions/runs/52267887232) （10 项） · [52305660340](https://github.com/Sakiel2025/RattleCV/actions/runs/52305660340) （91 项） · [52445593112](https://github.com/Sakiel2025/RattleCV/actions/runs/52445593112) （17 项）
 
 <!-- evidence:end -->
 
@@ -203,6 +185,26 @@ coverage(S) = count(s in S where passed(s)) / size(S)
 原始基线中的 29 是旧注册表标签数。第 121 轮的 28 是通过审查的内核项数，分母为 266 或 312。第 132 轮比第 121 轮多 15 项已验收内核证明。内核或验证脚本变更后，历史证据只适用于原提交，[自动生成的覆盖率报告](../verification/reports/latest.md)已匹配第 132 轮的验证输入。
 
 ### 各批验证范围
+
+[高斯模糊契约](../verification/gauss-contract.md)按两个方向的权重推导 3×3 模板，核对常量填充、复制边缘和不重复边缘的反射。5 个错误变体均被拒绝，216 个 Linux 对照通过。
+
+[第 150 轮](https://github.com/Sakiel2025/RattleCV/actions/runs/52307377026)的负向分片 8 被取消，整轮不计入验收。新增的 [3×3 整数相关契约](../verification/conv-contract.md)检查系数顺序、边缘清零、有符号解码及范围。4 个错误变体均被拒绝，146 个 Linux 用例通过。
+
+**第 149 轮复核**　[全量运行](https://github.com/Sakiel2025/RattleCV/actions/runs/52305660340)恢复验收 87 个常量和 4 个 Python 组合算子。随后的测试文件变更影响了 12 项证明摘要，连同 4 个新增邻域算子共 16 项，须按更新后的提交验收。
+
+**共享文件重验**　修复三通道查找表空图像在工作进程中抛出异常的问题，并在发送前拒绝非法掩码尺寸。共享包装文件的摘要改变，第 144 轮验收的范围中有 94 项在第 149、151 轮重新核验。历史版本的 117 项与当前版本分开统计。
+
+**第 144 轮历史结果**　[#144 全量验证](https://github.com/Sakiel2025/RattleCV/actions/runs/52267887232)新增验收 79 项，包括 9 个算子、65 个常量和 5 个图形界面接口。本批待验收已清零，仍有 434 个公开符号未完成完整契约证明。
+
+**优先批次一**　[变长字节数组契约](../verification/array-contract.md)覆盖 `swap_rb` 和 `count_non_zero` 的参数检查、数组布局、分段读写、内核调用及结果解码。Linux 对照包含负步长、空数组、跨缓冲区请求和连续复用工作进程。按数组接口的索引语义验证，不包含 NumPy 底层实现。
+
+**优先批次二**　[位运算契约](../verification/bitwise-contract.md)覆盖与、或、异或、取反，包含无掩码、逐像素掩码和逐元素掩码。已检查 8 个错误变体和 184 个 Linux 用例。带掩码路径在发送前检查掩码元素数和通道数，非法尺寸不再传入工作进程。
+
+**优先批次三**　[查找表与范围契约](../verification/lookup-contract.md)覆盖 `lut` 的共享 256 项表和平面 3×256 表两条路由，以及 `in_range` 的单通道和三通道闭区间掩码。已检查 5 个错误变体和 114 个 Linux 用例，样本覆盖全部 256 个字节值。空的三通道图像不进入工作进程。
+
+**优先批次四**　[灰度转换契约](../verification/gray-contract.md)覆盖 `rgb_to_gray` 的三条传输路径：一次性字节流、分段发送 工作进程和共享内存工作进程。已检查 13 个错误变体和 84 个 Linux 用例。分段发送 与共享内存传输的检查可复用于其余使用这两种传输的算子。
+
+**优先批次五**　[平面邻域契约](../verification/planar-contract.md)覆盖 `box_blur_3x3`、`sobel_mag_3x3`、`erode_3x3`、`dilate_3x3`：每个平面一帧，经字节流、分段发送 或共享内存传输；腐蚀和膨胀另有交织 HWC3 路由。已检查 22 个错误变体和 345 个 Linux 用例，对照独立的填充窗口参考实现。
 
 [线段裁剪契约](../verification/clipline-contract.md)验证了四条边的闭区间求交、相切保留、空集返回以及端点舍入。按实际双精度运算和近似平行阈值定义，未声称与精确实数几何完全一致。
 
