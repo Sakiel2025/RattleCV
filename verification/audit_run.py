@@ -185,6 +185,8 @@ def main():
         ("signalgeom", "SIGNALGEOM_PROOF signal_contours 7 7"),
         ("calibgeom", "CALIBGEOM_PROOF camera_epipolar 6 6"),
         ("options", "OPTIONS_PROOF dispatch 13 13"),
+        ("imgflags", "IMGFLAGS_PROOF selectors 23 23"),
+        ("cvmodes", "CVMODES_PROOF selectors 23 23"),
         ("localui", "LOCALUI_PROOF queue_snapshot 5 9"),
         ("rect16", "RECT16_PROOF optional_rect 2 4"),
         ("fixed", "FIXED_PROOF one_shot 5 11"),

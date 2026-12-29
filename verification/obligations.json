@@ -1,50 +1,50 @@
 {
   "obligations": {
     "ADAPTIVE_THRESH_GAUSSIAN_C": {
-      "audit_notes": "Value, type and export consistency tested. Formal refinement of export and consumer mappings remains open.",
+      "audit_notes": "Constant value, export binding, consumer AST dispatch and extra_cli opcode guard verified with dedicated misroute mutation.",
       "backend": "none",
       "baseline_group": "C_constant",
       "ci_status": "pending",
-      "complete_path_inventory": false,
+      "complete_path_inventory": true,
       "id": "SYM-001",
       "kernel_level": "L0",
       "kind": "constant",
-      "missing_obligations": [
-        "public_export_and_consumer_refinement"
+      "missing_obligations": [],
+      "negative_controls": [
+        "misroute_adaptive_thresh_gaussian_c"
       ],
-      "negative_controls": [],
-      "public_api_level": "L0",
+      "public_api_level": "L4",
       "python_module": "rattlecv",
       "rattle_impl_ref": null,
       "required_obligations": [
         "constant_spec_and_export_consistency",
         "public_export_and_consumer_refinement"
       ],
-      "reviewed_spec": false,
-      "spec_ref": "verification/constants_spec.json"
+      "reviewed_spec": true,
+      "spec_ref": "verification/imgflags-contract.md"
     },
     "ADAPTIVE_THRESH_MEAN_C": {
-      "audit_notes": "Value, type and export consistency tested. Formal refinement of export and consumer mappings remains open.",
+      "audit_notes": "Constant value, export binding, consumer AST dispatch and extra_cli opcode guard verified with dedicated misroute mutation.",
       "backend": "none",
       "baseline_group": "C_constant",
       "ci_status": "pending",
-      "complete_path_inventory": false,
+      "complete_path_inventory": true,
       "id": "SYM-002",
       "kernel_level": "L0",
       "kind": "constant",
-      "missing_obligations": [
-        "public_export_and_consumer_refinement"
+      "missing_obligations": [],
+      "negative_controls": [
+        "misroute_adaptive_thresh_mean_c"
       ],
-      "negative_controls": [],
-      "public_api_level": "L0",
+      "public_api_level": "L4",
       "python_module": "rattlecv",
       "rattle_impl_ref": null,
       "required_obligations": [
         "constant_spec_and_export_consistency",
         "public_export_and_consumer_refinement"
       ],
-      "reviewed_spec": false,
-      "spec_ref": "verification/constants_spec.json"
+      "reviewed_spec": true,
+      "spec_ref": "verification/imgflags-contract.md"
     },
     "AKAZE": {
       "audit_notes": "Pending Phase 1-7 formal audit and proof.",
@@ -135,119 +135,119 @@
       "spec_ref": null
     },
     "BORDER_CONSTANT": {
-      "audit_notes": "Value, type and export consistency tested. Formal refinement of export and consumer mappings remains open.",
+      "audit_notes": "Border/template/contour/warp/estimator/version constant value, export binding and consumer dispatch verified with dedicated misroute mutation.",
       "backend": "none",
       "baseline_group": "C_constant",
       "ci_status": "pending",
-      "complete_path_inventory": false,
+      "complete_path_inventory": true,
       "id": "SYM-007",
       "kernel_level": "L0",
       "kind": "constant",
-      "missing_obligations": [
-        "public_export_and_consumer_refinement"
+      "missing_obligations": [],
+      "negative_controls": [
+        "misroute_border_constant"
       ],
-      "negative_controls": [],
-      "public_api_level": "L0",
+      "public_api_level": "L4",
       "python_module": "rattlecv",
       "rattle_impl_ref": null,
       "required_obligations": [
         "constant_spec_and_export_consistency",
         "public_export_and_consumer_refinement"
       ],
-      "reviewed_spec": false,
-      "spec_ref": "verification/constants_spec.json"
+      "reviewed_spec": true,
+      "spec_ref": "verification/cvmodes-contract.md"
     },
     "BORDER_REFLECT": {
-      "audit_notes": "Value, type and export consistency tested. Formal refinement of export and consumer mappings remains open.",
+      "audit_notes": "Border/template/contour/warp/estimator/version constant value, export binding and consumer dispatch verified with dedicated misroute mutation.",
       "backend": "none",
       "baseline_group": "C_constant",
       "ci_status": "pending",
-      "complete_path_inventory": false,
+      "complete_path_inventory": true,
       "id": "SYM-008",
       "kernel_level": "L0",
       "kind": "constant",
-      "missing_obligations": [
-        "public_export_and_consumer_refinement"
+      "missing_obligations": [],
+      "negative_controls": [
+        "misroute_border_reflect"
       ],
-      "negative_controls": [],
-      "public_api_level": "L0",
+      "public_api_level": "L4",
       "python_module": "rattlecv",
       "rattle_impl_ref": null,
       "required_obligations": [
         "constant_spec_and_export_consistency",
         "public_export_and_consumer_refinement"
       ],
-      "reviewed_spec": false,
-      "spec_ref": "verification/constants_spec.json"
+      "reviewed_spec": true,
+      "spec_ref": "verification/cvmodes-contract.md"
     },
     "BORDER_REFLECT_101": {
-      "audit_notes": "Value, type and export consistency tested. Formal refinement of export and consumer mappings remains open.",
+      "audit_notes": "Border/template/contour/warp/estimator/version constant value, export binding and consumer dispatch verified with dedicated misroute mutation.",
       "backend": "none",
       "baseline_group": "C_constant",
       "ci_status": "pending",
-      "complete_path_inventory": false,
+      "complete_path_inventory": true,
       "id": "SYM-009",
       "kernel_level": "L0",
       "kind": "constant",
-      "missing_obligations": [
-        "public_export_and_consumer_refinement"
+      "missing_obligations": [],
+      "negative_controls": [
+        "misroute_border_reflect_101"
       ],
-      "negative_controls": [],
-      "public_api_level": "L0",
+      "public_api_level": "L4",
       "python_module": "rattlecv",
       "rattle_impl_ref": null,
       "required_obligations": [
         "constant_spec_and_export_consistency",
         "public_export_and_consumer_refinement"
       ],
-      "reviewed_spec": false,
-      "spec_ref": "verification/constants_spec.json"
+      "reviewed_spec": true,
+      "spec_ref": "verification/cvmodes-contract.md"
     },
     "BORDER_REPLICATE": {
-      "audit_notes": "Value, type and export consistency tested. Formal refinement of export and consumer mappings remains open.",
+      "audit_notes": "Border/template/contour/warp/estimator/version constant value, export binding and consumer dispatch verified with dedicated misroute mutation.",
       "backend": "none",
       "baseline_group": "C_constant",
       "ci_status": "pending",
-      "complete_path_inventory": false,
+      "complete_path_inventory": true,
       "id": "SYM-010",
       "kernel_level": "L0",
       "kind": "constant",
-      "missing_obligations": [
-        "public_export_and_consumer_refinement"
+      "missing_obligations": [],
+      "negative_controls": [
+        "misroute_border_replicate"
       ],
-      "negative_controls": [],
-      "public_api_level": "L0",
+      "public_api_level": "L4",
       "python_module": "rattlecv",
       "rattle_impl_ref": null,
       "required_obligations": [
         "constant_spec_and_export_consistency",
         "public_export_and_consumer_refinement"
       ],
-      "reviewed_spec": false,
-      "spec_ref": "verification/constants_spec.json"
+      "reviewed_spec": true,
+      "spec_ref": "verification/cvmodes-contract.md"
     },
     "BORDER_WRAP": {
-      "audit_notes": "Value, type and export consistency tested. Formal refinement of export and consumer mappings remains open.",
+      "audit_notes": "Border/template/contour/warp/estimator/version constant value, export binding and consumer dispatch verified with dedicated misroute mutation.",
       "backend": "none",
       "baseline_group": "C_constant",
       "ci_status": "pending",
-      "complete_path_inventory": false,
+      "complete_path_inventory": true,
       "id": "SYM-011",
       "kernel_level": "L0",
       "kind": "constant",
-      "missing_obligations": [
-        "public_export_and_consumer_refinement"
+      "missing_obligations": [],
+      "negative_controls": [
+        "misroute_border_wrap"
       ],
-      "negative_controls": [],
-      "public_api_level": "L0",
+      "public_api_level": "L4",
       "python_module": "rattlecv",
       "rattle_impl_ref": null,
       "required_obligations": [
         "constant_spec_and_export_consistency",
         "public_export_and_consumer_refinement"
       ],
-      "reviewed_spec": false,
-      "spec_ref": "verification/constants_spec.json"
+      "reviewed_spec": true,
+      "spec_ref": "verification/cvmodes-contract.md"
     },
     "BRISK": {
       "audit_notes": "Pending Phase 1-7 formal audit and proof.",
@@ -338,50 +338,50 @@
       "spec_ref": null
     },
     "CHAIN_APPROX_NONE": {
-      "audit_notes": "Value, type and export consistency tested. Formal refinement of export and consumer mappings remains open.",
+      "audit_notes": "Border/template/contour/warp/estimator/version constant value, export binding and consumer dispatch verified with dedicated misroute mutation.",
       "backend": "none",
       "baseline_group": "C_constant",
       "ci_status": "pending",
-      "complete_path_inventory": false,
+      "complete_path_inventory": true,
       "id": "SYM-016",
       "kernel_level": "L0",
       "kind": "constant",
-      "missing_obligations": [
-        "public_export_and_consumer_refinement"
+      "missing_obligations": [],
+      "negative_controls": [
+        "misroute_chain_approx_none"
       ],
-      "negative_controls": [],
-      "public_api_level": "L0",
+      "public_api_level": "L4",
       "python_module": "rattlecv",
       "rattle_impl_ref": null,
       "required_obligations": [
         "constant_spec_and_export_consistency",
         "public_export_and_consumer_refinement"
       ],
-      "reviewed_spec": false,
-      "spec_ref": "verification/constants_spec.json"
+      "reviewed_spec": true,
+      "spec_ref": "verification/cvmodes-contract.md"
     },
     "CHAIN_APPROX_SIMPLE": {
-      "audit_notes": "Value, type and export consistency tested. Formal refinement of export and consumer mappings remains open.",
+      "audit_notes": "Border/template/contour/warp/estimator/version constant value, export binding and consumer dispatch verified with dedicated misroute mutation.",
       "backend": "none",
       "baseline_group": "C_constant",
       "ci_status": "pending",
-      "complete_path_inventory": false,
+      "complete_path_inventory": true,
       "id": "SYM-017",
       "kernel_level": "L0",
       "kind": "constant",
-      "missing_obligations": [
-        "public_export_and_consumer_refinement"
+      "missing_obligations": [],
+      "negative_controls": [
+        "misroute_chain_approx_simple"
       ],
-      "negative_controls": [],
-      "public_api_level": "L0",
+      "public_api_level": "L4",
       "python_module": "rattlecv",
       "rattle_impl_ref": null,
       "required_obligations": [
         "constant_spec_and_export_consistency",
         "public_export_and_consumer_refinement"
       ],
-      "reviewed_spec": false,
-      "spec_ref": "verification/constants_spec.json"
+      "reviewed_spec": true,
+      "spec_ref": "verification/cvmodes-contract.md"
     },
     "CMP_EQ": {
       "audit_notes": "Finite numerical option dispatch through the reviewed production consumer. Separate from array or IPC correctness.",
@@ -1929,96 +1929,96 @@
       "spec_ref": "verification/dictionaries-contract.md"
     },
     "DIST_C": {
-      "audit_notes": "Value, type and export consistency tested. Formal refinement of export and consumer mappings remains open.",
+      "audit_notes": "Constant value, export binding, consumer AST dispatch and extra_cli opcode guard verified with dedicated misroute mutation.",
       "backend": "none",
       "baseline_group": "C_constant",
       "ci_status": "pending",
-      "complete_path_inventory": false,
+      "complete_path_inventory": true,
       "id": "SYM-080",
       "kernel_level": "L0",
       "kind": "constant",
-      "missing_obligations": [
-        "public_export_and_consumer_refinement"
+      "missing_obligations": [],
+      "negative_controls": [
+        "misroute_dist_c"
       ],
-      "negative_controls": [],
-      "public_api_level": "L0",
+      "public_api_level": "L4",
       "python_module": "rattlecv",
       "rattle_impl_ref": null,
       "required_obligations": [
         "constant_spec_and_export_consistency",
         "public_export_and_consumer_refinement"
       ],
-      "reviewed_spec": false,
-      "spec_ref": "verification/constants_spec.json"
+      "reviewed_spec": true,
+      "spec_ref": "verification/imgflags-contract.md"
     },
     "DIST_HUBER": {
-      "audit_notes": "Value, type and export consistency tested. Formal refinement of export and consumer mappings remains open.",
+      "audit_notes": "Constant value, export binding, consumer AST dispatch and extra_cli opcode guard verified with dedicated misroute mutation.",
       "backend": "none",
       "baseline_group": "C_constant",
       "ci_status": "pending",
-      "complete_path_inventory": false,
+      "complete_path_inventory": true,
       "id": "SYM-081",
       "kernel_level": "L0",
       "kind": "constant",
-      "missing_obligations": [
-        "public_export_and_consumer_refinement"
+      "missing_obligations": [],
+      "negative_controls": [
+        "misroute_dist_huber"
       ],
-      "negative_controls": [],
-      "public_api_level": "L0",
+      "public_api_level": "L4",
       "python_module": "rattlecv",
       "rattle_impl_ref": null,
       "required_obligations": [
         "constant_spec_and_export_consistency",
         "public_export_and_consumer_refinement"
       ],
-      "reviewed_spec": false,
-      "spec_ref": "verification/constants_spec.json"
+      "reviewed_spec": true,
+      "spec_ref": "verification/imgflags-contract.md"
     },
     "DIST_L1": {
-      "audit_notes": "Value, type and export consistency tested. Formal refinement of export and consumer mappings remains open.",
+      "audit_notes": "Constant value, export binding, consumer AST dispatch and extra_cli opcode guard verified with dedicated misroute mutation.",
       "backend": "none",
       "baseline_group": "C_constant",
       "ci_status": "pending",
-      "complete_path_inventory": false,
+      "complete_path_inventory": true,
       "id": "SYM-082",
       "kernel_level": "L0",
       "kind": "constant",
-      "missing_obligations": [
-        "public_export_and_consumer_refinement"
+      "missing_obligations": [],
+      "negative_controls": [
+        "misroute_dist_l1"
       ],
-      "negative_controls": [],
-      "public_api_level": "L0",
+      "public_api_level": "L4",
       "python_module": "rattlecv",
       "rattle_impl_ref": null,
       "required_obligations": [
         "constant_spec_and_export_consistency",
         "public_export_and_consumer_refinement"
       ],
-      "reviewed_spec": false,
-      "spec_ref": "verification/constants_spec.json"
+      "reviewed_spec": true,
+      "spec_ref": "verification/imgflags-contract.md"
     },
     "DIST_L2": {
-      "audit_notes": "Value, type and export consistency tested. Formal refinement of export and consumer mappings remains open.",
+      "audit_notes": "Constant value, export binding, consumer AST dispatch and extra_cli opcode guard verified with dedicated misroute mutation.",
       "backend": "none",
       "baseline_group": "C_constant",
       "ci_status": "pending",
-      "complete_path_inventory": false,
+      "complete_path_inventory": true,
       "id": "SYM-083",
       "kernel_level": "L0",
       "kind": "constant",
-      "missing_obligations": [
-        "public_export_and_consumer_refinement"
+      "missing_obligations": [],
+      "negative_controls": [
+        "misroute_dist_l2"
       ],
-      "negative_controls": [],
-      "public_api_level": "L0",
+      "public_api_level": "L4",
       "python_module": "rattlecv",
       "rattle_impl_ref": null,
       "required_obligations": [
         "constant_spec_and_export_consistency",
         "public_export_and_consumer_refinement"
       ],
-      "reviewed_spec": false,
-      "spec_ref": "verification/constants_spec.json"
+      "reviewed_spec": true,
+      "spec_ref": "verification/imgflags-contract.md"
     },
     "DMatch": {
       "audit_notes": "Constructor, conversion failure states and lifecycle under normal Python object semantics. See records-contract.md.",
@@ -2608,73 +2608,73 @@
       "spec_ref": null
     },
     "IMREAD_COLOR": {
-      "audit_notes": "Value, type and export consistency tested. Formal refinement of export and consumer mappings remains open.",
+      "audit_notes": "Constant value, export binding, consumer AST dispatch and extra_cli opcode guard verified with dedicated misroute mutation.",
       "backend": "none",
       "baseline_group": "C_constant",
       "ci_status": "pending",
-      "complete_path_inventory": false,
+      "complete_path_inventory": true,
       "id": "SYM-109",
       "kernel_level": "L0",
       "kind": "constant",
-      "missing_obligations": [
-        "public_export_and_consumer_refinement"
+      "missing_obligations": [],
+      "negative_controls": [
+        "misroute_imread_color"
       ],
-      "negative_controls": [],
-      "public_api_level": "L0",
+      "public_api_level": "L4",
       "python_module": "rattlecv",
       "rattle_impl_ref": null,
       "required_obligations": [
         "constant_spec_and_export_consistency",
         "public_export_and_consumer_refinement"
       ],
-      "reviewed_spec": false,
-      "spec_ref": "verification/constants_spec.json"
+      "reviewed_spec": true,
+      "spec_ref": "verification/imgflags-contract.md"
     },
     "IMREAD_GRAYSCALE": {
-      "audit_notes": "Value, type and export consistency tested. Formal refinement of export and consumer mappings remains open.",
+      "audit_notes": "Constant value, export binding, consumer AST dispatch and extra_cli opcode guard verified with dedicated misroute mutation.",
       "backend": "none",
       "baseline_group": "C_constant",
       "ci_status": "pending",
-      "complete_path_inventory": false,
+      "complete_path_inventory": true,
       "id": "SYM-110",
       "kernel_level": "L0",
       "kind": "constant",
-      "missing_obligations": [
-        "public_export_and_consumer_refinement"
+      "missing_obligations": [],
+      "negative_controls": [
+        "misroute_imread_grayscale"
       ],
-      "negative_controls": [],
-      "public_api_level": "L0",
+      "public_api_level": "L4",
       "python_module": "rattlecv",
       "rattle_impl_ref": null,
       "required_obligations": [
         "constant_spec_and_export_consistency",
         "public_export_and_consumer_refinement"
       ],
-      "reviewed_spec": false,
-      "spec_ref": "verification/constants_spec.json"
+      "reviewed_spec": true,
+      "spec_ref": "verification/imgflags-contract.md"
     },
     "IMREAD_UNCHANGED": {
-      "audit_notes": "Value, type and export consistency tested. Formal refinement of export and consumer mappings remains open.",
+      "audit_notes": "Constant value, export binding, consumer AST dispatch and extra_cli opcode guard verified with dedicated misroute mutation.",
       "backend": "none",
       "baseline_group": "C_constant",
       "ci_status": "pending",
-      "complete_path_inventory": false,
+      "complete_path_inventory": true,
       "id": "SYM-111",
       "kernel_level": "L0",
       "kind": "constant",
-      "missing_obligations": [
-        "public_export_and_consumer_refinement"
+      "missing_obligations": [],
+      "negative_controls": [
+        "misroute_imread_unchanged"
       ],
-      "negative_controls": [],
-      "public_api_level": "L0",
+      "public_api_level": "L4",
       "python_module": "rattlecv",
       "rattle_impl_ref": null,
       "required_obligations": [
         "constant_spec_and_export_consistency",
         "public_export_and_consumer_refinement"
       ],
-      "reviewed_spec": false,
-      "spec_ref": "verification/constants_spec.json"
+      "reviewed_spec": true,
+      "spec_ref": "verification/imgflags-contract.md"
     },
     "INPAINT_NS": {
       "audit_notes": "Value, type and export consistency tested. Formal refinement of export and consumer mappings remains open.",
@@ -2723,73 +2723,73 @@
       "spec_ref": "verification/constants_spec.json"
     },
     "INTER_CUBIC": {
-      "audit_notes": "Value, type and export consistency tested. Formal refinement of export and consumer mappings remains open.",
+      "audit_notes": "Constant value, export binding, consumer AST dispatch and extra_cli opcode guard verified with dedicated misroute mutation.",
       "backend": "none",
       "baseline_group": "C_constant",
       "ci_status": "pending",
-      "complete_path_inventory": false,
+      "complete_path_inventory": true,
       "id": "SYM-114",
       "kernel_level": "L0",
       "kind": "constant",
-      "missing_obligations": [
-        "public_export_and_consumer_refinement"
+      "missing_obligations": [],
+      "negative_controls": [
+        "misroute_inter_cubic"
       ],
-      "negative_controls": [],
-      "public_api_level": "L0",
+      "public_api_level": "L4",
       "python_module": "rattlecv",
       "rattle_impl_ref": null,
       "required_obligations": [
         "constant_spec_and_export_consistency",
         "public_export_and_consumer_refinement"
       ],
-      "reviewed_spec": false,
-      "spec_ref": "verification/constants_spec.json"
+      "reviewed_spec": true,
+      "spec_ref": "verification/imgflags-contract.md"
     },
     "INTER_LINEAR": {
-      "audit_notes": "Value, type and export consistency tested. Formal refinement of export and consumer mappings remains open.",
+      "audit_notes": "Constant value, export binding, consumer AST dispatch and extra_cli opcode guard verified with dedicated misroute mutation.",
       "backend": "none",
       "baseline_group": "C_constant",
       "ci_status": "pending",
-      "complete_path_inventory": false,
+      "complete_path_inventory": true,
       "id": "SYM-115",
       "kernel_level": "L0",
       "kind": "constant",
-      "missing_obligations": [
-        "public_export_and_consumer_refinement"
+      "missing_obligations": [],
+      "negative_controls": [
+        "misroute_inter_linear"
       ],
-      "negative_controls": [],
-      "public_api_level": "L0",
+      "public_api_level": "L4",
       "python_module": "rattlecv",
       "rattle_impl_ref": null,
       "required_obligations": [
         "constant_spec_and_export_consistency",
         "public_export_and_consumer_refinement"
       ],
-      "reviewed_spec": false,
-      "spec_ref": "verification/constants_spec.json"
+      "reviewed_spec": true,
+      "spec_ref": "verification/imgflags-contract.md"
     },
     "INTER_NEAREST": {
-      "audit_notes": "Value, type and export consistency tested. Formal refinement of export and consumer mappings remains open.",
+      "audit_notes": "Constant value, export binding, consumer AST dispatch and extra_cli opcode guard verified with dedicated misroute mutation.",
       "backend": "none",
       "baseline_group": "C_constant",
       "ci_status": "pending",
-      "complete_path_inventory": false,
+      "complete_path_inventory": true,
       "id": "SYM-116",
       "kernel_level": "L0",
       "kind": "constant",
-      "missing_obligations": [
-        "public_export_and_consumer_refinement"
+      "missing_obligations": [],
+      "negative_controls": [
+        "misroute_inter_nearest"
       ],
-      "negative_controls": [],
-      "public_api_level": "L0",
+      "public_api_level": "L4",
       "python_module": "rattlecv",
       "rattle_impl_ref": null,
       "required_obligations": [
         "constant_spec_and_export_consistency",
         "public_export_and_consumer_refinement"
       ],
-      "reviewed_spec": false,
-      "spec_ref": "verification/constants_spec.json"
+      "reviewed_spec": true,
+      "spec_ref": "verification/imgflags-contract.md"
     },
     "KAZE": {
       "audit_notes": "Pending Phase 1-7 formal audit and proof.",
@@ -2954,27 +2954,27 @@
       "spec_ref": "verification/constants_spec.json"
     },
     "LMEDS": {
-      "audit_notes": "Value, type and export consistency tested. Formal refinement of export and consumer mappings remains open.",
+      "audit_notes": "Border/template/contour/warp/estimator/version constant value, export binding and consumer dispatch verified with dedicated misroute mutation.",
       "backend": "none",
       "baseline_group": "C_constant",
       "ci_status": "pending",
-      "complete_path_inventory": false,
+      "complete_path_inventory": true,
       "id": "SYM-124",
       "kernel_level": "L0",
       "kind": "constant",
-      "missing_obligations": [
-        "public_export_and_consumer_refinement"
+      "missing_obligations": [],
+      "negative_controls": [
+        "misroute_lmeds"
       ],
-      "negative_controls": [],
-      "public_api_level": "L0",
+      "public_api_level": "L4",
       "python_module": "rattlecv",
       "rattle_impl_ref": null,
       "required_obligations": [
         "constant_spec_and_export_consistency",
         "public_export_and_consumer_refinement"
       ],
-      "reviewed_spec": false,
-      "spec_ref": "verification/constants_spec.json"
+      "reviewed_spec": true,
+      "spec_ref": "verification/cvmodes-contract.md"
     },
     "MARKER_CROSS": {
       "audit_notes": "Finite image selector specialization over symbolic arguments. Consumer algorithm correctness remains separate.",
@@ -3445,96 +3445,96 @@
       "spec_ref": "verification/constants_spec.json"
     },
     "NORM_INF": {
-      "audit_notes": "Value, type and export consistency tested. Formal refinement of export and consumer mappings remains open.",
+      "audit_notes": "Constant value, export binding, consumer AST dispatch and extra_cli opcode guard verified with dedicated misroute mutation.",
       "backend": "none",
       "baseline_group": "C_constant",
       "ci_status": "pending",
-      "complete_path_inventory": false,
+      "complete_path_inventory": true,
       "id": "SYM-144",
       "kernel_level": "L0",
       "kind": "constant",
-      "missing_obligations": [
-        "public_export_and_consumer_refinement"
+      "missing_obligations": [],
+      "negative_controls": [
+        "misroute_norm_inf"
       ],
-      "negative_controls": [],
-      "public_api_level": "L0",
+      "public_api_level": "L4",
       "python_module": "rattlecv",
       "rattle_impl_ref": null,
       "required_obligations": [
         "constant_spec_and_export_consistency",
         "public_export_and_consumer_refinement"
       ],
-      "reviewed_spec": false,
-      "spec_ref": "verification/constants_spec.json"
+      "reviewed_spec": true,
+      "spec_ref": "verification/imgflags-contract.md"
     },
     "NORM_L1": {
-      "audit_notes": "Value, type and export consistency tested. Formal refinement of export and consumer mappings remains open.",
+      "audit_notes": "Constant value, export binding, consumer AST dispatch and extra_cli opcode guard verified with dedicated misroute mutation.",
       "backend": "none",
       "baseline_group": "C_constant",
       "ci_status": "pending",
-      "complete_path_inventory": false,
+      "complete_path_inventory": true,
       "id": "SYM-145",
       "kernel_level": "L0",
       "kind": "constant",
-      "missing_obligations": [
-        "public_export_and_consumer_refinement"
+      "missing_obligations": [],
+      "negative_controls": [
+        "misroute_norm_l1"
       ],
-      "negative_controls": [],
-      "public_api_level": "L0",
+      "public_api_level": "L4",
       "python_module": "rattlecv",
       "rattle_impl_ref": null,
       "required_obligations": [
         "constant_spec_and_export_consistency",
         "public_export_and_consumer_refinement"
       ],
-      "reviewed_spec": false,
-      "spec_ref": "verification/constants_spec.json"
+      "reviewed_spec": true,
+      "spec_ref": "verification/imgflags-contract.md"
     },
     "NORM_L2": {
-      "audit_notes": "Value, type and export consistency tested. Formal refinement of export and consumer mappings remains open.",
+      "audit_notes": "Constant value, export binding, consumer AST dispatch and extra_cli opcode guard verified with dedicated misroute mutation.",
       "backend": "none",
       "baseline_group": "C_constant",
       "ci_status": "pending",
-      "complete_path_inventory": false,
+      "complete_path_inventory": true,
       "id": "SYM-146",
       "kernel_level": "L0",
       "kind": "constant",
-      "missing_obligations": [
-        "public_export_and_consumer_refinement"
+      "missing_obligations": [],
+      "negative_controls": [
+        "misroute_norm_l2"
       ],
-      "negative_controls": [],
-      "public_api_level": "L0",
+      "public_api_level": "L4",
       "python_module": "rattlecv",
       "rattle_impl_ref": null,
       "required_obligations": [
         "constant_spec_and_export_consistency",
         "public_export_and_consumer_refinement"
       ],
-      "reviewed_spec": false,
-      "spec_ref": "verification/constants_spec.json"
+      "reviewed_spec": true,
+      "spec_ref": "verification/imgflags-contract.md"
     },
     "NORM_MINMAX": {
-      "audit_notes": "Value, type and export consistency tested. Formal refinement of export and consumer mappings remains open.",
+      "audit_notes": "Constant value, export binding, consumer AST dispatch and extra_cli opcode guard verified with dedicated misroute mutation.",
       "backend": "none",
       "baseline_group": "C_constant",
       "ci_status": "pending",
-      "complete_path_inventory": false,
+      "complete_path_inventory": true,
       "id": "SYM-147",
       "kernel_level": "L0",
       "kind": "constant",
-      "missing_obligations": [
-        "public_export_and_consumer_refinement"
+      "missing_obligations": [],
+      "negative_controls": [
+        "misroute_norm_minmax"
       ],
-      "negative_controls": [],
-      "public_api_level": "L0",
+      "public_api_level": "L4",
       "python_module": "rattlecv",
       "rattle_impl_ref": null,
       "required_obligations": [
         "constant_spec_and_export_consistency",
         "public_export_and_consumer_refinement"
       ],
-      "reviewed_spec": false,
-      "spec_ref": "verification/constants_spec.json"
+      "reviewed_spec": true,
+      "spec_ref": "verification/imgflags-contract.md"
     },
     "NonFreeAlgorithmError": {
       "audit_notes": "Constructor, conversion failure states and lifecycle under normal Python object semantics. See records-contract.md.",
@@ -3655,27 +3655,27 @@
       "spec_ref": "verification/constants_spec.json"
     },
     "RANSAC": {
-      "audit_notes": "Value, type and export consistency tested. Formal refinement of export and consumer mappings remains open.",
+      "audit_notes": "Border/template/contour/warp/estimator/version constant value, export binding and consumer dispatch verified with dedicated misroute mutation.",
       "backend": "none",
       "baseline_group": "C_constant",
       "ci_status": "pending",
-      "complete_path_inventory": false,
+      "complete_path_inventory": true,
       "id": "SYM-153",
       "kernel_level": "L0",
       "kind": "constant",
-      "missing_obligations": [
-        "public_export_and_consumer_refinement"
+      "missing_obligations": [],
+      "negative_controls": [
+        "misroute_ransac"
       ],
-      "negative_controls": [],
-      "public_api_level": "L0",
+      "public_api_level": "L4",
       "python_module": "rattlecv",
       "rattle_impl_ref": null,
       "required_obligations": [
         "constant_spec_and_export_consistency",
         "public_export_and_consumer_refinement"
       ],
-      "reviewed_spec": false,
-      "spec_ref": "verification/constants_spec.json"
+      "reviewed_spec": true,
+      "spec_ref": "verification/cvmodes-contract.md"
     },
     "REDUCE_AVG": {
       "audit_notes": "Finite numerical option dispatch through the reviewed production consumer. Separate from array or IPC correctness.",
@@ -3778,96 +3778,96 @@
       "spec_ref": "verification/options-contract.md"
     },
     "RETR_CCOMP": {
-      "audit_notes": "Value, type and export consistency tested. Formal refinement of export and consumer mappings remains open.",
+      "audit_notes": "Border/template/contour/warp/estimator/version constant value, export binding and consumer dispatch verified with dedicated misroute mutation.",
       "backend": "none",
       "baseline_group": "C_constant",
       "ci_status": "pending",
-      "complete_path_inventory": false,
+      "complete_path_inventory": true,
       "id": "SYM-158",
       "kernel_level": "L0",
       "kind": "constant",
-      "missing_obligations": [
-        "public_export_and_consumer_refinement"
+      "missing_obligations": [],
+      "negative_controls": [
+        "misroute_retr_ccomp"
       ],
-      "negative_controls": [],
-      "public_api_level": "L0",
+      "public_api_level": "L4",
       "python_module": "rattlecv",
       "rattle_impl_ref": null,
       "required_obligations": [
         "constant_spec_and_export_consistency",
         "public_export_and_consumer_refinement"
       ],
-      "reviewed_spec": false,
-      "spec_ref": "verification/constants_spec.json"
+      "reviewed_spec": true,
+      "spec_ref": "verification/cvmodes-contract.md"
     },
     "RETR_EXTERNAL": {
-      "audit_notes": "Value, type and export consistency tested. Formal refinement of export and consumer mappings remains open.",
+      "audit_notes": "Border/template/contour/warp/estimator/version constant value, export binding and consumer dispatch verified with dedicated misroute mutation.",
       "backend": "none",
       "baseline_group": "C_constant",
       "ci_status": "pending",
-      "complete_path_inventory": false,
+      "complete_path_inventory": true,
       "id": "SYM-159",
       "kernel_level": "L0",
       "kind": "constant",
-      "missing_obligations": [
-        "public_export_and_consumer_refinement"
+      "missing_obligations": [],
+      "negative_controls": [
+        "misroute_retr_external"
       ],
-      "negative_controls": [],
-      "public_api_level": "L0",
+      "public_api_level": "L4",
       "python_module": "rattlecv",
       "rattle_impl_ref": null,
       "required_obligations": [
         "constant_spec_and_export_consistency",
         "public_export_and_consumer_refinement"
       ],
-      "reviewed_spec": false,
-      "spec_ref": "verification/constants_spec.json"
+      "reviewed_spec": true,
+      "spec_ref": "verification/cvmodes-contract.md"
     },
     "RETR_LIST": {
-      "audit_notes": "Value, type and export consistency tested. Formal refinement of export and consumer mappings remains open.",
+      "audit_notes": "Border/template/contour/warp/estimator/version constant value, export binding and consumer dispatch verified with dedicated misroute mutation.",
       "backend": "none",
       "baseline_group": "C_constant",
       "ci_status": "pending",
-      "complete_path_inventory": false,
+      "complete_path_inventory": true,
       "id": "SYM-160",
       "kernel_level": "L0",
       "kind": "constant",
-      "missing_obligations": [
-        "public_export_and_consumer_refinement"
+      "missing_obligations": [],
+      "negative_controls": [
+        "misroute_retr_list"
       ],
-      "negative_controls": [],
-      "public_api_level": "L0",
+      "public_api_level": "L4",
       "python_module": "rattlecv",
       "rattle_impl_ref": null,
       "required_obligations": [
         "constant_spec_and_export_consistency",
         "public_export_and_consumer_refinement"
       ],
-      "reviewed_spec": false,
-      "spec_ref": "verification/constants_spec.json"
+      "reviewed_spec": true,
+      "spec_ref": "verification/cvmodes-contract.md"
     },
     "RETR_TREE": {
-      "audit_notes": "Value, type and export consistency tested. Formal refinement of export and consumer mappings remains open.",
+      "audit_notes": "Border/template/contour/warp/estimator/version constant value, export binding and consumer dispatch verified with dedicated misroute mutation.",
       "backend": "none",
       "baseline_group": "C_constant",
       "ci_status": "pending",
-      "complete_path_inventory": false,
+      "complete_path_inventory": true,
       "id": "SYM-161",
       "kernel_level": "L0",
       "kind": "constant",
-      "missing_obligations": [
-        "public_export_and_consumer_refinement"
+      "missing_obligations": [],
+      "negative_controls": [
+        "misroute_retr_tree"
       ],
-      "negative_controls": [],
-      "public_api_level": "L0",
+      "public_api_level": "L4",
       "python_module": "rattlecv",
       "rattle_impl_ref": null,
       "required_obligations": [
         "constant_spec_and_export_consistency",
         "public_export_and_consumer_refinement"
       ],
-      "reviewed_spec": false,
-      "spec_ref": "verification/constants_spec.json"
+      "reviewed_spec": true,
+      "spec_ref": "verification/cvmodes-contract.md"
     },
     "ROTATE_180": {
       "audit_notes": "Finite numerical option dispatch through the reviewed production consumer. Separate from array or IPC correctness.",
@@ -4077,372 +4077,372 @@
       "spec_ref": null
     },
     "THRESH_BINARY": {
-      "audit_notes": "Value, type and export consistency tested. Formal refinement of export and consumer mappings remains open.",
+      "audit_notes": "Constant value, export binding, consumer AST dispatch and extra_cli opcode guard verified with dedicated misroute mutation.",
       "backend": "none",
       "baseline_group": "C_constant",
       "ci_status": "pending",
-      "complete_path_inventory": false,
+      "complete_path_inventory": true,
       "id": "SYM-171",
       "kernel_level": "L0",
       "kind": "constant",
-      "missing_obligations": [
-        "public_export_and_consumer_refinement"
+      "missing_obligations": [],
+      "negative_controls": [
+        "misroute_thresh_binary"
       ],
-      "negative_controls": [],
-      "public_api_level": "L0",
+      "public_api_level": "L4",
       "python_module": "rattlecv",
       "rattle_impl_ref": null,
       "required_obligations": [
         "constant_spec_and_export_consistency",
         "public_export_and_consumer_refinement"
       ],
-      "reviewed_spec": false,
-      "spec_ref": "verification/constants_spec.json"
+      "reviewed_spec": true,
+      "spec_ref": "verification/imgflags-contract.md"
     },
     "THRESH_BINARY_INV": {
-      "audit_notes": "Value, type and export consistency tested. Formal refinement of export and consumer mappings remains open.",
+      "audit_notes": "Constant value, export binding, consumer AST dispatch and extra_cli opcode guard verified with dedicated misroute mutation.",
       "backend": "none",
       "baseline_group": "C_constant",
       "ci_status": "pending",
-      "complete_path_inventory": false,
+      "complete_path_inventory": true,
       "id": "SYM-172",
       "kernel_level": "L0",
       "kind": "constant",
-      "missing_obligations": [
-        "public_export_and_consumer_refinement"
+      "missing_obligations": [],
+      "negative_controls": [
+        "misroute_thresh_binary_inv"
       ],
-      "negative_controls": [],
-      "public_api_level": "L0",
+      "public_api_level": "L4",
       "python_module": "rattlecv",
       "rattle_impl_ref": null,
       "required_obligations": [
         "constant_spec_and_export_consistency",
         "public_export_and_consumer_refinement"
       ],
-      "reviewed_spec": false,
-      "spec_ref": "verification/constants_spec.json"
+      "reviewed_spec": true,
+      "spec_ref": "verification/imgflags-contract.md"
     },
     "THRESH_OTSU": {
-      "audit_notes": "Value, type and export consistency tested. Formal refinement of export and consumer mappings remains open.",
+      "audit_notes": "Constant value, export binding, consumer AST dispatch and extra_cli opcode guard verified with dedicated misroute mutation.",
       "backend": "none",
       "baseline_group": "C_constant",
       "ci_status": "pending",
-      "complete_path_inventory": false,
+      "complete_path_inventory": true,
       "id": "SYM-173",
       "kernel_level": "L0",
       "kind": "constant",
-      "missing_obligations": [
-        "public_export_and_consumer_refinement"
+      "missing_obligations": [],
+      "negative_controls": [
+        "misroute_thresh_otsu"
       ],
-      "negative_controls": [],
-      "public_api_level": "L0",
+      "public_api_level": "L4",
       "python_module": "rattlecv",
       "rattle_impl_ref": null,
       "required_obligations": [
         "constant_spec_and_export_consistency",
         "public_export_and_consumer_refinement"
       ],
-      "reviewed_spec": false,
-      "spec_ref": "verification/constants_spec.json"
+      "reviewed_spec": true,
+      "spec_ref": "verification/imgflags-contract.md"
     },
     "THRESH_TOZERO": {
-      "audit_notes": "Value, type and export consistency tested. Formal refinement of export and consumer mappings remains open.",
+      "audit_notes": "Constant value, export binding, consumer AST dispatch and extra_cli opcode guard verified with dedicated misroute mutation.",
       "backend": "none",
       "baseline_group": "C_constant",
       "ci_status": "pending",
-      "complete_path_inventory": false,
+      "complete_path_inventory": true,
       "id": "SYM-174",
       "kernel_level": "L0",
       "kind": "constant",
-      "missing_obligations": [
-        "public_export_and_consumer_refinement"
+      "missing_obligations": [],
+      "negative_controls": [
+        "misroute_thresh_tozero"
       ],
-      "negative_controls": [],
-      "public_api_level": "L0",
+      "public_api_level": "L4",
       "python_module": "rattlecv",
       "rattle_impl_ref": null,
       "required_obligations": [
         "constant_spec_and_export_consistency",
         "public_export_and_consumer_refinement"
       ],
-      "reviewed_spec": false,
-      "spec_ref": "verification/constants_spec.json"
+      "reviewed_spec": true,
+      "spec_ref": "verification/imgflags-contract.md"
     },
     "THRESH_TOZERO_INV": {
-      "audit_notes": "Value, type and export consistency tested. Formal refinement of export and consumer mappings remains open.",
+      "audit_notes": "Constant value, export binding, consumer AST dispatch and extra_cli opcode guard verified with dedicated misroute mutation.",
       "backend": "none",
       "baseline_group": "C_constant",
       "ci_status": "pending",
-      "complete_path_inventory": false,
+      "complete_path_inventory": true,
       "id": "SYM-175",
       "kernel_level": "L0",
       "kind": "constant",
-      "missing_obligations": [
-        "public_export_and_consumer_refinement"
+      "missing_obligations": [],
+      "negative_controls": [
+        "misroute_thresh_tozero_inv"
       ],
-      "negative_controls": [],
-      "public_api_level": "L0",
+      "public_api_level": "L4",
       "python_module": "rattlecv",
       "rattle_impl_ref": null,
       "required_obligations": [
         "constant_spec_and_export_consistency",
         "public_export_and_consumer_refinement"
       ],
-      "reviewed_spec": false,
-      "spec_ref": "verification/constants_spec.json"
+      "reviewed_spec": true,
+      "spec_ref": "verification/imgflags-contract.md"
     },
     "THRESH_TRIANGLE": {
-      "audit_notes": "Value, type and export consistency tested. Formal refinement of export and consumer mappings remains open.",
+      "audit_notes": "Constant value, export binding, consumer AST dispatch and extra_cli opcode guard verified with dedicated misroute mutation.",
       "backend": "none",
       "baseline_group": "C_constant",
       "ci_status": "pending",
-      "complete_path_inventory": false,
+      "complete_path_inventory": true,
       "id": "SYM-176",
       "kernel_level": "L0",
       "kind": "constant",
-      "missing_obligations": [
-        "public_export_and_consumer_refinement"
+      "missing_obligations": [],
+      "negative_controls": [
+        "misroute_thresh_triangle"
       ],
-      "negative_controls": [],
-      "public_api_level": "L0",
+      "public_api_level": "L4",
       "python_module": "rattlecv",
       "rattle_impl_ref": null,
       "required_obligations": [
         "constant_spec_and_export_consistency",
         "public_export_and_consumer_refinement"
       ],
-      "reviewed_spec": false,
-      "spec_ref": "verification/constants_spec.json"
+      "reviewed_spec": true,
+      "spec_ref": "verification/imgflags-contract.md"
     },
     "THRESH_TRUNC": {
-      "audit_notes": "Value, type and export consistency tested. Formal refinement of export and consumer mappings remains open.",
+      "audit_notes": "Constant value, export binding, consumer AST dispatch and extra_cli opcode guard verified with dedicated misroute mutation.",
       "backend": "none",
       "baseline_group": "C_constant",
       "ci_status": "pending",
-      "complete_path_inventory": false,
+      "complete_path_inventory": true,
       "id": "SYM-177",
       "kernel_level": "L0",
       "kind": "constant",
-      "missing_obligations": [
-        "public_export_and_consumer_refinement"
+      "missing_obligations": [],
+      "negative_controls": [
+        "misroute_thresh_trunc"
       ],
-      "negative_controls": [],
-      "public_api_level": "L0",
+      "public_api_level": "L4",
       "python_module": "rattlecv",
       "rattle_impl_ref": null,
       "required_obligations": [
         "constant_spec_and_export_consistency",
         "public_export_and_consumer_refinement"
       ],
-      "reviewed_spec": false,
-      "spec_ref": "verification/constants_spec.json"
+      "reviewed_spec": true,
+      "spec_ref": "verification/imgflags-contract.md"
     },
     "TM_CCOEFF": {
-      "audit_notes": "Value, type and export consistency tested. Formal refinement of export and consumer mappings remains open.",
+      "audit_notes": "Border/template/contour/warp/estimator/version constant value, export binding and consumer dispatch verified with dedicated misroute mutation.",
       "backend": "none",
       "baseline_group": "C_constant",
       "ci_status": "pending",
-      "complete_path_inventory": false,
+      "complete_path_inventory": true,
       "id": "SYM-178",
       "kernel_level": "L0",
       "kind": "constant",
-      "missing_obligations": [
-        "public_export_and_consumer_refinement"
+      "missing_obligations": [],
+      "negative_controls": [
+        "misroute_tm_ccoeff"
       ],
-      "negative_controls": [],
-      "public_api_level": "L0",
+      "public_api_level": "L4",
       "python_module": "rattlecv",
       "rattle_impl_ref": null,
       "required_obligations": [
         "constant_spec_and_export_consistency",
         "public_export_and_consumer_refinement"
       ],
-      "reviewed_spec": false,
-      "spec_ref": "verification/constants_spec.json"
+      "reviewed_spec": true,
+      "spec_ref": "verification/cvmodes-contract.md"
     },
     "TM_CCOEFF_NORMED": {
-      "audit_notes": "Value, type and export consistency tested. Formal refinement of export and consumer mappings remains open.",
+      "audit_notes": "Border/template/contour/warp/estimator/version constant value, export binding and consumer dispatch verified with dedicated misroute mutation.",
       "backend": "none",
       "baseline_group": "C_constant",
       "ci_status": "pending",
-      "complete_path_inventory": false,
+      "complete_path_inventory": true,
       "id": "SYM-179",
       "kernel_level": "L0",
       "kind": "constant",
-      "missing_obligations": [
-        "public_export_and_consumer_refinement"
+      "missing_obligations": [],
+      "negative_controls": [
+        "misroute_tm_ccoeff_normed"
       ],
-      "negative_controls": [],
-      "public_api_level": "L0",
+      "public_api_level": "L4",
       "python_module": "rattlecv",
       "rattle_impl_ref": null,
       "required_obligations": [
         "constant_spec_and_export_consistency",
         "public_export_and_consumer_refinement"
       ],
-      "reviewed_spec": false,
-      "spec_ref": "verification/constants_spec.json"
+      "reviewed_spec": true,
+      "spec_ref": "verification/cvmodes-contract.md"
     },
     "TM_CCORR": {
-      "audit_notes": "Value, type and export consistency tested. Formal refinement of export and consumer mappings remains open.",
+      "audit_notes": "Border/template/contour/warp/estimator/version constant value, export binding and consumer dispatch verified with dedicated misroute mutation.",
       "backend": "none",
       "baseline_group": "C_constant",
       "ci_status": "pending",
-      "complete_path_inventory": false,
+      "complete_path_inventory": true,
       "id": "SYM-180",
       "kernel_level": "L0",
       "kind": "constant",
-      "missing_obligations": [
-        "public_export_and_consumer_refinement"
+      "missing_obligations": [],
+      "negative_controls": [
+        "misroute_tm_ccorr"
       ],
-      "negative_controls": [],
-      "public_api_level": "L0",
+      "public_api_level": "L4",
       "python_module": "rattlecv",
       "rattle_impl_ref": null,
       "required_obligations": [
         "constant_spec_and_export_consistency",
         "public_export_and_consumer_refinement"
       ],
-      "reviewed_spec": false,
-      "spec_ref": "verification/constants_spec.json"
+      "reviewed_spec": true,
+      "spec_ref": "verification/cvmodes-contract.md"
     },
     "TM_CCORR_NORMED": {
-      "audit_notes": "Value, type and export consistency tested. Formal refinement of export and consumer mappings remains open.",
+      "audit_notes": "Border/template/contour/warp/estimator/version constant value, export binding and consumer dispatch verified with dedicated misroute mutation.",
       "backend": "none",
       "baseline_group": "C_constant",
       "ci_status": "pending",
-      "complete_path_inventory": false,
+      "complete_path_inventory": true,
       "id": "SYM-181",
       "kernel_level": "L0",
       "kind": "constant",
-      "missing_obligations": [
-        "public_export_and_consumer_refinement"
+      "missing_obligations": [],
+      "negative_controls": [
+        "misroute_tm_ccorr_normed"
       ],
-      "negative_controls": [],
-      "public_api_level": "L0",
+      "public_api_level": "L4",
       "python_module": "rattlecv",
       "rattle_impl_ref": null,
       "required_obligations": [
         "constant_spec_and_export_consistency",
         "public_export_and_consumer_refinement"
       ],
-      "reviewed_spec": false,
-      "spec_ref": "verification/constants_spec.json"
+      "reviewed_spec": true,
+      "spec_ref": "verification/cvmodes-contract.md"
     },
     "TM_SQDIFF": {
-      "audit_notes": "Value, type and export consistency tested. Formal refinement of export and consumer mappings remains open.",
+      "audit_notes": "Border/template/contour/warp/estimator/version constant value, export binding and consumer dispatch verified with dedicated misroute mutation.",
       "backend": "none",
       "baseline_group": "C_constant",
       "ci_status": "pending",
-      "complete_path_inventory": false,
+      "complete_path_inventory": true,
       "id": "SYM-182",
       "kernel_level": "L0",
       "kind": "constant",
-      "missing_obligations": [
-        "public_export_and_consumer_refinement"
+      "missing_obligations": [],
+      "negative_controls": [
+        "misroute_tm_sqdiff"
       ],
-      "negative_controls": [],
-      "public_api_level": "L0",
+      "public_api_level": "L4",
       "python_module": "rattlecv",
       "rattle_impl_ref": null,
       "required_obligations": [
         "constant_spec_and_export_consistency",
         "public_export_and_consumer_refinement"
       ],
-      "reviewed_spec": false,
-      "spec_ref": "verification/constants_spec.json"
+      "reviewed_spec": true,
+      "spec_ref": "verification/cvmodes-contract.md"
     },
     "TM_SQDIFF_NORMED": {
-      "audit_notes": "Value, type and export consistency tested. Formal refinement of export and consumer mappings remains open.",
+      "audit_notes": "Border/template/contour/warp/estimator/version constant value, export binding and consumer dispatch verified with dedicated misroute mutation.",
       "backend": "none",
       "baseline_group": "C_constant",
       "ci_status": "pending",
-      "complete_path_inventory": false,
+      "complete_path_inventory": true,
       "id": "SYM-183",
       "kernel_level": "L0",
       "kind": "constant",
-      "missing_obligations": [
-        "public_export_and_consumer_refinement"
+      "missing_obligations": [],
+      "negative_controls": [
+        "misroute_tm_sqdiff_normed"
       ],
-      "negative_controls": [],
-      "public_api_level": "L0",
+      "public_api_level": "L4",
       "python_module": "rattlecv",
       "rattle_impl_ref": null,
       "required_obligations": [
         "constant_spec_and_export_consistency",
         "public_export_and_consumer_refinement"
       ],
-      "reviewed_spec": false,
-      "spec_ref": "verification/constants_spec.json"
+      "reviewed_spec": true,
+      "spec_ref": "verification/cvmodes-contract.md"
     },
     "WARP_INVERSE_MAP": {
-      "audit_notes": "Value, type and export consistency tested. Formal refinement of export and consumer mappings remains open.",
+      "audit_notes": "Border/template/contour/warp/estimator/version constant value, export binding and consumer dispatch verified with dedicated misroute mutation.",
       "backend": "none",
       "baseline_group": "C_constant",
       "ci_status": "pending",
-      "complete_path_inventory": false,
+      "complete_path_inventory": true,
       "id": "SYM-184",
       "kernel_level": "L0",
       "kind": "constant",
-      "missing_obligations": [
-        "public_export_and_consumer_refinement"
+      "missing_obligations": [],
+      "negative_controls": [
+        "misroute_warp_inverse_map"
       ],
-      "negative_controls": [],
-      "public_api_level": "L0",
+      "public_api_level": "L4",
       "python_module": "rattlecv",
       "rattle_impl_ref": null,
       "required_obligations": [
         "constant_spec_and_export_consistency",
         "public_export_and_consumer_refinement"
       ],
-      "reviewed_spec": false,
-      "spec_ref": "verification/constants_spec.json"
+      "reviewed_spec": true,
+      "spec_ref": "verification/cvmodes-contract.md"
     },
     "WARP_POLAR_LINEAR": {
-      "audit_notes": "Value, type and export consistency tested. Formal refinement of export and consumer mappings remains open.",
+      "audit_notes": "Border/template/contour/warp/estimator/version constant value, export binding and consumer dispatch verified with dedicated misroute mutation.",
       "backend": "none",
       "baseline_group": "C_constant",
       "ci_status": "pending",
-      "complete_path_inventory": false,
+      "complete_path_inventory": true,
       "id": "SYM-185",
       "kernel_level": "L0",
       "kind": "constant",
-      "missing_obligations": [
-        "public_export_and_consumer_refinement"
+      "missing_obligations": [],
+      "negative_controls": [
+        "misroute_warp_polar_linear"
       ],
-      "negative_controls": [],
-      "public_api_level": "L0",
+      "public_api_level": "L4",
       "python_module": "rattlecv",
       "rattle_impl_ref": null,
       "required_obligations": [
         "constant_spec_and_export_consistency",
         "public_export_and_consumer_refinement"
       ],
-      "reviewed_spec": false,
-      "spec_ref": "verification/constants_spec.json"
+      "reviewed_spec": true,
+      "spec_ref": "verification/cvmodes-contract.md"
     },
     "WARP_POLAR_LOG": {
-      "audit_notes": "Value, type and export consistency tested. Formal refinement of export and consumer mappings remains open.",
+      "audit_notes": "Border/template/contour/warp/estimator/version constant value, export binding and consumer dispatch verified with dedicated misroute mutation.",
       "backend": "none",
       "baseline_group": "C_constant",
       "ci_status": "pending",
-      "complete_path_inventory": false,
+      "complete_path_inventory": true,
       "id": "SYM-186",
       "kernel_level": "L0",
       "kind": "constant",
-      "missing_obligations": [
-        "public_export_and_consumer_refinement"
+      "missing_obligations": [],
+      "negative_controls": [
+        "misroute_warp_polar_log"
       ],
-      "negative_controls": [],
-      "public_api_level": "L0",
+      "public_api_level": "L4",
       "python_module": "rattlecv",
       "rattle_impl_ref": null,
       "required_obligations": [
         "constant_spec_and_export_consistency",
         "public_export_and_consumer_refinement"
       ],
-      "reviewed_spec": false,
-      "spec_ref": "verification/constants_spec.json"
+      "reviewed_spec": true,
+      "spec_ref": "verification/cvmodes-contract.md"
     },
     "WINDOW_AUTOSIZE": {
       "audit_notes": "Value, type and export consistency tested. Formal refinement of export and consumer mappings remains open.",
@@ -4651,27 +4651,27 @@
       "spec_ref": null
     },
     "__version__": {
-      "audit_notes": "Value, type and export consistency tested. Formal refinement of export and consumer mappings remains open.",
+      "audit_notes": "Border/template/contour/warp/estimator/version constant value, export binding and consumer dispatch verified with dedicated misroute mutation.",
       "backend": "none",
       "baseline_group": "C_constant",
       "ci_status": "pending",
-      "complete_path_inventory": false,
+      "complete_path_inventory": true,
       "id": "SYM-196",
       "kernel_level": "L0",
       "kind": "constant",
-      "missing_obligations": [
-        "public_export_and_consumer_refinement"
+      "missing_obligations": [],
+      "negative_controls": [
+        "misroute_version"
       ],
-      "negative_controls": [],
-      "public_api_level": "L0",
+      "public_api_level": "L4",
       "python_module": "rattlecv",
       "rattle_impl_ref": null,
       "required_obligations": [
         "constant_spec_and_export_consistency",
         "public_export_and_consumer_refinement"
       ],
-      "reviewed_spec": false,
-      "spec_ref": "verification/constants_spec.json"
+      "reviewed_spec": true,
+      "spec_ref": "verification/cvmodes-contract.md"
     },
     "absdiff": {
       "audit_notes": "Byte, masked, broadcast and signed Q8 semantics with typed output conversion.",

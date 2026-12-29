@@ -16,8 +16,8 @@
       "total": 551
     },
     "public_complete_pending": {
-      "passed": 0,
-      "ratio": 0.0,
+      "passed": 46,
+      "ratio": 0.083485,
       "total": 551
     },
     "public_complete_verified": {
@@ -40,8 +40,8 @@
         "total": 551
       },
       "public_complete_pending": {
-        "passed": 0,
-        "ratio": 0.0,
+        "passed": 46,
+        "ratio": 0.083485,
         "total": 551
       },
       "public_complete_verified": {
@@ -107,8 +107,8 @@
       "total": 33
     },
     "C_constant_pending": {
-      "passed": 0,
-      "ratio": 0.0,
+      "passed": 46,
+      "ratio": 0.282209,
       "total": 163
     },
     "C_constant_verified": {
@@ -211,7 +211,54 @@
     "L5": 0
   },
   "negative_controls_registered": 70,
-  "public_complete_pending_symbols": [],
+  "public_complete_pending_symbols": [
+    "ADAPTIVE_THRESH_GAUSSIAN_C",
+    "ADAPTIVE_THRESH_MEAN_C",
+    "BORDER_CONSTANT",
+    "BORDER_REFLECT",
+    "BORDER_REFLECT_101",
+    "BORDER_REPLICATE",
+    "BORDER_WRAP",
+    "CHAIN_APPROX_NONE",
+    "CHAIN_APPROX_SIMPLE",
+    "DIST_C",
+    "DIST_HUBER",
+    "DIST_L1",
+    "DIST_L2",
+    "IMREAD_COLOR",
+    "IMREAD_GRAYSCALE",
+    "IMREAD_UNCHANGED",
+    "INTER_CUBIC",
+    "INTER_LINEAR",
+    "INTER_NEAREST",
+    "LMEDS",
+    "NORM_INF",
+    "NORM_L1",
+    "NORM_L2",
+    "NORM_MINMAX",
+    "RANSAC",
+    "RETR_CCOMP",
+    "RETR_EXTERNAL",
+    "RETR_LIST",
+    "RETR_TREE",
+    "THRESH_BINARY",
+    "THRESH_BINARY_INV",
+    "THRESH_OTSU",
+    "THRESH_TOZERO",
+    "THRESH_TOZERO_INV",
+    "THRESH_TRIANGLE",
+    "THRESH_TRUNC",
+    "TM_CCOEFF",
+    "TM_CCOEFF_NORMED",
+    "TM_CCORR",
+    "TM_CCORR_NORMED",
+    "TM_SQDIFF",
+    "TM_SQDIFF_NORMED",
+    "WARP_INVERSE_MAP",
+    "WARP_POLAR_LINEAR",
+    "WARP_POLAR_LOG",
+    "__version__"
+  ],
   "public_complete_verified_symbols": [
     "CMP_EQ",
     "CMP_GE",

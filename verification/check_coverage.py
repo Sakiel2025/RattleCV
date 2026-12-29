@@ -217,11 +217,18 @@ def compute_coverage(rect42_digest=None) -> tuple[dict, list[str]]:
     import palette_proof
     palette_digest = palette_proof.verify()
     print("PALETTE_PROOF preset_mapping 22 22 " + palette_digest)
+    import imgflags_proof
+    imgflags_digest = imgflags_proof.verify()
+    print("IMGFLAGS_PROOF selectors 23 23 " + imgflags_digest)
+    import cvmodes_proof
+    cvmodes_digest = cvmodes_proof.verify()
+    print("CVMODES_PROOF selectors 23 23 " + cvmodes_digest)
     for backend, module, checksum in [
         ("dictionaries", dictionaries_proof, dictionaries_digest),
         ("morph", morph_proof, morph_digest),
         ("colors", colors_proof, colors_digest), ("imageopts", imageopts_proof, imageopts_digest),
         ("options", options_proof, options_digest), ("palette", palette_proof, palette_digest),
+        ("imgflags", imgflags_proof, imgflags_digest), ("cvmodes", cvmodes_proof, cvmodes_digest),
     ]:
         for symbol, labels in module.CONTROLS.items():
             if symbol in constant_contracts:
