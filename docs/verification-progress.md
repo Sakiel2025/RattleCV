@@ -11,6 +11,10 @@
 | [#129](https://github.com/Sakiel2025/RattleCV/actions/runs/52106433656) | `7fc07af` | 33 | 57 | Full run and log audit passed |
 | [#130](https://github.com/Sakiel2025/RattleCV/actions/runs/52107154750) | `9125fff` | 40 | 65 | Full run and log audit passed |
 | [#132](https://github.com/Sakiel2025/RattleCV/actions/runs/52108904262) | `61bd652` | 43 | 70 | Full run and log audit passed |
+| [52469347236](https://github.com/Sakiel2025/RattleCV/actions/runs/52469347236) | `93e1214` | 47 | 70 | 4 accumulation L4 kernels + 63 public contracts accepted (`c6b0424`) |
+| [52489967714](https://github.com/Sakiel2025/RattleCV/actions/runs/52489967714) | `18fd4fa` | 47 | 70 | Remaining 13 Group B Python ops accepted — **Group B 46/46 = 100%** (`470a5b7`) |
+| [52496622972](https://github.com/Sakiel2025/RattleCV/actions/runs/52496622972) | `d486050` | 47 | 70 | 46 `C_constant` consumer dispatch contracts accepted (`d1cff5a`) |
+| [52518453788](https://github.com/Sakiel2025/RattleCV/actions/runs/52518453788) | `8abcf7a` | 50 | 74 | 4 L4 kernels (`mean_std_dev_u8`, `masked_stats_gray`, `calc_hist_u8`, `masked_calc_hist_u8`) → `min_max_loc`, `mean_std_dev`, `calc_hist` multi-path L4 |
 
 The 43 audited kernel proofs cover 16.17% of the 266 non-composite operators and 13.78% of all 312 operators. The [generated report](../verification/reports/latest.md) matches the archived inputs for #132. [#131](https://github.com/Sakiel2025/RattleCV/actions/runs/52108359376) also passed its audit with 69 controls.
 
@@ -22,25 +26,21 @@ Runs #139–144 succeeded. [Run #144](https://github.com/Sakiel2025/RattleCV/act
 
 | Frozen set | Accepted public contracts | Pending | Remaining |
 |---|---:|---:|---:|
-| Non-composite operators | 0/266 (0.00%) | 47 | 266 |
-| All operators | 46/312 (14.74%) | 47 | 266 |
-| All public symbols | 124/551 (22.50%) | 118 | 427 |
+| Non-composite operators | 47/266 (17.67%) | 0 | 219 |
+| All operators | 93/312 (29.81%) | 0 | 219 |
+| All public symbols | 242/551 (43.92%) | 0 | 309 |
 
 | Contract family | Accepted | Pending |
 |---|---:|---:|
-| Non-composite operators | 0/266 | 47 |
+| Non-composite operators | 47/266 | 0 |
 | Python operators | 46/46 | 0 |
-| Constants | 62/163 | 71 |
+| Constants | 133/163 | 0 |
 | Classes | 4/33 | 0 |
 | GUI | 9/32 | 0 |
 | Debug | 0/8 | 0 |
 | Registry queries | 3/3 | 0 |
 
-Pending includes 13 rechecks after the shared sorting module changed.
-
-`CMP_EQ`, `CMP_GE`, `CMP_GT`, `CMP_LE`, `CMP_LT`, `CMP_NE`, `REDUCE_AVG`, `REDUCE_MAX`, `REDUCE_MIN`, `REDUCE_SUM`, `ROTATE_180`, `ROTATE_90_CLOCKWISE`, `ROTATE_90_COUNTERCLOCKWISE`
-
-Public evidence runs  [52073753176](https://github.com/Sakiel2025/RattleCV/actions/runs/52073753176) (1) · [52108904262](https://github.com/Sakiel2025/RattleCV/actions/runs/52108904262) (4) · [52205880189](https://github.com/Sakiel2025/RattleCV/actions/runs/52205880189) (8) · [52267887232](https://github.com/Sakiel2025/RattleCV/actions/runs/52267887232) (5) · [52305660340](https://github.com/Sakiel2025/RattleCV/actions/runs/52305660340) (17) · [52469347236](https://github.com/Sakiel2025/RattleCV/actions/runs/52469347236) (30) · [52489967714](https://github.com/Sakiel2025/RattleCV/actions/runs/52489967714) (13) · [52496622972](https://github.com/Sakiel2025/RattleCV/actions/runs/52496622972) (46)
+Public evidence runs  [52073753176](https://github.com/Sakiel2025/RattleCV/actions/runs/52073753176) (1) · [52108904262](https://github.com/Sakiel2025/RattleCV/actions/runs/52108904262) (4) · [52205880189](https://github.com/Sakiel2025/RattleCV/actions/runs/52205880189) (8) · [52267887232](https://github.com/Sakiel2025/RattleCV/actions/runs/52267887232) (5) · [52305660340](https://github.com/Sakiel2025/RattleCV/actions/runs/52305660340) (17) · [52469347236](https://github.com/Sakiel2025/RattleCV/actions/runs/52469347236) (30) · [52489967714](https://github.com/Sakiel2025/RattleCV/actions/runs/52489967714) (13) · [52496622972](https://github.com/Sakiel2025/RattleCV/actions/runs/52496622972) (46) · [52518453788](https://github.com/Sakiel2025/RattleCV/actions/runs/52518453788) (118)
 
 <!-- public-coverage:end -->
 
