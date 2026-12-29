@@ -16,13 +16,13 @@
       "total": 551
     },
     "public_complete_pending": {
-      "passed": 3,
-      "ratio": 0.005445,
+      "passed": 0,
+      "ratio": 0.0,
       "total": 551
     },
     "public_complete_verified": {
-      "passed": 242,
-      "ratio": 0.439201,
+      "passed": 245,
+      "ratio": 0.444646,
       "total": 551
     },
     "total_live_exports": 551
@@ -40,13 +40,13 @@
         "total": 551
       },
       "public_complete_pending": {
-        "passed": 3,
-        "ratio": 0.005445,
+        "passed": 0,
+        "ratio": 0.0,
         "total": 551
       },
       "public_complete_verified": {
-        "passed": 242,
-        "ratio": 0.439201,
+        "passed": 245,
+        "ratio": 0.444646,
         "total": 551
       }
     },
@@ -62,13 +62,13 @@
         "total": 312
       },
       "public_complete_pending": {
-        "passed": 3,
-        "ratio": 0.009615,
+        "passed": 0,
+        "ratio": 0.0,
         "total": 312
       },
       "public_complete_verified": {
-        "passed": 93,
-        "ratio": 0.298077,
+        "passed": 96,
+        "ratio": 0.307692,
         "total": 312
       }
     },
@@ -84,13 +84,13 @@
         "total": 266
       },
       "public_complete_pending": {
-        "passed": 3,
-        "ratio": 0.011278,
+        "passed": 0,
+        "ratio": 0.0,
         "total": 266
       },
       "public_complete_verified": {
-        "passed": 47,
-        "ratio": 0.176692,
+        "passed": 50,
+        "ratio": 0.18797,
         "total": 266
       }
     }
@@ -214,11 +214,7 @@
     "L5": 0
   },
   "negative_controls_registered": 74,
-  "public_complete_pending_symbols": [
-    "calc_hist",
-    "mean_std_dev",
-    "min_max_loc"
-  ],
+  "public_complete_pending_symbols": [],
   "public_complete_verified_symbols": [
     "ADAPTIVE_THRESH_GAUSSIAN_C",
     "ADAPTIVE_THRESH_MEAN_C",
@@ -374,6 +370,7 @@
     "bitwise_xor",
     "box_blur_3x3",
     "calc_back_project",
+    "calc_hist",
     "calibration_matrix_values",
     "check_range",
     "clip_line",
@@ -423,7 +420,9 @@
     "lut",
     "magnitude",
     "mean",
+    "mean_std_dev",
     "merge",
+    "min_max_loc",
     "mix_channels",
     "multiply",
     "nms",

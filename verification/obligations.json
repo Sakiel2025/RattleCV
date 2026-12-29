@@ -5771,7 +5771,9 @@
         "wrong_masked_calc_hist"
       ],
       "public_api_level": "L4",
-      "public_ci_status": "pending",
+      "public_ci_status": "verified",
+      "public_revision": "0ac8ed2f973d67729c901fa897cd65c5f8fbbba6",
+      "public_run_id": 52528578725,
       "public_spec_ref": "verification/statskern-contract.md",
       "python_module": "rattlecv._imgproc",
       "rattle_impl_ref": "vision/src/lib.rt::calc_hist_u8",
@@ -11212,7 +11214,9 @@
         "wrong_masked_stats"
       ],
       "public_api_level": "L4",
-      "public_ci_status": "pending",
+      "public_ci_status": "verified",
+      "public_revision": "0ac8ed2f973d67729c901fa897cd65c5f8fbbba6",
+      "public_run_id": 52528578725,
       "public_spec_ref": "verification/statskern-contract.md",
       "python_module": "rattlecv._imgproc",
       "rattle_impl_ref": "vision/src/lib.rt::mean_std_dev_u8",
@@ -11408,7 +11412,9 @@
         "wrong_masked_stats"
       ],
       "public_api_level": "L4",
-      "public_ci_status": "pending",
+      "public_ci_status": "verified",
+      "public_revision": "0ac8ed2f973d67729c901fa897cd65c5f8fbbba6",
+      "public_run_id": 52528578725,
       "public_spec_ref": "verification/statskern-contract.md",
       "python_module": "rattlecv._imgproc",
       "rattle_impl_ref": "vision/src/lib.rt::min_max_loc_gray",
