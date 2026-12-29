@@ -192,6 +192,9 @@ def compute_coverage(rect42_digest=None) -> tuple[dict, list[str]]:
     import flow_proof
     flow_digest = flow_proof.verify()
     print("FLOW_PROOF file_offsets 2 4 " + flow_digest)
+    import geometry_proof
+    geometry_digest = geometry_proof.verify()
+    print("GEOMETRY_PROOF coordinate_rules 4 4 " + geometry_digest)
     import clipline_proof
     clipline_digest = clipline_proof.verify()
     print("CLIPLINE_PROOF interval 1 4 " + clipline_digest)
@@ -376,7 +379,7 @@ def compute_coverage(rect42_digest=None) -> tuple[dict, list[str]]:
                 public_verified.add(name)
                 continue
             required = ["public_contract_spec_and_verification"]
-            if name in scalar_proof.CONTROLS or name in batch_proof.CONTROLS or name in clipline_proof.CONTROLS or name in order_proof.CONTROLS or name in flow_proof.CONTROLS or name in layout_proof.CONTROLS:
+            if name in scalar_proof.CONTROLS or name in batch_proof.CONTROLS or name in clipline_proof.CONTROLS or name in order_proof.CONTROLS or name in flow_proof.CONTROLS or name in geometry_proof.CONTROLS or name in layout_proof.CONTROLS:
                 if name in layout_proof.CONTROLS:
                     contract, digest = "layout", layout_digest
                     controls = layout_proof.CONTROLS[name]
@@ -386,6 +389,9 @@ def compute_coverage(rect42_digest=None) -> tuple[dict, list[str]]:
                 elif name in flow_proof.CONTROLS:
                     contract, digest = "flow", flow_digest
                     controls = flow_proof.CONTROLS[name]
+                elif name in geometry_proof.CONTROLS:
+                    contract, digest = "geometry", geometry_digest
+                    controls = geometry_proof.CONTROLS[name]
                 elif name in clipline_proof.CONTROLS:
                     contract, digest = "clipline", clipline_digest
                     controls = clipline_proof.CONTROLS[name]

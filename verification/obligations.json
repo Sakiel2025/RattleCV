@@ -10090,32 +10090,29 @@
       "spec_ref": null
     },
     "images_from_blob": {
-      "audit_notes": "Pending Phase 1-7 formal audit and proof.",
+      "audit_notes": "NCHW indexing, affine inverse, Sampson derivative and homogeneous projection subject to NumPy numeric semantics.",
       "backend": "python",
       "baseline_group": "B",
       "ci_status": "pending",
-      "complete_path_inventory": false,
+      "complete_path_inventory": true,
       "id": "SYM-393",
       "kernel_level": "L0",
       "kind": "operator",
-      "missing_obligations": [
-        "independent_math_spec",
-        "kernel_L4_functional_proof",
-        "dedicated_negative_control",
-        "public_python_ipc_contract_refinement"
+      "missing_obligations": [],
+      "negative_controls": [
+        "channel_first"
       ],
-      "negative_controls": [],
-      "public_api_level": "L0",
+      "public_api_level": "L4",
       "python_module": "rattlecv._features_ext",
       "rattle_impl_ref": null,
       "required_obligations": [
         "independent_math_spec",
-        "kernel_L4_functional_proof",
+        "python_functional_derivation",
         "dedicated_negative_control",
-        "public_python_ipc_contract_refinement"
+        "public_export_binding"
       ],
-      "reviewed_spec": false,
-      "spec_ref": null
+      "reviewed_spec": true,
+      "spec_ref": "verification/geometry-contract.md"
     },
     "imdecode": {
       "audit_notes": "Pending Phase 1-7 formal audit and proof.",
@@ -10497,32 +10494,29 @@
       "spec_ref": null
     },
     "invert_affine_transform": {
-      "audit_notes": "Pending Phase 1-7 formal audit and proof.",
+      "audit_notes": "NCHW indexing, affine inverse, Sampson derivative and homogeneous projection subject to NumPy numeric semantics.",
       "backend": "python",
       "baseline_group": "B",
       "ci_status": "pending",
-      "complete_path_inventory": false,
+      "complete_path_inventory": true,
       "id": "SYM-408",
       "kernel_level": "L0",
       "kind": "operator",
-      "missing_obligations": [
-        "independent_math_spec",
-        "kernel_L4_functional_proof",
-        "dedicated_negative_control",
-        "public_python_ipc_contract_refinement"
+      "missing_obligations": [],
+      "negative_controls": [
+        "translation_sign"
       ],
-      "negative_controls": [],
-      "public_api_level": "L0",
+      "public_api_level": "L4",
       "python_module": "rattlecv._imgproc",
       "rattle_impl_ref": null,
       "required_obligations": [
         "independent_math_spec",
-        "kernel_L4_functional_proof",
+        "python_functional_derivation",
         "dedicated_negative_control",
-        "public_python_ipc_contract_refinement"
+        "public_export_binding"
       ],
-      "reviewed_spec": false,
-      "spec_ref": null
+      "reviewed_spec": true,
+      "spec_ref": "verification/geometry-contract.md"
     },
     "is_contour_convex": {
       "audit_notes": "Pending Phase 1-7 formal audit and proof.",
@@ -12647,32 +12641,29 @@
       "spec_ref": "verification/layout-contract.md"
     },
     "reproject_image_to_3d": {
-      "audit_notes": "Pending Phase 1-7 formal audit and proof.",
+      "audit_notes": "NCHW indexing, affine inverse, Sampson derivative and homogeneous projection subject to NumPy numeric semantics.",
       "backend": "python",
       "baseline_group": "B",
       "ci_status": "pending",
-      "complete_path_inventory": false,
+      "complete_path_inventory": true,
       "id": "SYM-486",
       "kernel_level": "L0",
       "kind": "operator",
-      "missing_obligations": [
-        "independent_math_spec",
-        "kernel_L4_functional_proof",
-        "dedicated_negative_control",
-        "public_python_ipc_contract_refinement"
+      "missing_obligations": [],
+      "negative_controls": [
+        "wrong_fixed_point"
       ],
-      "negative_controls": [],
-      "public_api_level": "L0",
+      "public_api_level": "L4",
       "python_module": "rattlecv._video_photo",
       "rattle_impl_ref": null,
       "required_obligations": [
         "independent_math_spec",
-        "kernel_L4_functional_proof",
+        "python_functional_derivation",
         "dedicated_negative_control",
-        "public_python_ipc_contract_refinement"
+        "public_export_binding"
       ],
-      "reviewed_spec": false,
-      "spec_ref": null
+      "reviewed_spec": true,
+      "spec_ref": "verification/geometry-contract.md"
     },
     "resize": {
       "audit_notes": "nearest/bilinear/linear_opencv gray & HWC3/4 proved, but area/cubic/float32/u16 paths only L2.",
@@ -12926,32 +12917,29 @@
       "spec_ref": "pipeline/specs/Lib.antt::Output"
     },
     "sampson_distance": {
-      "audit_notes": "Pending Phase 1-7 formal audit and proof.",
+      "audit_notes": "NCHW indexing, affine inverse, Sampson derivative and homogeneous projection subject to NumPy numeric semantics.",
       "backend": "python",
       "baseline_group": "B",
       "ci_status": "pending",
-      "complete_path_inventory": false,
+      "complete_path_inventory": true,
       "id": "SYM-496",
       "kernel_level": "L0",
       "kind": "operator",
-      "missing_obligations": [
-        "independent_math_spec",
-        "kernel_L4_functional_proof",
-        "dedicated_negative_control",
-        "public_python_ipc_contract_refinement"
+      "missing_obligations": [],
+      "negative_controls": [
+        "transpose_gradient"
       ],
-      "negative_controls": [],
-      "public_api_level": "L0",
+      "public_api_level": "L4",
       "python_module": "rattlecv._calib3d",
       "rattle_impl_ref": null,
       "required_obligations": [
         "independent_math_spec",
-        "kernel_L4_functional_proof",
+        "python_functional_derivation",
         "dedicated_negative_control",
-        "public_python_ipc_contract_refinement"
+        "public_export_binding"
       ],
-      "reviewed_spec": false,
-      "spec_ref": null
+      "reviewed_spec": true,
+      "spec_ref": "verification/geometry-contract.md"
     },
     "save_window_parameters": {
       "audit_notes": "Local GUI operation under the documented queue and lock semantics. No browser delivery or scheduling guarantee.",

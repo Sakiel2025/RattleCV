@@ -180,6 +180,7 @@ def main():
         ("layout", "LAYOUT_PROOF channel_maps 9 9"),
         ("order", "ORDER_PROOF axis_order 5 5"),
         ("flow", "FLOW_PROOF file_offsets 2 4"),
+        ("geometry", "GEOMETRY_PROOF coordinate_rules 4 4"),
         ("options", "OPTIONS_PROOF dispatch 13 13"),
         ("localui", "LOCALUI_PROOF queue_snapshot 5 9"),
         ("rect16", "RECT16_PROOF optional_rect 2 4"),
@@ -224,6 +225,8 @@ def main():
                 require(logs["verify"].count("ORDER_LINUX 141") == 1, "Missing order checks")
             if backend == "flow":
                 require(logs["verify"].count("FLOW_LINUX 35") == 1, "Missing flow checks")
+            if backend == "geometry":
+                require(logs["verify"].count("GEOMETRY_LINUX 28") == 1, "Missing geometry checks")
             if backend == "morph":
                 require(logs["verify"].count("MORPH_LINUX 11907") == 1, "Missing morphology checks")
             if backend == "rect16":

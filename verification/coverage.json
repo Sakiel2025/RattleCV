@@ -16,8 +16,8 @@
       "total": 551
     },
     "public_complete_pending": {
-      "passed": 52,
-      "ratio": 0.094374,
+      "passed": 56,
+      "ratio": 0.101633,
       "total": 551
     },
     "public_complete_verified": {
@@ -40,8 +40,8 @@
         "total": 551
       },
       "public_complete_pending": {
-        "passed": 52,
-        "ratio": 0.094374,
+        "passed": 56,
+        "ratio": 0.101633,
         "total": 551
       },
       "public_complete_verified": {
@@ -62,8 +62,8 @@
         "total": 312
       },
       "public_complete_pending": {
-        "passed": 39,
-        "ratio": 0.125,
+        "passed": 43,
+        "ratio": 0.137821,
         "total": 312
       },
       "public_complete_verified": {
@@ -243,7 +243,9 @@
     "have_image_reader",
     "have_image_writer",
     "hconcat",
+    "images_from_blob",
     "insert_channel",
+    "invert_affine_transform",
     "magnitude",
     "merge",
     "mix_channels",
@@ -256,6 +258,8 @@
     "reduce_arg_max",
     "reduce_arg_min",
     "repeat",
+    "reproject_image_to_3d",
+    "sampson_distance",
     "scale_add",
     "sort",
     "sort_idx",
