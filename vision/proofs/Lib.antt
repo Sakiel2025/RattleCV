@@ -2330,14 +2330,16 @@ masked_stats_gray-loop-x-preserved h =
                   λ k hk hkm.
                       let cases : (k < n0) ⊎ (k ≡ n0) = omega (hk, hnext) in
                       elim cases [
-                          inl earlier ↦ p.8 k earlier hkm
+                          inl earlier ↦
+                              let old = p.8 k earlier hkm in
+                              (omega (old.0, skipped), omega (old.1, skipped))
                         | inr same ↦ absurd (hkm (grind (hmv, same, skipped)))
                       ]))
     ]
 
 pub masked_stats_gray-returns {𝓁} : needs.masked_stats_gray-returns-goal {𝓁}
 masked_stats_gray-returns h =
-    let hy : h.loop-y.y * h.args.w ≡ h.args.w * h.args.h = omega in
+    let hy : h.loop-y.y * h.args.w ≡ h.args.w * h.args.h = grind in
     let h0 : get_or h.args.out_stats.new 0 0 ≡ h.loop-y.cnt = grind (h.end-out_stats, get_or-set_same, get_or-set-ne, length-set) in
     let h1 : get_or h.args.out_stats.new 1 0 ≡ h.loop-y.sum = grind (h.end-out_stats, get_or-set_same, get_or-set-ne, length-set) in
     let h2 : get_or h.args.out_stats.new 2 0 ≡ h.loop-y.sum_sq = grind (h.end-out_stats, get_or-set_same, get_or-set-ne, length-set) in
