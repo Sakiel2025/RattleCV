@@ -2937,34 +2937,38 @@ find_non_zero_gray-loop-x-preserved h =
                 grind (h.x.is, hsx, hv, ha_x) in
             let hnext_y : nz_rows_ys h.args.src.now h.args.w h.loop-y.y ++ nz_row_ys h.args.src.now h.args.w h.loop-y.y h.x.result ≡ ys_cur ++ (h.loop-y.y ∷ []) =
                 grind (h.x.is, hsy, hv, ha_y) in
-            elim nz.if-cnt-ltmax_pts.branch [
+            elim nz.if-cnt-max_pts.branch [
                 inl room ↦
-                    let hcnt_eq : h.loop-x.cnt ≡ length xs_cur = omega (h.loop-x.invariant.4, room.if-cnt-ltmax_pts.is) in
-                    (omega, omega, grind length-set, refl,
-                     grind (hnext_x, hls_x, hcnt_eq, room.cnt.is, room.if-cnt-ltmax_pts.is),
+                    let hcnt_eq : h.loop-x.cnt ≡ length xs_cur = omega (h.loop-x.invariant.4, room.if-cnt-max_pts.is) in
+                    (omega, omega (nz.cnt-is, room.cnt-is, room.cnt.is, room.if-cnt-max_pts.is),
+                     grind (length-set, h.loop-x.invariant.2, nz.out_xy-is, room.out_xy-is), refl,
+                     grind (hnext_x, hls_x, hcnt_eq, nz.cnt-is, room.cnt-is, room.cnt.is, room.if-cnt-max_pts.is),
                      λ k hk.
-                         let cases : (k < h.loop-x.cnt) ⊎ (k ≡ h.loop-x.cnt) = omega (hk, room.cnt.is) in
+                         let cases : (k < h.loop-x.cnt) ⊎ (k ≡ h.loop-x.cnt) = omega (hk, nz.cnt-is, room.cnt-is, room.cnt.is) in
                          elim cases [
                              inl earlier ↦
                                  let old = h.loop-x.invariant.5 k earlier in
                                  let hgx = get_or_snoc_lt xs_cur h.loop-x.x k (omega (earlier, hcnt_eq)) in
                                  let hgy = get_or_snoc_lt ys_cur h.loop-y.y k (omega (earlier, hcnt_eq, hlen_xy)) in
-                                 (grind (get_or-set-ne, room.p.is, old.0, hnext_x, hgx),
-                                  grind (get_or-set-ne, room.p.is, old.1, hnext_y, hgy))
+                                 (grind (get_or-set-ne, nz.out_xy-is, room.out_xy-is, room.p.is, old.0, hnext_x, hgx),
+                                  grind (get_or-set-ne, nz.out_xy-is, room.out_xy-is, room.p.is, old.1, hnext_y, hgy))
                            | inr same ↦
                                  let hgx = get_or_snoc_eq xs_cur h.loop-x.x in
                                  let hgy = get_or_snoc_eq ys_cur h.loop-y.y in
-                                 (grind (get_or-set-ne, get_or-set_same, room.p.is, same, hnext_x, hgx, hcnt_eq),
-                                  grind (get_or-set_same, room.p.is, same, hnext_y, hgy, hcnt_eq, hlen_xy))
+                                 (grind (get_or-set-ne, get_or-set_same, nz.out_xy-is, room.out_xy-is, room.p.is, same, hnext_x, hgx, hcnt_eq),
+                                  grind (get_or-set_same, nz.out_xy-is, room.out_xy-is, room.p.is, same, hnext_y, hgy, hcnt_eq, hlen_xy))
                          ])
               | inr full ↦
-                    (omega, omega, h.loop-x.invariant.2, refl,
-                     grind (hnext_x, hls_x, h.loop-x.invariant.4, full.if-cnt-ltmax_pts.is),
+                    (omega, omega (nz.cnt-is, full.cnt-is, h.loop-x.invariant.1),
+                     grind (h.loop-x.invariant.2, nz.out_xy-is, full.out_xy-is), refl,
+                     grind (hnext_x, hls_x, h.loop-x.invariant.4, nz.cnt-is, full.cnt-is, full.if-cnt-max_pts.is),
                      λ k hk.
-                         let old = h.loop-x.invariant.5 k hk in
-                         let hgx = get_or_snoc_lt xs_cur h.loop-x.x k (omega (hk, h.loop-x.invariant.4)) in
-                         let hgy = get_or_snoc_lt ys_cur h.loop-y.y k (omega (hk, h.loop-x.invariant.4, hlen_xy)) in
-                         (grind (old.0, hnext_x, hgx), grind (old.1, hnext_y, hgy)))
+                         let hk' : k < h.loop-x.cnt = omega (hk, nz.cnt-is, full.cnt-is) in
+                         let old = h.loop-x.invariant.5 k hk' in
+                         let hgx = get_or_snoc_lt xs_cur h.loop-x.x k (omega (hk', h.loop-x.invariant.4)) in
+                         let hgy = get_or_snoc_lt ys_cur h.loop-y.y k (omega (hk', h.loop-x.invariant.4, hlen_xy)) in
+                         (grind (nz.out_xy-is, full.out_xy-is, old.0, hnext_x, hgx),
+                          grind (nz.out_xy-is, full.out_xy-is, old.1, hnext_y, hgy)))
             ]
       | inr z ↦
             let hv : get_or h.args.src.now (h.loop-y.y * h.args.w + h.loop-x.x) 0 ≡ 0 =
@@ -2973,11 +2977,13 @@ find_non_zero_gray-loop-x-preserved h =
                 grind (h.x.is, hsx, hv) in
             let hnext_y : nz_rows_ys h.args.src.now h.args.w h.loop-y.y ++ nz_row_ys h.args.src.now h.args.w h.loop-y.y h.x.result ≡ ys_cur =
                 grind (h.x.is, hsy, hv) in
-            (omega, omega, h.loop-x.invariant.2, refl,
-             grind (hnext_x, h.loop-x.invariant.4),
+            (omega, omega (z.cnt-is, h.loop-x.invariant.1),
+             grind (h.loop-x.invariant.2, z.out_xy-is), refl,
+             grind (hnext_x, h.loop-x.invariant.4, z.cnt-is),
              λ k hk.
-                 let old = h.loop-x.invariant.5 k hk in
-                 (grind (old.0, hnext_x), grind (old.1, hnext_y)))
+                 let hk' : k < h.loop-x.cnt = omega (hk, z.cnt-is) in
+                 let old = h.loop-x.invariant.5 k hk' in
+                 (grind (z.out_xy-is, old.0, hnext_x), grind (z.out_xy-is, old.1, hnext_y)))
     ]
 
 pub find_non_zero_gray-loop-y-preserved {𝓁} : needs.find_non_zero_gray-loop-y-preserved-goal {𝓁}
