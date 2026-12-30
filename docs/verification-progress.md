@@ -37,21 +37,25 @@ The **50 audited L4 kernel proofs** cover **18.80%** of the 266 non-composite op
 
 | Frozen set | Accepted public contracts | Pending | Remaining |
 |---|---:|---:|---:|
-| Non-composite operators | 50/266 (18.80%) | 0 | 216 |
-| All operators | 96/312 (30.77%) | 0 | 216 |
-| All public symbols | 319/551 (57.89%) | 0 | 232 |
+| Non-composite operators | 0/266 (0.00%) | 50 | 266 |
+| All operators | 46/312 (14.74%) | 50 | 266 |
+| All public symbols | 198/551 (35.93%) | 121 | 353 |
 
 | Contract family | Accepted | Pending |
 |---|---:|---:|
-| Non-composite operators | 50/266 | 0 |
+| Non-composite operators | 0/266 | 50 |
 | Python operators | 46/46 | 0 |
-| Constants | 147/163 | 0 |
+| Constants | 76/163 | 71 |
 | Classes | 33/33 | 0 |
 | GUI | 32/32 | 0 |
 | Debug | 8/8 | 0 |
 | Registry queries | 3/3 | 0 |
 
-Public evidence runs  [52073753176](https://github.com/Sakiel2025/RattleCV/actions/runs/52073753176) (1) · [52108904262](https://github.com/Sakiel2025/RattleCV/actions/runs/52108904262) (4) · [52205880189](https://github.com/Sakiel2025/RattleCV/actions/runs/52205880189) (8) · [52267887232](https://github.com/Sakiel2025/RattleCV/actions/runs/52267887232) (5) · [52305660340](https://github.com/Sakiel2025/RattleCV/actions/runs/52305660340) (17) · [52469347236](https://github.com/Sakiel2025/RattleCV/actions/runs/52469347236) (30) · [52489967714](https://github.com/Sakiel2025/RattleCV/actions/runs/52489967714) (13) · [52496622972](https://github.com/Sakiel2025/RattleCV/actions/runs/52496622972) (46) · [52518453788](https://github.com/Sakiel2025/RattleCV/actions/runs/52518453788) (118) · [52528578725](https://github.com/Sakiel2025/RattleCV/actions/runs/52528578725) (3) · [52700408508](https://github.com/Sakiel2025/RattleCV/actions/runs/52700408508) (42) · [52719672477](https://github.com/Sakiel2025/RattleCV/actions/runs/52719672477) (11) · [52730808779](https://github.com/Sakiel2025/RattleCV/actions/runs/52730808779) (21)
+Pending includes 13 rechecks after the shared sorting module changed.
+
+`CMP_EQ`, `CMP_GE`, `CMP_GT`, `CMP_LE`, `CMP_LT`, `CMP_NE`, `REDUCE_AVG`, `REDUCE_MAX`, `REDUCE_MIN`, `REDUCE_SUM`, `ROTATE_180`, `ROTATE_90_CLOCKWISE`, `ROTATE_90_COUNTERCLOCKWISE`
+
+Public evidence runs  [52073753176](https://github.com/Sakiel2025/RattleCV/actions/runs/52073753176) (1) · [52108904262](https://github.com/Sakiel2025/RattleCV/actions/runs/52108904262) (4) · [52205880189](https://github.com/Sakiel2025/RattleCV/actions/runs/52205880189) (8) · [52267887232](https://github.com/Sakiel2025/RattleCV/actions/runs/52267887232) (5) · [52305660340](https://github.com/Sakiel2025/RattleCV/actions/runs/52305660340) (17) · [52469347236](https://github.com/Sakiel2025/RattleCV/actions/runs/52469347236) (30) · [52489967714](https://github.com/Sakiel2025/RattleCV/actions/runs/52489967714) (13) · [52496622972](https://github.com/Sakiel2025/RattleCV/actions/runs/52496622972) (46) · [52700408508](https://github.com/Sakiel2025/RattleCV/actions/runs/52700408508) (42) · [52719672477](https://github.com/Sakiel2025/RattleCV/actions/runs/52719672477) (11) · [52730808779](https://github.com/Sakiel2025/RattleCV/actions/runs/52730808779) (21)
 
 <!-- public-coverage:end -->
 

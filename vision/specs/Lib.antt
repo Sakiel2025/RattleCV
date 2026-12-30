@@ -648,3 +648,57 @@ MaskedMinMaxInv src mask w h n cnt mn mx mnx mny mxx mxy =
         × (¬ (get_or mask (mxy * w + mxx) 0 ≡ 0))
         × (get_or src (mxy * w + mxx) 0 ≡ mx)
         × MaskedMinMaxBound src mask n mn mx)
+
+-- 3-channel HWC3 constant-border copy_make_border specification.
+abbrev pub border_const_hwc3 : List ℕ → ℕ → ℕ → ℕ → ℕ → ℕ → ℕ → ℕ → ℕ → ℕ → ℕ → ℕ
+border_const_hwc3 src sw sh top left v0 v1 v2 x y c =
+    cond (leb left x && ltb x (left + sw) && leb top y && ltb y (top + sh))
+        (get_or src (((y - top) * sw + (x - left)) * 3 + c) 0)
+        (cond (eqb c 0) v0 (cond (eqb c 1) v1 v2))
+
+-- Periodic coordinate wrap in [0, period) for signed displacement (coord - pad).
+abbrev pub wrap_mod : ℕ → ℕ → ℕ → ℕ
+wrap_mod coord pad period =
+    cond (leb pad coord)
+        ((coord - pad) % period)
+        (let d = (pad - coord) % period in cond (eqb d 0) 0 (period - d))
+
+-- 5-mode OpenCV border coordinate mapping (returns len for CONSTANT out-of-bounds).
+abbrev pub border_index_nat_spec : ℕ → ℕ → ℕ → ℕ → ℕ
+border_index_nat_spec coord pad len bt =
+    cond (leb pad coord && ltb (coord - pad) len)
+        (coord - pad)
+        (cond (eqb bt 0) len
+        (cond (eqb bt 1) (cond (ltb coord pad) 0 (len - 1))
+        (cond (eqb len 1) 0
+        (cond (eqb bt 4) (wrap_mod coord pad len)
+        (cond (eqb bt 3)
+            (let r = wrap_mod coord pad (2 * len) in cond (ltb r len) r (2 * len - 1 - r))
+            (let r = wrap_mod coord pad (2 * (len - 1)) in cond (ltb r len) r (2 * (len - 1) - r)))))))
+
+-- 5-mode copy_make_border_ext_u8 pixel specification.
+abbrev pub border_ext_pixel : List ℕ → ℕ → ℕ → ℕ → ℕ → ℕ → ℕ → ℕ → ℕ → ℕ
+border_ext_pixel src sw sh top left bt const_val x y =
+    let sy = border_index_nat_spec y top sh bt in
+    let sx = border_index_nat_spec x left sw bt in
+    cond (ltb sy sh && ltb sx sw)
+        (get_or src (sy * sw + sx) 0)
+        const_val
+
+-- Exact 1D row-prefix sum starting at offset `base` for `c` elements.
+unfoldable pub row_sum_prefix : List ℕ → ℕ → ℕ → ℕ
+row_sum_prefix src base zero = 0
+row_sum_prefix src base (suc c) = row_sum_prefix src base c + get_or src (base + c) 0
+
+-- Exact 2D rectangular prefix sum of the top-left (r x c) submatrix of a width-w image.
+unfoldable pub rect_sum : List ℕ → ℕ → ℕ → ℕ → ℕ
+rect_sum src w zero c = 0
+rect_sum src w (suc r) c = rect_sum src w r c + row_sum_prefix src (r * w) c
+
+-- Every cell (r, c) with r * (w + 1) + c < n in the (h + 1) x (w + 1) integral image
+-- equals rect_sum src w r c and is bounded by 255 * r * c.
+abbrev pub IntegralPrefix : List ℕ → List ℕ → ℕ → ℕ → Type 0
+IntegralPrefix integ src w n =
+    (r c : ℕ) → c < w + 1 → r * (w + 1) + c < n →
+        (get_or integ (r * (w + 1) + c) 0 ≡ rect_sum src w r c)
+        × (get_or integ (r * (w + 1) + c) 0 ≤ 255 * r * c)

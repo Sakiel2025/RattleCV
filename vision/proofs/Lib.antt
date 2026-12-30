@@ -2429,3 +2429,154 @@ masked_calc_hist_u8-loop-i-preserved h =
                  let old = h.loop-i.invariant.4 b hb in
                  grind (hstep, old, skipped))
     ]
+
+-- Batch 8: copy_make_border_hwc3, copy_make_border_ext_u8, and integral_image_u64 L4 proofs.
+
+pub copy_make_border_hwc3-loop-x-preserved {𝓁} : needs.copy_make_border_hwc3-loop-x-preserved-goal {𝓁}
+copy_make_border_hwc3-loop-x-preserved h =
+    let hd : h.db.result + 2 < length h.loop-x.dst = omega in
+    elim h.after-if-x-left.branch [
+        inl way ↦
+            let px = extend_pixels_hwc3_val h.loop-x.dst h.dw.result h.loop-x.x h.loop-y.y h.x.result h.db.result _ _ _
+                (border_const_hwc3 h.args.src.now h.args.sw h.args.sh h.args.top h.args.left h.args.v0 h.args.v1 h.args.v2)
+                h.loop-x-test.is (grind (h.db.is, h.drow.is)) hd h.x.is h.loop-x.invariant.3
+                (grind (get_elem?-eq-get_or {A = ℕ} _ 0))
+                (grind (get_elem?-eq-get_or {A = ℕ} _ 0))
+                (grind (get_elem?-eq-get_or {A = ℕ} _ 0)) in
+            (omega, grind h.after-if-x-left.dst-keeps_length, refl, grind (way.dst-is, px))
+      | inr way ↦
+            let h0 : h.args.v0 ≡ border_const_hwc3 h.args.src.now h.args.sw h.args.sh h.args.top h.args.left h.args.v0 h.args.v1 h.args.v2 h.loop-x.x h.loop-y.y 0 =
+                elim way.not-then-x-left.branch [
+                    inl _ ↦ grind
+                  | inr (inl _) ↦ grind
+                  | inr (inr (inl _)) ↦ grind
+                  | inr (inr (inr _)) ↦ grind
+                ] in
+            let h1 : h.args.v1 ≡ border_const_hwc3 h.args.src.now h.args.sw h.args.sh h.args.top h.args.left h.args.v0 h.args.v1 h.args.v2 h.loop-x.x h.loop-y.y 1 =
+                elim way.not-then-x-left.branch [
+                    inl _ ↦ grind
+                  | inr (inl _) ↦ grind
+                  | inr (inr (inl _)) ↦ grind
+                  | inr (inr (inr _)) ↦ grind
+                ] in
+            let h2 : h.args.v2 ≡ border_const_hwc3 h.args.src.now h.args.sw h.args.sh h.args.top h.args.left h.args.v0 h.args.v1 h.args.v2 h.loop-x.x h.loop-y.y 2 =
+                elim way.not-then-x-left.branch [
+                    inl _ ↦ grind
+                  | inr (inl _) ↦ grind
+                  | inr (inr (inl _)) ↦ grind
+                  | inr (inr (inr _)) ↦ grind
+                ] in
+            let px = extend_pixels_hwc3_val h.loop-x.dst h.dw.result h.loop-x.x h.loop-y.y h.x.result h.db.result
+                h.args.v0 h.args.v1 h.args.v2
+                (border_const_hwc3 h.args.src.now h.args.sw h.args.sh h.args.top h.args.left h.args.v0 h.args.v1 h.args.v2)
+                h.loop-x-test.is (grind (h.db.is, h.drow.is)) hd h.x.is h.loop-x.invariant.3 h0 h1 h2 in
+            (omega, grind h.after-if-x-left.dst-keeps_length, refl, grind (way.dst-is, px))
+    ]
+
+pub copy_make_border_ext_u8-loop-x-preserved {𝓁} : needs.copy_make_border_ext_u8-loop-x-preserved-goal {𝓁}
+copy_make_border_ext_u8-loop-x-preserved h =
+    let hd : h.didx.result < length h.loop-x.dst = omega in
+    elim h.after-if-sy-sh.branch [
+        inl way ↦
+            let px = extend_pixels h.loop-x.dst h.dw.result h.loop-x.x h.loop-y.y h.didx.result h.x.result h.args.const_val _
+                h.loop-x-test.is hd h.didx.is h.x.is h.loop-x.invariant.3
+                (elim way.then-sy-sh.branch [
+                    inl _ ↦ grind
+                  | inr _ ↦ grind
+                ]) in
+            (omega, grind h.after-if-sy-sh.dst-keeps_length, refl, grind (way.dst-is, px))
+      | inr way ↦
+            let px = extend_pixels h.loop-x.dst h.dw.result h.loop-x.x h.loop-y.y h.didx.result h.x.result way.element-src.value _
+                h.loop-x-test.is hd h.didx.is h.x.is h.loop-x.invariant.3
+                (grind (get_elem?-eq-get_or {A = ℕ} _ 0)) in
+            (omega, grind h.after-if-sy-sh.dst-keeps_length, refl, grind (way.dst-is, px))
+    ]
+
+row_sum_step : (src : List ℕ) (base c : ℕ)
+    → row_sum_prefix src base (c + 1) ≡ row_sum_prefix src base c + get_or src (base + c) 0
+unfolding row_sum_prefix
+row_sum_step src base c = grind
+
+rect_sum_zero_col : (src : List ℕ) (w r : ℕ) → rect_sum src w r 0 ≡ 0
+unfolding rect_sum row_sum_prefix
+rect_sum_zero_col src w zero = refl
+rect_sum_zero_col src w (suc m) = grind (rect_sum_zero_col src w m)
+
+rect_sum_step : (src : List ℕ) (w r c : ℕ)
+    → rect_sum src w (r + 1) c ≡ rect_sum src w r c + row_sum_prefix src (r * w) c
+unfolding rect_sum
+rect_sum_step src w r c = grind
+
+pub integral_image_u64-loop-x0-preserved {𝓁} : needs.integral_image_u64-loop-x0-preserved-goal {𝓁}
+unfolding rect_sum
+integral_image_u64-loop-x0-preserved h =
+    (omega, grind length-set, refl,
+     λ r c hc hlt.
+         let cases : (r * (h.args.w + 1) + c < h.loop-x0.x0) ⊎ (r * (h.args.w + 1) + c ≡ h.loop-x0.x0) = omega in
+         elim cases [
+             inl earlier ↦
+                 let old = h.loop-x0.invariant.3 r c hc earlier in
+                 (grind (get_or-set-ne, old.0), grind (get_or-set-ne, old.1))
+           | inr same ↦
+                 let eq = unique_pixel (h.args.w + 1) c r h.loop-x0.x0 0 hc omega (grind same) in
+                 (grind (get_or-set_same, eq.0, eq.1), grind (get_or-set_same, eq.0, eq.1))
+         ])
+
+pub integral_image_u64-loop-y-init {𝓁} : needs.integral_image_u64-loop-y-init-goal {𝓁}
+integral_image_u64-loop-y-init h =
+    (omega, h.loop-x0.invariant.1, h.loop-x0.invariant.2,
+     λ r c hc hlt. h.loop-x0.invariant.3 r c hc (grind hlt))
+
+pub integral_image_u64-loop-x-init {𝓁} : needs.integral_image_u64-loop-x-init-goal {𝓁}
+unfolding row_sum_prefix
+integral_image_u64-loop-x-init h =
+    (omega, omega, grind length-set, refl, refl,
+     λ r c hc hlt.
+         let cases : (r * (h.args.w + 1) + c < (h.loop-y.y + 1) * h.iw.result)
+                   ⊎ (r * (h.args.w + 1) + c ≡ (h.loop-y.y + 1) * h.iw.result) = omega in
+         elim cases [
+             inl earlier ↦
+                 let old = h.loop-y.invariant.3 r c hc earlier in
+                 (grind (get_or-set-ne, old.0), grind (get_or-set-ne, old.1))
+           | inr same ↦
+                 let eq = unique_pixel (h.args.w + 1) c r 0 (h.loop-y.y + 1) hc omega (grind same) in
+                 let hz = rect_sum_zero_col h.args.src.now h.args.w (h.loop-y.y + 1) in
+                 (grind (get_or-set_same, eq.0, eq.1, hz), grind (get_or-set_same, eq.0, eq.1))
+         ])
+
+pub integral_image_u64-loop-x-preserved {𝓁} : needs.integral_image_u64-loop-x-preserved-goal {𝓁}
+integral_image_u64-loop-x-preserved h =
+    let hp_lt : h.loop-y.y * (h.args.w + 1) + (h.loop-x.x + 1) < (h.loop-y.y + 1) * h.iw.result + h.loop-x.x + 1 = grind h.iw.is in
+    let old_above = h.loop-x.invariant.5 h.loop-y.y (h.loop-x.x + 1) omega hp_lt in
+    let hprod : h.loop-y.y * (h.loop-x.x + 1) ≤ 67108864 = mul_le h.loop-y.y 8192 (h.loop-x.x + 1) 8192 omega omega in
+    let habove_le : h.above.result ≤ 255 * h.loop-y.y * (h.loop-x.x + 1) =
+        grind (old_above.1, h.p_idx.is, h.prev_row.is, h.iw.is, get_elem?-eq-get_or {A = ℕ} _ 0) in
+    let hcl_le : h.above.result ≤ 17179869184 = grind (habove_le, hprod) in
+    let hrstep = row_sum_step h.args.src.now (h.loop-y.y * h.args.w) h.loop-x.x in
+    let hr_eq : h.row_sum.result ≡ row_sum_prefix h.args.src.now (h.loop-y.y * h.args.w) (h.loop-x.x + 1) =
+        grind (hrstep, h.loop-x.invariant.4, h.s_idx.is, h.srow.is, get_elem?-eq-get_or {A = ℕ} _ 0) in
+    let hrect = rect_sum_step h.args.src.now h.args.w h.loop-y.y (h.loop-x.x + 1) in
+    (omega, omega, grind length-set, refl, hr_eq,
+     λ r c hc hlt.
+         let cases : (r * (h.args.w + 1) + c < (h.loop-y.y + 1) * h.iw.result + h.loop-x.x + 1)
+                   ⊎ (r * (h.args.w + 1) + c ≡ (h.loop-y.y + 1) * h.iw.result + h.loop-x.x + 1) = omega in
+         elim cases [
+             inl earlier ↦
+                 let old = h.loop-x.invariant.5 r c hc earlier in
+                 (grind (get_or-set-ne, h.c_idx.is, h.cur_row.is, old.0),
+                  grind (get_or-set-ne, h.c_idx.is, h.cur_row.is, old.1))
+           | inr same ↦
+                 let eq = unique_pixel (h.args.w + 1) c r (h.loop-x.x + 1) (h.loop-y.y + 1) hc omega (grind (same, h.iw.is)) in
+                 (grind (get_or-set_same, h.c_idx.is, h.cur_row.is, h.p_idx.is, h.prev_row.is, h.iw.is, eq.0, eq.1, hcl_le, old_above.0, hr_eq, hrect, get_elem?-eq-get_or {A = ℕ} _ 0),
+                  grind (get_or-set_same, h.c_idx.is, h.cur_row.is, h.iw.is, eq.0, eq.1, hcl_le, habove_le, h.loop-x.invariant.1))
+         ])
+
+pub integral_image_u64-loop-y-preserved {𝓁} : needs.integral_image_u64-loop-y-preserved-goal {𝓁}
+integral_image_u64-loop-y-preserved h =
+    (omega, h.loop-x.invariant.2, h.loop-x.invariant.3,
+     λ r c hc hlt. h.loop-x.invariant.5 r c hc (grind (hlt, h.iw.is)))
+
+pub integral_image_u64-returns {𝓁} : needs.integral_image_u64-returns-goal {𝓁}
+integral_image_u64-returns h =
+    (grind h.loop-y.invariant.1,
+     λ r c hc hlt. h.loop-y.invariant.3 r c hc (grind (hlt, h.iw.is)))

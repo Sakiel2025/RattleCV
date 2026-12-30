@@ -188,6 +188,9 @@ if [[ ${1:-} == --negative || ${1:-} == --negative-only ]]; then
     reject wrong_masked_stats '/pub fn masked_stats_gray(/,/^}/s/sum_sq += v64 \* v64;/sum_sq += v64;/' 'theorem:masked_stats_gray-loop-x-preserved' vision vision
     reject wrong_calc_hist_bin '/pub fn calc_hist_u8(/,/^}/s/let v = src\[i\] as usize;/let v = (255 - src[i]) as usize;/' 'theorem:calc_hist_u8-loop-i-preserved' vision vision
     reject wrong_masked_calc_hist '/pub fn masked_calc_hist_u8(/,/^}/s/let b = bv as usize;/let b = (255 - bv) as usize;/' 'theorem:masked_calc_hist_u8-loop-i-preserved' vision vision
+    reject wrong_copy_make_border_hwc3 '/pub fn copy_make_border_hwc3(/,/^}/s/dst\[db + 2\] = v2;/dst[db + 2] = v0;/' 'theorem:copy_make_border_hwc3-loop-x-preserved' vision vision
+    reject wrong_copy_make_border_ext '/pub fn copy_make_border_ext_u8(/,/^}/s/dst\[didx\] = const_val;/dst[didx] = 0;/' 'theorem:copy_make_border_ext_u8-loop-x-preserved' vision vision
+    reject wrong_integral_image_u64 '/pub fn integral_image_u64(/,/^}/s/integral\[c_idx\] = clamped_above + row_sum;/integral[c_idx] = row_sum;/' 'theorem:integral_image_u64-loop-x-preserved' vision vision
     (( count > 0 )) || exit 1
     echo "Negative shard $shard/$shards: $count of $index controls"
 fi
