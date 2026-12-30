@@ -2955,8 +2955,8 @@ find_non_zero_gray-loop-x-preserved h =
                            | inr same ↦
                                  let hgx = get_or_snoc_eq xs_cur h.loop-x.x in
                                  let hgy = get_or_snoc_eq ys_cur h.loop-y.y in
-                                 (grind (get_or-set-ne, get_or-set_same, nz.out_xy-is, room.out_xy-is, room.p.is, same, hnext_x, hgx, hcnt_eq),
-                                  grind (get_or-set_same, nz.out_xy-is, room.out_xy-is, room.p.is, same, hnext_y, hgy, hcnt_eq, hlen_xy))
+                                 (grind (get_or-set-ne, get_or-set_same, length-set, nz.out_xy-is, room.out_xy-is, room.p.is, same, hnext_x, hgx, hcnt_eq),
+                                  grind (get_or-set_same, length-set, nz.out_xy-is, room.out_xy-is, room.p.is, same, hnext_y, hgy, hcnt_eq, hlen_xy))
                          ])
               | inr full ↦
                     (omega, omega (nz.cnt-is, full.cnt-is, h.loop-x.invariant.1),
