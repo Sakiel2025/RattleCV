@@ -7890,13 +7890,13 @@
       "id": "SYM-300",
       "kernel_level": "L4",
       "kind": "operator",
-      "missing_obligations": [
-        "public_python_ipc_contract_refinement"
-      ],
+      "missing_obligations": [],
       "negative_controls": [
         "wrong_dilate_5x5"
       ],
-      "public_api_level": "L0",
+      "public_api_level": "L4",
+      "public_ci_status": "pending",
+      "public_spec_ref": "verification/morphscharr-contract.md",
       "python_module": "rattlecv._imgproc",
       "rattle_impl_ref": "vision/src/lib.rt::dilate_5x5_gray",
       "required_obligations": [
@@ -8809,13 +8809,13 @@
       "id": "SYM-333",
       "kernel_level": "L4",
       "kind": "operator",
-      "missing_obligations": [
-        "public_python_ipc_contract_refinement"
-      ],
+      "missing_obligations": [],
       "negative_controls": [
         "wrong_erode_5x5"
       ],
-      "public_api_level": "L0",
+      "public_api_level": "L4",
+      "public_ci_status": "pending",
+      "public_spec_ref": "verification/morphscharr-contract.md",
       "python_module": "rattlecv._imgproc",
       "rattle_impl_ref": "vision/src/lib.rt::erode_5x5_gray",
       "required_obligations": [
@@ -13432,13 +13432,13 @@
       "id": "SYM-499",
       "kernel_level": "L4",
       "kind": "operator",
-      "missing_obligations": [
-        "public_python_ipc_contract_refinement"
-      ],
+      "missing_obligations": [],
       "negative_controls": [
         "wrong_scharr_3x3"
       ],
-      "public_api_level": "L0",
+      "public_api_level": "L4",
+      "public_ci_status": "pending",
+      "public_spec_ref": "verification/morphscharr-contract.md",
       "python_module": "rattlecv._imgproc",
       "rattle_impl_ref": "vision/src/lib.rt::scharr_3x3_i32_gray",
       "required_obligations": [

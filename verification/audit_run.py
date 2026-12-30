@@ -179,6 +179,7 @@ def main():
         ("accum", "ACCUM_PROOF rounded_expression 4 4"),
         ("statskern", "STATSKERN_PROOF stats_hist_ipc 3 3"),
         ("borderinteg", "BORDERINTEG_PROOF border_integral_ipc 2 4"),
+        ("morphscharr", "MORPHSCHARR_PROOF morph_scharr_ipc 3 3"),
         ("layout", "LAYOUT_PROOF channel_maps 9 9"),
         ("order", "ORDER_PROOF axis_order 5 5"),
         ("flow", "FLOW_PROOF file_offsets 2 4"),
@@ -238,6 +239,8 @@ def main():
                 require(logs["verify"].count("STATSKERN_LINUX 18") == 1, "Missing statskern checks")
             if backend == "borderinteg":
                 require(logs["verify"].count("BORDERINTEG_LINUX 10") == 1, "Missing borderinteg checks")
+            if backend == "morphscharr":
+                require(logs["verify"].count("MORPHSCHARR_LINUX 20") == 1, "Missing morphscharr checks")
             if backend == "debugcore":
                 require(logs["verify"].count("DEBUGCORE_LINUX 6") == 1, "Missing debugcore checks")
             if backend == "debugext":
