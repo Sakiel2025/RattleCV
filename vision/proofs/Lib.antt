@@ -2562,7 +2562,7 @@ integral_image_u64-loop-x-preserved h =
     let hr_eq : h.row_sum.result ≡ row_sum_prefix h.args.src.now (h.loop-y.y * h.args.w) (h.loop-x.x + 1) =
         grind (hrstep, h.loop-x.invariant.4, h.s_idx.is, h.srow.is, get_elem?-eq-get_or {A = ℕ} _ 0) in
     let hrect = rect_sum_step h.args.src.now h.args.w h.loop-y.y (h.loop-x.x + 1) in
-    (omega, omega, grind length-set, refl, hr_eq,
+    (omega, omega, grind length-set, refl, grind (hr_eq, h.x.is),
      λ r c hc hlt.
          let cases : (r * (h.args.w + 1) + c < (h.loop-y.y + 1) * h.iw.result + h.loop-x.x + 1)
                    ⊎ (r * (h.args.w + 1) + c ≡ (h.loop-y.y + 1) * h.iw.result + h.loop-x.x + 1) = omega in
