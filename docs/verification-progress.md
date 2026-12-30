@@ -39,13 +39,13 @@ The **52 audited L4 kernel proofs** cover **19.55%** of the 266 non-composite op
 
 | Frozen set | Accepted public contracts | Pending | Remaining |
 |---|---:|---:|---:|
-| Non-composite operators | 50/266 (18.80%) | 0 | 216 |
-| All operators | 96/312 (30.77%) | 0 | 216 |
-| All public symbols | 319/551 (57.89%) | 0 | 232 |
+| Non-composite operators | 50/266 (18.80%) | 2 | 216 |
+| All operators | 96/312 (30.77%) | 2 | 216 |
+| All public symbols | 319/551 (57.89%) | 2 | 232 |
 
 | Contract family | Accepted | Pending |
 |---|---:|---:|
-| Non-composite operators | 50/266 | 0 |
+| Non-composite operators | 50/266 | 2 |
 | Python operators | 46/46 | 0 |
 | Constants | 147/163 | 0 |
 | Classes | 33/33 | 0 |

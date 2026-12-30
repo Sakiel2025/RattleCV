@@ -2117,6 +2117,7 @@ if __name__ == "__main__":
     import runpy
     from pathlib import Path
     verification_dir = Path(__file__).resolve().parents[1] / "verification"
+    runpy.run_path(str(verification_dir / "borderinteg_linux.py"))["run"]()
     runpy.run_path(str(verification_dir / "workerclasses_linux.py"))["run"]()
     runpy.run_path(str(verification_dir / "trackclasses_linux.py"))["run"]()
     runpy.run_path(str(verification_dir / "featclasses_linux.py"))["run"]()
