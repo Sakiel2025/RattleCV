@@ -2823,7 +2823,7 @@ get_or_snoc_eq [] _ = refl
 get_or_snoc_eq (_ ∷ xs) v = get_or_snoc_eq xs v
 
 len_nz_row : (src : List ℕ) (w y x : ℕ) → length (nz_row_xs src w y x) ≡ length (nz_row_ys src w y x)
-unfolding nz_row_xs, nz_row_ys
+unfolding nz_row_xs nz_row_ys
 len_nz_row _ _ _ zero = refl
 len_nz_row src w y (suc x) =
     let ih = len_nz_row src w y x in
@@ -2836,7 +2836,7 @@ len_app [] _ = refl
 len_app (_ ∷ xs) ys = ap suc (len_app xs ys)
 
 len_nz_rows : (src : List ℕ) (w y : ℕ) → length (nz_rows_xs src w y) ≡ length (nz_rows_ys src w y)
-unfolding nz_rows_xs, nz_rows_ys
+unfolding nz_rows_xs nz_rows_ys
 len_nz_rows _ _ zero = refl
 len_nz_rows src w (suc y) =
     let ih = len_nz_rows src w y in
@@ -2974,13 +2974,13 @@ first_nz_bin_le256 src n (suc k) hk =
     omega ih
 
 cdf_prefix_zero : (src : List ℕ) (k : ℕ) → cdf_prefix src 0 k ≡ 0
-unfolding cdf_prefix, hist_bin_prefix
+unfolding cdf_prefix hist_bin_prefix
 cdf_prefix_zero _ zero = refl
 cdf_prefix_zero src (suc k) = omega (cdf_prefix_zero src k)
 
 cdf_prefix_step_n : (src : List ℕ) (n k : ℕ) →
     cdf_prefix src (suc n) k ≡ cdf_prefix src n k + cond (ltb (get_or src n 0) k) 1 0
-unfolding cdf_prefix, hist_bin_prefix
+unfolding cdf_prefix hist_bin_prefix
 cdf_prefix_step_n _ _ zero = refl
 cdf_prefix_step_n src n (suc k) =
     let ih = cdf_prefix_step_n src n k in
