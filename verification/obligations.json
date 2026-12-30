@@ -54,7 +54,7 @@
       "audit_notes": "Feature/matcher/HOG/stitcher class construction, guards, IPC dispatch, and lifecycle contracts verified with runtime checks and mutations; pending Linux CI run.",
       "backend": "cvextra",
       "baseline_group": "C_class",
-      "ci_status": "pending",
+      "ci_status": "verified",
       "complete_path_inventory": true,
       "id": "SYM-003",
       "kernel_level": "L2",
@@ -65,6 +65,8 @@
         "wrong_akaze_dispatch"
       ],
       "public_api_level": "L4",
+      "public_revision": "a721922dce8806e558a88db98e20b4da0b703881",
+      "public_run_id": 52730808779,
       "python_module": "rattlecv._features_ext",
       "rattle_impl_ref": null,
       "required_obligations": [
@@ -108,7 +110,7 @@
       "audit_notes": "Tracking/background/stereo/marker class construction, state transitions, guards, IPC dispatch, and lifecycle contracts verified with runtime checks and mutations; pending Linux CI run.",
       "backend": "cvextra",
       "baseline_group": "C_class",
-      "ci_status": "pending",
+      "ci_status": "verified",
       "complete_path_inventory": true,
       "id": "SYM-005",
       "kernel_level": "L2",
@@ -119,6 +121,8 @@
         "wrong_arucodetector_dispatch"
       ],
       "public_api_level": "L4",
+      "public_revision": "a721922dce8806e558a88db98e20b4da0b703881",
+      "public_run_id": 52730808779,
       "python_module": "rattlecv._markers",
       "rattle_impl_ref": null,
       "required_obligations": [
@@ -134,7 +138,7 @@
       "audit_notes": "Feature/matcher/HOG/stitcher class construction, guards, IPC dispatch, and lifecycle contracts verified with runtime checks and mutations; pending Linux CI run.",
       "backend": "cvextra",
       "baseline_group": "C_class",
-      "ci_status": "pending",
+      "ci_status": "verified",
       "complete_path_inventory": true,
       "id": "SYM-006",
       "kernel_level": "L2",
@@ -145,6 +149,8 @@
         "wrong_bfmatcher_dispatch"
       ],
       "public_api_level": "L4",
+      "public_revision": "a721922dce8806e558a88db98e20b4da0b703881",
+      "public_run_id": 52730808779,
       "python_module": "rattlecv._features_ext",
       "rattle_impl_ref": null,
       "required_obligations": [
@@ -285,7 +291,7 @@
       "audit_notes": "Feature/matcher/HOG/stitcher class construction, guards, IPC dispatch, and lifecycle contracts verified with runtime checks and mutations; pending Linux CI run.",
       "backend": "cvextra",
       "baseline_group": "C_class",
-      "ci_status": "pending",
+      "ci_status": "verified",
       "complete_path_inventory": true,
       "id": "SYM-012",
       "kernel_level": "L2",
@@ -296,6 +302,8 @@
         "wrong_brisk_dispatch"
       ],
       "public_api_level": "L4",
+      "public_revision": "a721922dce8806e558a88db98e20b4da0b703881",
+      "public_run_id": 52730808779,
       "python_module": "rattlecv._features_ext",
       "rattle_impl_ref": null,
       "required_obligations": [
@@ -311,7 +319,7 @@
       "audit_notes": "Tracking/background/stereo/marker class construction, state transitions, guards, IPC dispatch, and lifecycle contracts verified with runtime checks and mutations; pending Linux CI run.",
       "backend": "cvextra",
       "baseline_group": "C_class",
-      "ci_status": "pending",
+      "ci_status": "verified",
       "complete_path_inventory": true,
       "id": "SYM-013",
       "kernel_level": "L2",
@@ -322,6 +330,8 @@
         "wrong_backgroundsubtractorknn_dispatch"
       ],
       "public_api_level": "L4",
+      "public_revision": "a721922dce8806e558a88db98e20b4da0b703881",
+      "public_run_id": 52730808779,
       "python_module": "rattlecv._video_photo",
       "rattle_impl_ref": null,
       "required_obligations": [
@@ -337,7 +347,7 @@
       "audit_notes": "Tracking/background/stereo/marker class construction, state transitions, guards, IPC dispatch, and lifecycle contracts verified with runtime checks and mutations; pending Linux CI run.",
       "backend": "cvextra",
       "baseline_group": "C_class",
-      "ci_status": "pending",
+      "ci_status": "verified",
       "complete_path_inventory": true,
       "id": "SYM-014",
       "kernel_level": "L2",
@@ -348,6 +358,8 @@
         "wrong_backgroundsubtractormog2_dispatch"
       ],
       "public_api_level": "L4",
+      "public_revision": "a721922dce8806e558a88db98e20b4da0b703881",
+      "public_run_id": 52730808779,
       "python_module": "rattlecv._video_photo",
       "rattle_impl_ref": null,
       "required_obligations": [
@@ -1891,7 +1903,7 @@
       "audit_notes": "Tracking/background/stereo/marker class construction, state transitions, guards, IPC dispatch, and lifecycle contracts verified with runtime checks and mutations; pending Linux CI run.",
       "backend": "cvextra",
       "baseline_group": "C_class",
-      "ci_status": "pending",
+      "ci_status": "verified",
       "complete_path_inventory": true,
       "id": "SYM-076",
       "kernel_level": "L2",
@@ -1902,6 +1914,8 @@
         "wrong_cascadeclassifier_dispatch"
       ],
       "public_api_level": "L4",
+      "public_revision": "a721922dce8806e558a88db98e20b4da0b703881",
+      "public_run_id": 52730808779,
       "python_module": "rattlecv._markers",
       "rattle_impl_ref": null,
       "required_obligations": [
@@ -2335,7 +2349,7 @@
       "audit_notes": "Native worker and multi-worker pool lifecycle, SHM/closed guards, and strip-parallel equivalence contracts verified with runtime checks and mutations; pending Linux CI run.",
       "backend": "cvextra",
       "baseline_group": "C_class",
-      "ci_status": "pending",
+      "ci_status": "verified",
       "complete_path_inventory": true,
       "id": "SYM-094",
       "kernel_level": "L2",
@@ -2346,6 +2360,8 @@
         "wrong_extraworker_lifecycle"
       ],
       "public_api_level": "L4",
+      "public_revision": "a721922dce8806e558a88db98e20b4da0b703881",
+      "public_run_id": 52730808779,
       "python_module": "native_worker",
       "rattle_impl_ref": null,
       "required_obligations": [
@@ -2361,7 +2377,7 @@
       "audit_notes": "Native worker and multi-worker pool lifecycle, SHM/closed guards, and strip-parallel equivalence contracts verified with runtime checks and mutations; pending Linux CI run.",
       "backend": "cvextra",
       "baseline_group": "C_class",
-      "ci_status": "pending",
+      "ci_status": "verified",
       "complete_path_inventory": true,
       "id": "SYM-095",
       "kernel_level": "L2",
@@ -2372,6 +2388,8 @@
         "wrong_extraworkerpool_lifecycle"
       ],
       "public_api_level": "L4",
+      "public_revision": "a721922dce8806e558a88db98e20b4da0b703881",
+      "public_run_id": 52730808779,
       "python_module": "native_worker",
       "rattle_impl_ref": null,
       "required_obligations": [
@@ -2437,7 +2455,7 @@
       "audit_notes": "Feature/matcher/HOG/stitcher class construction, guards, IPC dispatch, and lifecycle contracts verified with runtime checks and mutations; pending Linux CI run.",
       "backend": "cvextra",
       "baseline_group": "C_class",
-      "ci_status": "pending",
+      "ci_status": "verified",
       "complete_path_inventory": true,
       "id": "SYM-098",
       "kernel_level": "L2",
@@ -2448,6 +2466,8 @@
         "wrong_flannindex_dispatch"
       ],
       "public_api_level": "L4",
+      "public_revision": "a721922dce8806e558a88db98e20b4da0b703881",
+      "public_run_id": 52730808779,
       "python_module": "rattlecv._features_ext",
       "rattle_impl_ref": null,
       "required_obligations": [
@@ -2691,7 +2711,7 @@
       "audit_notes": "Feature/matcher/HOG/stitcher class construction, guards, IPC dispatch, and lifecycle contracts verified with runtime checks and mutations; pending Linux CI run.",
       "backend": "cvextra",
       "baseline_group": "C_class",
-      "ci_status": "pending",
+      "ci_status": "verified",
       "complete_path_inventory": true,
       "id": "SYM-108",
       "kernel_level": "L2",
@@ -2702,6 +2722,8 @@
         "wrong_hogdescriptor_dispatch"
       ],
       "public_api_level": "L4",
+      "public_revision": "a721922dce8806e558a88db98e20b4da0b703881",
+      "public_run_id": 52730808779,
       "python_module": "rattlecv._features_ext",
       "rattle_impl_ref": null,
       "required_obligations": [
@@ -2913,7 +2935,7 @@
       "audit_notes": "Feature/matcher/HOG/stitcher class construction, guards, IPC dispatch, and lifecycle contracts verified with runtime checks and mutations; pending Linux CI run.",
       "backend": "cvextra",
       "baseline_group": "C_class",
-      "ci_status": "pending",
+      "ci_status": "verified",
       "complete_path_inventory": true,
       "id": "SYM-117",
       "kernel_level": "L2",
@@ -2924,6 +2946,8 @@
         "wrong_kaze_dispatch"
       ],
       "public_api_level": "L4",
+      "public_revision": "a721922dce8806e558a88db98e20b4da0b703881",
+      "public_run_id": 52730808779,
       "python_module": "rattlecv._features_ext",
       "rattle_impl_ref": null,
       "required_obligations": [
@@ -2967,7 +2991,7 @@
       "audit_notes": "Tracking/background/stereo/marker class construction, state transitions, guards, IPC dispatch, and lifecycle contracts verified with runtime checks and mutations; pending Linux CI run.",
       "backend": "cvextra",
       "baseline_group": "C_class",
-      "ci_status": "pending",
+      "ci_status": "verified",
       "complete_path_inventory": true,
       "id": "SYM-119",
       "kernel_level": "L2",
@@ -2978,6 +3002,8 @@
         "wrong_kalmanbox_dispatch"
       ],
       "public_api_level": "L4",
+      "public_revision": "a721922dce8806e558a88db98e20b4da0b703881",
+      "public_run_id": 52730808779,
       "python_module": "rattlecv._imgproc",
       "rattle_impl_ref": null,
       "required_obligations": [
@@ -2993,7 +3019,7 @@
       "audit_notes": "Tracking/background/stereo/marker class construction, state transitions, guards, IPC dispatch, and lifecycle contracts verified with runtime checks and mutations; pending Linux CI run.",
       "backend": "cvextra",
       "baseline_group": "C_class",
-      "ci_status": "pending",
+      "ci_status": "verified",
       "complete_path_inventory": true,
       "id": "SYM-120",
       "kernel_level": "L2",
@@ -3004,6 +3030,8 @@
         "wrong_kalmanfilter_dispatch"
       ],
       "public_api_level": "L4",
+      "public_revision": "a721922dce8806e558a88db98e20b4da0b703881",
+      "public_run_id": 52730808779,
       "python_module": "rattlecv._video_photo",
       "rattle_impl_ref": null,
       "required_obligations": [
@@ -3545,7 +3573,7 @@
       "audit_notes": "Feature/matcher/HOG/stitcher class construction, guards, IPC dispatch, and lifecycle contracts verified with runtime checks and mutations; pending Linux CI run.",
       "backend": "cvextra",
       "baseline_group": "C_class",
-      "ci_status": "pending",
+      "ci_status": "verified",
       "complete_path_inventory": true,
       "id": "SYM-142",
       "kernel_level": "L2",
@@ -3556,6 +3584,8 @@
         "wrong_mser_dispatch"
       ],
       "public_api_level": "L4",
+      "public_revision": "a721922dce8806e558a88db98e20b4da0b703881",
+      "public_run_id": 52730808779,
       "python_module": "rattlecv._features_ext",
       "rattle_impl_ref": null,
       "required_obligations": [
@@ -3750,7 +3780,7 @@
       "audit_notes": "Tracking/background/stereo/marker class construction, state transitions, guards, IPC dispatch, and lifecycle contracts verified with runtime checks and mutations; pending Linux CI run.",
       "backend": "cvextra",
       "baseline_group": "C_class",
-      "ci_status": "pending",
+      "ci_status": "verified",
       "complete_path_inventory": true,
       "id": "SYM-150",
       "kernel_level": "L2",
@@ -3761,6 +3791,8 @@
         "wrong_qrcodedetector_dispatch"
       ],
       "public_api_level": "L4",
+      "public_revision": "a721922dce8806e558a88db98e20b4da0b703881",
+      "public_run_id": 52730808779,
       "python_module": "rattlecv._markers",
       "rattle_impl_ref": null,
       "required_obligations": [
@@ -4154,7 +4186,7 @@
       "audit_notes": "Feature/matcher/HOG/stitcher class construction, guards, IPC dispatch, and lifecycle contracts verified with runtime checks and mutations; pending Linux CI run.",
       "backend": "cvextra",
       "baseline_group": "C_class",
-      "ci_status": "pending",
+      "ci_status": "verified",
       "complete_path_inventory": true,
       "id": "SYM-166",
       "kernel_level": "L2",
@@ -4165,6 +4197,8 @@
         "wrong_sift_dispatch"
       ],
       "public_api_level": "L4",
+      "public_revision": "a721922dce8806e558a88db98e20b4da0b703881",
+      "public_run_id": 52730808779,
       "python_module": "rattlecv._features_ext",
       "rattle_impl_ref": null,
       "required_obligations": [
@@ -4208,7 +4242,7 @@
       "audit_notes": "Tracking/background/stereo/marker class construction, state transitions, guards, IPC dispatch, and lifecycle contracts verified with runtime checks and mutations; pending Linux CI run.",
       "backend": "cvextra",
       "baseline_group": "C_class",
-      "ci_status": "pending",
+      "ci_status": "verified",
       "complete_path_inventory": true,
       "id": "SYM-168",
       "kernel_level": "L2",
@@ -4219,6 +4253,8 @@
         "wrong_stereobm_dispatch"
       ],
       "public_api_level": "L4",
+      "public_revision": "a721922dce8806e558a88db98e20b4da0b703881",
+      "public_run_id": 52730808779,
       "python_module": "rattlecv._video_photo",
       "rattle_impl_ref": null,
       "required_obligations": [
@@ -4234,7 +4270,7 @@
       "audit_notes": "Tracking/background/stereo/marker class construction, state transitions, guards, IPC dispatch, and lifecycle contracts verified with runtime checks and mutations; pending Linux CI run.",
       "backend": "cvextra",
       "baseline_group": "C_class",
-      "ci_status": "pending",
+      "ci_status": "verified",
       "complete_path_inventory": true,
       "id": "SYM-169",
       "kernel_level": "L2",
@@ -4245,6 +4281,8 @@
         "wrong_stereosgbm_dispatch"
       ],
       "public_api_level": "L4",
+      "public_revision": "a721922dce8806e558a88db98e20b4da0b703881",
+      "public_run_id": 52730808779,
       "python_module": "rattlecv._video_photo",
       "rattle_impl_ref": null,
       "required_obligations": [
@@ -4260,7 +4298,7 @@
       "audit_notes": "Feature/matcher/HOG/stitcher class construction, guards, IPC dispatch, and lifecycle contracts verified with runtime checks and mutations; pending Linux CI run.",
       "backend": "cvextra",
       "baseline_group": "C_class",
-      "ci_status": "pending",
+      "ci_status": "verified",
       "complete_path_inventory": true,
       "id": "SYM-170",
       "kernel_level": "L2",
@@ -4271,6 +4309,8 @@
         "wrong_stitcher_dispatch"
       ],
       "public_api_level": "L4",
+      "public_revision": "a721922dce8806e558a88db98e20b4da0b703881",
+      "public_run_id": 52730808779,
       "python_module": "rattlecv._features_ext",
       "rattle_impl_ref": null,
       "required_obligations": [
@@ -4878,7 +4918,7 @@
       "audit_notes": "Native worker and multi-worker pool lifecycle, SHM/closed guards, and strip-parallel equivalence contracts verified with runtime checks and mutations; pending Linux CI run.",
       "backend": "cvpipe",
       "baseline_group": "C_class",
-      "ci_status": "pending",
+      "ci_status": "verified",
       "complete_path_inventory": true,
       "id": "SYM-195",
       "kernel_level": "L2",
@@ -4889,6 +4929,8 @@
         "wrong_worker_lifecycle"
       ],
       "public_api_level": "L4",
+      "public_revision": "a721922dce8806e558a88db98e20b4da0b703881",
+      "public_run_id": 52730808779,
       "python_module": "native_worker",
       "rattle_impl_ref": null,
       "required_obligations": [

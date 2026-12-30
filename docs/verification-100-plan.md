@@ -8,7 +8,7 @@
 |---|---:|---:|---:|
 | 非 Python 组合算子 | 50/266（18.80%） | 0 | 216 |
 | 全部算子 | 96/312（30.77%） | 0 | 216 |
-| 全部公开符号 | 298/551（54.08%） | 21 | 253 |
+| 全部公开符号 | 319/551（57.89%） | 0 | 232 |
 
 三个范围逐层包含，不能相加。待验收项仍计入缺口。只有公开接口的完整契约通过验收，才计入已验收列。
 
@@ -19,7 +19,7 @@
 | 非组合算子 | 50/266 | 0 |
 | Python 组合算子 | 46/46 | 0 |
 | 常量 | 147/163 | 0 |
-| 类 | 12/33 | 21 |
+| 类 | 33/33 | 0 |
 | 图形界面 | 32/32 | 0 |
 | 调试 | 8/8 | 0 |
 | 管理接口 | 3/3 | 0 |
@@ -157,7 +157,7 @@ coverage(S) = count(s in S where passed(s)) / size(S)
 
 <!-- evidence:start -->
 
-[52073753176](https://github.com/Sakiel2025/RattleCV/actions/runs/52073753176) （1 项） · [52108904262](https://github.com/Sakiel2025/RattleCV/actions/runs/52108904262) （4 项） · [52205880189](https://github.com/Sakiel2025/RattleCV/actions/runs/52205880189) （8 项） · [52267887232](https://github.com/Sakiel2025/RattleCV/actions/runs/52267887232) （5 项） · [52305660340](https://github.com/Sakiel2025/RattleCV/actions/runs/52305660340) （17 项） · [52469347236](https://github.com/Sakiel2025/RattleCV/actions/runs/52469347236) （30 项） · [52489967714](https://github.com/Sakiel2025/RattleCV/actions/runs/52489967714) （13 项） · [52496622972](https://github.com/Sakiel2025/RattleCV/actions/runs/52496622972) （46 项） · [52518453788](https://github.com/Sakiel2025/RattleCV/actions/runs/52518453788) （118 项） · [52528578725](https://github.com/Sakiel2025/RattleCV/actions/runs/52528578725) （3 项） · [52700408508](https://github.com/Sakiel2025/RattleCV/actions/runs/52700408508) （42 项） · [52719672477](https://github.com/Sakiel2025/RattleCV/actions/runs/52719672477) （11 项）
+[52073753176](https://github.com/Sakiel2025/RattleCV/actions/runs/52073753176) （1 项） · [52108904262](https://github.com/Sakiel2025/RattleCV/actions/runs/52108904262) （4 项） · [52205880189](https://github.com/Sakiel2025/RattleCV/actions/runs/52205880189) （8 项） · [52267887232](https://github.com/Sakiel2025/RattleCV/actions/runs/52267887232) （5 项） · [52305660340](https://github.com/Sakiel2025/RattleCV/actions/runs/52305660340) （17 项） · [52469347236](https://github.com/Sakiel2025/RattleCV/actions/runs/52469347236) （30 项） · [52489967714](https://github.com/Sakiel2025/RattleCV/actions/runs/52489967714) （13 项） · [52496622972](https://github.com/Sakiel2025/RattleCV/actions/runs/52496622972) （46 项） · [52518453788](https://github.com/Sakiel2025/RattleCV/actions/runs/52518453788) （118 项） · [52528578725](https://github.com/Sakiel2025/RattleCV/actions/runs/52528578725) （3 项） · [52700408508](https://github.com/Sakiel2025/RattleCV/actions/runs/52700408508) （42 项） · [52719672477](https://github.com/Sakiel2025/RattleCV/actions/runs/52719672477) （11 项） · [52730808779](https://github.com/Sakiel2025/RattleCV/actions/runs/52730808779) （21 项）
 
 <!-- evidence:end -->
 
