@@ -200,6 +200,9 @@ if [[ ${1:-} == --negative || ${1:-} == --negative-only ]]; then
     reject wrong_rgb_to_hsv '/pub fn rgb_to_hsv_pixel(/,/^}/s/60 + (30 \* (bi - ri)) \/ delta/61 + (30 * (bi - ri)) \/ delta/' 'goal returns|rgb_to_hsv_h' vision vision
     reject wrong_hsv_to_rgb '/pub fn hsv_to_rgb_pixel(/,/^}/s/+ 127) \/ 255/+ 126) \/ 255/' 'goal returns|hsv_to_rgb' vision vision
     reject wrong_nv12_to_rgb '/pub fn nv12_to_rgb_image(/,/^}/s/409 \* v/408 * v/' 'theorem:nv12_to_rgb_image-loop-x-preserved' vision vision
+    reject wrong_structuring_elem '/pub fn make_structuring_element_u8(/,/^}/s/if x == cx || y == cy { 1 }/if x == cx \&\& y == cy { 1 }/' 'theorem:make_structuring_element_u8-loop-x-preserved' vision vision
+    reject wrong_pyr_down '/pub fn pyr_down_2x_gray(/,/^}/s/6 \* r2/5 * r2/' 'theorem:pyr_down_2x_gray-loop-dx-preserved' vision vision
+    reject wrong_otsu_score '/pub fn otsu_threshold_value(/,/^}/s/if score > best_score {/if score >= best_score {/' 'theorem:otsu_threshold_value-loop-t-preserved' vision vision
     (( count > 0 )) || exit 1
     echo "Negative shard $shard/$shards: $count of $index controls"
 fi

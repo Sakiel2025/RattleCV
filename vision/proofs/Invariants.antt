@@ -7,7 +7,7 @@ from std.List use ◌++◌
 from native.List use length, get_or
 from std.Path use ◌≡◌
 from Prim.Native.Nat use ◌+◌
-from Rattle.vision.specs use blend_sample, RoundedPrefix, arith_sample, FloatPrefix, extremum_sample, patched_sample, Pixels, PixelsI32, ElemSpec, SwapRB, HsvSpec, Hwc3Nearest, Hwc4Nearest, sum_list, sum_prefix, sum_sq_prefix, hist_bin_prefix, masked_hist_bin_prefix, masked_cnt_prefix, masked_sum_prefix, masked_sum_sq_prefix, MaskedMinMaxInv, border_const_hwc3, border_ext_pixel, row_sum_prefix, rect_sum, IntegralPrefix, erode_5x5, dilate_5x5, scharr_3x3_i32, Median3x3Pixels, nz_row_xs, nz_row_ys, nz_rows_xs, nz_rows_ys, NonZeroCoords, first_nz_bin, cdf_prefix, eq_lut_val, equalize_hist_spec, RgbToHsvSpec, HsvToRgbSpec, nv12_to_rgb_val, nearest, linear, linear_center, border_const, flip_h, flip_v, thresh_bin, bt601_gray, gaussian_3x3, erode_3x3, dilate_3x3, sobel_mag_3x3, rot90_cw, rot90_ccw, rot180, box_blur_3x3, conv3x3_i32, roi_byte, HungarianRange, HungarianInjective, HungarianCostGated, DistinctValidIndices, NonEmptyClusters, lut_spec, Lut3Ch, PixelsHwc3, flip_h_idx, flip_v_idx, rot90_cw_idx, rot90_ccw_idx, rot180_idx, in_range_pix, count_nz_prefix, MinMaxBound, PixelsHwc3Val, gaussian_3x3_hwc3, gaussian_3x3_border, absdiff_u8_spec, sat_sub_u8_spec, sat_add_u8_spec, bit_and_u8_spec, bit_or_u8_spec, bit_xor_u8_spec, bit_not_u8_spec, min_u8_spec, max_u8_spec, masked_core_spec, convert_scale_abs_spec, erode_3x3_hwc3 as erode_3x3_hwc3_s, dilate_3x3_hwc3 as dilate_3x3_hwc3_s, RowPrefix
+from Rattle.vision.specs use blend_sample, RoundedPrefix, arith_sample, FloatPrefix, extremum_sample, patched_sample, Pixels, PixelsI32, ElemSpec, SwapRB, HsvSpec, Hwc3Nearest, Hwc4Nearest, sum_list, sum_prefix, sum_sq_prefix, hist_bin_prefix, masked_hist_bin_prefix, masked_cnt_prefix, masked_sum_prefix, masked_sum_sq_prefix, MaskedMinMaxInv, border_const_hwc3, border_ext_pixel, row_sum_prefix, rect_sum, IntegralPrefix, erode_5x5, dilate_5x5, scharr_3x3_i32, Median3x3Pixels, nz_row_xs, nz_row_ys, nz_rows_xs, nz_rows_ys, NonZeroCoords, first_nz_bin, cdf_prefix, eq_lut_val, equalize_hist_spec, RgbToHsvSpec, HsvToRgbSpec, nv12_to_rgb_val, structuring_elem_val, pyr_down_val, weighted_cdf_prefix, otsu_best_score, otsu_best_t, nearest, linear, linear_center, border_const, flip_h, flip_v, thresh_bin, bt601_gray, gaussian_3x3, erode_3x3, dilate_3x3, sobel_mag_3x3, rot90_cw, rot90_ccw, rot180, box_blur_3x3, conv3x3_i32, roi_byte, HungarianRange, HungarianInjective, HungarianCostGated, DistinctValidIndices, NonEmptyClusters, lut_spec, Lut3Ch, PixelsHwc3, flip_h_idx, flip_v_idx, rot90_cw_idx, rot90_ccw_idx, rot180_idx, in_range_pix, count_nz_prefix, MinMaxBound, PixelsHwc3Val, gaussian_3x3_hwc3, gaussian_3x3_border, absdiff_u8_spec, sat_sub_u8_spec, sat_add_u8_spec, bit_and_u8_spec, bit_or_u8_spec, bit_xor_u8_spec, bit_not_u8_spec, min_u8_spec, max_u8_spec, masked_core_spec, convert_scale_abs_spec, erode_3x3_hwc3 as erode_3x3_hwc3_s, dilate_3x3_hwc3 as dilate_3x3_hwc3_s, RowPrefix
 
 abbrev pub resize_nearest_gray {𝓁} : resize_nearest_gray-given {𝓁, _}
 resize_nearest_gray = record {
@@ -251,9 +251,14 @@ sobel_mag_3x3_gray = record {
 
 abbrev pub otsu_threshold_value {𝓁} : otsu_threshold_value-given {𝓁, _}
 otsu_threshold_value = record {
-    loop-i = λ now. (now.i ≤ now.n) × (now.total_sum ≤ now.i * 255);
+    loop-i = λ now. (now.i ≤ now.n) × (now.total_sum ≤ now.i * 255)
+        × (now.total_sum ≡ sum_prefix now.src.now now.i);
     loop-i-measure = λ now. now.n - now.i;
-    loop-t = λ now. (now.t ≤ 256) × (now.w_b ≤ now.n64) × (now.sum_b ≤ 17179869184);
+    loop-t = λ now. (now.t ≤ 256) × (now.w_b ≤ now.n64) × (now.sum_b ≤ 17179869184)
+        × (now.w_b ≡ cdf_prefix now.src.now now.n now.t)
+        × (now.sum_b ≡ weighted_cdf_prefix now.src.now now.n now.t)
+        × (now.best_score ≡ otsu_best_score now.src.now now.n now.t)
+        × (now.best_t ≡ otsu_best_t now.src.now now.n now.t);
     loop-t-measure = λ now. 256 - now.t;
 }
 
@@ -1121,9 +1126,13 @@ draw_circle_hwc3 = record {
 
 abbrev pub make_structuring_element_u8 {𝓁} : make_structuring_element_u8-given {𝓁, _}
 make_structuring_element_u8 = record {
-    loop-y = λ now. (now.y ≤ now.kh) × (length now.out.old ≡ now.kw * now.kh);
+    loop-y = λ now. (now.y ≤ now.kh) × (length now.out.old ≡ now.kw * now.kh)
+        × (now.out.new ≡ now.args.out.new)
+        × Pixels now.out.old now.kw (now.y * now.kw) (structuring_elem_val now.shape now.kw now.kh);
     loop-y-measure = λ now. now.kh - now.y;
-    loop-x = λ now. (now.x ≤ now.kw) × (length now.out.old ≡ now.kw * now.kh);
+    loop-x = λ now. (now.x ≤ now.kw) × (length now.out.old ≡ now.kw * now.kh)
+        × (now.out.new ≡ now.args.out.new)
+        × Pixels now.out.old now.kw (now.y * now.kw + now.x) (structuring_elem_val now.shape now.kw now.kh);
     loop-x-measure = λ now. now.kw - now.x;
 }
 
@@ -1208,14 +1217,14 @@ sobel_sep_i32_gray = record {
 
 abbrev pub pyr_down_2x_gray {𝓁} : pyr_down_2x_gray-given {𝓁, _}
 pyr_down_2x_gray = record {
-    loop-dy = λ now. (now.dy ≤ now.dh) × (length now.dst.old ≡ now.dw * now.dh);
+    loop-dy = λ now. (now.dy ≤ now.dh) × (length now.dst.old ≡ now.dw * now.dh)
+        × (now.dst.new ≡ now.args.dst.new)
+        × Pixels now.dst.old now.dw (now.dy * now.dw) (pyr_down_val now.src.now now.sw now.sh);
     loop-dy-measure = λ now. now.dh - now.dy;
-    loop-dx = λ now. (now.dx ≤ now.dw) × (length now.dst.old ≡ now.dw * now.dh);
+    loop-dx = λ now. (now.dx ≤ now.dw) × (length now.dst.old ≡ now.dw * now.dh)
+        × (now.dst.new ≡ now.args.dst.new)
+        × Pixels now.dst.old now.dw (now.dy * now.dw + now.dx) (pyr_down_val now.src.now now.sw now.sh);
     loop-dx-measure = λ now. now.dw - now.dx;
-    loop-ky = λ now. (now.ky ≤ 5) × (now.acc ≤ now.ky * 50000);
-    loop-ky-measure = λ now. 5 - now.ky;
-    loop-kx = λ now. (now.kx ≤ 5) × (now.row_acc ≤ now.kx * 255 * 6);
-    loop-kx-measure = λ now. 5 - now.kx;
 }
 
 abbrev pub harris_response_pts_gray {𝓁} : harris_response_pts_gray-given {𝓁, _}

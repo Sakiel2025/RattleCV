@@ -14,7 +14,7 @@ from std.Logic use inl, inr, ◌⊎◌
 from RattleOwnership.Slice.Masks use select_lanes
 from Rattle.core.specs.Lemmas.Numbers.Simd use get_or-select_lanes, length-select_lanes, get_or-zip_with
 use Rattle.vision.specs as specs
-from Rattle.vision.specs use RoundedPrefix, normalized, FloatPrefix, Pixels, PixelsI32, ElemSpec, SwapRB, HsvSpec, Hwc3Nearest, Hwc4Nearest, sum_prefix, sum_sq_prefix, sum_list, hist_bin_prefix, masked_hist_bin_prefix, masked_cnt_prefix, masked_sum_prefix, masked_sum_sq_prefix, MaskedMinMaxBound, MaskedMinMaxInv, border_const_hwc3, border_ext_pixel, row_sum_prefix, rect_sum, IntegralPrefix, erode_5x5, dilate_5x5, scharr_3x3_i32, row_min5, row_max5, bit_le, count_le9, count_ge9, IsMedian9, Median3x3Pixels, nz_row_xs, nz_row_ys, nz_rows_xs, nz_rows_ys, NonZeroCoords, first_nz_bin, cdf_prefix, eq_lut_val, equalize_hist_spec, RgbToHsvSpec, HsvToRgbSpec, rgb_to_hsv_h, rgb_to_hsv_s, hsv_to_rgb_r, hsv_to_rgb_g, hsv_to_rgb_b, nv12_to_rgb_val, f64_zero, Lut3Ch, PixelsHwc3, flip_h_idx, flip_v_idx, rot90_cw_idx, rot90_ccw_idx, rot180_idx, count_nz_prefix, MinMaxBound, PixelsHwc3Val, gaussian_3x3_hwc3, gaussian_3x3_border, absdiff_u8_spec, sat_sub_u8_spec, sat_add_u8_spec, bit_and_u8_spec, bit_or_u8_spec, bit_xor_u8_spec, bit_not_u8_spec, min_u8_spec, max_u8_spec, masked_core_spec, thresh_bin, convert_scale_abs_spec, erode_3x3_hwc3, dilate_3x3_hwc3, RowPrefix, erode_3x3, dilate_3x3, clamp_dec, clamp_inc
+from Rattle.vision.specs use RoundedPrefix, normalized, FloatPrefix, Pixels, PixelsI32, ElemSpec, SwapRB, HsvSpec, Hwc3Nearest, Hwc4Nearest, sum_prefix, sum_sq_prefix, sum_list, hist_bin_prefix, masked_hist_bin_prefix, masked_cnt_prefix, masked_sum_prefix, masked_sum_sq_prefix, MaskedMinMaxBound, MaskedMinMaxInv, border_const_hwc3, border_ext_pixel, row_sum_prefix, rect_sum, IntegralPrefix, erode_5x5, dilate_5x5, scharr_3x3_i32, row_min5, row_max5, bit_le, count_le9, count_ge9, IsMedian9, Median3x3Pixels, nz_row_xs, nz_row_ys, nz_rows_xs, nz_rows_ys, NonZeroCoords, first_nz_bin, cdf_prefix, eq_lut_val, equalize_hist_spec, RgbToHsvSpec, HsvToRgbSpec, rgb_to_hsv_h, rgb_to_hsv_s, hsv_to_rgb_r, hsv_to_rgb_g, hsv_to_rgb_b, nv12_to_rgb_val, structuring_elem_val, pyr_down_val, weighted_cdf_prefix, otsu_score_at, otsu_best_score, otsu_best_t, f64_zero, Lut3Ch, PixelsHwc3, flip_h_idx, flip_v_idx, rot90_cw_idx, rot90_ccw_idx, rot180_idx, count_nz_prefix, MinMaxBound, PixelsHwc3Val, gaussian_3x3_hwc3, gaussian_3x3_border, absdiff_u8_spec, sat_sub_u8_spec, sat_add_u8_spec, bit_and_u8_spec, bit_or_u8_spec, bit_xor_u8_spec, bit_not_u8_spec, min_u8_spec, max_u8_spec, masked_core_spec, thresh_bin, convert_scale_abs_spec, erode_3x3_hwc3, dilate_3x3_hwc3, RowPrefix, erode_3x3, dilate_3x3, clamp_dec, clamp_inc
 from RattleIntegers.Integer use ℤ, pos, neg_ℤ, ◌≤ℤ◌, ◌+ℤ◌
 from RattleIeee.Float use Float
 
@@ -3194,3 +3194,156 @@ nv12_to_rgb_image-loop-x-preserved h =
          (grind (h.clamp_u8_i32-r.ensures.value, h.y_idx.is, h.yrow.is, h.uv_idx.is, h.uvrow.is, get_elem?-eq-get_or {A = ℕ} _ 0))
          (grind (h.clamp_u8_i32-g.ensures.value, h.y_idx.is, h.yrow.is, h.uv_idx.is, h.uvrow.is, get_elem?-eq-get_or {A = ℕ} _ 0))
          (grind (h.clamp_u8_i32-b.ensures.value, h.y_idx.is, h.yrow.is, h.uv_idx.is, h.uvrow.is, get_elem?-eq-get_or {A = ℕ} _ 0)))
+
+-- Batch 16: make_structuring_element_u8, pyr_down_2x_gray, and otsu_threshold_value L4 proofs.
+
+pub make_structuring_element_u8-loop-x-preserved {𝓁} : needs.make_structuring_element_u8-loop-x-preserved-goal {𝓁}
+make_structuring_element_u8-loop-x-preserved h =
+    (omega, grind length-set, refl,
+     extend_pixels _ _ _ _ _ _ _ _ h.loop-x-test.is omega (grind (h.idx.is, h.row.is)) h.x.is h.loop-x.invariant.3
+         grind)
+
+pub pyr_down_sample_reflect101-returns {𝓁} : needs.pyr_down_sample_reflect101-returns-goal {𝓁}
+pyr_down_sample_reflect101-returns h = grind (get_elem?-eq-get_or {A = ℕ} _ 0)
+
+pub pyr_down_2x_gray-loop-dx-preserved {𝓁} : needs.pyr_down_2x_gray-loop-dx-preserved-goal {𝓁}
+pyr_down_2x_gray-loop-dx-preserved h =
+    (omega, grind length-set, refl,
+     extend_pixels _ _ _ _ _ _ _ _ h.loop-dx-test.is omega (grind (h.out_idx.is, h.drow.is)) h.dx.is h.loop-dx.invariant.3
+         (grind (h.r0.ensures.value, h.r1.ensures.value, h.r2.ensures.value, h.r3.ensures.value, h.r4.ensures.value, h.cx.is, h.cy.is, h.acc.is, h.q.is)))
+
+weighted_cdf_step : (src : List ℕ) (n t : ℕ) →
+    weighted_cdf_prefix src n (t + 1) ≡ weighted_cdf_prefix src n t + t * hist_bin_prefix src n t
+unfolding weighted_cdf_prefix
+weighted_cdf_step _ _ _ = simp unary_clauses refl
+
+weighted_cdf_le : (src : List ℕ) (n t : ℕ) → t ≤ 256 → weighted_cdf_prefix src n t ≤ 255 * cdf_prefix src n t
+unfolding weighted_cdf_prefix cdf_prefix
+weighted_cdf_le _ _ zero _ = omega
+weighted_cdf_le src n (suc t) ht =
+    let ih = weighted_cdf_le src n t omega in
+    let hmul : t * hist_bin_prefix src n t ≤ 255 * hist_bin_prefix src n t = mul_le t 255 (hist_bin_prefix src n t) (hist_bin_prefix src n t) omega omega in
+    omega (ih, hmul)
+
+otsu_best_score_step : (src : List ℕ) (n t : ℕ) →
+    otsu_best_score src n (t + 1) ≡
+        cond (ltb (otsu_best_score src n t) (otsu_score_at src n t)) (otsu_score_at src n t) (otsu_best_score src n t)
+unfolding otsu_best_score
+otsu_best_score_step _ _ _ = simp unary_clauses refl
+
+otsu_best_t_step : (src : List ℕ) (n t : ℕ) →
+    otsu_best_t src n (t + 1) ≡
+        cond (ltb (otsu_best_score src n t) (otsu_score_at src n t)) t (otsu_best_t src n t)
+unfolding otsu_best_t
+otsu_best_t_step _ _ _ = simp unary_clauses refl
+
+pub otsu_threshold_value-loop-i-init {𝓁} : needs.otsu_threshold_value-loop-i-init-goal {𝓁}
+unfolding sum_prefix
+otsu_threshold_value-loop-i-init h = (omega, omega, refl)
+
+pub otsu_threshold_value-loop-i-preserved {𝓁} : needs.otsu_threshold_value-loop-i-preserved-goal {𝓁}
+unfolding sum_prefix
+otsu_threshold_value-loop-i-preserved h =
+    let hs : sum_prefix h.args.src.now (h.loop-i.i + 1) ≡ sum_prefix h.args.src.now h.loop-i.i + get_or h.args.src.now h.loop-i.i 0 =
+        simp unary_clauses refl in
+    (omega, omega, grind (h.i.is, h.total_sum.is, h.loop-i.invariant.2, hs, get_elem?-eq-get_or {A = ℕ} _ 0))
+
+pub otsu_threshold_value-loop-t-init {𝓁} : needs.otsu_threshold_value-loop-t-init-goal {𝓁}
+unfolding cdf_prefix weighted_cdf_prefix otsu_best_score otsu_best_t
+otsu_threshold_value-loop-t-init h = (omega, omega, omega, refl, refl, refl, refl)
+
+pub otsu_threshold_value-loop-t-preserved {𝓁} : needs.otsu_threshold_value-loop-t-preserved-goal {𝓁}
+otsu_threshold_value-loop-t-preserved h =
+    let hbin : h.element-hist.value ≡ hist_bin_prefix h.args.src.now h.args.n h.loop-t.t =
+        grind (h.calc_hist_u8.ensures.value.1 h.loop-t.t omega, get_elem?-eq-get_or {A = ℕ} _ 0) in
+    let hbin_le : hist_bin_prefix h.args.src.now h.args.n h.loop-t.t ≤ h.args.n =
+        hist_bin_le_n h.args.src.now h.args.n h.loop-t.t in
+    let hht : h.if-h_raw-le67108864.h_t ≡ hist_bin_prefix h.args.src.now h.args.n h.loop-t.t =
+        elim h.if-h_raw-le67108864.branch [
+            inl ok ↦ omega (ok.h_t-is, h.h_raw.is, hbin)
+          | inr big ↦ omega (h.h_raw.is, hbin, hbin_le, big.if-h_raw-le67108864.is)
+        ] in
+    let hcdf_s = cdf_prefix_step_k h.args.src.now h.args.n h.loop-t.t in
+    let hcdf_le : cdf_prefix h.args.src.now h.args.n (h.loop-t.t + 1) ≤ h.args.n =
+        cdf_prefix_le_n h.args.src.now h.args.n (h.loop-t.t + 1) in
+    let hwb : h.if-w_b-n64.w_b ≡ cdf_prefix h.args.src.now h.args.n (h.loop-t.t + 1) =
+        elim h.if-w_b-n64.branch [
+            inl ok ↦ omega (ok.w_b-is, ok.w_b.is, h.loop-t.invariant.3, hht, hcdf_s)
+          | inr big ↦ omega (h.loop-t.invariant.3, hht, hcdf_s, hcdf_le, h.n64.is, big.if-w_b-n64.is)
+        ] in
+    let hwcdf_s = weighted_cdf_step h.args.src.now h.args.n h.loop-t.t in
+    let hwcdf_le0 : weighted_cdf_prefix h.args.src.now h.args.n (h.loop-t.t + 1) ≤ 255 * cdf_prefix h.args.src.now h.args.n (h.loop-t.t + 1) =
+        weighted_cdf_le h.args.src.now h.args.n (h.loop-t.t + 1) omega in
+    let hwcdf_le : weighted_cdf_prefix h.args.src.now h.args.n (h.loop-t.t + 1) ≤ 17179869184 =
+        omega (hwcdf_le0, hcdf_le) in
+    let hsumb : h.if-sum_b-le17179869184.sum_b ≡ weighted_cdf_prefix h.args.src.now h.args.n (h.loop-t.t + 1) =
+        elim h.if-sum_b-le17179869184.branch [
+            inl ok ↦ grind (ok.sum_b-is, ok.sum_b.is, h.loop-t.invariant.4, hht, hwcdf_s)
+          | inr big ↦ grind (h.loop-t.invariant.4, hht, hwcdf_s, hwcdf_le, big.if-sum_b-le17179869184.is)
+        ] in
+    let htot : h.loop-i.total_sum ≡ sum_prefix h.args.src.now h.args.n =
+        grind h.loop-i.invariant.2 in
+    let hobs = otsu_best_score_step h.args.src.now h.args.n h.loop-t.t in
+    let hobt = otsu_best_t_step h.args.src.now h.args.n h.loop-t.t in
+    let hlhs_le : h.if-w_b-n64.w_b * h.loop-i.total_sum ≤ 1152921504606846976 =
+        mul_le h.if-w_b-n64.w_b 67108864 h.loop-i.total_sum 17179869184 (omega (hwb, hcdf_le)) (omega h.loop-i.invariant.1) in
+    let hrhs_le : h.n64.result * h.if-sum_b-le17179869184.sum_b ≤ 1152921504606846976 =
+        mul_le h.n64.result 67108864 h.if-sum_b-le17179869184.sum_b 17179869184 (omega h.n64.is) (omega (hsumb, hwcdf_le)) in
+    (omega, omega (hwb, hcdf_le, h.n64.is), omega (hsumb, hwcdf_le),
+     grind (hwb, h.t.is), grind (hsumb, h.t.is),
+     elim h.if-w_b-gt0.branch [
+         inl gt0 ↦
+             elim gt0.if-w_b-n64.branch [
+                 inl ltn ↦
+                     let hden_pos : 0 < ltn.den.result =
+                         let hp = mul_le 1 h.if-w_b-n64.w_b 1 ltn.w_f.result omega (omega (ltn.w_f.is, ltn.if-w_b-n64.is)) in
+                         omega (hp, ltn.den.is) in
+                     let hdiff_le : ltn.if-lhs-rhs.diff ≤ 10000000000000000000 =
+                         elim ltn.if-lhs-rhs.branch [
+                             inl ge ↦ omega (ge.diff-is, ge.diff.is, ltn.lhs.is, hlhs_le)
+                           | inr lt ↦ omega (lt.diff-is, lt.diff.is, ltn.rhs.is, hrhs_le)
+                         ] in
+                     elim ltn.if-diff-le10000000000000000000.branch [
+                         inl okd ↦
+                             elim okd.if-den-gt0.branch [
+                                 inl okden ↦
+                                     elim okden.if-score-best_score.branch [
+                                         inl better ↦ grind (h.t.is, hobs, hwb, hsumb, htot, h.n64.is, h.loop-t.invariant.5, gt0.best_score-is, ltn.best_score-is, okd.best_score-is, okden.best_score-is, better.best_score-is, better.if-score-best_score.is, okden.score.is, ltn.den.is, ltn.w_f.is, ltn.lhs.is, ltn.rhs.is, gt0.if-w_b-gt0.is, ltn.if-w_b-n64.is)
+                                       | inr keep ↦ grind (h.t.is, hobs, hwb, hsumb, htot, h.n64.is, h.loop-t.invariant.5, gt0.best_score-is, ltn.best_score-is, okd.best_score-is, okden.best_score-is, keep.best_score-is, keep.if-score-best_score.is, okden.score.is, ltn.den.is, ltn.w_f.is, ltn.lhs.is, ltn.rhs.is, gt0.if-w_b-gt0.is, ltn.if-w_b-n64.is)
+                                     ]
+                               | inr zden ↦ absurd (omega (hden_pos, zden.if-den-gt0.is))
+                             ]
+                       | inr bigd ↦ absurd (omega (hdiff_le, bigd.if-diff-le10000000000000000000.is))
+                     ]
+               | inr gen ↦ grind (h.t.is, hobs, hwb, h.n64.is, h.loop-t.invariant.5, gt0.best_score-is, gen.best_score-is, gen.if-w_b-n64.is)
+             ]
+       | inr le0 ↦ grind (h.t.is, hobs, hwb, h.loop-t.invariant.5, le0.best_score-is, le0.if-w_b-gt0.is)
+     ],
+     elim h.if-w_b-gt0.branch [
+         inl gt0 ↦
+             elim gt0.if-w_b-n64.branch [
+                 inl ltn ↦
+                     let hden_pos : 0 < ltn.den.result =
+                         let hp = mul_le 1 h.if-w_b-n64.w_b 1 ltn.w_f.result omega (omega (ltn.w_f.is, ltn.if-w_b-n64.is)) in
+                         omega (hp, ltn.den.is) in
+                     let hdiff_le : ltn.if-lhs-rhs.diff ≤ 10000000000000000000 =
+                         elim ltn.if-lhs-rhs.branch [
+                             inl ge ↦ omega (ge.diff-is, ge.diff.is, ltn.lhs.is, hlhs_le)
+                           | inr lt ↦ omega (lt.diff-is, lt.diff.is, ltn.rhs.is, hrhs_le)
+                         ] in
+                     elim ltn.if-diff-le10000000000000000000.branch [
+                         inl okd ↦
+                             elim okd.if-den-gt0.branch [
+                                 inl okden ↦
+                                     elim okden.if-score-best_score.branch [
+                                         inl better ↦ grind (h.t.is, hobt, hwb, hsumb, htot, h.n64.is, h.loop-t.invariant.5, h.loop-t.invariant.6, gt0.best_t-is, ltn.best_t-is, okd.best_t-is, okden.best_t-is, better.best_t-is, better.if-score-best_score.is, okden.score.is, ltn.den.is, ltn.w_f.is, ltn.lhs.is, ltn.rhs.is, gt0.if-w_b-gt0.is, ltn.if-w_b-n64.is)
+                                       | inr keep ↦ grind (h.t.is, hobt, hwb, hsumb, htot, h.n64.is, h.loop-t.invariant.5, h.loop-t.invariant.6, gt0.best_t-is, ltn.best_t-is, okd.best_t-is, okden.best_t-is, keep.best_t-is, keep.if-score-best_score.is, okden.score.is, ltn.den.is, ltn.w_f.is, ltn.lhs.is, ltn.rhs.is, gt0.if-w_b-gt0.is, ltn.if-w_b-n64.is)
+                                     ]
+                               | inr zden ↦ absurd (omega (hden_pos, zden.if-den-gt0.is))
+                             ]
+                       | inr bigd ↦ absurd (omega (hdiff_le, bigd.if-diff-le10000000000000000000.is))
+                     ]
+               | inr gen ↦ grind (h.t.is, hobt, hwb, h.n64.is, h.loop-t.invariant.5, h.loop-t.invariant.6, gt0.best_t-is, gen.best_t-is, gen.if-w_b-n64.is)
+             ]
+       | inr le0 ↦ grind (h.t.is, hobt, hwb, h.loop-t.invariant.5, h.loop-t.invariant.6, le0.best_t-is, le0.if-w_b-gt0.is)
+     ])

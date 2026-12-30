@@ -1033,16 +1033,14 @@ pub fn sobel_mag_3x3_gray(src: &[u8], w: usize, h: usize, dst: &mut [u8])
 #[total]
 pub fn otsu_threshold_value(src: &[u8], n: usize) -> u8
     requires { (0 < n) × (n ≤ 67108864) × (length src.now ≡ n) }
+    ensures { result ≡ specs.otsu_best_t src.now n 256 }
 {
-    let mut hist: [u64; 256] = [0; 256];
+    let mut hist: [u32; 256] = [0; 256];
+    calc_hist_u8(src, n, &mut hist);
     let mut total_sum: u64 = 0;
     let mut i: usize = 0;
     while i < n {
-        let v = src[i] as usize;
-        if hist[v] < 67108864 {
-            hist[v] += 1;
-        }
-        total_sum += v as u64;
+        total_sum += src[i] as u64;
         i += 1;
     }
     let n64 = n as u64;
@@ -1052,7 +1050,7 @@ pub fn otsu_threshold_value(src: &[u8], n: usize) -> u8
     let mut best_t: u8 = 0;
     let mut t: usize = 0;
     while t < 256 {
-        let h_raw = hist[t];
+        let h_raw = hist[t] as u64;
         let h_t = if h_raw <= 67108864 { h_raw } else { 67108864 };
         if w_b + h_t <= n64 {
             w_b += h_t;
@@ -1060,17 +1058,21 @@ pub fn otsu_threshold_value(src: &[u8], n: usize) -> u8
         if sum_b + (t as u64) * h_t <= 17179869184 {
             sum_b += (t as u64) * h_t;
         }
-        if w_b > 0 && w_b < n64 {
-            let w_f = n64 - w_b;
-            let lhs = (w_b as u128) * (total_sum as u128);
-            let rhs = (n64 as u128) * (sum_b as u128);
-            let diff = if lhs > rhs { lhs - rhs } else { rhs - lhs };
-            let den = (w_b as u128) * (w_f as u128);
-            if diff <= 10000000000000000000 && den > 0 {
-                let score = (diff * diff) / den;
-                if score > best_score {
-                    best_score = score;
-                    best_t = t as u8;
+        if w_b > 0 {
+            if w_b < n64 {
+                let w_f = n64 - w_b;
+                let lhs = (w_b as u128) * (total_sum as u128);
+                let rhs = (n64 as u128) * (sum_b as u128);
+                let diff = if lhs >= rhs { lhs - rhs } else { rhs - lhs };
+                let den = (w_b as u128) * (w_f as u128);
+                if diff <= 10000000000000000000 {
+                    if den > 0 {
+                        let score = (diff * diff) / den;
+                        if score > best_score {
+                            best_score = score;
+                            best_t = t as u8;
+                        }
+                    }
                 }
             }
         }
@@ -6934,7 +6936,10 @@ pub fn border_index_verified(coord: i32, len: usize, mode: u8) -> Option<usize>
 #[total]
 pub fn make_structuring_element_u8(shape: u8, kw: usize, kh: usize, out: &mut [u8])
     requires { (0 < kw) × (0 < kh) × (kw ≤ 63) × (kh ≤ 63) × (length out.old ≡ kw * kh) }
-    ensures { length out.new ≡ kw * kh }
+    ensures {
+        (length out.new ≡ kw * kh)
+        × specs.Pixels out.new kw (kw * kh) (specs.structuring_elem_val shape kw kh)
+    }
 {
     let cx = kw / 2;
     let cy = kh / 2;
@@ -6962,10 +6967,8 @@ pub fn make_structuring_element_u8(shape: u8, kw: usize, kh: usize, out: &mut [u
                     if dy <= (cy as u64) { 1 } else { 0 }
                 } else if ry2 == 0 {
                     if dx <= (cx as u64) { 1 } else { 0 }
-                } else if dx2 <= 1024 && dy2 <= 1024 && rx2 <= 1024 && ry2 <= 1024 {
-                    if dx2 * ry2 + dy2 * rx2 <= rx2 * ry2 { 1 } else { 0 }
                 } else {
-                    0
+                    if dx2 * ry2 + dy2 * rx2 <= rx2 * ry2 { 1 } else { 0 }
                 }
             };
             out[idx] = v;
@@ -7515,44 +7518,61 @@ pub fn sobel_sep_i32_gray(
 // Verified 2x Gaussian pyramid downsampling (5x5 [1,4,6,4,1]/16 kernel, BORDER_REFLECT_101).
 // Output dimensions: dw = (sw + 1) / 2, dh = (sh + 1) / 2 (matches cv2.pyrDown).
 #[total]
+fn pyr_down_sample_reflect101(src: &[u8], sw: usize, sh: usize, cx: usize, cy: usize) -> u32
+    requires { (2 ≤ sw) × (2 ≤ sh) × (sw ≤ 8192) × (sh ≤ 8192) × (cx ≤ 16388) × (cy ≤ 16388) × (length src.now ≡ sw * sh) }
+    ensures { result ≡ specs.border_ext_pixel src.now sw sh 2 2 2 0 cx cy }
+{
+    let sy = border_index_ext_nat(cy, 2, sh, 2);
+    let sx = border_index_ext_nat(cx, 2, sw, 2);
+    if sy < sh && sx < sw {
+        let idx = sy * sw + sx;
+        prove! { idx < sw * sh };
+        src[idx] as u32
+    } else {
+        0
+    }
+}
+
+#[total]
+fn pyr_down_row5_at(src: &[u8], sw: usize, sh: usize, sy: usize, cx: usize) -> u32
+    requires { (2 ≤ sw) × (2 ≤ sh) × (sw ≤ 8192) × (sh ≤ 8192) × (cx ≤ 16384) × (sy ≤ 16388) × (length src.now ≡ sw * sh) }
+    ensures { result ≡ specs.pyr_down_row5 src.now sw sh sy cx }
+{
+    let p0 = pyr_down_sample_reflect101(src, sw, sh, cx, sy);
+    let p1 = pyr_down_sample_reflect101(src, sw, sh, cx + 1, sy);
+    let p2 = pyr_down_sample_reflect101(src, sw, sh, cx + 2, sy);
+    let p3 = pyr_down_sample_reflect101(src, sw, sh, cx + 3, sy);
+    let p4 = pyr_down_sample_reflect101(src, sw, sh, cx + 4, sy);
+    p0 + 4 * p1 + 6 * p2 + 4 * p3 + p4
+}
+
+#[total]
 pub fn pyr_down_2x_gray(src: &[u8], sw: usize, sh: usize, dst: &mut [u8])
     requires {
         (2 ≤ sw) × (2 ≤ sh) × (sw ≤ 8192) × (sh ≤ 8192)
         × (length src.now ≡ sw * sh)
         × (length dst.old ≡ ((sw + 1) / 2) * ((sh + 1) / 2))
     }
-    ensures { length dst.new ≡ ((sw + 1) / 2) * ((sh + 1) / 2) }
+    ensures {
+        (length dst.new ≡ ((sw + 1) / 2) * ((sh + 1) / 2))
+        × specs.Pixels dst.new ((sw + 1) / 2) (((sw + 1) / 2) * ((sh + 1) / 2)) (specs.pyr_down_val src.now sw sh)
+    }
 {
     let dw = (sw + 1) / 2;
     let dh = (sh + 1) / 2;
-    let wts: [u32; 5] = [1, 4, 6, 4, 1];
     let mut dy: usize = 0;
     while dy < dh {
-        let cy = (dy * 2) as i32;
+        let cy = dy * 2;
         let drow = dy * dw;
         let mut dx: usize = 0;
         while dx < dw {
-            let cx = (dx * 2) as i32;
-            let mut acc: u32 = 0;
-            let mut ky: usize = 0;
-            while ky < 5 {
-                let sy_opt = border_index_verified(cy + (ky as i32) - 2, sh, 2);
-                let sy: usize = match sy_opt { Some(v) => if v < sh { v } else { 0 }, None => 0 };
-                let srow = sy * sw;
-                let wy = wts[ky];
-                let mut row_acc: u32 = 0;
-                let mut kx: usize = 0;
-                while kx < 5 {
-                    let sx_opt = border_index_verified(cx + (kx as i32) - 2, sw, 2);
-                    let sx: usize = match sx_opt { Some(v) => if v < sw { v } else { 0 }, None => 0 };
-                    let sidx = srow + sx;
-                    prove! { sidx < sw * sh };
-                    row_acc += (src[sidx] as u32) * wts[kx];
-                    kx += 1;
-                }
-                acc += row_acc * wy;
-                ky += 1;
-            }
+            let cx = dx * 2;
+            let r0 = pyr_down_row5_at(src, sw, sh, cy, cx);
+            let r1 = pyr_down_row5_at(src, sw, sh, cy + 1, cx);
+            let r2 = pyr_down_row5_at(src, sw, sh, cy + 2, cx);
+            let r3 = pyr_down_row5_at(src, sw, sh, cy + 3, cx);
+            let r4 = pyr_down_row5_at(src, sw, sh, cy + 4, cx);
+            let acc = r0 + 4 * r1 + 6 * r2 + 4 * r3 + r4;
             let out_idx = drow + dx;
             prove! { out_idx < dw * dh };
             let q = (acc + 128) / 256;
