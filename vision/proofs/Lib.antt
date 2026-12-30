@@ -2437,7 +2437,8 @@ copy_make_border_hwc3-loop-x-preserved h =
     let hd : h.db.result + 2 < length h.loop-x.dst = omega in
     elim h.after-if-x-left.branch [
         inl way ↦
-            let px = extend_pixels_hwc3_val h.loop-x.dst h.dw.result h.loop-x.x h.loop-y.y h.x.result h.db.result _ _ _
+            let px = extend_pixels_hwc3_val h.loop-x.dst h.dw.result h.loop-x.x h.loop-y.y h.x.result h.db.result
+                way.element-src.value way.element-src-2.value way.element-src-3.value
                 (border_const_hwc3 h.args.src.now h.args.sw h.args.sh h.args.top h.args.left h.args.v0 h.args.v1 h.args.v2)
                 h.loop-x-test.is (grind (h.db.is, h.drow.is)) hd h.x.is h.loop-x.invariant.3
                 (grind (get_elem?-eq-get_or {A = ℕ} _ 0))
@@ -2480,9 +2481,9 @@ copy_make_border_ext_u8-loop-x-preserved h =
         inl way ↦
             let px = extend_pixels h.loop-x.dst h.dw.result h.loop-x.x h.loop-y.y h.didx.result h.x.result h.args.const_val _
                 h.loop-x-test.is hd h.didx.is h.x.is h.loop-x.invariant.3
-                (elim way.then-sy-sh.branch [
-                    inl _ ↦ grind
-                  | inr _ ↦ grind
+                (elim way.after-if-sy-sh-2.branch [
+                    inl hsy ↦ grind hsy
+                  | inr hsx ↦ grind hsx
                 ]) in
             (omega, grind h.after-if-sy-sh.dst-keeps_length, refl, grind (way.dst-is, px))
       | inr way ↦
@@ -2549,9 +2550,14 @@ integral_image_u64-loop-x-preserved h =
     let hp_lt : h.loop-y.y * (h.args.w + 1) + (h.loop-x.x + 1) < (h.loop-y.y + 1) * h.iw.result + h.loop-x.x + 1 = grind h.iw.is in
     let old_above = h.loop-x.invariant.5 h.loop-y.y (h.loop-x.x + 1) omega hp_lt in
     let hprod : h.loop-y.y * (h.loop-x.x + 1) ≤ 67108864 = mul_le h.loop-y.y 8192 (h.loop-x.x + 1) 8192 omega omega in
-    let habove_le : h.above.result ≤ 255 * h.loop-y.y * (h.loop-x.x + 1) =
+    let habove_le : h.element-integral-2.value ≤ 255 * h.loop-y.y * (h.loop-x.x + 1) =
         grind (old_above.1, h.p_idx.is, h.prev_row.is, h.iw.is, get_elem?-eq-get_or {A = ℕ} _ 0) in
-    let hcl_le : h.above.result ≤ 17179869184 = grind (habove_le, hprod) in
+    let hcl_le : h.element-integral-2.value ≤ 17179869184 = grind (habove_le, hprod) in
+    let hcl_eq : h.if-above-le17179869184.value ≡ h.element-integral-2.value =
+        elim h.if-above-le17179869184.branch [
+            inl ok ↦ grind ok
+          | inr big ↦ grind (hcl_le, big)
+        ] in
     let hrstep = row_sum_step h.args.src.now (h.loop-y.y * h.args.w) h.loop-x.x in
     let hr_eq : h.row_sum.result ≡ row_sum_prefix h.args.src.now (h.loop-y.y * h.args.w) (h.loop-x.x + 1) =
         grind (hrstep, h.loop-x.invariant.4, h.s_idx.is, h.srow.is, get_elem?-eq-get_or {A = ℕ} _ 0) in
@@ -2567,8 +2573,8 @@ integral_image_u64-loop-x-preserved h =
                   grind (get_or-set-ne, h.c_idx.is, h.cur_row.is, old.1))
            | inr same ↦
                  let eq = unique_pixel (h.args.w + 1) c r (h.loop-x.x + 1) (h.loop-y.y + 1) hc omega (grind (same, h.iw.is)) in
-                 (grind (get_or-set_same, h.c_idx.is, h.cur_row.is, h.p_idx.is, h.prev_row.is, h.iw.is, eq.0, eq.1, hcl_le, old_above.0, hr_eq, hrect, get_elem?-eq-get_or {A = ℕ} _ 0),
-                  grind (get_or-set_same, h.c_idx.is, h.cur_row.is, h.iw.is, eq.0, eq.1, hcl_le, habove_le, h.loop-x.invariant.1))
+                 (grind (get_or-set_same, h.c_idx.is, h.cur_row.is, h.p_idx.is, h.prev_row.is, h.iw.is, eq.0, eq.1, hcl_eq, old_above.0, hr_eq, hrect, get_elem?-eq-get_or {A = ℕ} _ 0),
+                  grind (get_or-set_same, h.c_idx.is, h.cur_row.is, h.iw.is, eq.0, eq.1, hcl_eq, habove_le, h.loop-x.invariant.1))
          ])
 
 pub integral_image_u64-loop-y-preserved {𝓁} : needs.integral_image_u64-loop-y-preserved-goal {𝓁}
@@ -2578,5 +2584,7 @@ integral_image_u64-loop-y-preserved h =
 
 pub integral_image_u64-returns {𝓁} : needs.integral_image_u64-returns-goal {𝓁}
 integral_image_u64-returns h =
-    (grind h.loop-y.invariant.1,
-     λ r c hc hlt. h.loop-y.invariant.3 r c hc (grind (hlt, h.iw.is)))
+    (grind (h.loop-y.invariant.1, h.loop-y.invariant.2),
+     λ r c hc hlt.
+         let old = h.loop-y.invariant.3 r c hc (grind (hlt, h.iw.is)) in
+         (grind (old.0, h.loop-y.invariant.2), grind (old.1, h.loop-y.invariant.2)))
