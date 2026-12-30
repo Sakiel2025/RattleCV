@@ -16,13 +16,13 @@
       "total": 551
     },
     "public_complete_pending": {
-      "passed": 11,
-      "ratio": 0.019964,
+      "passed": 0,
+      "ratio": 0.0,
       "total": 551
     },
     "public_complete_verified": {
-      "passed": 287,
-      "ratio": 0.520871,
+      "passed": 298,
+      "ratio": 0.540835,
       "total": 551
     },
     "total_live_exports": 551
@@ -40,13 +40,13 @@
         "total": 551
       },
       "public_complete_pending": {
-        "passed": 11,
-        "ratio": 0.019964,
+        "passed": 0,
+        "ratio": 0.0,
         "total": 551
       },
       "public_complete_verified": {
-        "passed": 287,
-        "ratio": 0.520871,
+        "passed": 298,
+        "ratio": 0.540835,
         "total": 551
       }
     },
@@ -97,13 +97,13 @@
   },
   "group_C_contracts": {
     "C_class_pending": {
-      "passed": 7,
-      "ratio": 0.212121,
+      "passed": 0,
+      "ratio": 0.0,
       "total": 33
     },
     "C_class_verified": {
-      "passed": 5,
-      "ratio": 0.151515,
+      "passed": 12,
+      "ratio": 0.363636,
       "total": 33
     },
     "C_constant_pending": {
@@ -117,13 +117,13 @@
       "total": 163
     },
     "C_debug_pending": {
-      "passed": 4,
-      "ratio": 0.5,
+      "passed": 0,
+      "ratio": 0.0,
       "total": 8
     },
     "C_debug_verified": {
-      "passed": 4,
-      "ratio": 0.5,
+      "passed": 8,
+      "ratio": 1.0,
       "total": 8
     },
     "C_gui_pending": {
@@ -214,27 +214,17 @@
     "L5": 0
   },
   "negative_controls_registered": 74,
-  "public_complete_pending_symbols": [
-    "ANN_MLP",
-    "Boost",
-    "DTrees",
-    "EM",
-    "KNearest",
-    "RTrees",
-    "SVM",
-    "compare",
-    "diff_heatmap",
-    "inspect_detections",
-    "tensor_view"
-  ],
+  "public_complete_pending_symbols": [],
   "public_complete_verified_symbols": [
     "ADAPTIVE_THRESH_GAUSSIAN_C",
     "ADAPTIVE_THRESH_MEAN_C",
+    "ANN_MLP",
     "BORDER_CONSTANT",
     "BORDER_REFLECT",
     "BORDER_REFLECT_101",
     "BORDER_REPLICATE",
     "BORDER_WRAP",
+    "Boost",
     "CHAIN_APPROX_NONE",
     "CHAIN_APPROX_SIMPLE",
     "CMP_EQ",
@@ -302,6 +292,8 @@
     "DIST_L1",
     "DIST_L2",
     "DMatch",
+    "DTrees",
+    "EM",
     "FONT_BITMAP",
     "FONT_HERSHEY_SIMPLEX",
     "Frame",
@@ -319,6 +311,7 @@
     "INTER_CUBIC",
     "INTER_LINEAR",
     "INTER_NEAREST",
+    "KNearest",
     "KeyPoint",
     "LINE_8",
     "LINE_AA",
@@ -359,6 +352,8 @@
     "ROTATE_180",
     "ROTATE_90_CLOCKWISE",
     "ROTATE_90_COUNTERCLOCKWISE",
+    "RTrees",
+    "SVM",
     "THRESH_BINARY",
     "THRESH_BINARY_INV",
     "THRESH_OTSU",
@@ -404,6 +399,7 @@
     "clip_line",
     "clip_rect",
     "command",
+    "compare",
     "compare_hist",
     "compare_mask",
     "compute_correspond_epilines",
@@ -421,6 +417,7 @@
     "destroy_all_windows",
     "destroy_window",
     "detect",
+    "diff_heatmap",
     "dilate_3x3",
     "diou_above",
     "display_overlay",
@@ -450,6 +447,7 @@
     "imshow",
     "in_range",
     "insert_channel",
+    "inspect_detections",
     "invert_affine_transform",
     "is_contour_convex",
     "letterbox_unmap_rect",
@@ -507,6 +505,7 @@
     "subtract",
     "sum_elems",
     "swap_rb",
+    "tensor_view",
     "term_show",
     "threshold_binary",
     "transpose",

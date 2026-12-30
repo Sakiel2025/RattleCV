@@ -76,7 +76,7 @@
       "audit_notes": "ML estimator class construction, unfitted guards, IPC dispatch, and lifecycle contracts verified with runtime checks and mutations; pending Linux CI run.",
       "backend": "cvextra",
       "baseline_group": "C_class",
-      "ci_status": "pending",
+      "ci_status": "verified",
       "complete_path_inventory": true,
       "id": "SYM-004",
       "kernel_level": "L2",
@@ -87,6 +87,8 @@
         "wrong_ann_mlp_dispatch"
       ],
       "public_api_level": "L4",
+      "public_revision": "cd0d4f46424d57b558eb7d9d0cee0670f86897b3",
+      "public_run_id": 52719672477,
       "python_module": "rattlecv._ml",
       "rattle_impl_ref": null,
       "required_obligations": [
@@ -337,7 +339,7 @@
       "audit_notes": "ML estimator class construction, unfitted guards, IPC dispatch, and lifecycle contracts verified with runtime checks and mutations; pending Linux CI run.",
       "backend": "cvextra",
       "baseline_group": "C_class",
-      "ci_status": "pending",
+      "ci_status": "verified",
       "complete_path_inventory": true,
       "id": "SYM-015",
       "kernel_level": "L2",
@@ -348,6 +350,8 @@
         "wrong_boost_dispatch"
       ],
       "public_api_level": "L4",
+      "public_revision": "cd0d4f46424d57b558eb7d9d0cee0670f86897b3",
+      "public_run_id": 52719672477,
       "python_module": "rattlecv._ml",
       "rattle_impl_ref": null,
       "required_obligations": [
@@ -2086,7 +2090,7 @@
       "audit_notes": "ML estimator class construction, unfitted guards, IPC dispatch, and lifecycle contracts verified with runtime checks and mutations; pending Linux CI run.",
       "backend": "cvextra",
       "baseline_group": "C_class",
-      "ci_status": "pending",
+      "ci_status": "verified",
       "complete_path_inventory": true,
       "id": "SYM-085",
       "kernel_level": "L2",
@@ -2097,6 +2101,8 @@
         "wrong_dtrees_dispatch"
       ],
       "public_api_level": "L4",
+      "public_revision": "cd0d4f46424d57b558eb7d9d0cee0670f86897b3",
+      "public_run_id": 52719672477,
       "python_module": "rattlecv._ml",
       "rattle_impl_ref": null,
       "required_obligations": [
@@ -2112,7 +2118,7 @@
       "audit_notes": "ML estimator class construction, unfitted guards, IPC dispatch, and lifecycle contracts verified with runtime checks and mutations; pending Linux CI run.",
       "backend": "cvextra",
       "baseline_group": "C_class",
-      "ci_status": "pending",
+      "ci_status": "verified",
       "complete_path_inventory": true,
       "id": "SYM-086",
       "kernel_level": "L2",
@@ -2123,6 +2129,8 @@
         "wrong_em_dispatch"
       ],
       "public_api_level": "L4",
+      "public_revision": "cd0d4f46424d57b558eb7d9d0cee0670f86897b3",
+      "public_run_id": 52719672477,
       "python_module": "rattlecv._ml",
       "rattle_impl_ref": null,
       "required_obligations": [
@@ -2883,7 +2891,7 @@
       "audit_notes": "ML estimator class construction, unfitted guards, IPC dispatch, and lifecycle contracts verified with runtime checks and mutations; pending Linux CI run.",
       "backend": "cvextra",
       "baseline_group": "C_class",
-      "ci_status": "pending",
+      "ci_status": "verified",
       "complete_path_inventory": true,
       "id": "SYM-118",
       "kernel_level": "L2",
@@ -2894,6 +2902,8 @@
         "wrong_knearest_dispatch"
       ],
       "public_api_level": "L4",
+      "public_revision": "cd0d4f46424d57b558eb7d9d0cee0670f86897b3",
+      "public_run_id": 52719672477,
       "python_module": "rattlecv._ml",
       "rattle_impl_ref": null,
       "required_obligations": [
@@ -4052,7 +4062,7 @@
       "audit_notes": "ML estimator class construction, unfitted guards, IPC dispatch, and lifecycle contracts verified with runtime checks and mutations; pending Linux CI run.",
       "backend": "cvextra",
       "baseline_group": "C_class",
-      "ci_status": "pending",
+      "ci_status": "verified",
       "complete_path_inventory": true,
       "id": "SYM-165",
       "kernel_level": "L2",
@@ -4063,6 +4073,8 @@
         "wrong_rtrees_dispatch"
       ],
       "public_api_level": "L4",
+      "public_revision": "cd0d4f46424d57b558eb7d9d0cee0670f86897b3",
+      "public_run_id": 52719672477,
       "python_module": "rattlecv._ml",
       "rattle_impl_ref": null,
       "required_obligations": [
@@ -4100,7 +4112,7 @@
       "audit_notes": "ML estimator class construction, unfitted guards, IPC dispatch, and lifecycle contracts verified with runtime checks and mutations; pending Linux CI run.",
       "backend": "cvextra",
       "baseline_group": "C_class",
-      "ci_status": "pending",
+      "ci_status": "verified",
       "complete_path_inventory": true,
       "id": "SYM-167",
       "kernel_level": "L2",
@@ -4111,6 +4123,8 @@
         "wrong_svm_dispatch"
       ],
       "public_api_level": "L4",
+      "public_revision": "cd0d4f46424d57b558eb7d9d0cee0670f86897b3",
+      "public_run_id": 52719672477,
       "python_module": "rattlecv._ml",
       "rattle_impl_ref": null,
       "required_obligations": [
@@ -6243,7 +6257,7 @@
       "audit_notes": "Debug inspection/visualization public contracts (diff_heatmap, compare, tensor_view, inspect_detections) verified with runtime checks and mutations; pending Linux CI run.",
       "backend": "python",
       "baseline_group": "C_debug",
-      "ci_status": "pending",
+      "ci_status": "verified",
       "complete_path_inventory": true,
       "id": "SYM-246",
       "kernel_level": "L0",
@@ -6253,6 +6267,8 @@
         "wrong_compare_contract"
       ],
       "public_api_level": "L4",
+      "public_revision": "cd0d4f46424d57b558eb7d9d0cee0670f86897b3",
+      "public_run_id": 52719672477,
       "python_module": "rattlecv._debug",
       "rattle_impl_ref": null,
       "required_obligations": [
@@ -7655,7 +7671,7 @@
       "audit_notes": "Debug inspection/visualization public contracts (diff_heatmap, compare, tensor_view, inspect_detections) verified with runtime checks and mutations; pending Linux CI run.",
       "backend": "python",
       "baseline_group": "C_debug",
-      "ci_status": "pending",
+      "ci_status": "verified",
       "complete_path_inventory": true,
       "id": "SYM-297",
       "kernel_level": "L0",
@@ -7665,6 +7681,8 @@
         "wrong_diff_heatmap_contract"
       ],
       "public_api_level": "L4",
+      "public_revision": "cd0d4f46424d57b558eb7d9d0cee0670f86897b3",
+      "public_run_id": 52719672477,
       "python_module": "rattlecv._debug",
       "rattle_impl_ref": null,
       "required_obligations": [
@@ -10651,7 +10669,7 @@
       "audit_notes": "Debug inspection/visualization public contracts (diff_heatmap, compare, tensor_view, inspect_detections) verified with runtime checks and mutations; pending Linux CI run.",
       "backend": "python",
       "baseline_group": "C_debug",
-      "ci_status": "pending",
+      "ci_status": "verified",
       "complete_path_inventory": true,
       "id": "SYM-405",
       "kernel_level": "L0",
@@ -10661,6 +10679,8 @@
         "wrong_inspect_detections_contract"
       ],
       "public_api_level": "L4",
+      "public_revision": "cd0d4f46424d57b558eb7d9d0cee0670f86897b3",
+      "public_run_id": 52719672477,
       "python_module": "rattlecv._debug",
       "rattle_impl_ref": null,
       "required_obligations": [
@@ -14132,7 +14152,7 @@
       "audit_notes": "Debug inspection/visualization public contracts (diff_heatmap, compare, tensor_view, inspect_detections) verified with runtime checks and mutations; pending Linux CI run.",
       "backend": "python",
       "baseline_group": "C_debug",
-      "ci_status": "pending",
+      "ci_status": "verified",
       "complete_path_inventory": true,
       "id": "SYM-531",
       "kernel_level": "L0",
@@ -14142,6 +14162,8 @@
         "wrong_tensor_view_contract"
       ],
       "public_api_level": "L4",
+      "public_revision": "cd0d4f46424d57b558eb7d9d0cee0670f86897b3",
+      "public_run_id": 52719672477,
       "python_module": "rattlecv._debug",
       "rattle_impl_ref": null,
       "required_obligations": [
