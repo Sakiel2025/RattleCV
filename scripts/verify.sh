@@ -194,6 +194,9 @@ if [[ ${1:-} == --negative || ${1:-} == --negative-only ]]; then
     reject wrong_erode_5x5 '/fn erode_5x5_at(/,/^}/s/min_u8(m2, row_min5_at(src, w, h, y4, x))/max_u8(m2, row_min5_at(src, w, h, y4, x))/' 'goal returns|erode_5x5' vision vision
     reject wrong_dilate_5x5 '/fn dilate_5x5_at(/,/^}/s/max_u8(m2, row_max5_at(src, w, h, y4, x))/min_u8(m2, row_max5_at(src, w, h, y4, x))/' 'goal returns|dilate_5x5' vision vision
     reject wrong_scharr_3x3 '/pub fn scharr_3x3_i32_gray(/,/^}/s/10 \* (p12 - p10)/9 * (p12 - p10)/' 'theorem:scharr_3x3_i32_gray-loop-x-preserved' vision vision
+    reject wrong_median_blur_3x3 '/pub fn median9_u8(/,/^}/s/let (_, final_med) = sort2_u8(t0, t1b);/let (final_med, _) = sort2_u8(t0, t1b);/' 'theorem:median9_u8-returns' vision vision
+    reject wrong_find_non_zero '/pub fn find_non_zero_gray(/,/^}/s/out_xy\[p + 1\] = y as u16;/out_xy[p + 1] = x as u16;/' 'theorem:find_non_zero_gray-loop-x-preserved' vision vision
+    reject wrong_equalize_hist '/pub fn equalize_hist_gray(/,/^}/s/\* 255 + den \/ 2/* 254 + den \/ 2/' 'theorem:equalize_hist_gray-loop-j-else-total-cdf_min-preserved' vision vision
     (( count > 0 )) || exit 1
     echo "Negative shard $shard/$shards: $count of $index controls"
 fi

@@ -1982,15 +1982,21 @@ pub fn calc_hist_u8(src: &[u8], n: usize, hist: &mut [u32; 256])
 #[total]
 pub fn equalize_hist_gray(src: &[u8], n: usize, dst: &mut [u8])
     requires { (0 < n) × (n ≤ 67108864) × (length src.now ≡ n) × (length dst.old ≡ n) }
-    ensures { length dst.new ≡ n }
+    ensures {
+        (length dst.new ≡ n)
+        × specs.ElemSpec dst.new n (specs.equalize_hist_spec src.now n)
+    }
 {
     let mut hist: [u32; 256] = [0; 256];
     calc_hist_u8(src, n, &mut hist);
     let mut first_nz: usize = 256;
     let mut k: usize = 0;
     while k < 256 {
-        if first_nz == 256 && hist[k] > 0 {
-            first_nz = k;
+        let hk = hist[k];
+        if first_nz == 256 {
+            if hk > 0 {
+                first_nz = k;
+            }
         }
         k += 1;
     }
@@ -2784,7 +2790,9 @@ pub fn dilate_3x3_hwc3(src: &[u8], w: usize, h: usize, dst: &mut [u8])
 // ============================================================
 
 #[total]
-fn sort2_u8(a: u8, b: u8) -> (u8, u8) {
+fn sort2_u8(a: u8, b: u8) -> (u8, u8)
+    ensures { (result.0 ≡ min a b) × (result.1 ≡ max a b) }
+{
     if a < b { (a, b) } else { (b, a) }
 }
 
@@ -2792,7 +2800,9 @@ fn sort2_u8(a: u8, b: u8) -> (u8, u8) {
 #[total]
 pub fn median9_u8(
     x0: u8, x1: u8, x2: u8, x3: u8, x4: u8, x5: u8, x6: u8, x7: u8, x8: u8,
-) -> u8 {
+) -> u8
+    ensures { specs.IsMedian9 x0 x1 x2 x3 x4 x5 x6 x7 x8 result }
+{
     let (p0, p1) = sort2_u8(x0, x1); let (p3, p4) = sort2_u8(x3, x4); let (p6, p7) = sort2_u8(x6, x7);
     let (q1, p2) = sort2_u8(p1, x2); let (q4, p5) = sort2_u8(p4, x5); let (q7, p8) = sort2_u8(p7, x8);
     let (r0, r1) = sort2_u8(p0, q1); let (r3, r4) = sort2_u8(p3, q4); let (r6, r7) = sort2_u8(p6, q7);
@@ -2814,7 +2824,10 @@ pub fn median_blur_3x3_gray(src: &[u8], w: usize, h: usize, dst: &mut [u8])
         (0 < w) × (0 < h) × (w ≤ 8192) × (h ≤ 8192)
         × (length src.now ≡ w * h) × (length dst.old ≡ w * h)
     }
-    ensures { length dst.new ≡ w * h }
+    ensures {
+        (length dst.new ≡ w * h)
+        × specs.Median3x3Pixels dst.new src.now w h (w * h)
+    }
 {
     let mut y: usize = 0;
     while y < h {
@@ -8364,7 +8377,12 @@ pub fn find_non_zero_gray(src: &[u8], w: usize, h: usize, max_pts: usize, out_xy
         × (length src.now ≡ w * h)
         × (length out_xy.old ≡ max_pts * 2)
     }
-    ensures { (length out_xy.new ≡ max_pts * 2) × (result ≤ max_pts) }
+    ensures {
+        (length out_xy.new ≡ max_pts * 2)
+        × (result ≤ max_pts)
+        × (result ≡ min (length (specs.nz_rows_xs src.now w h)) max_pts)
+        × specs.NonZeroCoords out_xy.new (specs.nz_rows_xs src.now w h) (specs.nz_rows_ys src.now w h) result
+    }
 {
     let mut cnt: usize = 0;
     let mut y: usize = 0;
@@ -8374,12 +8392,15 @@ pub fn find_non_zero_gray(src: &[u8], w: usize, h: usize, max_pts: usize, out_xy
         while x < w {
             let idx = row + x;
             prove! { idx < w * h };
-            if src[idx] != 0 && cnt < max_pts {
-                let p = cnt * 2;
-                prove! { p + 1 < max_pts * 2 };
-                out_xy[p] = x as u16;
-                out_xy[p + 1] = y as u16;
-                cnt += 1;
+            let v = src[idx];
+            if v != 0 {
+                if cnt < max_pts {
+                    let p = cnt * 2;
+                    prove! { p + 1 < max_pts * 2 };
+                    out_xy[p] = x as u16;
+                    out_xy[p + 1] = y as u16;
+                    cnt += 1;
+                }
             }
             x += 1;
         }

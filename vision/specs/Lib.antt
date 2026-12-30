@@ -7,8 +7,8 @@ use RattleIeee.Arithmetic
 from RattleIeee.Compare use le, eq, lt, ne
 from RattleIeee.Bits use of_bits
 from native.Bool use eqb, ltb, leb
-from std.List use List
-from native.List use get_or
+from std.List use List, [], ◌∷◌, ◌++◌
+from native.List use get_or, length
 from std.Path use ◌≡◌
 
 -- Every destination coordinate in the first n row-major bytes has its specified value.
@@ -766,3 +766,89 @@ scharr_3x3_i32 src w h is_dx bt bv x y =
     cond is_dx
         (pos 3 *ℤ (p02 +ℤ neg_ℤ p00) +ℤ pos 10 *ℤ (p12 +ℤ neg_ℤ p10) +ℤ pos 3 *ℤ (p22 +ℤ neg_ℤ p20))
         (pos 3 *ℤ (p20 +ℤ neg_ℤ p00) +ℤ pos 10 *ℤ (p21 +ℤ neg_ℤ p01) +ℤ pos 3 *ℤ (p22 +ℤ neg_ℤ p02))
+
+-- Batch 12: 3x3 median filter (order-statistic characterization), find_non_zero_gray, equalize_hist_gray.
+abbrev pub bit_le : ℕ → ℕ → ℕ
+bit_le a b = cond (leb a b) 1 0
+
+abbrev pub count_le9 : ℕ → ℕ → ℕ → ℕ → ℕ → ℕ → ℕ → ℕ → ℕ → ℕ → ℕ
+count_le9 m x0 x1 x2 x3 x4 x5 x6 x7 x8 =
+    bit_le x0 m + bit_le x1 m + bit_le x2 m + bit_le x3 m + bit_le x4 m
+    + bit_le x5 m + bit_le x6 m + bit_le x7 m + bit_le x8 m
+
+abbrev pub count_ge9 : ℕ → ℕ → ℕ → ℕ → ℕ → ℕ → ℕ → ℕ → ℕ → ℕ → ℕ
+count_ge9 m x0 x1 x2 x3 x4 x5 x6 x7 x8 =
+    bit_le m x0 + bit_le m x1 + bit_le m x2 + bit_le m x3 + bit_le m x4
+    + bit_le m x5 + bit_le m x6 + bit_le m x7 + bit_le m x8
+
+abbrev pub IsMedian9 : ℕ → ℕ → ℕ → ℕ → ℕ → ℕ → ℕ → ℕ → ℕ → ℕ → Type 0
+IsMedian9 x0 x1 x2 x3 x4 x5 x6 x7 x8 m =
+    (5 ≤ count_le9 m x0 x1 x2 x3 x4 x5 x6 x7 x8)
+    × (5 ≤ count_ge9 m x0 x1 x2 x3 x4 x5 x6 x7 x8)
+
+abbrev pub Median3x3Pixels : List ℕ → List ℕ → ℕ → ℕ → ℕ → Type 0
+Median3x3Pixels dst src w h n =
+    (x y : ℕ) → x < w → y * w + x < n →
+        let xm = clamp_dec x in
+        let xp = clamp_inc x w in
+        let ym = clamp_dec y in
+        let yp = clamp_inc y h in
+        IsMedian9
+            (get_or src (ym * w + xm) 0) (get_or src (ym * w + x) 0) (get_or src (ym * w + xp) 0)
+            (get_or src (y * w + xm) 0)  (get_or src (y * w + x) 0)  (get_or src (y * w + xp) 0)
+            (get_or src (yp * w + xm) 0) (get_or src (yp * w + x) 0) (get_or src (yp * w + xp) 0)
+            (get_or dst (y * w + x) 0)
+
+-- Row-major lists of x and y coordinates of non-zero pixels in a width-w image.
+unfoldable pub nz_row_xs : List ℕ → ℕ → ℕ → ℕ → List ℕ
+nz_row_xs src w y zero = []
+nz_row_xs src w y (suc x) =
+    cond (ltb 0 (get_or src (y * w + x) 0)) (nz_row_xs src w y x ++ (x ∷ [])) (nz_row_xs src w y x)
+
+unfoldable pub nz_row_ys : List ℕ → ℕ → ℕ → ℕ → List ℕ
+nz_row_ys src w y zero = []
+nz_row_ys src w y (suc x) =
+    cond (ltb 0 (get_or src (y * w + x) 0)) (nz_row_ys src w y x ++ (y ∷ [])) (nz_row_ys src w y x)
+
+unfoldable pub nz_rows_xs : List ℕ → ℕ → ℕ → List ℕ
+nz_rows_xs src w zero = []
+nz_rows_xs src w (suc y) = nz_rows_xs src w y ++ nz_row_xs src w y w
+
+unfoldable pub nz_rows_ys : List ℕ → ℕ → ℕ → List ℕ
+nz_rows_ys src w zero = []
+nz_rows_ys src w (suc y) = nz_rows_ys src w y ++ nz_row_ys src w y w
+
+abbrev pub NonZeroCoords : List ℕ → List ℕ → List ℕ → ℕ → Type 0
+NonZeroCoords out xs ys cnt =
+    (k : ℕ) → k < cnt →
+        (get_or out (k * 2) 0 ≡ get_or xs k 0)
+        × (get_or out (k * 2 + 1) 0 ≡ get_or ys k 0)
+
+-- Exact integer histogram equalization specifications (equalize_hist_gray).
+unfoldable pub first_nz_bin : List ℕ → ℕ → ℕ → ℕ
+first_nz_bin src n zero = 256
+first_nz_bin src n (suc k) =
+    cond (ltb (first_nz_bin src n k) 256)
+        (first_nz_bin src n k)
+        (cond (ltb 0 (hist_bin_prefix src n k)) k 256)
+
+unfoldable pub cdf_prefix : List ℕ → ℕ → ℕ → ℕ
+cdf_prefix src n zero = 0
+cdf_prefix src n (suc k) = cdf_prefix src n k + hist_bin_prefix src n k
+
+abbrev pub eq_lut_val : List ℕ → ℕ → ℕ → ℕ
+eq_lut_val src n j =
+    let fnz = first_nz_bin src n 256 in
+    cond (ltb fnz 256)
+        (let cdf_min = hist_bin_prefix src n fnz in
+         cond (leb n cdf_min)
+             j
+             (let den = n - cdf_min in
+              let cdf = cdf_prefix src n (j + 1) in
+              cond (ltb cdf_min cdf)
+                  (min (((cdf - cdf_min) * 255 + den / 2) / den) 255)
+                  0))
+        0
+
+abbrev pub equalize_hist_spec : List ℕ → ℕ → ℕ → ℕ
+equalize_hist_spec src n i = eq_lut_val src n (get_or src i 0)
