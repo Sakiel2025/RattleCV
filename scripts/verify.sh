@@ -191,6 +191,9 @@ if [[ ${1:-} == --negative || ${1:-} == --negative-only ]]; then
     reject wrong_copy_make_border_hwc3 '/pub fn copy_make_border_hwc3(/,/^}/s/dst\[db + 2\] = v2;/dst[db + 2] = v0;/' 'theorem:copy_make_border_hwc3-loop-x-preserved' vision vision
     reject wrong_copy_make_border_ext '/pub fn copy_make_border_ext_u8(/,/^}/s/dst\[didx\] = const_val;/dst[didx] = 0;/' 'theorem:copy_make_border_ext_u8-loop-x-preserved' vision vision
     reject wrong_integral_image_u64 '/pub fn integral_image_u64(/,/^}/s/integral\[c_idx\] = clamped_above + row_sum;/integral[c_idx] = row_sum;/' 'theorem:integral_image_u64-loop-x-preserved' vision vision
+    reject wrong_erode_5x5 '/fn erode_5x5_at(/,/^}/s/min_u8(m2, row_min5_at(src, w, h, y4, x))/max_u8(m2, row_min5_at(src, w, h, y4, x))/' 'goal returns|erode_5x5' vision vision
+    reject wrong_dilate_5x5 '/fn dilate_5x5_at(/,/^}/s/max_u8(m2, row_max5_at(src, w, h, y4, x))/min_u8(m2, row_max5_at(src, w, h, y4, x))/' 'goal returns|dilate_5x5' vision vision
+    reject wrong_scharr_3x3 '/pub fn scharr_3x3_i32_gray(/,/^}/s/10 \* (p12 - p10)/9 * (p12 - p10)/' 'theorem:scharr_3x3_i32_gray-loop-x-preserved' vision vision
     (( count > 0 )) || exit 1
     echo "Negative shard $shard/$shards: $count of $index controls"
 fi

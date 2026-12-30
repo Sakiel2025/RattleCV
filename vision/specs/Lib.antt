@@ -702,3 +702,67 @@ IntegralPrefix integ src w n =
     (r c : ℕ) → c < w + 1 → r * (w + 1) + c < n →
         (get_or integ (r * (w + 1) + c) 0 ≡ rect_sum src w r c)
         × (get_or integ (r * (w + 1) + c) 0 ≤ 255 * r * c)
+
+-- 5x5 morphological erosion / dilation (BORDER_REPLICATE) specifications.
+abbrev pub clamp_sub : ℕ → ℕ → ℕ
+clamp_sub i d = cond (leb d i) (i - d) 0
+
+abbrev pub clamp_add : ℕ → ℕ → ℕ → ℕ
+clamp_add i d len = cond (ltb (i + d) len) (i + d) (len - 1)
+
+abbrev pub min5 : ℕ → ℕ → ℕ → ℕ → ℕ → ℕ
+min5 a b c d e = min (min (min (min a b) c) d) e
+
+abbrev pub max5 : ℕ → ℕ → ℕ → ℕ → ℕ → ℕ
+max5 a b c d e = max (max (max (max a b) c) d) e
+
+abbrev pub row_min5 : List ℕ → ℕ → ℕ → ℕ → ℕ
+row_min5 src w r x =
+    let x0 = clamp_sub x 2 in
+    let x1 = clamp_sub x 1 in
+    let x3 = clamp_add x 1 w in
+    let x4 = clamp_add x 2 w in
+    min5 (get_or src (r + x0) 0) (get_or src (r + x1) 0) (get_or src (r + x) 0)
+         (get_or src (r + x3) 0) (get_or src (r + x4) 0)
+
+abbrev pub erode_5x5 : List ℕ → ℕ → ℕ → ℕ → ℕ → ℕ
+erode_5x5 src w h x y =
+    let y0 = clamp_sub y 2 in
+    let y1 = clamp_sub y 1 in
+    let y3 = clamp_add y 1 h in
+    let y4 = clamp_add y 2 h in
+    min5 (row_min5 src w (y0 * w) x) (row_min5 src w (y1 * w) x) (row_min5 src w (y * w) x)
+         (row_min5 src w (y3 * w) x) (row_min5 src w (y4 * w) x)
+
+abbrev pub row_max5 : List ℕ → ℕ → ℕ → ℕ → ℕ
+row_max5 src w r x =
+    let x0 = clamp_sub x 2 in
+    let x1 = clamp_sub x 1 in
+    let x3 = clamp_add x 1 w in
+    let x4 = clamp_add x 2 w in
+    max5 (get_or src (r + x0) 0) (get_or src (r + x1) 0) (get_or src (r + x) 0)
+         (get_or src (r + x3) 0) (get_or src (r + x4) 0)
+
+abbrev pub dilate_5x5 : List ℕ → ℕ → ℕ → ℕ → ℕ → ℕ
+dilate_5x5 src w h x y =
+    let y0 = clamp_sub y 2 in
+    let y1 = clamp_sub y 1 in
+    let y3 = clamp_add y 1 h in
+    let y4 = clamp_add y 2 h in
+    max5 (row_max5 src w (y0 * w) x) (row_max5 src w (y1 * w) x) (row_max5 src w (y * w) x)
+         (row_max5 src w (y3 * w) x) (row_max5 src w (y4 * w) x)
+
+-- 3x3 Scharr gradient (dx if is_dx else dy) with 5 OpenCV border modes.
+abbrev pub scharr_3x3_i32 : List ℕ → ℕ → ℕ → Bool → ℕ → ℕ → ℕ → ℕ → ℤ
+scharr_3x3_i32 src w h is_dx bt bv x y =
+    let p00 = pos (border_ext_pixel src w h 1 1 bt bv x y) in
+    let p01 = pos (border_ext_pixel src w h 1 1 bt bv (x + 1) y) in
+    let p02 = pos (border_ext_pixel src w h 1 1 bt bv (x + 2) y) in
+    let p10 = pos (border_ext_pixel src w h 1 1 bt bv x (y + 1)) in
+    let p12 = pos (border_ext_pixel src w h 1 1 bt bv (x + 2) (y + 1)) in
+    let p20 = pos (border_ext_pixel src w h 1 1 bt bv x (y + 2)) in
+    let p21 = pos (border_ext_pixel src w h 1 1 bt bv (x + 1) (y + 2)) in
+    let p22 = pos (border_ext_pixel src w h 1 1 bt bv (x + 2) (y + 2)) in
+    cond is_dx
+        (pos 3 *ℤ (p02 +ℤ neg_ℤ p00) +ℤ pos 10 *ℤ (p12 +ℤ neg_ℤ p10) +ℤ pos 3 *ℤ (p22 +ℤ neg_ℤ p20))
+        (pos 3 *ℤ (p20 +ℤ neg_ℤ p00) +ℤ pos 10 *ℤ (p21 +ℤ neg_ℤ p01) +ℤ pos 3 *ℤ (p22 +ℤ neg_ℤ p02))

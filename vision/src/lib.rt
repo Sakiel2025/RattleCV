@@ -3078,13 +3078,45 @@ pub fn connected_components_4_gray(
 #[total]
 fn clamp_offset(i: usize, delta: usize, sub: bool, len: usize) -> usize
     requires { (i < len) × (0 < len) × (len ≤ 8192) × (delta ≤ 256) }
-    ensures { result < len }
+    ensures { (result < len) × (result ≡ cond sub (specs.clamp_sub i delta) (specs.clamp_add i delta len)) }
 {
     if sub {
         if i >= delta { i - delta } else { 0 }
     } else {
         if i + delta < len { i + delta } else { len - 1 }
     }
+}
+
+#[total]
+fn row_min5_at(src: &[u8], w: usize, h: usize, ry: usize, x: usize) -> u8
+    requires { (0 < w) × (0 < h) × (w ≤ 8192) × (h ≤ 8192) × (ry < h) × (x < w) × (length src.now ≡ w * h) }
+    ensures { result ≡ specs.row_min5 src.now w (ry * w) x }
+{
+    let r = ry * w;
+    let x0 = clamp_offset(x, 2, true, w);
+    let x1 = clamp_offset(x, 1, true, w);
+    let x3 = clamp_offset(x, 1, false, w);
+    let x4 = clamp_offset(x, 2, false, w);
+    prove! { (r + x0 < w * h) × (r + x1 < w * h) × (r + x < w * h) × (r + x3 < w * h) × (r + x4 < w * h) };
+    let m0 = min_u8(src[r + x0], src[r + x1]);
+    let m1 = min_u8(m0, src[r + x]);
+    let m2 = min_u8(m1, src[r + x3]);
+    min_u8(m2, src[r + x4])
+}
+
+#[total]
+fn erode_5x5_at(src: &[u8], w: usize, h: usize, x: usize, y: usize) -> u8
+    requires { (0 < w) × (0 < h) × (w ≤ 8192) × (h ≤ 8192) × (x < w) × (y < h) × (length src.now ≡ w * h) }
+    ensures { result ≡ specs.erode_5x5 src.now w h x y }
+{
+    let y0 = clamp_offset(y, 2, true, h);
+    let y1 = clamp_offset(y, 1, true, h);
+    let y3 = clamp_offset(y, 1, false, h);
+    let y4 = clamp_offset(y, 2, false, h);
+    let m0 = min_u8(row_min5_at(src, w, h, y0, x), row_min5_at(src, w, h, y1, x));
+    let m1 = min_u8(m0, row_min5_at(src, w, h, y, x));
+    let m2 = min_u8(m1, row_min5_at(src, w, h, y3, x));
+    min_u8(m2, row_min5_at(src, w, h, y4, x))
 }
 
 // 5x5 Morphological Erosion with BORDER_REPLICATE (matches cv2.erode 5x5).
@@ -3094,50 +3126,52 @@ pub fn erode_5x5_gray(src: &[u8], w: usize, h: usize, dst: &mut [u8])
         (0 < w) × (0 < h) × (w ≤ 8192) × (h ≤ 8192)
         × (length src.now ≡ w * h) × (length dst.old ≡ w * h)
     }
-    ensures { length dst.new ≡ w * h }
+    ensures { (length dst.new ≡ w * h) × specs.Pixels dst.new w (w * h) (specs.erode_5x5 src.now w h) }
 {
     let mut y: usize = 0;
     while y < h {
-        let ys: [usize; 5] = [
-            clamp_offset(y, 2, true, h),
-            clamp_offset(y, 1, true, h),
-            y,
-            clamp_offset(y, 1, false, h),
-            clamp_offset(y, 2, false, h),
-        ];
         let drow = y * w;
         let mut x: usize = 0;
         while x < w {
-            let xs: [usize; 5] = [
-                clamp_offset(x, 2, true, w),
-                clamp_offset(x, 1, true, w),
-                x,
-                clamp_offset(x, 1, false, w),
-                clamp_offset(x, 2, false, w),
-            ];
-            let mut best: u8 = 255;
-            let mut ky: usize = 0;
-            while ky < 5 {
-                let yy = ys[ky];
-                let r = if yy < h { yy * w } else { (h - 1) * w };
-                let mut kx: usize = 0;
-                while kx < 5 {
-                    let xx = xs[kx];
-                    let cx = if xx < w { xx } else { w - 1 };
-                    let s_idx = r + cx;
-                    prove! { s_idx < w * h };
-                    best = min_u8(best, src[s_idx]);
-                    kx += 1;
-                }
-                ky += 1;
-            }
             let d_idx = drow + x;
             prove! { d_idx < w * h };
-            dst[d_idx] = best;
+            dst[d_idx] = erode_5x5_at(src, w, h, x, y);
             x += 1;
         }
         y += 1;
     }
+}
+
+#[total]
+fn row_max5_at(src: &[u8], w: usize, h: usize, ry: usize, x: usize) -> u8
+    requires { (0 < w) × (0 < h) × (w ≤ 8192) × (h ≤ 8192) × (ry < h) × (x < w) × (length src.now ≡ w * h) }
+    ensures { result ≡ specs.row_max5 src.now w (ry * w) x }
+{
+    let r = ry * w;
+    let x0 = clamp_offset(x, 2, true, w);
+    let x1 = clamp_offset(x, 1, true, w);
+    let x3 = clamp_offset(x, 1, false, w);
+    let x4 = clamp_offset(x, 2, false, w);
+    prove! { (r + x0 < w * h) × (r + x1 < w * h) × (r + x < w * h) × (r + x3 < w * h) × (r + x4 < w * h) };
+    let m0 = max_u8(src[r + x0], src[r + x1]);
+    let m1 = max_u8(m0, src[r + x]);
+    let m2 = max_u8(m1, src[r + x3]);
+    max_u8(m2, src[r + x4])
+}
+
+#[total]
+fn dilate_5x5_at(src: &[u8], w: usize, h: usize, x: usize, y: usize) -> u8
+    requires { (0 < w) × (0 < h) × (w ≤ 8192) × (h ≤ 8192) × (x < w) × (y < h) × (length src.now ≡ w * h) }
+    ensures { result ≡ specs.dilate_5x5 src.now w h x y }
+{
+    let y0 = clamp_offset(y, 2, true, h);
+    let y1 = clamp_offset(y, 1, true, h);
+    let y3 = clamp_offset(y, 1, false, h);
+    let y4 = clamp_offset(y, 2, false, h);
+    let m0 = max_u8(row_max5_at(src, w, h, y0, x), row_max5_at(src, w, h, y1, x));
+    let m1 = max_u8(m0, row_max5_at(src, w, h, y, x));
+    let m2 = max_u8(m1, row_max5_at(src, w, h, y3, x));
+    max_u8(m2, row_max5_at(src, w, h, y4, x))
 }
 
 // 5x5 Morphological Dilation with BORDER_REPLICATE (matches cv2.dilate 5x5).
@@ -3147,46 +3181,16 @@ pub fn dilate_5x5_gray(src: &[u8], w: usize, h: usize, dst: &mut [u8])
         (0 < w) × (0 < h) × (w ≤ 8192) × (h ≤ 8192)
         × (length src.now ≡ w * h) × (length dst.old ≡ w * h)
     }
-    ensures { length dst.new ≡ w * h }
+    ensures { (length dst.new ≡ w * h) × specs.Pixels dst.new w (w * h) (specs.dilate_5x5 src.now w h) }
 {
     let mut y: usize = 0;
     while y < h {
-        let ys: [usize; 5] = [
-            clamp_offset(y, 2, true, h),
-            clamp_offset(y, 1, true, h),
-            y,
-            clamp_offset(y, 1, false, h),
-            clamp_offset(y, 2, false, h),
-        ];
         let drow = y * w;
         let mut x: usize = 0;
         while x < w {
-            let xs: [usize; 5] = [
-                clamp_offset(x, 2, true, w),
-                clamp_offset(x, 1, true, w),
-                x,
-                clamp_offset(x, 1, false, w),
-                clamp_offset(x, 2, false, w),
-            ];
-            let mut best: u8 = 0;
-            let mut ky: usize = 0;
-            while ky < 5 {
-                let yy = ys[ky];
-                let r = if yy < h { yy * w } else { (h - 1) * w };
-                let mut kx: usize = 0;
-                while kx < 5 {
-                    let xx = xs[kx];
-                    let cx = if xx < w { xx } else { w - 1 };
-                    let s_idx = r + cx;
-                    prove! { s_idx < w * h };
-                    best = max_u8(best, src[s_idx]);
-                    kx += 1;
-                }
-                ky += 1;
-            }
             let d_idx = drow + x;
             prove! { d_idx < w * h };
-            dst[d_idx] = best;
+            dst[d_idx] = dilate_5x5_at(src, w, h, x, y);
             x += 1;
         }
         y += 1;
@@ -8437,6 +8441,23 @@ pub fn laplacian_3x3_i32_gray(
     }
 }
 
+#[total]
+fn sample_border5_pad1(src: &[u8], w: usize, h: usize, cx: usize, cy: usize, border_type: u8, border_val: u8) -> u8
+    requires { (0 < w) × (0 < h) × (w ≤ 8192) × (h ≤ 8192) × (cx ≤ 16384) × (cy ≤ 16384) × (length src.now ≡ w * h) }
+    ensures { result ≡ specs.border_ext_pixel src.now w h 1 1 border_type border_val cx cy }
+{
+    let bt = border_type as usize;
+    let sy = border_index_ext_nat(cy, 1, h, bt);
+    let sx = border_index_ext_nat(cx, 1, w, bt);
+    if sy < h && sx < w {
+        let idx = sy * w + sx;
+        prove! { idx < w * h };
+        src[idx]
+    } else {
+        border_val
+    }
+}
+
 // Verified 3x3 Scharr gradient (dx if is_dx else dy) with 5 border modes.
 #[total]
 pub fn scharr_3x3_i32_gray(
@@ -8449,23 +8470,24 @@ pub fn scharr_3x3_i32_gray(
     dst: &mut [i32],
 )
     requires { (0 < w) × (0 < h) × (w ≤ 8192) × (h ≤ 8192) × (length src.now ≡ w * h) × (length dst.old ≡ w * h) }
-    ensures { length dst.new ≡ w * h }
+    ensures {
+        (length dst.new ≡ w * h)
+        × specs.PixelsI32 dst.new w (w * h) (specs.scharr_3x3_i32 src.now w h is_dx border_type border_val)
+    }
 {
     let mut y: usize = 0;
     while y < h {
-        let yi = y as i32;
         let row = y * w;
         let mut x: usize = 0;
         while x < w {
-            let xi = x as i32;
-            let p00 = sample_border5_u8(src, w, h, xi - 1, yi - 1, border_type, border_val) as i32;
-            let p01 = sample_border5_u8(src, w, h, xi, yi - 1, border_type, border_val) as i32;
-            let p02 = sample_border5_u8(src, w, h, xi + 1, yi - 1, border_type, border_val) as i32;
-            let p10 = sample_border5_u8(src, w, h, xi - 1, yi, border_type, border_val) as i32;
-            let p12 = sample_border5_u8(src, w, h, xi + 1, yi, border_type, border_val) as i32;
-            let p20 = sample_border5_u8(src, w, h, xi - 1, yi + 1, border_type, border_val) as i32;
-            let p21 = sample_border5_u8(src, w, h, xi, yi + 1, border_type, border_val) as i32;
-            let p22 = sample_border5_u8(src, w, h, xi + 1, yi + 1, border_type, border_val) as i32;
+            let p00 = sample_border5_pad1(src, w, h, x, y, border_type, border_val) as i32;
+            let p01 = sample_border5_pad1(src, w, h, x + 1, y, border_type, border_val) as i32;
+            let p02 = sample_border5_pad1(src, w, h, x + 2, y, border_type, border_val) as i32;
+            let p10 = sample_border5_pad1(src, w, h, x, y + 1, border_type, border_val) as i32;
+            let p12 = sample_border5_pad1(src, w, h, x + 2, y + 1, border_type, border_val) as i32;
+            let p20 = sample_border5_pad1(src, w, h, x, y + 2, border_type, border_val) as i32;
+            let p21 = sample_border5_pad1(src, w, h, x + 1, y + 2, border_type, border_val) as i32;
+            let p22 = sample_border5_pad1(src, w, h, x + 2, y + 2, border_type, border_val) as i32;
             let val = if is_dx {
                 3 * (p02 - p00) + 10 * (p12 - p10) + 3 * (p22 - p20)
             } else {
@@ -20713,7 +20735,7 @@ pub fn measure_text_size(
 #[total]
 #[total]
 fn wrap_mod_nat(coord: usize, pad: usize, period: usize) -> usize
-    requires { (1 ≤ period) × (coord ≤ 8192) × (pad ≤ 8192) × (period ≤ 16384) }
+    requires { (1 ≤ period) × (coord ≤ 16384) × (pad ≤ 8192) × (period ≤ 16384) }
     ensures { (result < period) × (result ≡ specs.wrap_mod coord pad period) }
 {
     if coord >= pad {
@@ -20726,7 +20748,7 @@ fn wrap_mod_nat(coord: usize, pad: usize, period: usize) -> usize
 
 #[total]
 fn border_index_ext_nat(coord: usize, pad: usize, len: usize, border_type: usize) -> usize
-    requires { (1 ≤ len) × (len ≤ 8192) × (coord ≤ 8192) × (pad ≤ 8192) }
+    requires { (1 ≤ len) × (len ≤ 8192) × (coord ≤ 16384) × (pad ≤ 8192) }
     ensures { (result ≤ len) × (result ≡ specs.border_index_nat_spec coord pad len border_type) }
 {
     if coord >= pad && coord - pad < len {
