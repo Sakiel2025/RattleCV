@@ -7895,7 +7895,9 @@
         "wrong_dilate_5x5"
       ],
       "public_api_level": "L4",
-      "public_ci_status": "pending",
+      "public_ci_status": "verified",
+      "public_revision": "af2ebe83a2d6c39353ce8ff3075b7742bc2cdc2f",
+      "public_run_id": 52778980964,
       "public_spec_ref": "verification/morphscharr-contract.md",
       "python_module": "rattlecv._imgproc",
       "rattle_impl_ref": "vision/src/lib.rt::dilate_5x5_gray",
@@ -8814,7 +8816,9 @@
         "wrong_erode_5x5"
       ],
       "public_api_level": "L4",
-      "public_ci_status": "pending",
+      "public_ci_status": "verified",
+      "public_revision": "af2ebe83a2d6c39353ce8ff3075b7742bc2cdc2f",
+      "public_run_id": 52778980964,
       "public_spec_ref": "verification/morphscharr-contract.md",
       "python_module": "rattlecv._imgproc",
       "rattle_impl_ref": "vision/src/lib.rt::erode_5x5_gray",
@@ -13437,7 +13441,9 @@
         "wrong_scharr_3x3"
       ],
       "public_api_level": "L4",
-      "public_ci_status": "pending",
+      "public_ci_status": "verified",
+      "public_revision": "af2ebe83a2d6c39353ce8ff3075b7742bc2cdc2f",
+      "public_run_id": 52778980964,
       "public_spec_ref": "verification/morphscharr-contract.md",
       "python_module": "rattlecv._imgproc",
       "rattle_impl_ref": "vision/src/lib.rt::scharr_3x3_i32_gray",

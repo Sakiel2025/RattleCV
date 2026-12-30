@@ -16,13 +16,13 @@
       "total": 551
     },
     "public_complete_pending": {
-      "passed": 3,
-      "ratio": 0.005445,
+      "passed": 0,
+      "ratio": 0.0,
       "total": 551
     },
     "public_complete_verified": {
-      "passed": 321,
-      "ratio": 0.582577,
+      "passed": 324,
+      "ratio": 0.588022,
       "total": 551
     },
     "total_live_exports": 551
@@ -40,13 +40,13 @@
         "total": 551
       },
       "public_complete_pending": {
-        "passed": 3,
-        "ratio": 0.005445,
+        "passed": 0,
+        "ratio": 0.0,
         "total": 551
       },
       "public_complete_verified": {
-        "passed": 321,
-        "ratio": 0.582577,
+        "passed": 324,
+        "ratio": 0.588022,
         "total": 551
       }
     },
@@ -62,13 +62,13 @@
         "total": 312
       },
       "public_complete_pending": {
-        "passed": 3,
-        "ratio": 0.009615,
+        "passed": 0,
+        "ratio": 0.0,
         "total": 312
       },
       "public_complete_verified": {
-        "passed": 98,
-        "ratio": 0.314103,
+        "passed": 101,
+        "ratio": 0.323718,
         "total": 312
       }
     },
@@ -84,13 +84,13 @@
         "total": 266
       },
       "public_complete_pending": {
-        "passed": 3,
-        "ratio": 0.011278,
+        "passed": 0,
+        "ratio": 0.0,
         "total": 266
       },
       "public_complete_verified": {
-        "passed": 52,
-        "ratio": 0.195489,
+        "passed": 55,
+        "ratio": 0.206767,
         "total": 266
       }
     }
@@ -219,11 +219,7 @@
     "L5": 0
   },
   "negative_controls_registered": 80,
-  "public_complete_pending_symbols": [
-    "dilate_5x5",
-    "erode_5x5",
-    "scharr"
-  ],
+  "public_complete_pending_symbols": [],
   "public_complete_verified_symbols": [
     "ADAPTIVE_THRESH_GAUSSIAN_C",
     "ADAPTIVE_THRESH_MEAN_C",
@@ -450,6 +446,7 @@
     "detect",
     "diff_heatmap",
     "dilate_3x3",
+    "dilate_5x5",
     "diou_above",
     "display_overlay",
     "display_status_bar",
@@ -458,6 +455,7 @@
     "enable_history",
     "encode",
     "erode_3x3",
+    "erode_5x5",
     "estimate_affine_partial_2d",
     "export_case",
     "extract_channel",
@@ -516,6 +514,7 @@
     "sampson_distance",
     "save_window_parameters",
     "scale_add",
+    "scharr",
     "select_roi",
     "select_rois",
     "serve",
