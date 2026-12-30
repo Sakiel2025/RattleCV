@@ -2327,7 +2327,7 @@
       "audit_notes": "GUI property/button, drawing line/font, and GrabCut constant consumer dispatch verified with dedicated mutation.",
       "backend": "none",
       "baseline_group": "C_constant",
-      "ci_status": "pending",
+      "ci_status": "verified",
       "complete_path_inventory": true,
       "id": "SYM-096",
       "kernel_level": "L0",
@@ -2337,6 +2337,8 @@
         "misroute_font_bitmap"
       ],
       "public_api_level": "L4",
+      "public_revision": "152df4f88878d56d92d4585cfdf685a41c411a2a",
+      "public_run_id": 52700408508,
       "python_module": "rattlecv",
       "rattle_impl_ref": null,
       "required_obligations": [
@@ -2350,7 +2352,7 @@
       "audit_notes": "GUI property/button, drawing line/font, and GrabCut constant consumer dispatch verified with dedicated mutation.",
       "backend": "none",
       "baseline_group": "C_constant",
-      "ci_status": "pending",
+      "ci_status": "verified",
       "complete_path_inventory": true,
       "id": "SYM-097",
       "kernel_level": "L0",
@@ -2360,6 +2362,8 @@
         "misroute_font_hershey_simplex"
       ],
       "public_api_level": "L4",
+      "public_revision": "152df4f88878d56d92d4585cfdf685a41c411a2a",
+      "public_run_id": 52700408508,
       "python_module": "rattlecv",
       "rattle_impl_ref": null,
       "required_obligations": [
@@ -2423,7 +2427,7 @@
       "audit_notes": "GUI property/button, drawing line/font, and GrabCut constant consumer dispatch verified with dedicated mutation.",
       "backend": "none",
       "baseline_group": "C_constant",
-      "ci_status": "pending",
+      "ci_status": "verified",
       "complete_path_inventory": true,
       "id": "SYM-100",
       "kernel_level": "L0",
@@ -2433,6 +2437,8 @@
         "misroute_gc_bgd"
       ],
       "public_api_level": "L4",
+      "public_revision": "152df4f88878d56d92d4585cfdf685a41c411a2a",
+      "public_run_id": 52700408508,
       "python_module": "rattlecv",
       "rattle_impl_ref": null,
       "required_obligations": [
@@ -2446,7 +2452,7 @@
       "audit_notes": "GUI property/button, drawing line/font, and GrabCut constant consumer dispatch verified with dedicated mutation.",
       "backend": "none",
       "baseline_group": "C_constant",
-      "ci_status": "pending",
+      "ci_status": "verified",
       "complete_path_inventory": true,
       "id": "SYM-101",
       "kernel_level": "L0",
@@ -2456,6 +2462,8 @@
         "misroute_gc_fgd"
       ],
       "public_api_level": "L4",
+      "public_revision": "152df4f88878d56d92d4585cfdf685a41c411a2a",
+      "public_run_id": 52700408508,
       "python_module": "rattlecv",
       "rattle_impl_ref": null,
       "required_obligations": [
@@ -2469,7 +2477,7 @@
       "audit_notes": "GUI property/button, drawing line/font, and GrabCut constant consumer dispatch verified with dedicated mutation.",
       "backend": "none",
       "baseline_group": "C_constant",
-      "ci_status": "pending",
+      "ci_status": "verified",
       "complete_path_inventory": true,
       "id": "SYM-102",
       "kernel_level": "L0",
@@ -2479,6 +2487,8 @@
         "misroute_gc_pr_bgd"
       ],
       "public_api_level": "L4",
+      "public_revision": "152df4f88878d56d92d4585cfdf685a41c411a2a",
+      "public_run_id": 52700408508,
       "python_module": "rattlecv",
       "rattle_impl_ref": null,
       "required_obligations": [
@@ -2492,7 +2502,7 @@
       "audit_notes": "GUI property/button, drawing line/font, and GrabCut constant consumer dispatch verified with dedicated mutation.",
       "backend": "none",
       "baseline_group": "C_constant",
-      "ci_status": "pending",
+      "ci_status": "verified",
       "complete_path_inventory": true,
       "id": "SYM-103",
       "kernel_level": "L0",
@@ -2502,6 +2512,8 @@
         "misroute_gc_pr_fgd"
       ],
       "public_api_level": "L4",
+      "public_revision": "152df4f88878d56d92d4585cfdf685a41c411a2a",
+      "public_run_id": 52700408508,
       "python_module": "rattlecv",
       "rattle_impl_ref": null,
       "required_obligations": [
@@ -2949,7 +2961,7 @@
       "audit_notes": "GUI property/button, drawing line/font, and GrabCut constant consumer dispatch verified with dedicated mutation.",
       "backend": "none",
       "baseline_group": "C_constant",
-      "ci_status": "pending",
+      "ci_status": "verified",
       "complete_path_inventory": true,
       "id": "SYM-122",
       "kernel_level": "L0",
@@ -2959,6 +2971,8 @@
         "misroute_line_8"
       ],
       "public_api_level": "L4",
+      "public_revision": "152df4f88878d56d92d4585cfdf685a41c411a2a",
+      "public_run_id": 52700408508,
       "python_module": "rattlecv",
       "rattle_impl_ref": null,
       "required_obligations": [
@@ -2972,7 +2986,7 @@
       "audit_notes": "GUI property/button, drawing line/font, and GrabCut constant consumer dispatch verified with dedicated mutation.",
       "backend": "none",
       "baseline_group": "C_constant",
-      "ci_status": "pending",
+      "ci_status": "verified",
       "complete_path_inventory": true,
       "id": "SYM-123",
       "kernel_level": "L0",
@@ -2982,6 +2996,8 @@
         "misroute_line_aa"
       ],
       "public_api_level": "L4",
+      "public_revision": "152df4f88878d56d92d4585cfdf685a41c411a2a",
+      "public_run_id": 52700408508,
       "python_module": "rattlecv",
       "rattle_impl_ref": null,
       "required_obligations": [
@@ -3616,7 +3632,7 @@
       "audit_notes": "Reproducible case bundle SHA-256/path-guard, PipelineInspector lifecycle, and QOI ring-buffer capture contracts verified with runtime checks and mutations.",
       "backend": "python",
       "baseline_group": "C_class",
-      "ci_status": "pending",
+      "ci_status": "verified",
       "complete_path_inventory": true,
       "id": "SYM-149",
       "kernel_level": "L0",
@@ -3627,6 +3643,8 @@
         "alias_steps_summary"
       ],
       "public_api_level": "L4",
+      "public_revision": "152df4f88878d56d92d4585cfdf685a41c411a2a",
+      "public_run_id": 52700408508,
       "python_module": "rattlecv._debug",
       "rattle_impl_ref": null,
       "required_obligations": [
@@ -3664,7 +3682,7 @@
       "audit_notes": "GUI property/button, drawing line/font, and GrabCut constant consumer dispatch verified with dedicated mutation.",
       "backend": "none",
       "baseline_group": "C_constant",
-      "ci_status": "pending",
+      "ci_status": "verified",
       "complete_path_inventory": true,
       "id": "SYM-151",
       "kernel_level": "L0",
@@ -3674,6 +3692,8 @@
         "misroute_qt_checkbox"
       ],
       "public_api_level": "L4",
+      "public_revision": "152df4f88878d56d92d4585cfdf685a41c411a2a",
+      "public_run_id": 52700408508,
       "python_module": "rattlecv",
       "rattle_impl_ref": null,
       "required_obligations": [
@@ -3687,7 +3707,7 @@
       "audit_notes": "GUI property/button, drawing line/font, and GrabCut constant consumer dispatch verified with dedicated mutation.",
       "backend": "none",
       "baseline_group": "C_constant",
-      "ci_status": "pending",
+      "ci_status": "verified",
       "complete_path_inventory": true,
       "id": "SYM-152",
       "kernel_level": "L0",
@@ -3697,6 +3717,8 @@
         "misroute_qt_push_button"
       ],
       "public_api_level": "L4",
+      "public_revision": "152df4f88878d56d92d4585cfdf685a41c411a2a",
+      "public_run_id": 52700408508,
       "python_module": "rattlecv",
       "rattle_impl_ref": null,
       "required_obligations": [
@@ -4611,7 +4633,7 @@
       "audit_notes": "GUI property/button, drawing line/font, and GrabCut constant consumer dispatch verified with dedicated mutation.",
       "backend": "none",
       "baseline_group": "C_constant",
-      "ci_status": "pending",
+      "ci_status": "verified",
       "complete_path_inventory": true,
       "id": "SYM-190",
       "kernel_level": "L0",
@@ -4621,6 +4643,8 @@
         "misroute_wnd_prop_aspect_ratio"
       ],
       "public_api_level": "L4",
+      "public_revision": "152df4f88878d56d92d4585cfdf685a41c411a2a",
+      "public_run_id": 52700408508,
       "python_module": "rattlecv",
       "rattle_impl_ref": null,
       "required_obligations": [
@@ -4634,7 +4658,7 @@
       "audit_notes": "GUI property/button, drawing line/font, and GrabCut constant consumer dispatch verified with dedicated mutation.",
       "backend": "none",
       "baseline_group": "C_constant",
-      "ci_status": "pending",
+      "ci_status": "verified",
       "complete_path_inventory": true,
       "id": "SYM-191",
       "kernel_level": "L0",
@@ -4644,6 +4668,8 @@
         "misroute_wnd_prop_autosize"
       ],
       "public_api_level": "L4",
+      "public_revision": "152df4f88878d56d92d4585cfdf685a41c411a2a",
+      "public_run_id": 52700408508,
       "python_module": "rattlecv",
       "rattle_impl_ref": null,
       "required_obligations": [
@@ -4657,7 +4683,7 @@
       "audit_notes": "GUI property/button, drawing line/font, and GrabCut constant consumer dispatch verified with dedicated mutation.",
       "backend": "none",
       "baseline_group": "C_constant",
-      "ci_status": "pending",
+      "ci_status": "verified",
       "complete_path_inventory": true,
       "id": "SYM-192",
       "kernel_level": "L0",
@@ -4667,6 +4693,8 @@
         "misroute_wnd_prop_fullscreen"
       ],
       "public_api_level": "L4",
+      "public_revision": "152df4f88878d56d92d4585cfdf685a41c411a2a",
+      "public_run_id": 52700408508,
       "python_module": "rattlecv",
       "rattle_impl_ref": null,
       "required_obligations": [
@@ -4703,7 +4731,7 @@
       "audit_notes": "GUI property/button, drawing line/font, and GrabCut constant consumer dispatch verified with dedicated mutation.",
       "backend": "none",
       "baseline_group": "C_constant",
-      "ci_status": "pending",
+      "ci_status": "verified",
       "complete_path_inventory": true,
       "id": "SYM-194",
       "kernel_level": "L0",
@@ -4713,6 +4741,8 @@
         "misroute_wnd_prop_visible"
       ],
       "public_api_level": "L4",
+      "public_revision": "152df4f88878d56d92d4585cfdf685a41c411a2a",
+      "public_run_id": 52700408508,
       "python_module": "rattlecv",
       "rattle_impl_ref": null,
       "required_obligations": [
@@ -5961,7 +5991,7 @@
       "audit_notes": "Reproducible case bundle SHA-256/path-guard, PipelineInspector lifecycle, and QOI ring-buffer capture contracts verified with runtime checks and mutations.",
       "backend": "python",
       "baseline_group": "C_debug",
-      "ci_status": "pending",
+      "ci_status": "verified",
       "complete_path_inventory": true,
       "id": "SYM-238",
       "kernel_level": "L0",
@@ -5971,6 +6001,8 @@
         "drop_bool_condition"
       ],
       "public_api_level": "L4",
+      "public_revision": "152df4f88878d56d92d4585cfdf685a41c411a2a",
+      "public_run_id": 52700408508,
       "python_module": "rattlecv._debug",
       "rattle_impl_ref": null,
       "required_obligations": [
@@ -6797,7 +6829,7 @@
       "audit_notes": "GUI local state-machine and cvgui/extra_cli wire-protocol contract verified with dedicated mutation.",
       "backend": "cvgui",
       "baseline_group": "C_gui",
-      "ci_status": "pending",
+      "ci_status": "verified",
       "complete_path_inventory": true,
       "id": "SYM-268",
       "kernel_level": "L2",
@@ -6807,6 +6839,8 @@
         "wrong_create_button_contract"
       ],
       "public_api_level": "L4",
+      "public_revision": "152df4f88878d56d92d4585cfdf685a41c411a2a",
+      "public_run_id": 52700408508,
       "python_module": "rattlecv._gui",
       "rattle_impl_ref": null,
       "required_obligations": [
@@ -6986,7 +7020,7 @@
       "audit_notes": "GUI local state-machine and cvgui/extra_cli wire-protocol contract verified with dedicated mutation.",
       "backend": "cvgui",
       "baseline_group": "C_gui",
-      "ci_status": "pending",
+      "ci_status": "verified",
       "complete_path_inventory": true,
       "id": "SYM-275",
       "kernel_level": "L2",
@@ -6996,6 +7030,8 @@
         "wrong_create_trackbar_contract"
       ],
       "public_api_level": "L4",
+      "public_revision": "152df4f88878d56d92d4585cfdf685a41c411a2a",
+      "public_run_id": 52700408508,
       "python_module": "rattlecv._gui",
       "rattle_impl_ref": null,
       "required_obligations": [
@@ -7425,7 +7461,7 @@
       "audit_notes": "GUI local state-machine and cvgui/extra_cli wire-protocol contract verified with dedicated mutation.",
       "backend": "cvgui",
       "baseline_group": "C_gui",
-      "ci_status": "pending",
+      "ci_status": "verified",
       "complete_path_inventory": true,
       "id": "SYM-291",
       "kernel_level": "L2",
@@ -7435,6 +7471,8 @@
         "wrong_destroy_all_windows_contract"
       ],
       "public_api_level": "L4",
+      "public_revision": "152df4f88878d56d92d4585cfdf685a41c411a2a",
+      "public_run_id": 52700408508,
       "python_module": "rattlecv._gui",
       "rattle_impl_ref": null,
       "required_obligations": [
@@ -7447,7 +7485,7 @@
       "audit_notes": "GUI local state-machine and cvgui/extra_cli wire-protocol contract verified with dedicated mutation.",
       "backend": "cvgui",
       "baseline_group": "C_gui",
-      "ci_status": "pending",
+      "ci_status": "verified",
       "complete_path_inventory": true,
       "id": "SYM-292",
       "kernel_level": "L2",
@@ -7457,6 +7495,8 @@
         "wrong_destroy_window_contract"
       ],
       "public_api_level": "L4",
+      "public_revision": "152df4f88878d56d92d4585cfdf685a41c411a2a",
+      "public_run_id": 52700408508,
       "python_module": "rattlecv._gui",
       "rattle_impl_ref": null,
       "required_obligations": [
@@ -7726,7 +7766,7 @@
       "audit_notes": "GUI local state-machine and cvgui/extra_cli wire-protocol contract verified with dedicated mutation.",
       "backend": "cvgui",
       "baseline_group": "C_gui",
-      "ci_status": "pending",
+      "ci_status": "verified",
       "complete_path_inventory": true,
       "id": "SYM-302",
       "kernel_level": "L2",
@@ -7736,6 +7776,8 @@
         "wrong_display_overlay_contract"
       ],
       "public_api_level": "L4",
+      "public_revision": "152df4f88878d56d92d4585cfdf685a41c411a2a",
+      "public_run_id": 52700408508,
       "python_module": "rattlecv._gui",
       "rattle_impl_ref": null,
       "required_obligations": [
@@ -7748,7 +7790,7 @@
       "audit_notes": "GUI local state-machine and cvgui/extra_cli wire-protocol contract verified with dedicated mutation.",
       "backend": "cvgui",
       "baseline_group": "C_gui",
-      "ci_status": "pending",
+      "ci_status": "verified",
       "complete_path_inventory": true,
       "id": "SYM-303",
       "kernel_level": "L2",
@@ -7758,6 +7800,8 @@
         "wrong_display_status_bar_contract"
       ],
       "public_api_level": "L4",
+      "public_revision": "152df4f88878d56d92d4585cfdf685a41c411a2a",
+      "public_run_id": 52700408508,
       "python_module": "rattlecv._gui",
       "rattle_impl_ref": null,
       "required_obligations": [
@@ -8219,7 +8263,7 @@
       "audit_notes": "GUI local state-machine and cvgui/extra_cli wire-protocol contract verified with dedicated mutation.",
       "backend": "cvgui",
       "baseline_group": "C_gui",
-      "ci_status": "pending",
+      "ci_status": "verified",
       "complete_path_inventory": true,
       "id": "SYM-320",
       "kernel_level": "L2",
@@ -8229,6 +8273,8 @@
         "wrong_enable_history_contract"
       ],
       "public_api_level": "L4",
+      "public_revision": "152df4f88878d56d92d4585cfdf685a41c411a2a",
+      "public_run_id": 52700408508,
       "python_module": "rattlecv._gui",
       "rattle_impl_ref": null,
       "required_obligations": [
@@ -8692,7 +8738,7 @@
       "audit_notes": "Reproducible case bundle SHA-256/path-guard, PipelineInspector lifecycle, and QOI ring-buffer capture contracts verified with runtime checks and mutations.",
       "backend": "python",
       "baseline_group": "C_debug",
-      "ci_status": "pending",
+      "ci_status": "verified",
       "complete_path_inventory": true,
       "id": "SYM-337",
       "kernel_level": "L0",
@@ -8702,6 +8748,8 @@
         "allow_pickle_export"
       ],
       "public_api_level": "L4",
+      "public_revision": "152df4f88878d56d92d4585cfdf685a41c411a2a",
+      "public_run_id": 52700408508,
       "python_module": "rattlecv._debug",
       "rattle_impl_ref": null,
       "required_obligations": [
@@ -10382,7 +10430,7 @@
       "audit_notes": "GUI local state-machine and cvgui/extra_cli wire-protocol contract verified with dedicated mutation.",
       "backend": "cvgui",
       "baseline_group": "C_gui",
-      "ci_status": "pending",
+      "ci_status": "verified",
       "complete_path_inventory": true,
       "id": "SYM-398",
       "kernel_level": "L2",
@@ -10392,6 +10440,8 @@
         "wrong_imshow_contract"
       ],
       "public_api_level": "L4",
+      "public_revision": "152df4f88878d56d92d4585cfdf685a41c411a2a",
+      "public_run_id": 52700408508,
       "python_module": "rattlecv._gui",
       "rattle_impl_ref": null,
       "required_obligations": [
@@ -10901,7 +10951,7 @@
       "audit_notes": "GUI local state-machine and cvgui/extra_cli wire-protocol contract verified with dedicated mutation.",
       "backend": "cvgui",
       "baseline_group": "C_gui",
-      "ci_status": "pending",
+      "ci_status": "verified",
       "complete_path_inventory": true,
       "id": "SYM-417",
       "kernel_level": "L2",
@@ -10911,6 +10961,8 @@
         "wrong_load_window_parameters_contract"
       ],
       "public_api_level": "L4",
+      "public_revision": "152df4f88878d56d92d4585cfdf685a41c411a2a",
+      "public_run_id": 52700408508,
       "python_module": "rattlecv._gui",
       "rattle_impl_ref": null,
       "required_obligations": [
@@ -11518,7 +11570,7 @@
       "audit_notes": "GUI local state-machine and cvgui/extra_cli wire-protocol contract verified with dedicated mutation.",
       "backend": "cvgui",
       "baseline_group": "C_gui",
-      "ci_status": "pending",
+      "ci_status": "verified",
       "complete_path_inventory": true,
       "id": "SYM-439",
       "kernel_level": "L2",
@@ -11528,6 +11580,8 @@
         "wrong_move_window_contract"
       ],
       "public_api_level": "L4",
+      "public_revision": "152df4f88878d56d92d4585cfdf685a41c411a2a",
+      "public_run_id": 52700408508,
       "python_module": "rattlecv._gui",
       "rattle_impl_ref": null,
       "required_obligations": [
@@ -11654,7 +11708,7 @@
       "audit_notes": "GUI local state-machine and cvgui/extra_cli wire-protocol contract verified with dedicated mutation.",
       "backend": "cvgui",
       "baseline_group": "C_gui",
-      "ci_status": "pending",
+      "ci_status": "verified",
       "complete_path_inventory": true,
       "id": "SYM-444",
       "kernel_level": "L2",
@@ -11664,6 +11718,8 @@
         "wrong_named_window_contract"
       ],
       "public_api_level": "L4",
+      "public_revision": "152df4f88878d56d92d4585cfdf685a41c411a2a",
+      "public_run_id": 52700408508,
       "python_module": "rattlecv._gui",
       "rattle_impl_ref": null,
       "required_obligations": [
@@ -12271,7 +12327,7 @@
       "audit_notes": "Reproducible case bundle SHA-256/path-guard, PipelineInspector lifecycle, and QOI ring-buffer capture contracts verified with runtime checks and mutations.",
       "backend": "python",
       "baseline_group": "C_debug",
-      "ci_status": "pending",
+      "ci_status": "verified",
       "complete_path_inventory": true,
       "id": "SYM-466",
       "kernel_level": "L0",
@@ -12281,6 +12337,8 @@
         "wrong_pipeline_factory"
       ],
       "public_api_level": "L4",
+      "public_revision": "152df4f88878d56d92d4585cfdf685a41c411a2a",
+      "public_run_id": 52700408508,
       "python_module": "rattlecv._debug",
       "rattle_impl_ref": null,
       "required_obligations": [
@@ -12882,7 +12940,7 @@
       "audit_notes": "GUI local state-machine and cvgui/extra_cli wire-protocol contract verified with dedicated mutation.",
       "backend": "cvgui",
       "baseline_group": "C_gui",
-      "ci_status": "pending",
+      "ci_status": "verified",
       "complete_path_inventory": true,
       "id": "SYM-488",
       "kernel_level": "L2",
@@ -12892,6 +12950,8 @@
         "wrong_resize_window_contract"
       ],
       "public_api_level": "L4",
+      "public_revision": "152df4f88878d56d92d4585cfdf685a41c411a2a",
+      "public_run_id": 52700408508,
       "python_module": "rattlecv._gui",
       "rattle_impl_ref": null,
       "required_obligations": [
@@ -13242,7 +13302,7 @@
       "audit_notes": "GUI local state-machine and cvgui/extra_cli wire-protocol contract verified with dedicated mutation.",
       "backend": "cvgui",
       "baseline_group": "C_gui",
-      "ci_status": "pending",
+      "ci_status": "verified",
       "complete_path_inventory": true,
       "id": "SYM-501",
       "kernel_level": "L2",
@@ -13252,6 +13312,8 @@
         "wrong_select_roi_contract"
       ],
       "public_api_level": "L4",
+      "public_revision": "152df4f88878d56d92d4585cfdf685a41c411a2a",
+      "public_run_id": 52700408508,
       "python_module": "rattlecv._gui",
       "rattle_impl_ref": null,
       "required_obligations": [
@@ -13264,7 +13326,7 @@
       "audit_notes": "GUI local state-machine and cvgui/extra_cli wire-protocol contract verified with dedicated mutation.",
       "backend": "cvgui",
       "baseline_group": "C_gui",
-      "ci_status": "pending",
+      "ci_status": "verified",
       "complete_path_inventory": true,
       "id": "SYM-502",
       "kernel_level": "L2",
@@ -13274,6 +13336,8 @@
         "wrong_select_rois_contract"
       ],
       "public_api_level": "L4",
+      "public_revision": "152df4f88878d56d92d4585cfdf685a41c411a2a",
+      "public_run_id": 52700408508,
       "python_module": "rattlecv._gui",
       "rattle_impl_ref": null,
       "required_obligations": [
@@ -13314,7 +13378,7 @@
       "audit_notes": "GUI local state-machine and cvgui/extra_cli wire-protocol contract verified with dedicated mutation.",
       "backend": "cvgui",
       "baseline_group": "C_gui",
-      "ci_status": "pending",
+      "ci_status": "verified",
       "complete_path_inventory": true,
       "id": "SYM-504",
       "kernel_level": "L2",
@@ -13324,6 +13388,8 @@
         "wrong_serve_contract"
       ],
       "public_api_level": "L4",
+      "public_revision": "152df4f88878d56d92d4585cfdf685a41c411a2a",
+      "public_run_id": 52700408508,
       "python_module": "rattlecv._gui",
       "rattle_impl_ref": null,
       "required_obligations": [
@@ -13336,7 +13402,7 @@
       "audit_notes": "GUI local state-machine and cvgui/extra_cli wire-protocol contract verified with dedicated mutation.",
       "backend": "cvgui",
       "baseline_group": "C_gui",
-      "ci_status": "pending",
+      "ci_status": "verified",
       "complete_path_inventory": true,
       "id": "SYM-505",
       "kernel_level": "L2",
@@ -13346,6 +13412,8 @@
         "wrong_set_inspect_contract"
       ],
       "public_api_level": "L4",
+      "public_revision": "152df4f88878d56d92d4585cfdf685a41c411a2a",
+      "public_run_id": 52700408508,
       "python_module": "rattlecv._gui",
       "rattle_impl_ref": null,
       "required_obligations": [
@@ -13382,7 +13450,7 @@
       "audit_notes": "GUI local state-machine and cvgui/extra_cli wire-protocol contract verified with dedicated mutation.",
       "backend": "cvgui",
       "baseline_group": "C_gui",
-      "ci_status": "pending",
+      "ci_status": "verified",
       "complete_path_inventory": true,
       "id": "SYM-507",
       "kernel_level": "L2",
@@ -13392,6 +13460,8 @@
         "wrong_set_trackbar_max_contract"
       ],
       "public_api_level": "L4",
+      "public_revision": "152df4f88878d56d92d4585cfdf685a41c411a2a",
+      "public_run_id": 52700408508,
       "python_module": "rattlecv._gui",
       "rattle_impl_ref": null,
       "required_obligations": [
@@ -13404,7 +13474,7 @@
       "audit_notes": "GUI local state-machine and cvgui/extra_cli wire-protocol contract verified with dedicated mutation.",
       "backend": "cvgui",
       "baseline_group": "C_gui",
-      "ci_status": "pending",
+      "ci_status": "verified",
       "complete_path_inventory": true,
       "id": "SYM-508",
       "kernel_level": "L2",
@@ -13414,6 +13484,8 @@
         "wrong_set_trackbar_min_contract"
       ],
       "public_api_level": "L4",
+      "public_revision": "152df4f88878d56d92d4585cfdf685a41c411a2a",
+      "public_run_id": 52700408508,
       "python_module": "rattlecv._gui",
       "rattle_impl_ref": null,
       "required_obligations": [
@@ -13426,7 +13498,7 @@
       "audit_notes": "GUI local state-machine and cvgui/extra_cli wire-protocol contract verified with dedicated mutation.",
       "backend": "cvgui",
       "baseline_group": "C_gui",
-      "ci_status": "pending",
+      "ci_status": "verified",
       "complete_path_inventory": true,
       "id": "SYM-509",
       "kernel_level": "L2",
@@ -13436,6 +13508,8 @@
         "wrong_set_trackbar_pos_contract"
       ],
       "public_api_level": "L4",
+      "public_revision": "152df4f88878d56d92d4585cfdf685a41c411a2a",
+      "public_run_id": 52700408508,
       "python_module": "rattlecv._gui",
       "rattle_impl_ref": null,
       "required_obligations": [
@@ -13448,7 +13522,7 @@
       "audit_notes": "GUI local state-machine and cvgui/extra_cli wire-protocol contract verified with dedicated mutation.",
       "backend": "cvgui",
       "baseline_group": "C_gui",
-      "ci_status": "pending",
+      "ci_status": "verified",
       "complete_path_inventory": true,
       "id": "SYM-510",
       "kernel_level": "L2",
@@ -13458,6 +13532,8 @@
         "wrong_set_window_property_contract"
       ],
       "public_api_level": "L4",
+      "public_revision": "152df4f88878d56d92d4585cfdf685a41c411a2a",
+      "public_run_id": 52700408508,
       "python_module": "rattlecv._gui",
       "rattle_impl_ref": null,
       "required_obligations": [
@@ -13470,7 +13546,7 @@
       "audit_notes": "GUI local state-machine and cvgui/extra_cli wire-protocol contract verified with dedicated mutation.",
       "backend": "cvgui",
       "baseline_group": "C_gui",
-      "ci_status": "pending",
+      "ci_status": "verified",
       "complete_path_inventory": true,
       "id": "SYM-511",
       "kernel_level": "L2",
@@ -13480,6 +13556,8 @@
         "wrong_set_window_title_contract"
       ],
       "public_api_level": "L4",
+      "public_revision": "152df4f88878d56d92d4585cfdf685a41c411a2a",
+      "public_run_id": 52700408508,
       "python_module": "rattlecv._gui",
       "rattle_impl_ref": null,
       "required_obligations": [
@@ -13832,7 +13910,7 @@
       "audit_notes": "GUI local state-machine and cvgui/extra_cli wire-protocol contract verified with dedicated mutation.",
       "backend": "cvgui",
       "baseline_group": "C_gui",
-      "ci_status": "pending",
+      "ci_status": "verified",
       "complete_path_inventory": true,
       "id": "SYM-524",
       "kernel_level": "L2",
@@ -13842,6 +13920,8 @@
         "wrong_start_window_thread_contract"
       ],
       "public_api_level": "L4",
+      "public_revision": "152df4f88878d56d92d4585cfdf685a41c411a2a",
+      "public_run_id": 52700408508,
       "python_module": "rattlecv._gui",
       "rattle_impl_ref": null,
       "required_obligations": [
@@ -14046,7 +14126,7 @@
       "audit_notes": "GUI local state-machine and cvgui/extra_cli wire-protocol contract verified with dedicated mutation.",
       "backend": "cvgui",
       "baseline_group": "C_gui",
-      "ci_status": "pending",
+      "ci_status": "verified",
       "complete_path_inventory": true,
       "id": "SYM-532",
       "kernel_level": "L2",
@@ -14056,6 +14136,8 @@
         "wrong_term_show_contract"
       ],
       "public_api_level": "L4",
+      "public_revision": "152df4f88878d56d92d4585cfdf685a41c411a2a",
+      "public_run_id": 52700408508,
       "python_module": "rattlecv._gui",
       "rattle_impl_ref": null,
       "required_obligations": [
@@ -14320,7 +14402,7 @@
       "audit_notes": "Reproducible case bundle SHA-256/path-guard, PipelineInspector lifecycle, and QOI ring-buffer capture contracts verified with runtime checks and mutations.",
       "backend": "python",
       "baseline_group": "C_debug",
-      "ci_status": "pending",
+      "ci_status": "verified",
       "complete_path_inventory": true,
       "id": "SYM-542",
       "kernel_level": "L0",
@@ -14330,6 +14412,8 @@
         "skip_symlink_check"
       ],
       "public_api_level": "L4",
+      "public_revision": "152df4f88878d56d92d4585cfdf685a41c411a2a",
+      "public_run_id": 52700408508,
       "python_module": "rattlecv._debug",
       "rattle_impl_ref": null,
       "required_obligations": [
