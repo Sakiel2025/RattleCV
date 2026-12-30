@@ -3,7 +3,7 @@
 - **Branch**: `verify/functional-coverage-100`
 - **Base commit (`main`)**: `23dea0c54d90cc5d6b48016689f342da3f88eda2`
 
-## Coverage snapshot for `b641354` (2026-12-30)
+## Coverage snapshot for `40689c4` (2026-12-30)
 
 | Run | Revision | L4 kernels out of 266 | Negative controls | Evidence |
 |---|---|---:|---:|---|
@@ -20,9 +20,10 @@
 | [52719672477](https://github.com/Sakiel2025/RattleCV/actions/runs/52719672477) | `cd0d4f4` | 50 | 74 | 11 Group C contracts (`debugext` 4 + `mlclasses` 7) accepted (`2d09e14`) — **C_debug 8/8 = 100%** |
 | [52730808779](https://github.com/Sakiel2025/RattleCV/actions/runs/52730808779) | `a721922` | 50 | 74 | All 21 remaining `C_class` contracts (`featclasses` 9 + `trackclasses` 9 + `workerclasses` 3) accepted (`584d203`) — **C_class 33/33 = 100%** |
 | [52747286988](https://github.com/Sakiel2025/RattleCV/actions/runs/52747286988) | `30a7eda` | 52 | 77 | 3 L4 kernels (`copy_make_border_hwc3`, `copy_make_border_ext_u8`, `integral_image_u64`) → `copy_make_border` & `integral` multi-path L4 (`fb3b3c7`) |
-| [52755885250](https://github.com/Sakiel2025/RattleCV/actions/runs/52755885250) | `b641354` | 52 | 77 | 2 `borderinteg` Set A public IPC contracts accepted → Set A **`52/266`**, Set A+B **`98/312`**, Set A+B+C **`321/551 (58.26%)`** |
+| [52755885250](https://github.com/Sakiel2025/RattleCV/actions/runs/52755885250) | `b641354` | 52 | 77 | 2 `borderinteg` Set A public IPC contracts accepted (`d2d5daa`) → Set A **`52/266`**, Set A+B **`98/312`**, Set A+B+C **`321/551 (58.26%)`** |
+| [52766874341](https://github.com/Sakiel2025/RattleCV/actions/runs/52766874341) | `40689c4` | 55 | 80 | 3 L4 kernels (`erode_5x5_gray`, `dilate_5x5_gray`, `scharr_3x3_i32_gray`) → **55/266 (20.68%)** L4 kernels, **80** negative controls, all **321/551** re-audited (0 pending) |
 
-The **52 audited L4 kernel proofs** cover **19.55%** of the 266 non-composite operators and **16.67%** of all 312 operators, backed by **77 negative controls** across 12 CI shards. The [generated report](../verification/reports/latest.md) matches the archived inputs through Run [52755885250](https://github.com/Sakiel2025/RattleCV/actions/runs/52755885250) (`b641354`).
+The **55 audited L4 kernel proofs** cover **20.68%** of the 266 non-composite operators and **17.63%** of all 312 operators, backed by **80 negative controls** across 12 CI shards. The [generated report](../verification/reports/latest.md) matches the archived inputs through Run [52766874341](https://github.com/Sakiel2025/RattleCV/actions/runs/52766874341) (`40689c4`).
 
 ### Recent verified milestones (2026-12-29 – 2026-12-30)
 
@@ -34,31 +35,29 @@ The **52 audited L4 kernel proofs** cover **19.55%** of the 266 non-composite op
 - **Run [52700408508](https://github.com/Sakiel2025/RattleCV/actions/runs/52700408508) (`152df4f`)**: Proved and accepted 42 Group C contracts ([guiconsts](../verification/guiconsts-contract.md), [guiwire](../verification/guiwire-contract.md), [debugcore](../verification/debugcore-contract.md)), completing **100% of `C_gui` (`32/32`)** and crossing 50% Public Complete (`287/551`, `63741c7`).
 - **Run [52719672477](https://github.com/Sakiel2025/RattleCV/actions/runs/52719672477) (`cd0d4f4`)**: Proved and accepted the remaining 4 `C_debug` symbols ([debugext](../verification/debugext-contract.md)) and all 7 ML `C_class` estimators ([mlclasses](../verification/mlclasses-contract.md)), completing **100% of `C_debug` (`8/8`)** (`2d09e14`).
 - **Run [52730808779](https://github.com/Sakiel2025/RattleCV/actions/runs/52730808779) (`a721922`)**: Proved and accepted all remaining 21 `C_class` symbols ([featclasses](../verification/featclasses-contract.md), [trackclasses](../verification/trackclasses-contract.md), [workerclasses](../verification/workerclasses-contract.md)), completing **100% of `C_class` (`33/33`)** (`584d203`).
-- **Run [52747286988](https://github.com/Sakiel2025/RattleCV/actions/runs/52747286988) (`30a7eda`)**: Proved 3 new L4 Rattle kernels (`copy_make_border_hwc3`, `copy_make_border_ext_u8`, `integral_image_u64`) with 3 new negative controls (**77 total**), elevating `copy_make_border` and `integral` to multi-path L4 (**52/266** kernels) and re-auditing all **319/551** public contracts with **0 pending**.
+- **Run [52747286988](https://github.com/Sakiel2025/RattleCV/actions/runs/52747286988) (`30a7eda`)**: Proved 3 new L4 Rattle kernels (`copy_make_border_hwc3`, `copy_make_border_ext_u8`, `integral_image_u64`) with 3 new negative controls (**77 total**), elevating `copy_make_border` and `integral` to multi-path L4 (**52/266** kernels) and re-auditing all **319/551** public contracts (`fb3b3c7`).
+- **Run [52755885250](https://github.com/Sakiel2025/RattleCV/actions/runs/52755885250) (`b641354`)**: Proved and accepted end-to-end IPC public contracts ([borderinteg](../verification/borderinteg-contract.md)) for `copy_make_border` and `integral` (`d2d5daa`, Set A Public Complete `52/266`, Set A+B+C `321/551`).
+- **Run [52766874341](https://github.com/Sakiel2025/RattleCV/actions/runs/52766874341) (`40689c4`)**: Proved 3 new L4 Rattle kernels (`erode_5x5_gray`, `dilate_5x5_gray`, `scharr_3x3_i32_gray`) with 3 new negative controls (**80 total**), elevating `erode_5x5`, `dilate_5x5`, and `scharr` to **55/266 (20.68%)** L4 kernels and re-auditing all **321/551** public contracts with **0 pending**.
 
 <!-- public-coverage:start -->
 
 | Frozen set | Accepted public contracts | Pending | Remaining |
 |---|---:|---:|---:|
-| Non-composite operators | 0/266 (0.00%) | 52 | 266 |
-| All operators | 46/312 (14.74%) | 52 | 266 |
-| All public symbols | 198/551 (35.93%) | 123 | 353 |
+| Non-composite operators | 52/266 (19.55%) | 0 | 214 |
+| All operators | 98/312 (31.41%) | 0 | 214 |
+| All public symbols | 321/551 (58.26%) | 0 | 230 |
 
 | Contract family | Accepted | Pending |
 |---|---:|---:|
-| Non-composite operators | 0/266 | 52 |
+| Non-composite operators | 52/266 | 0 |
 | Python operators | 46/46 | 0 |
-| Constants | 76/163 | 71 |
+| Constants | 147/163 | 0 |
 | Classes | 33/33 | 0 |
 | GUI | 32/32 | 0 |
 | Debug | 8/8 | 0 |
 | Registry queries | 3/3 | 0 |
 
-Pending includes 13 rechecks after the shared sorting module changed.
-
-`CMP_EQ`, `CMP_GE`, `CMP_GT`, `CMP_LE`, `CMP_LT`, `CMP_NE`, `REDUCE_AVG`, `REDUCE_MAX`, `REDUCE_MIN`, `REDUCE_SUM`, `ROTATE_180`, `ROTATE_90_CLOCKWISE`, `ROTATE_90_COUNTERCLOCKWISE`
-
-Public evidence runs  [52073753176](https://github.com/Sakiel2025/RattleCV/actions/runs/52073753176) (1) · [52108904262](https://github.com/Sakiel2025/RattleCV/actions/runs/52108904262) (4) · [52205880189](https://github.com/Sakiel2025/RattleCV/actions/runs/52205880189) (8) · [52267887232](https://github.com/Sakiel2025/RattleCV/actions/runs/52267887232) (5) · [52305660340](https://github.com/Sakiel2025/RattleCV/actions/runs/52305660340) (17) · [52469347236](https://github.com/Sakiel2025/RattleCV/actions/runs/52469347236) (30) · [52489967714](https://github.com/Sakiel2025/RattleCV/actions/runs/52489967714) (13) · [52496622972](https://github.com/Sakiel2025/RattleCV/actions/runs/52496622972) (46) · [52700408508](https://github.com/Sakiel2025/RattleCV/actions/runs/52700408508) (42) · [52719672477](https://github.com/Sakiel2025/RattleCV/actions/runs/52719672477) (11) · [52730808779](https://github.com/Sakiel2025/RattleCV/actions/runs/52730808779) (21)
+Public evidence runs  [52073753176](https://github.com/Sakiel2025/RattleCV/actions/runs/52073753176) (1) · [52108904262](https://github.com/Sakiel2025/RattleCV/actions/runs/52108904262) (4) · [52205880189](https://github.com/Sakiel2025/RattleCV/actions/runs/52205880189) (8) · [52267887232](https://github.com/Sakiel2025/RattleCV/actions/runs/52267887232) (5) · [52305660340](https://github.com/Sakiel2025/RattleCV/actions/runs/52305660340) (17) · [52469347236](https://github.com/Sakiel2025/RattleCV/actions/runs/52469347236) (30) · [52489967714](https://github.com/Sakiel2025/RattleCV/actions/runs/52489967714) (13) · [52496622972](https://github.com/Sakiel2025/RattleCV/actions/runs/52496622972) (46) · [52700408508](https://github.com/Sakiel2025/RattleCV/actions/runs/52700408508) (42) · [52719672477](https://github.com/Sakiel2025/RattleCV/actions/runs/52719672477) (11) · [52730808779](https://github.com/Sakiel2025/RattleCV/actions/runs/52730808779) (21) · [52766874341](https://github.com/Sakiel2025/RattleCV/actions/runs/52766874341) (123)
 
 <!-- public-coverage:end -->
 
