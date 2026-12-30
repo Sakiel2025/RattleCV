@@ -3177,7 +3177,9 @@ extend_hsv_to_rgb rgb hsv i next base v0 v1 v2 hbase fits inc prev hv0 hv1 hv2 k
 pub hsv_to_rgb_image-loop-i-preserved {𝓁} : needs.hsv_to_rgb_image-loop-i-preserved-goal {𝓁}
 hsv_to_rgb_image-loop-i-preserved h =
     (omega, grind length-set, refl,
-     extend_hsv_to_rgb _ _ _ _ _ _ _ _ h.base.is omega h.i.is h.loop-i.invariant.3
+     extend_hsv_to_rgb h.loop-i.rgb h.args.hsv.now h.loop-i.i h.i.result h.base.result
+         h.hsv_to_rgb_pixel-r.result.0 h.hsv_to_rgb_pixel-r.result.1 h.hsv_to_rgb_pixel-r.result.2
+         h.base.is omega h.i.is h.loop-i.invariant.3
          (grind (h.hsv_to_rgb_pixel-r.ensures.value.0, get_elem?-eq-get_or {A = ℕ} _ 0))
          (grind (h.hsv_to_rgb_pixel-r.ensures.value.1, get_elem?-eq-get_or {A = ℕ} _ 0))
          (grind (h.hsv_to_rgb_pixel-r.ensures.value.2, get_elem?-eq-get_or {A = ℕ} _ 0)))
@@ -3185,8 +3187,10 @@ hsv_to_rgb_image-loop-i-preserved h =
 pub nv12_to_rgb_image-loop-x-preserved {𝓁} : needs.nv12_to_rgb_image-loop-x-preserved-goal {𝓁}
 nv12_to_rgb_image-loop-x-preserved h =
     (omega, grind length-set, refl,
-     extend_pixels_hwc3_val _ _ _ _ _ _ _ _ _ _ _ h.loop-x-test.is omega
-         (grind (h.rgb_base.is, h.y_idx.is, h.yrow.is)) h.x.is h.loop-x.invariant.3
+     extend_pixels_hwc3_val h.loop-x.rgb h.args.w h.loop-x.x h.loop-y.y h.x.result h.rgb_base.result
+         h.clamp_u8_i32-r.result h.clamp_u8_i32-g.result h.clamp_u8_i32-b.result
+         (nv12_to_rgb_val h.args.y_plane.now h.args.uv_plane.now h.args.w)
+         h.loop-x-test.is (grind (h.rgb_base.is, h.y_idx.is, h.yrow.is)) omega h.x.is h.loop-x.invariant.3
          (grind (h.clamp_u8_i32-r.ensures.value, h.y_idx.is, h.yrow.is, h.uv_idx.is, h.uvrow.is, get_elem?-eq-get_or {A = ℕ} _ 0))
          (grind (h.clamp_u8_i32-g.ensures.value, h.y_idx.is, h.yrow.is, h.uv_idx.is, h.uvrow.is, get_elem?-eq-get_or {A = ℕ} _ 0))
          (grind (h.clamp_u8_i32-b.ensures.value, h.y_idx.is, h.yrow.is, h.uv_idx.is, h.uvrow.is, get_elem?-eq-get_or {A = ℕ} _ 0)))
