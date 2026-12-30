@@ -9,7 +9,7 @@ def run():
     # 1. Worker: context manager lifecycle + detect + closed-worker RuntimeError
     w = cv.Worker()
     with w:
-        frame = cv.Frame(minimum=0, p=1, q=2, rows=[(10, 10, 50, 50, 90, 0), (12, 12, 52, 52, 70, 0)])
+        frame = cv.Frame(minimum=0, p=1, q=2, rows=[(10, 10, 50, 50, 0, 90), (12, 12, 52, 52, 0, 70)])
         kept = w.detect(frame)
         assert kept == [0]
     count += 1
