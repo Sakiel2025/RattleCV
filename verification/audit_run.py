@@ -191,6 +191,8 @@ def main():
         ("guiconsts", "GUICONSTS_PROOF selectors 14 14"),
         ("guiwire", "GUIWIRE_PROOF wire_state 23 23"),
         ("debugcore", "DEBUGCORE_PROOF debug_bundle 5 6"),
+        ("debugext", "DEBUGEXT_PROOF debug_inspect 4 4"),
+        ("mlclasses", "MLCLASSES_PROOF ml_models 7 14"),
         ("localui", "LOCALUI_PROOF queue_snapshot 5 9"),
         ("rect16", "RECT16_PROOF optional_rect 2 4"),
         ("fixed", "FIXED_PROOF one_shot 5 11"),
@@ -232,6 +234,10 @@ def main():
                 require(logs["verify"].count("STATSKERN_LINUX 18") == 1, "Missing statskern checks")
             if backend == "debugcore":
                 require(logs["verify"].count("DEBUGCORE_LINUX 6") == 1, "Missing debugcore checks")
+            if backend == "debugext":
+                require(logs["verify"].count("DEBUGEXT_LINUX 6") == 1, "Missing debugext checks")
+            if backend == "mlclasses":
+                require(logs["verify"].count("MLCLASSES_LINUX 15") == 1, "Missing mlclasses checks")
             if backend == "layout":
                 require(logs["verify"].count("LAYOUT_LINUX 92") == 1, "Missing layout checks")
             if backend == "order":

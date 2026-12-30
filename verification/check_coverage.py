@@ -259,6 +259,12 @@ def compute_coverage(rect42_digest=None) -> tuple[dict, list[str]]:
     import debugcore_proof
     debugcore_digest = debugcore_proof.verify()
     print("DEBUGCORE_PROOF debug_bundle 5 6 " + debugcore_digest)
+    import debugext_proof
+    debugext_digest = debugext_proof.verify()
+    print("DEBUGEXT_PROOF debug_inspect 4 4 " + debugext_digest)
+    import mlclasses_proof
+    mlclasses_digest = mlclasses_proof.verify()
+    print("MLCLASSES_PROOF ml_models 7 14 " + mlclasses_digest)
     registry_proof.verify()
     registry_digest = registry_proof.fingerprint()
     print("REGISTRY_PROOF list_algorithms stable_filter 3 " + registry_digest)
@@ -472,6 +478,13 @@ def compute_coverage(rect42_digest=None) -> tuple[dict, list[str]]:
                 controls = debugcore_proof.CONTROLS[name]
                 if name == "PipelineInspector":
                     required = ["construction", "state_invariants", "failure_state", "lifecycle"]
+            elif name in debugext_proof.CONTROLS:
+                contract, digest = "debugext", debugext_digest
+                controls = debugext_proof.CONTROLS[name]
+            elif name in mlclasses_proof.CONTROLS:
+                contract, digest = "mlclasses", mlclasses_digest
+                controls = mlclasses_proof.CONTROLS[name]
+                required = ["construction", "state_invariants", "failure_state", "lifecycle"]
             elif name == "list_algorithms":
                 contract, digest = "registry", registry_digest
                 controls = ["status_inversion", "wrong_maturity_guard", "wrong_emission"]

@@ -73,26 +73,30 @@
       "spec_ref": null
     },
     "ANN_MLP": {
-      "audit_notes": "Pending Phase 1-7 formal audit and proof.",
+      "audit_notes": "ML estimator class construction, unfitted guards, IPC dispatch, and lifecycle contracts verified with runtime checks and mutations; pending Linux CI run.",
       "backend": "cvextra",
       "baseline_group": "C_class",
       "ci_status": "pending",
-      "complete_path_inventory": false,
+      "complete_path_inventory": true,
       "id": "SYM-004",
       "kernel_level": "L2",
       "kind": "class",
-      "missing_obligations": [
-        "public_contract_spec_and_verification"
+      "missing_obligations": [],
+      "negative_controls": [
+        "wrong_ann_mlp_guard",
+        "wrong_ann_mlp_dispatch"
       ],
-      "negative_controls": [],
-      "public_api_level": "L0",
+      "public_api_level": "L4",
       "python_module": "rattlecv._ml",
       "rattle_impl_ref": null,
       "required_obligations": [
-        "public_contract_spec_and_verification"
+        "construction",
+        "state_invariants",
+        "failure_state",
+        "lifecycle"
       ],
-      "reviewed_spec": false,
-      "spec_ref": null
+      "reviewed_spec": true,
+      "spec_ref": "verification/mlclasses-contract.md"
     },
     "ArUcoDetector": {
       "audit_notes": "Pending Phase 1-7 formal audit and proof.",
@@ -330,26 +334,30 @@
       "spec_ref": null
     },
     "Boost": {
-      "audit_notes": "Pending Phase 1-7 formal audit and proof.",
+      "audit_notes": "ML estimator class construction, unfitted guards, IPC dispatch, and lifecycle contracts verified with runtime checks and mutations; pending Linux CI run.",
       "backend": "cvextra",
       "baseline_group": "C_class",
       "ci_status": "pending",
-      "complete_path_inventory": false,
+      "complete_path_inventory": true,
       "id": "SYM-015",
       "kernel_level": "L2",
       "kind": "class",
-      "missing_obligations": [
-        "public_contract_spec_and_verification"
+      "missing_obligations": [],
+      "negative_controls": [
+        "wrong_boost_guard",
+        "wrong_boost_dispatch"
       ],
-      "negative_controls": [],
-      "public_api_level": "L0",
+      "public_api_level": "L4",
       "python_module": "rattlecv._ml",
       "rattle_impl_ref": null,
       "required_obligations": [
-        "public_contract_spec_and_verification"
+        "construction",
+        "state_invariants",
+        "failure_state",
+        "lifecycle"
       ],
-      "reviewed_spec": false,
-      "spec_ref": null
+      "reviewed_spec": true,
+      "spec_ref": "verification/mlclasses-contract.md"
     },
     "CHAIN_APPROX_NONE": {
       "audit_notes": "Border/template/contour/warp/estimator/version constant value, export binding and consumer dispatch verified with dedicated misroute mutation.",
@@ -2075,48 +2083,56 @@
       "spec_ref": "verification/records-contract.md"
     },
     "DTrees": {
-      "audit_notes": "Pending Phase 1-7 formal audit and proof.",
+      "audit_notes": "ML estimator class construction, unfitted guards, IPC dispatch, and lifecycle contracts verified with runtime checks and mutations; pending Linux CI run.",
       "backend": "cvextra",
       "baseline_group": "C_class",
       "ci_status": "pending",
-      "complete_path_inventory": false,
+      "complete_path_inventory": true,
       "id": "SYM-085",
       "kernel_level": "L2",
       "kind": "class",
-      "missing_obligations": [
-        "public_contract_spec_and_verification"
+      "missing_obligations": [],
+      "negative_controls": [
+        "wrong_dtrees_guard",
+        "wrong_dtrees_dispatch"
       ],
-      "negative_controls": [],
-      "public_api_level": "L0",
+      "public_api_level": "L4",
       "python_module": "rattlecv._ml",
       "rattle_impl_ref": null,
       "required_obligations": [
-        "public_contract_spec_and_verification"
+        "construction",
+        "state_invariants",
+        "failure_state",
+        "lifecycle"
       ],
-      "reviewed_spec": false,
-      "spec_ref": null
+      "reviewed_spec": true,
+      "spec_ref": "verification/mlclasses-contract.md"
     },
     "EM": {
-      "audit_notes": "Pending Phase 1-7 formal audit and proof.",
+      "audit_notes": "ML estimator class construction, unfitted guards, IPC dispatch, and lifecycle contracts verified with runtime checks and mutations; pending Linux CI run.",
       "backend": "cvextra",
       "baseline_group": "C_class",
       "ci_status": "pending",
-      "complete_path_inventory": false,
+      "complete_path_inventory": true,
       "id": "SYM-086",
       "kernel_level": "L2",
       "kind": "class",
-      "missing_obligations": [
-        "public_contract_spec_and_verification"
+      "missing_obligations": [],
+      "negative_controls": [
+        "wrong_em_guard",
+        "wrong_em_dispatch"
       ],
-      "negative_controls": [],
-      "public_api_level": "L0",
+      "public_api_level": "L4",
       "python_module": "rattlecv._ml",
       "rattle_impl_ref": null,
       "required_obligations": [
-        "public_contract_spec_and_verification"
+        "construction",
+        "state_invariants",
+        "failure_state",
+        "lifecycle"
       ],
-      "reviewed_spec": false,
-      "spec_ref": null
+      "reviewed_spec": true,
+      "spec_ref": "verification/mlclasses-contract.md"
     },
     "EVENT_LBUTTONDBLCLK": {
       "audit_notes": "Value, type and export consistency tested. Formal refinement of export and consumer mappings remains open.",
@@ -2864,26 +2880,30 @@
       "spec_ref": null
     },
     "KNearest": {
-      "audit_notes": "Pending Phase 1-7 formal audit and proof.",
+      "audit_notes": "ML estimator class construction, unfitted guards, IPC dispatch, and lifecycle contracts verified with runtime checks and mutations; pending Linux CI run.",
       "backend": "cvextra",
       "baseline_group": "C_class",
       "ci_status": "pending",
-      "complete_path_inventory": false,
+      "complete_path_inventory": true,
       "id": "SYM-118",
       "kernel_level": "L2",
       "kind": "class",
-      "missing_obligations": [
-        "public_contract_spec_and_verification"
+      "missing_obligations": [],
+      "negative_controls": [
+        "wrong_knearest_guard",
+        "wrong_knearest_dispatch"
       ],
-      "negative_controls": [],
-      "public_api_level": "L0",
+      "public_api_level": "L4",
       "python_module": "rattlecv._ml",
       "rattle_impl_ref": null,
       "required_obligations": [
-        "public_contract_spec_and_verification"
+        "construction",
+        "state_invariants",
+        "failure_state",
+        "lifecycle"
       ],
-      "reviewed_spec": false,
-      "spec_ref": null
+      "reviewed_spec": true,
+      "spec_ref": "verification/mlclasses-contract.md"
     },
     "KalmanBox": {
       "audit_notes": "Pending Phase 1-7 formal audit and proof.",
@@ -4029,26 +4049,30 @@
       "spec_ref": "verification/options-contract.md"
     },
     "RTrees": {
-      "audit_notes": "Pending Phase 1-7 formal audit and proof.",
+      "audit_notes": "ML estimator class construction, unfitted guards, IPC dispatch, and lifecycle contracts verified with runtime checks and mutations; pending Linux CI run.",
       "backend": "cvextra",
       "baseline_group": "C_class",
       "ci_status": "pending",
-      "complete_path_inventory": false,
+      "complete_path_inventory": true,
       "id": "SYM-165",
       "kernel_level": "L2",
       "kind": "class",
-      "missing_obligations": [
-        "public_contract_spec_and_verification"
+      "missing_obligations": [],
+      "negative_controls": [
+        "wrong_rtrees_guard",
+        "wrong_rtrees_dispatch"
       ],
-      "negative_controls": [],
-      "public_api_level": "L0",
+      "public_api_level": "L4",
       "python_module": "rattlecv._ml",
       "rattle_impl_ref": null,
       "required_obligations": [
-        "public_contract_spec_and_verification"
+        "construction",
+        "state_invariants",
+        "failure_state",
+        "lifecycle"
       ],
-      "reviewed_spec": false,
-      "spec_ref": null
+      "reviewed_spec": true,
+      "spec_ref": "verification/mlclasses-contract.md"
     },
     "SIFT": {
       "audit_notes": "Pending Phase 1-7 formal audit and proof.",
@@ -4073,26 +4097,30 @@
       "spec_ref": null
     },
     "SVM": {
-      "audit_notes": "Pending Phase 1-7 formal audit and proof.",
+      "audit_notes": "ML estimator class construction, unfitted guards, IPC dispatch, and lifecycle contracts verified with runtime checks and mutations; pending Linux CI run.",
       "backend": "cvextra",
       "baseline_group": "C_class",
       "ci_status": "pending",
-      "complete_path_inventory": false,
+      "complete_path_inventory": true,
       "id": "SYM-167",
       "kernel_level": "L2",
       "kind": "class",
-      "missing_obligations": [
-        "public_contract_spec_and_verification"
+      "missing_obligations": [],
+      "negative_controls": [
+        "wrong_svm_guard",
+        "wrong_svm_dispatch"
       ],
-      "negative_controls": [],
-      "public_api_level": "L0",
+      "public_api_level": "L4",
       "python_module": "rattlecv._ml",
       "rattle_impl_ref": null,
       "required_obligations": [
-        "public_contract_spec_and_verification"
+        "construction",
+        "state_invariants",
+        "failure_state",
+        "lifecycle"
       ],
-      "reviewed_spec": false,
-      "spec_ref": null
+      "reviewed_spec": true,
+      "spec_ref": "verification/mlclasses-contract.md"
     },
     "StereoBM": {
       "audit_notes": "Pending Phase 1-7 formal audit and proof.",
@@ -6212,26 +6240,26 @@
       "spec_ref": "verification/batch-contract.md"
     },
     "compare": {
-      "audit_notes": "Pending Phase 1-7 formal audit and proof.",
+      "audit_notes": "Debug inspection/visualization public contracts (diff_heatmap, compare, tensor_view, inspect_detections) verified with runtime checks and mutations; pending Linux CI run.",
       "backend": "python",
       "baseline_group": "C_debug",
       "ci_status": "pending",
-      "complete_path_inventory": false,
+      "complete_path_inventory": true,
       "id": "SYM-246",
       "kernel_level": "L0",
       "kind": "debug",
-      "missing_obligations": [
-        "public_contract_spec_and_verification"
+      "missing_obligations": [],
+      "negative_controls": [
+        "wrong_compare_contract"
       ],
-      "negative_controls": [],
-      "public_api_level": "L0",
+      "public_api_level": "L4",
       "python_module": "rattlecv._debug",
       "rattle_impl_ref": null,
       "required_obligations": [
         "public_contract_spec_and_verification"
       ],
-      "reviewed_spec": false,
-      "spec_ref": null
+      "reviewed_spec": true,
+      "spec_ref": "verification/debugext-contract.md"
     },
     "compare_hist": {
       "audit_notes": "Channel and axis reductions, mask semantics, histogram selection and centered similarity conditional on NumPy primitives.",
@@ -7624,26 +7652,26 @@
       "spec_ref": null
     },
     "diff_heatmap": {
-      "audit_notes": "Pending Phase 1-7 formal audit and proof.",
+      "audit_notes": "Debug inspection/visualization public contracts (diff_heatmap, compare, tensor_view, inspect_detections) verified with runtime checks and mutations; pending Linux CI run.",
       "backend": "python",
       "baseline_group": "C_debug",
       "ci_status": "pending",
-      "complete_path_inventory": false,
+      "complete_path_inventory": true,
       "id": "SYM-297",
       "kernel_level": "L0",
       "kind": "debug",
-      "missing_obligations": [
-        "public_contract_spec_and_verification"
+      "missing_obligations": [],
+      "negative_controls": [
+        "wrong_diff_heatmap_contract"
       ],
-      "negative_controls": [],
-      "public_api_level": "L0",
+      "public_api_level": "L4",
       "python_module": "rattlecv._debug",
       "rattle_impl_ref": null,
       "required_obligations": [
         "public_contract_spec_and_verification"
       ],
-      "reviewed_spec": false,
-      "spec_ref": null
+      "reviewed_spec": true,
+      "spec_ref": "verification/debugext-contract.md"
     },
     "dilate": {
       "audit_notes": "Pending Phase 1-7 formal audit and proof.",
@@ -10620,26 +10648,26 @@
       "spec_ref": "verification/layout-contract.md"
     },
     "inspect_detections": {
-      "audit_notes": "Pending Phase 1-7 formal audit and proof.",
+      "audit_notes": "Debug inspection/visualization public contracts (diff_heatmap, compare, tensor_view, inspect_detections) verified with runtime checks and mutations; pending Linux CI run.",
       "backend": "python",
       "baseline_group": "C_debug",
       "ci_status": "pending",
-      "complete_path_inventory": false,
+      "complete_path_inventory": true,
       "id": "SYM-405",
       "kernel_level": "L0",
       "kind": "debug",
-      "missing_obligations": [
-        "public_contract_spec_and_verification"
+      "missing_obligations": [],
+      "negative_controls": [
+        "wrong_inspect_detections_contract"
       ],
-      "negative_controls": [],
-      "public_api_level": "L0",
+      "public_api_level": "L4",
       "python_module": "rattlecv._debug",
       "rattle_impl_ref": null,
       "required_obligations": [
         "public_contract_spec_and_verification"
       ],
-      "reviewed_spec": false,
-      "spec_ref": null
+      "reviewed_spec": true,
+      "spec_ref": "verification/debugext-contract.md"
     },
     "integral": {
       "audit_notes": "Pending Phase 1-7 formal audit and proof.",
@@ -14101,26 +14129,26 @@
       "spec_ref": "vision/specs/Lib.antt::SwapRB"
     },
     "tensor_view": {
-      "audit_notes": "Pending Phase 1-7 formal audit and proof.",
+      "audit_notes": "Debug inspection/visualization public contracts (diff_heatmap, compare, tensor_view, inspect_detections) verified with runtime checks and mutations; pending Linux CI run.",
       "backend": "python",
       "baseline_group": "C_debug",
       "ci_status": "pending",
-      "complete_path_inventory": false,
+      "complete_path_inventory": true,
       "id": "SYM-531",
       "kernel_level": "L0",
       "kind": "debug",
-      "missing_obligations": [
-        "public_contract_spec_and_verification"
+      "missing_obligations": [],
+      "negative_controls": [
+        "wrong_tensor_view_contract"
       ],
-      "negative_controls": [],
-      "public_api_level": "L0",
+      "public_api_level": "L4",
       "python_module": "rattlecv._debug",
       "rattle_impl_ref": null,
       "required_obligations": [
         "public_contract_spec_and_verification"
       ],
-      "reviewed_spec": false,
-      "spec_ref": null
+      "reviewed_spec": true,
+      "spec_ref": "verification/debugext-contract.md"
     },
     "term_show": {
       "audit_notes": "GUI local state-machine and cvgui/extra_cli wire-protocol contract verified with dedicated mutation.",

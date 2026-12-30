@@ -16,8 +16,8 @@
       "total": 551
     },
     "public_complete_pending": {
-      "passed": 0,
-      "ratio": 0.0,
+      "passed": 11,
+      "ratio": 0.019964,
       "total": 551
     },
     "public_complete_verified": {
@@ -40,8 +40,8 @@
         "total": 551
       },
       "public_complete_pending": {
-        "passed": 0,
-        "ratio": 0.0,
+        "passed": 11,
+        "ratio": 0.019964,
         "total": 551
       },
       "public_complete_verified": {
@@ -97,8 +97,8 @@
   },
   "group_C_contracts": {
     "C_class_pending": {
-      "passed": 0,
-      "ratio": 0.0,
+      "passed": 7,
+      "ratio": 0.212121,
       "total": 33
     },
     "C_class_verified": {
@@ -117,8 +117,8 @@
       "total": 163
     },
     "C_debug_pending": {
-      "passed": 0,
-      "ratio": 0.0,
+      "passed": 4,
+      "ratio": 0.5,
       "total": 8
     },
     "C_debug_verified": {
@@ -214,7 +214,19 @@
     "L5": 0
   },
   "negative_controls_registered": 74,
-  "public_complete_pending_symbols": [],
+  "public_complete_pending_symbols": [
+    "ANN_MLP",
+    "Boost",
+    "DTrees",
+    "EM",
+    "KNearest",
+    "RTrees",
+    "SVM",
+    "compare",
+    "diff_heatmap",
+    "inspect_detections",
+    "tensor_view"
+  ],
   "public_complete_verified_symbols": [
     "ADAPTIVE_THRESH_GAUSSIAN_C",
     "ADAPTIVE_THRESH_MEAN_C",
