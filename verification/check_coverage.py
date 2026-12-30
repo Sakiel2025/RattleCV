@@ -161,6 +161,9 @@ def compute_coverage(rect42_digest=None) -> tuple[dict, list[str]]:
     import mednzhist_proof
     mednzhist_digest = mednzhist_proof.verify(array_digest)
     print("MEDNZHIST_PROOF med_nz_hist_ipc 3 3 " + mednzhist_digest)
+    import colorspace_proof
+    colorspace_digest = colorspace_proof.verify(array_digest)
+    print("COLORSPACE_PROOF colorspace_ipc 3 3 " + colorspace_digest)
     native_contracts = {
         "rect32_iou_above": ("rect42", rect42_digest, ["inclusive_rect32_iou"],
                              "vision/specs/Lib.antt::rect32_iou_above_spec")
@@ -174,6 +177,7 @@ def compute_coverage(rect42_digest=None) -> tuple[dict, list[str]]:
         (borderinteg_proof, borderinteg_digest),
         (morphscharr_proof, morphscharr_digest),
         (mednzhist_proof, mednzhist_digest),
+        (colorspace_proof, colorspace_digest),
         (fixed_proof, fixed_digest), (rect16_proof, rect16_digest),
         (array_proof, array_digest), (bitwise_proof, bitwise_digest),
         (lookup_proof, lookup_digest), (gray_proof, gray_digest),

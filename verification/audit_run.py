@@ -181,6 +181,7 @@ def main():
         ("borderinteg", "BORDERINTEG_PROOF border_integral_ipc 2 4"),
         ("morphscharr", "MORPHSCHARR_PROOF morph_scharr_ipc 3 3"),
         ("mednzhist", "MEDNZHIST_PROOF med_nz_hist_ipc 3 3"),
+        ("colorspace", "COLORSPACE_PROOF colorspace_ipc 3 3"),
         ("layout", "LAYOUT_PROOF channel_maps 9 9"),
         ("order", "ORDER_PROOF axis_order 5 5"),
         ("flow", "FLOW_PROOF file_offsets 2 4"),
@@ -244,6 +245,8 @@ def main():
                 require(logs["verify"].count("MORPHSCHARR_LINUX 20") == 1, "Missing morphscharr checks")
             if backend == "mednzhist":
                 require(logs["verify"].count("MEDNZHIST_LINUX 12") == 1, "Missing mednzhist checks")
+            if backend == "colorspace":
+                require(logs["verify"].count("COLORSPACE_LINUX 10") == 1, "Missing colorspace checks")
             if backend == "debugcore":
                 require(logs["verify"].count("DEBUGCORE_LINUX 6") == 1, "Missing debugcore checks")
             if backend == "debugext":
