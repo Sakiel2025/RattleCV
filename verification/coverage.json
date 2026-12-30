@@ -16,13 +16,13 @@
       "total": 551
     },
     "public_complete_pending": {
-      "passed": 2,
-      "ratio": 0.00363,
+      "passed": 0,
+      "ratio": 0.0,
       "total": 551
     },
     "public_complete_verified": {
-      "passed": 319,
-      "ratio": 0.578947,
+      "passed": 321,
+      "ratio": 0.582577,
       "total": 551
     },
     "total_live_exports": 551
@@ -40,13 +40,13 @@
         "total": 551
       },
       "public_complete_pending": {
-        "passed": 2,
-        "ratio": 0.00363,
+        "passed": 0,
+        "ratio": 0.0,
         "total": 551
       },
       "public_complete_verified": {
-        "passed": 319,
-        "ratio": 0.578947,
+        "passed": 321,
+        "ratio": 0.582577,
         "total": 551
       }
     },
@@ -62,13 +62,13 @@
         "total": 312
       },
       "public_complete_pending": {
-        "passed": 2,
-        "ratio": 0.00641,
+        "passed": 0,
+        "ratio": 0.0,
         "total": 312
       },
       "public_complete_verified": {
-        "passed": 96,
-        "ratio": 0.307692,
+        "passed": 98,
+        "ratio": 0.314103,
         "total": 312
       }
     },
@@ -84,13 +84,13 @@
         "total": 266
       },
       "public_complete_pending": {
-        "passed": 2,
-        "ratio": 0.007519,
+        "passed": 0,
+        "ratio": 0.0,
         "total": 266
       },
       "public_complete_verified": {
-        "passed": 50,
-        "ratio": 0.18797,
+        "passed": 52,
+        "ratio": 0.195489,
         "total": 266
       }
     }
@@ -216,10 +216,7 @@
     "L5": 0
   },
   "negative_controls_registered": 77,
-  "public_complete_pending_symbols": [
-    "copy_make_border",
-    "integral"
-  ],
+  "public_complete_pending_symbols": [],
   "public_complete_verified_symbols": [
     "ADAPTIVE_THRESH_GAUSSIAN_C",
     "ADAPTIVE_THRESH_MEAN_C",
@@ -433,6 +430,7 @@
     "conv3x3_i32",
     "convert_scale_abs",
     "convexity_defects",
+    "copy_make_border",
     "count_non_zero",
     "create_button",
     "create_hanning_window",
@@ -474,6 +472,7 @@
     "in_range",
     "insert_channel",
     "inspect_detections",
+    "integral",
     "invert_affine_transform",
     "is_contour_convex",
     "letterbox_unmap_rect",

@@ -6758,7 +6758,9 @@
         "wrong_copy_make_border_ext"
       ],
       "public_api_level": "L4",
-      "public_ci_status": "pending",
+      "public_ci_status": "verified",
+      "public_revision": "b641354dc3e441a42bffa4443917aa10130980d1",
+      "public_run_id": 52755885250,
       "public_spec_ref": "verification/borderinteg-contract.md",
       "python_module": "rattlecv._imgproc",
       "rattle_impl_ref": "vision/src/lib.rt::copy_make_border_constant_gray",
@@ -10832,7 +10834,9 @@
         "wrong_integral_image_u64"
       ],
       "public_api_level": "L4",
-      "public_ci_status": "pending",
+      "public_ci_status": "verified",
+      "public_revision": "b641354dc3e441a42bffa4443917aa10130980d1",
+      "public_run_id": 52755885250,
       "public_spec_ref": "verification/borderinteg-contract.md",
       "python_module": "rattlecv._imgproc",
       "rattle_impl_ref": "vision/src/lib.rt::integral_image_u64",
