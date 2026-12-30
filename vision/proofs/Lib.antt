@@ -6,6 +6,7 @@ from Prim.Native.Nat use ℕ, min, max, bit_and, bit_or, bit_xor, ◌*◌, ◌/�
 from Prim.Native.Nat use ◌+◌, ◌<◌
 from native.List use get_elem?-eq-get_or, get_or, get_or-set-ne, get_or-set_same, length-set, length, set, take, drop, replicate, lengths
 from native.Bool use eqb, ltb, leb
+from native.Numerals use unary_clauses
 from std.Bool use Bool, cond, false
 from std.List use List, [], ◌∷◌, ◌++◌, zip_with, map
 from std.Path use ◌≡◌, refl, ap, ◌∙◌
@@ -2629,10 +2630,10 @@ scharr_3x3_i32_gray-loop-x-preserved h =
 -- Batch 12: median9_u8 / median_blur_3x3_gray, find_non_zero_gray, equalize_hist_gray L4 proofs.
 
 bit_le_sort2 : (m a b : ℕ) → bit_le (min a b) m + bit_le (max a b) m ≡ bit_le a m + bit_le b m
-bit_le_sort2 m a b = omega
+bit_le_sort2 m a b = grind
 
 bit_ge_sort2 : (m a b : ℕ) → bit_le m (min a b) + bit_le m (max a b) ≡ bit_le m a + bit_le m b
-bit_ge_sort2 m a b = omega
+bit_ge_sort2 m a b = grind
 
 sort3_le : (m a b c : ℕ) →
     let p0 = min a b in
@@ -2689,29 +2690,29 @@ med9_le_sorted r0 r1 p2 r3 r4 p5 r6 r7 p8 h01 h12 h34 h45 h67 h78 =
             let c2 : (md ≤ m) ⊎ (m < md) = omega in
             elim c2 [
                 inl hmd ↦
-                    let hmid : 2 ≤ bit_le r1 m + bit_le r4 m + bit_le r7 m = omega hmd in
-                    omega (hmm, hmid)
+                    let hmid : 2 ≤ bit_le r1 m + bit_le r4 m + bit_le r7 m = grind hmd in
+                    grind (hmm, hmid)
               | inr hmd ↦
                     let hmn : mn ≤ m = omega (hmm, hmd) in
                     let htop : (p2 ≤ m) ⊎ (p5 ≤ m) ⊎ (p8 ≤ m) = omega hmn in
                     elim htop [
-                        inl hp2 ↦ omega (hmm, hp2, h12)
+                        inl hp2 ↦ grind (hmm, hp2, h12)
                       | inr rest ↦ elim rest [
-                            inl hp5 ↦ omega (hmm, hp5, h45)
-                          | inr hp8 ↦ omega (hmm, hp8, h78)
+                            inl hp5 ↦ grind (hmm, hp5, h45)
+                          | inr hp8 ↦ grind (hmm, hp8, h78)
                         ]
                     ]
             ]
       | inr hmm ↦
             let hmd : md ≤ m = omega hmm in
             let hmn : mn ≤ m = omega hmm in
-            let hmid : 2 ≤ bit_le r1 m + bit_le r4 m + bit_le r7 m = omega hmd in
+            let hmid : 2 ≤ bit_le r1 m + bit_le r4 m + bit_le r7 m = grind hmd in
             let htop : (p2 ≤ m) ⊎ (p5 ≤ m) ⊎ (p8 ≤ m) = omega hmn in
             elim htop [
-                inl hp2 ↦ omega (hp2, h01, h12, h34, h67, hmid)
+                inl hp2 ↦ grind (hp2, h01, h12, h34, h67, hmid)
               | inr rest ↦ elim rest [
-                    inl hp5 ↦ omega (hp5, h01, h34, h45, h67, hmid)
-                  | inr hp8 ↦ omega (hp8, h01, h34, h67, h78, hmid)
+                    inl hp5 ↦ grind (hp5, h01, h34, h45, h67, hmid)
+                  | inr hp8 ↦ grind (hp8, h01, h34, h67, h78, hmid)
                 ]
             ]
     ]
@@ -2734,29 +2735,29 @@ med9_ge_sorted r0 r1 p2 r3 r4 p5 r6 r7 p8 h01 h12 h34 h45 h67 h78 =
             let c2 : (m ≤ md) ⊎ (md < m) = omega in
             elim c2 [
                 inl hmd ↦
-                    let hmid : 2 ≤ bit_le m r1 + bit_le m r4 + bit_le m r7 = omega hmd in
-                    omega (hmn, hmid)
+                    let hmid : 2 ≤ bit_le m r1 + bit_le m r4 + bit_le m r7 = grind hmd in
+                    grind (hmn, hmid)
               | inr hmd ↦
                     let hmm : m ≤ mm = omega (hmn, hmd) in
                     let hbot : (m ≤ r0) ⊎ (m ≤ r3) ⊎ (m ≤ r6) = omega hmm in
                     elim hbot [
-                        inl hr0 ↦ omega (hmn, hr0, h01)
+                        inl hr0 ↦ grind (hmn, hr0, h01)
                       | inr rest ↦ elim rest [
-                            inl hr3 ↦ omega (hmn, hr3, h34)
-                          | inr hr6 ↦ omega (hmn, hr6, h67)
+                            inl hr3 ↦ grind (hmn, hr3, h34)
+                          | inr hr6 ↦ grind (hmn, hr6, h67)
                         ]
                     ]
             ]
       | inr hmn ↦
             let hmd : m ≤ md = omega hmn in
             let hmm : m ≤ mm = omega hmn in
-            let hmid : 2 ≤ bit_le m r1 + bit_le m r4 + bit_le m r7 = omega hmd in
+            let hmid : 2 ≤ bit_le m r1 + bit_le m r4 + bit_le m r7 = grind hmd in
             let hbot : (m ≤ r0) ⊎ (m ≤ r3) ⊎ (m ≤ r6) = omega hmm in
             elim hbot [
-                inl hr0 ↦ omega (hr0, h01, h12, h45, h78, hmid)
+                inl hr0 ↦ grind (hr0, h01, h12, h45, h78, hmid)
               | inr rest ↦ elim rest [
-                    inl hr3 ↦ omega (hr3, h12, h34, h45, h78, hmid)
-                  | inr hr6 ↦ omega (hr6, h12, h45, h67, h78, hmid)
+                    inl hr3 ↦ grind (hr3, h12, h34, h45, h78, hmid)
+                  | inr hr6 ↦ grind (hr6, h12, h45, h67, h78, hmid)
                 ]
             ]
     ]
@@ -2796,8 +2797,8 @@ median_blur_3x3_gray-loop-x-preserved h =
                   grind (get_or-set-ne, h.d_idx.is, h.r1.is, old.1))
            | inr same ↦
                  let eq = unique_pixel h.args.w a b h.loop-x.x h.loop-y.y ha omega same in
-                 (grind (get_or-set_same, h.d_idx.is, h.r1.is, eq.0, eq.1, h.call-median9_u8.post.0, get_elem?-eq-get_or {A = ℕ} _ 0),
-                  grind (get_or-set_same, h.d_idx.is, h.r1.is, eq.0, eq.1, h.call-median9_u8.post.1, get_elem?-eq-get_or {A = ℕ} _ 0))
+                 (grind (get_or-set_same, h.d_idx.is, h.r1.is, eq.0, eq.1, h.median9_u8-dst.ensures.value.0, get_elem?-eq-get_or {A = ℕ} _ 0),
+                  grind (get_or-set_same, h.d_idx.is, h.r1.is, eq.0, eq.1, h.median9_u8-dst.ensures.value.1, get_elem?-eq-get_or {A = ℕ} _ 0))
          ])
 
 -- List append helpers for find_non_zero_gray.
@@ -2811,7 +2812,7 @@ app_assoc (x ∷ xs) ys zs = ap (λ t. x ∷ t) (app_assoc xs ys zs)
 
 length_snoc : (xs : List ℕ) (v : ℕ) → length (xs ++ (v ∷ [])) ≡ length xs + 1
 length_snoc [] _ = refl
-length_snoc (_ ∷ xs) v = ap suc (length_snoc xs v)
+length_snoc (_ ∷ xs) v = omega (length_snoc xs v)
 
 get_or_snoc_lt : (xs : List ℕ) (v k : ℕ) → k < length xs → get_or (xs ++ (v ∷ [])) k 0 ≡ get_or xs k 0
 get_or_snoc_lt [] _ _ hk = absurd (omega only hk)
@@ -2832,8 +2833,8 @@ len_nz_row src w y (suc x) =
     grind (ih, hx, hy)
 
 len_app : (xs ys : List ℕ) → length (xs ++ ys) ≡ length xs + length ys
-len_app [] _ = refl
-len_app (_ ∷ xs) ys = ap suc (len_app xs ys)
+len_app [] _ = omega
+len_app (_ ∷ xs) ys = omega (len_app xs ys)
 
 len_nz_rows : (src : List ℕ) (w y : ℕ) → length (nz_rows_xs src w y) ≡ length (nz_rows_ys src w y)
 unfolding nz_rows_xs nz_rows_ys
@@ -2848,23 +2849,29 @@ len_nz_rows src w (suc y) =
 nz_row_xs_step : (src : List ℕ) (w y x : ℕ) →
     nz_row_xs src w y (x + 1) ≡ cond (ltb 0 (get_or src (y * w + x) 0)) (nz_row_xs src w y x ++ (x ∷ [])) (nz_row_xs src w y x)
 unfolding nz_row_xs
-nz_row_xs_step _ _ _ _ = refl
+nz_row_xs_step _ _ _ _ = simp unary_clauses refl
 
 nz_row_ys_step : (src : List ℕ) (w y x : ℕ) →
     nz_row_ys src w y (x + 1) ≡ cond (ltb 0 (get_or src (y * w + x) 0)) (nz_row_ys src w y x ++ (y ∷ [])) (nz_row_ys src w y x)
 unfolding nz_row_ys
-nz_row_ys_step _ _ _ _ = refl
+nz_row_ys_step _ _ _ _ = simp unary_clauses refl
 
 nz_rows_xs_step : (src : List ℕ) (w y : ℕ) → nz_rows_xs src w (y + 1) ≡ nz_rows_xs src w y ++ nz_row_xs src w y w
 unfolding nz_rows_xs
-nz_rows_xs_step _ _ _ = refl
+nz_rows_xs_step _ _ _ = simp unary_clauses refl
 
 nz_rows_ys_step : (src : List ℕ) (w y : ℕ) → nz_rows_ys src w (y + 1) ≡ nz_rows_ys src w y ++ nz_row_ys src w y w
 unfolding nz_rows_ys
-nz_rows_ys_step _ _ _ = refl
+nz_rows_ys_step _ _ _ = simp unary_clauses refl
 
-pub find_non_zero_gray-loop-x-enter {𝓁} : needs.find_non_zero_gray-loop-x-enter-goal {𝓁}
-find_non_zero_gray-loop-x-enter h =
+pub find_non_zero_gray-loop-y-init {𝓁} : needs.find_non_zero_gray-loop-y-init-goal {𝓁}
+unfolding nz_rows_xs nz_rows_ys
+find_non_zero_gray-loop-y-init h =
+    (omega, omega, h.args.out_xy.len, refl, omega, λ k hk. absurd (omega only hk))
+
+pub find_non_zero_gray-loop-x-init {𝓁} : needs.find_non_zero_gray-loop-x-init-goal {𝓁}
+unfolding nz_row_xs nz_row_ys
+find_non_zero_gray-loop-x-init h =
     let hax = app_nil_r (nz_rows_xs h.args.src.now h.args.w h.loop-y.y) in
     let hay = app_nil_r (nz_rows_ys h.args.src.now h.args.w h.loop-y.y) in
     (omega, h.loop-y.invariant.1, h.loop-y.invariant.2, h.loop-y.invariant.3,
@@ -2964,14 +2971,14 @@ first_nz_bin_step : (src : List ℕ) (n k : ℕ) →
             (first_nz_bin src n k)
             (cond (ltb 0 (hist_bin_prefix src n k)) k 256)
 unfolding first_nz_bin
-first_nz_bin_step _ _ _ = refl
+first_nz_bin_step _ _ _ = simp unary_clauses refl
 
 first_nz_bin_le256 : (src : List ℕ) (n k : ℕ) → k ≤ 256 → first_nz_bin src n k ≤ 256
 unfolding first_nz_bin
 first_nz_bin_le256 _ _ zero _ = omega
 first_nz_bin_le256 src n (suc k) hk =
     let ih = first_nz_bin_le256 src n k omega in
-    omega ih
+    grind ih
 
 cdf_prefix_zero : (src : List ℕ) (k : ℕ) → cdf_prefix src 0 k ≡ 0
 unfolding cdf_prefix hist_bin_prefix
@@ -2981,21 +2988,21 @@ cdf_prefix_zero src (suc k) = omega (cdf_prefix_zero src k)
 cdf_prefix_step_n : (src : List ℕ) (n k : ℕ) →
     cdf_prefix src (suc n) k ≡ cdf_prefix src n k + cond (ltb (get_or src n 0) k) 1 0
 unfolding cdf_prefix hist_bin_prefix
-cdf_prefix_step_n _ _ zero = refl
+cdf_prefix_step_n _ _ zero = grind
 cdf_prefix_step_n src n (suc k) =
     let ih = cdf_prefix_step_n src n k in
-    omega ih
+    grind ih
 
 cdf_prefix_le_n : (src : List ℕ) (n k : ℕ) → cdf_prefix src n k ≤ n
 cdf_prefix_le_n src zero k = omega (cdf_prefix_zero src k)
 cdf_prefix_le_n src (suc n) k =
     let ih = cdf_prefix_le_n src n k in
     let hs = cdf_prefix_step_n src n k in
-    omega (ih, hs)
+    grind (ih, hs)
 
 cdf_prefix_step_k : (src : List ℕ) (n k : ℕ) → cdf_prefix src n (k + 1) ≡ cdf_prefix src n k + hist_bin_prefix src n k
 unfolding cdf_prefix
-cdf_prefix_step_k _ _ _ = refl
+cdf_prefix_step_k _ _ _ = simp unary_clauses refl
 
 hist_bin_le_n : (src : List ℕ) (n b : ℕ) → hist_bin_prefix src n b ≤ n
 hist_bin_le_n src n b =
@@ -3003,19 +3010,23 @@ hist_bin_le_n src n b =
     let hs = cdf_prefix_step_k src n b in
     omega (hc, hs)
 
+pub equalize_hist_gray-loop-k-init {𝓁} : needs.equalize_hist_gray-loop-k-init-goal {𝓁}
+unfolding first_nz_bin
+equalize_hist_gray-loop-k-init h = (omega, refl)
+
 pub equalize_hist_gray-loop-k-preserved {𝓁} : needs.equalize_hist_gray-loop-k-preserved-goal {𝓁}
 equalize_hist_gray-loop-k-preserved h =
     let hs = first_nz_bin_step h.args.src.now h.args.n h.loop-k.k in
     let hle = first_nz_bin_le256 h.args.src.now h.args.n h.loop-k.k omega in
-    let hbin : h.hk.value ≡ hist_bin_prefix h.args.src.now h.args.n h.loop-k.k =
-        grind (h.call-calc_hist_u8.post h.loop-k.k omega, get_elem?-eq-get_or {A = ℕ} _ 0) in
+    let hbin : h.element-hist.value ≡ hist_bin_prefix h.args.src.now h.args.n h.loop-k.k =
+        grind (h.calc_hist_u8.ensures.value.1 h.loop-k.k omega, get_elem?-eq-get_or {A = ℕ} _ 0) in
     elim h.if-first_nz-eq256.branch [
         inl eq ↦
             elim eq.if-hk-gt0.branch [
-                inl pos_h ↦ (omega, grind (h.k.is, hs, h.loop-k.invariant.1, hbin, eq.if-first_nz-eq256.is, pos_h.if-hk-gt0.is))
-              | inr zero_h ↦ (omega, grind (h.k.is, hs, h.loop-k.invariant.1, hbin, eq.if-first_nz-eq256.is, zero_h.if-hk-gt0.is))
+                inl pos_h ↦ (omega, grind (h.k.is, hs, h.loop-k.invariant.1, hbin, eq.if-first_nz-eq256.is, pos_h.if-hk-gt0.is, eq.first_nz-is, pos_h.first_nz-is))
+              | inr zero_h ↦ (omega, grind (h.k.is, hs, h.loop-k.invariant.1, hbin, eq.if-first_nz-eq256.is, zero_h.if-hk-gt0.is, eq.first_nz-is, zero_h.first_nz-is))
             ]
-      | inr neq ↦ (omega, grind (h.k.is, hs, h.loop-k.invariant.1, hle, neq.if-first_nz-eq256.is))
+      | inr neq ↦ (omega, grind (h.k.is, hs, h.loop-k.invariant.1, hle, neq.if-first_nz-eq256.is, neq.first_nz-is))
     ]
 
 pub equalize_hist_gray-loop-j-preserved {𝓁} : needs.equalize_hist_gray-loop-j-preserved-goal {𝓁}
@@ -3028,57 +3039,67 @@ equalize_hist_gray-loop-j-preserved h =
            | inr same ↦ grind (get_or-set_same, same)
          ])
 
+pub equalize_hist_gray-loop-j-else-total-cdf_min-init {𝓁} : needs.equalize_hist_gray-loop-j-else-total-cdf_min-init-goal {𝓁}
+unfolding cdf_prefix
+equalize_hist_gray-loop-j-else-total-cdf_min-init h =
+    (omega, omega, refl, λ b hb. absurd (omega only hb))
+
 pub equalize_hist_gray-loop-j-else-total-cdf_min-preserved {𝓁} : needs.equalize_hist_gray-loop-j-else-total-cdf_min-preserved-goal {𝓁}
 equalize_hist_gray-loop-j-else-total-cdf_min-preserved h =
-    let hbin : h.element-hist.value ≡ hist_bin_prefix h.args.src.now h.args.n h.loop-j-else-total-cdf_min.j =
-        grind (h.call-calc_hist_u8.post h.loop-j-else-total-cdf_min.j omega, get_elem?-eq-get_or {A = ℕ} _ 0) in
+    let hbin : h.element-hist-2.value ≡ hist_bin_prefix h.args.src.now h.args.n h.loop-j-else-total-cdf_min.j =
+        grind (h.calc_hist_u8.ensures.value.1 h.loop-j-else-total-cdf_min.j omega, get_elem?-eq-get_or {A = ℕ} _ 0) in
     let hbin_le : hist_bin_prefix h.args.src.now h.args.n h.loop-j-else-total-cdf_min.j ≤ h.args.n =
         hist_bin_le_n h.args.src.now h.args.n h.loop-j-else-total-cdf_min.j in
-    let hh_eq : h.if-elem-le67108864.hj ≡ hist_bin_prefix h.args.src.now h.args.n h.loop-j-else-total-cdf_min.j =
-        elim h.if-elem-le67108864.branch [
-            inl ok ↦ grind (ok.hj-is, hbin)
-          | inr big ↦ omega (hbin, hbin_le, big.if-elem-le67108864.is)
+    let hh_eq : h.if-hist-le67108864.hj ≡ hist_bin_prefix h.args.src.now h.args.n h.loop-j-else-total-cdf_min.j =
+        elim h.if-hist-le67108864.branch [
+            inl ok ↦ grind (ok.hj-is, ok.hj.is, hbin)
+          | inr big ↦ omega (hbin, hbin_le, big.if-hist-le67108864.is)
         ] in
     let hstep = cdf_prefix_step_k h.args.src.now h.args.n h.loop-j-else-total-cdf_min.j in
     let hnext_le : cdf_prefix h.args.src.now h.args.n (h.loop-j-else-total-cdf_min.j + 1) ≤ h.args.n =
         cdf_prefix_le_n h.args.src.now h.args.n (h.loop-j-else-total-cdf_min.j + 1) in
-    let hcdf_eq : h.if-add-letotal.cdf ≡ cdf_prefix h.args.src.now h.args.n (h.loop-j-else-total-cdf_min.j + 1) =
-        elim h.if-add-letotal.branch [
-            inl ok ↦ omega (ok.cdf-is, h.loop-j-else-total-cdf_min.invariant.2, hh_eq, hstep)
-          | inr big ↦ omega (h.loop-j-else-total-cdf_min.invariant.2, hh_eq, hstep, hnext_le, h.total.is, big.if-add-letotal.is)
+    let hcdf_eq : h.if-cdf-total.cdf ≡ cdf_prefix h.args.src.now h.args.n (h.loop-j-else-total-cdf_min.j + 1) =
+        elim h.if-cdf-total.branch [
+            inl ok ↦ omega (ok.cdf-is, ok.cdf.is, h.loop-j-else-total-cdf_min.invariant.2, hh_eq, hstep)
+          | inr big ↦ omega (h.loop-j-else-total-cdf_min.invariant.2, hh_eq, hstep, hnext_le, h.total.is, big.if-cdf-total.is)
         ] in
-    let hmin_eq : h.cdf_min.is_val ≡ hist_bin_prefix h.args.src.now h.args.n (first_nz_bin h.args.src.now h.args.n 256) =
-        grind (h.call-calc_hist_u8.post h.loop-k.first_nz omega, h.loop-k.invariant.1, get_elem?-eq-get_or {A = ℕ} _ 0) in
+    let hmin_eq : h.cdf_min.result ≡ hist_bin_prefix h.args.src.now h.args.n (first_nz_bin h.args.src.now h.args.n 256) =
+        grind (h.calc_hist_u8.ensures.value.1 h.loop-k.first_nz omega, h.loop-k.invariant.1, h.cdf_min.is, get_elem?-eq-get_or {A = ℕ} _ 0) in
     (omega, omega (hcdf_eq, hnext_le, h.total.is), grind (hcdf_eq, h.j.is),
      λ b hb.
          let cases : (b < h.loop-j-else-total-cdf_min.j) ⊎ (b ≡ h.loop-j-else-total-cdf_min.j) = omega (hb, h.j.is) in
          elim cases [
              inl earlier ↦
-                 elim h.if-cdf-gtcdf_min.branch [
-                     inl gt ↦ grind (get_or-set-ne, h.loop-j-else-total-cdf_min.invariant.3 b earlier)
-                   | inr le ↦ grind (get_or-set-ne, h.loop-j-else-total-cdf_min.invariant.3 b earlier)
+                 elim h.if-cdf-cdf_min.branch [
+                     inl gt ↦ grind (get_or-set-ne, gt.lut-is, h.loop-j-else-total-cdf_min.invariant.3 b earlier)
+                   | inr le ↦ grind (get_or-set-ne, le.lut-is, h.loop-j-else-total-cdf_min.invariant.3 b earlier)
                  ]
            | inr same ↦
-                 elim h.if-cdf-gtcdf_min.branch [
-                     inl gt ↦ grind (get_or-set_same, same, hcdf_eq, hmin_eq, h.loop-k.invariant.1, h.total.is, h.den.is, gt)
-                   | inr le ↦ grind (get_or-set_same, same, hcdf_eq, hmin_eq, h.loop-k.invariant.1, h.total.is, le)
+                 elim h.if-cdf-cdf_min.branch [
+                     inl gt ↦
+                         elim gt.if-mapped-gt255.branch [
+                             inl cap ↦ grind (get_or-set_same, gt.lut-is, cap.value-is, cap.if-mapped-gt255.is, gt.mapped.is, same, hcdf_eq, hmin_eq, h.loop-k.invariant.1, h.total.is, h.den.is, gt.if-cdf-cdf_min.is)
+                           | inr ok ↦ grind (get_or-set_same, gt.lut-is, ok.value-is, ok.if-mapped-gt255.is, gt.mapped.is, same, hcdf_eq, hmin_eq, h.loop-k.invariant.1, h.total.is, h.den.is, gt.if-cdf-cdf_min.is)
+                         ]
+                   | inr le ↦ grind (get_or-set_same, le.lut-is, same, hcdf_eq, hmin_eq, h.loop-k.invariant.1, h.total.is, le.if-cdf-cdf_min.is)
                  ]
          ])
 
-pub equalize_hist_gray-loop-i-enter {𝓁} : needs.equalize_hist_gray-loop-i-enter-goal {𝓁}
-equalize_hist_gray-loop-i-enter h =
+pub equalize_hist_gray-loop-i-init {𝓁} : needs.equalize_hist_gray-loop-i-init-goal {𝓁}
+equalize_hist_gray-loop-i-init h =
     (omega, h.args.dst.len, refl,
      λ b hb.
          elim h.if-first_nz-lt256.branch [
              inl lt ↦
-                 let hmin_eq = grind (h.call-calc_hist_u8.post h.loop-k.first_nz omega, h.loop-k.invariant.1, get_elem?-eq-get_or {A = ℕ} _ 0) in
-                 elim lt.if-total-lecdf_min.branch [
-                     inl deg ↦ grind (deg.loop-j.invariant.1 b hb, h.loop-k.invariant.1, hmin_eq, lt.total.is, lt.if-first_nz-lt256.is, deg.if-total-lecdf_min.is)
-                   | inr norm ↦ grind (norm.loop-j-else-total-cdf_min.invariant.3 b hb)
+                 let hmin_eq : lt.cdf_min.result ≡ hist_bin_prefix h.args.src.now h.args.n (first_nz_bin h.args.src.now h.args.n 256) =
+                     grind (h.calc_hist_u8.ensures.value.1 h.loop-k.first_nz omega, h.loop-k.invariant.1, lt.cdf_min.is, get_elem?-eq-get_or {A = ℕ} _ 0) in
+                 elim lt.if-total-cdf_min.branch [
+                     inl deg ↦ grind (lt.lut-is, deg.lut-is, deg.loop-j.invariant.1 b hb, h.loop-k.invariant.1, hmin_eq, lt.total.is, lt.if-first_nz-lt256.is, deg.if-total-cdf_min.is)
+                   | inr norm ↦ grind (lt.lut-is, norm.lut-is, norm.loop-j-else-total-cdf_min.invariant.3 b hb)
                  ]
            | inr none_nz ↦
                  let hr = get_or_rep 256 0 b hb in
-                 grind (hr, h.loop-k.invariant.1, none_nz.if-first_nz-lt256.is)
+                 grind (none_nz.lut-is, hr, h.loop-k.invariant.1, none_nz.if-first_nz-lt256.is)
          ],
      λ idx hlt. absurd (omega only hlt))
 
