@@ -1907,7 +1907,12 @@ pub fn resize_bicubic_gray(
 // Verified exact-integer RGB -> HSV (OpenCV 8-bit convention: H in [0, 179], S in [0, 255], V in [0, 255]).
 #[total]
 pub fn rgb_to_hsv_pixel(r: u8, g: u8, b: u8) -> (u8, u8, u8)
-    ensures { (result.0 ≤ 179) × (result.1 ≤ 255) × (result.2 ≡ max (max r g) b) }
+    ensures {
+        (result.0 ≤ 179) × (result.1 ≤ 255)
+        × (result.0 ≡ specs.rgb_to_hsv_h r g b)
+        × (result.1 ≡ specs.rgb_to_hsv_s r g b)
+        × (result.2 ≡ max (max r g) b)
+    }
 {
     let vmax = max_u8(max_u8(r, g), b);
     let vmin = min_u8(min_u8(r, g), b);
@@ -1940,7 +1945,7 @@ pub fn rgb_to_hsv_pixel(r: u8, g: u8, b: u8) -> (u8, u8, u8)
 #[total]
 pub fn rgb_to_hsv_image(rgb: &[u8], n_pixels: usize, hsv: &mut [u8])
     requires { (n_pixels ≤ 67108864) × (length rgb.now ≡ 3 * n_pixels) × (length hsv.old ≡ 3 * n_pixels) }
-    ensures { (length hsv.new ≡ 3 * n_pixels) × specs.HsvSpec hsv.new rgb.now n_pixels }
+    ensures { (length hsv.new ≡ 3 * n_pixels) × specs.RgbToHsvSpec hsv.new rgb.now n_pixels }
 {
     let mut i: usize = 0;
     while i < n_pixels {
@@ -3356,7 +3361,13 @@ pub fn undistort_point_q16(
 
 // Verified exact-integer OpenCV 8-bit HSV -> RGB conversion.
 #[total]
-pub fn hsv_to_rgb_pixel(h: u8, s: u8, v: u8) -> (u8, u8, u8) {
+pub fn hsv_to_rgb_pixel(h: u8, s: u8, v: u8) -> (u8, u8, u8)
+    ensures {
+        (result.0 ≡ specs.hsv_to_rgb_r h s v)
+        × (result.1 ≡ specs.hsv_to_rgb_g h s v)
+        × (result.2 ≡ specs.hsv_to_rgb_b h s v)
+    }
+{
     if s == 0 {
         return (v, v, v);
     }
@@ -3389,7 +3400,7 @@ pub fn hsv_to_rgb_pixel(h: u8, s: u8, v: u8) -> (u8, u8, u8) {
 #[total]
 pub fn hsv_to_rgb_image(hsv: &[u8], n_pixels: usize, rgb: &mut [u8])
     requires { (n_pixels ≤ 67108864) × (length hsv.now ≡ 3 * n_pixels) × (length rgb.old ≡ 3 * n_pixels) }
-    ensures { length rgb.new ≡ 3 * n_pixels }
+    ensures { (length rgb.new ≡ 3 * n_pixels) × specs.HsvToRgbSpec rgb.new hsv.now n_pixels }
 {
     let mut i: usize = 0;
     while i < n_pixels {
@@ -3404,7 +3415,9 @@ pub fn hsv_to_rgb_image(hsv: &[u8], n_pixels: usize, rgb: &mut [u8])
 }
 
 #[total]
-fn clamp_u8_i32(v: i32) -> u8 {
+fn clamp_u8_i32(v: i32) -> u8
+    ensures { result ≡ specs.clamp_u8_z v }
+{
     if v <= 0 { 0 } else if v >= 255 { 255 } else { v as u8 }
 }
 
@@ -3418,7 +3431,10 @@ pub fn nv12_to_rgb_image(y_plane: &[u8], uv_plane: &[u8], w: usize, h: usize, rg
         × (length uv_plane.now ≡ (h / 2) * w)
         × (length rgb.old ≡ 3 * w * h)
     }
-    ensures { length rgb.new ≡ 3 * w * h }
+    ensures {
+        (length rgb.new ≡ 3 * w * h)
+        × specs.PixelsHwc3Val rgb.new w (w * h) (specs.nv12_to_rgb_val y_plane.now uv_plane.now w)
+    }
 {
     let mut y: usize = 0;
     while y < h {

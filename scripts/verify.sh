@@ -197,6 +197,9 @@ if [[ ${1:-} == --negative || ${1:-} == --negative-only ]]; then
     reject wrong_median_blur_3x3 '/pub fn median9_u8(/,/^}/s/let (_, final_med) = sort2_u8(t0, t1b);/let (final_med, _) = sort2_u8(t0, t1b);/' 'count_le9|median9_u8' vision vision
     reject wrong_find_non_zero '/pub fn find_non_zero_gray(/,/^}/s/out_xy\[p + 1\] = y as u16;/out_xy[p + 1] = x as u16;/' 'theorem:find_non_zero_gray-loop-x-preserved' vision vision
     reject wrong_equalize_hist '/pub fn equalize_hist_gray(/,/^}/s/\* 255 + den \/ 2/* 254 + den \/ 2/' 'theorem:equalize_hist_gray-loop-j-else-total-cdf_min-preserved' vision vision
+    reject wrong_rgb_to_hsv '/pub fn rgb_to_hsv_pixel(/,/^}/s/60 + (30 \* (bi - ri)) \/ delta/61 + (30 * (bi - ri)) \/ delta/' 'goal returns|rgb_to_hsv_h' vision vision
+    reject wrong_hsv_to_rgb '/pub fn hsv_to_rgb_pixel(/,/^}/s/+ 127) \/ 255/+ 126) \/ 255/' 'goal returns|hsv_to_rgb' vision vision
+    reject wrong_nv12_to_rgb '/pub fn nv12_to_rgb_image(/,/^}/s/409 \* v/408 * v/' 'theorem:nv12_to_rgb_image-loop-x-preserved' vision vision
     (( count > 0 )) || exit 1
     echo "Negative shard $shard/$shards: $count of $index controls"
 fi

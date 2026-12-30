@@ -1,5 +1,5 @@
 from Prim.Native.Nat use ℕ, min, max, bit_and, bit_or, bit_xor, ◌*◌, ◌+◌, ◌-◌, ◌/◌, ◌%◌, ◌<◌, ◌≤◌, zero, suc
-from RattleIntegers.Integer use ℤ, pos, neg_ℤ, positive_part, magnitude, ◌*ℤ◌, ◌+ℤ◌, ◌≤ℤ◌
+from RattleIntegers.Integer use ℤ, pos, neg_ℤ, positive_part, magnitude, ◌*ℤ◌, ◌+ℤ◌, ◌-ℤ◌, ◌/ℤ◌, ◌≤ℤ◌
 from std.Bool use Bool, cond, ◌&&◌, true, false
 from std.Logic use ◌⊎◌
 from RattleIeee.Float use Float, binary64, canonicalize, with_sign
@@ -852,3 +852,110 @@ eq_lut_val src n j =
 
 abbrev pub equalize_hist_spec : List ℕ → ℕ → ℕ → ℕ
 equalize_hist_spec src n i = eq_lut_val src n (get_or src i 0)
+
+-- Batch 14: Exact color-space conversion specifications (rgb_to_hsv, hsv_to_rgb, nv12_to_rgb).
+abbrev pub wrap_hue_180 : ℤ → ℕ
+wrap_hue_180 z =
+    cond (ltb 0 (positive_part (neg_ℤ z)))
+        (min (positive_part (z +ℤ pos 180)) 179)
+        (cond (leb 180 (positive_part z))
+            (min (positive_part (z -ℤ pos 180)) 179)
+            (min (positive_part z) 179))
+
+abbrev pub rgb_to_hsv_s : ℕ → ℕ → ℕ → ℕ
+rgb_to_hsv_s r g b =
+    let vmax = max (max r g) b in
+    let vmin = min (min r g) b in
+    let delta = vmax - vmin in
+    cond (eqb vmax 0) 0 (min ((255 * delta + vmax / 2) / vmax) 255)
+
+abbrev pub rgb_to_hsv_h : ℕ → ℕ → ℕ → ℕ
+rgb_to_hsv_h r g b =
+    let vmax = max (max r g) b in
+    let vmin = min (min r g) b in
+    let delta = vmax - vmin in
+    cond (eqb delta 0) 0
+        (let h_raw =
+             cond (eqb vmax r)
+                 ((pos 30 *ℤ (pos g -ℤ pos b)) /ℤ pos delta)
+                 (cond (eqb vmax g)
+                     (pos 60 +ℤ ((pos 30 *ℤ (pos b -ℤ pos r)) /ℤ pos delta))
+                     (pos 120 +ℤ ((pos 30 *ℤ (pos r -ℤ pos g)) /ℤ pos delta))) in
+         wrap_hue_180 h_raw)
+
+abbrev pub RgbToHsvSpec : List ℕ → List ℕ → ℕ → Type 0
+RgbToHsvSpec hsv rgb n =
+    (i : ℕ) → i < n →
+        let r = get_or rgb (3 * i) 0 in
+        let g = get_or rgb (3 * i + 1) 0 in
+        let b = get_or rgb (3 * i + 2) 0 in
+        (get_or hsv (3 * i) 0 ≡ rgb_to_hsv_h r g b)
+        × (get_or hsv (3 * i + 1) 0 ≡ rgb_to_hsv_s r g b)
+        × (get_or hsv (3 * i + 2) 0 ≡ max (max r g) b)
+
+abbrev pub hsv_to_rgb_p : ℕ → ℕ → ℕ
+hsv_to_rgb_p s v = min ((v * (255 - s) + 127) / 255) 255
+
+abbrev pub hsv_to_rgb_q : ℕ → ℕ → ℕ → ℕ
+hsv_to_rgb_q h s v = min ((v * (7650 - s * ((h % 180) % 30)) + 3825) / 7650) 255
+
+abbrev pub hsv_to_rgb_t : ℕ → ℕ → ℕ → ℕ
+hsv_to_rgb_t h s v = min ((v * (7650 - s * (30 - (h % 180) % 30)) + 3825) / 7650) 255
+
+abbrev pub hsv_to_rgb_r : ℕ → ℕ → ℕ → ℕ
+hsv_to_rgb_r h s v =
+    cond (eqb s 0) v
+        (let reg = (h % 180) / 30 in
+         cond (eqb reg 0) v
+         (cond (eqb reg 1) (hsv_to_rgb_q h s v)
+         (cond (eqb reg 2) (hsv_to_rgb_p s v)
+         (cond (eqb reg 3) (hsv_to_rgb_p s v)
+         (cond (eqb reg 4) (hsv_to_rgb_t h s v)
+          v)))))
+
+abbrev pub hsv_to_rgb_g : ℕ → ℕ → ℕ → ℕ
+hsv_to_rgb_g h s v =
+    cond (eqb s 0) v
+        (let reg = (h % 180) / 30 in
+         cond (eqb reg 0) (hsv_to_rgb_t h s v)
+         (cond (eqb reg 1) v
+         (cond (eqb reg 2) v
+         (cond (eqb reg 3) (hsv_to_rgb_q h s v)
+         (cond (eqb reg 4) (hsv_to_rgb_p s v)
+          (hsv_to_rgb_p s v))))))
+
+abbrev pub hsv_to_rgb_b : ℕ → ℕ → ℕ → ℕ
+hsv_to_rgb_b h s v =
+    cond (eqb s 0) v
+        (let reg = (h % 180) / 30 in
+         cond (eqb reg 0) (hsv_to_rgb_p s v)
+         (cond (eqb reg 1) (hsv_to_rgb_p s v)
+         (cond (eqb reg 2) (hsv_to_rgb_t h s v)
+         (cond (eqb reg 3) v
+         (cond (eqb reg 4) v
+          (hsv_to_rgb_q h s v))))))
+
+abbrev pub HsvToRgbSpec : List ℕ → List ℕ → ℕ → Type 0
+HsvToRgbSpec rgb hsv n =
+    (i : ℕ) → i < n →
+        let h = get_or hsv (3 * i) 0 in
+        let s = get_or hsv (3 * i + 1) 0 in
+        let v = get_or hsv (3 * i + 2) 0 in
+        (get_or rgb (3 * i) 0 ≡ hsv_to_rgb_r h s v)
+        × (get_or rgb (3 * i + 1) 0 ≡ hsv_to_rgb_g h s v)
+        × (get_or rgb (3 * i + 2) 0 ≡ hsv_to_rgb_b h s v)
+
+abbrev pub clamp_u8_z : ℤ → ℕ
+clamp_u8_z z = min (positive_part z) 255
+
+abbrev pub nv12_to_rgb_val : List ℕ → List ℕ → ℕ → ℕ → ℕ → ℕ → ℕ
+nv12_to_rgb_val y_plane uv_plane w x y ch =
+    let yv = get_or y_plane (y * w + x) 0 in
+    let u = pos (get_or uv_plane ((y / 2) * w + (x / 2) * 2) 0) -ℤ pos 128 in
+    let v = pos (get_or uv_plane ((y / 2) * w + (x / 2) * 2 + 1) 0) -ℤ pos 128 in
+    let c = cond (ltb 16 yv) (pos ((yv - 16) * 298)) (pos 0) in
+    cond (eqb ch 0)
+        (clamp_u8_z ((c +ℤ pos 409 *ℤ v +ℤ pos 128) /ℤ pos 256))
+        (cond (eqb ch 1)
+            (clamp_u8_z ((c -ℤ pos 100 *ℤ u -ℤ pos 208 *ℤ v +ℤ pos 128) /ℤ pos 256))
+            (clamp_u8_z ((c +ℤ pos 516 *ℤ u +ℤ pos 128) /ℤ pos 256)))
