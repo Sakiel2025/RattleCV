@@ -16,13 +16,13 @@
       "total": 551
     },
     "public_complete_pending": {
-      "passed": 3,
-      "ratio": 0.005445,
+      "passed": 0,
+      "ratio": 0.0,
       "total": 551
     },
     "public_complete_verified": {
-      "passed": 327,
-      "ratio": 0.593466,
+      "passed": 330,
+      "ratio": 0.598911,
       "total": 551
     },
     "total_live_exports": 551
@@ -40,13 +40,13 @@
         "total": 551
       },
       "public_complete_pending": {
-        "passed": 3,
-        "ratio": 0.005445,
+        "passed": 0,
+        "ratio": 0.0,
         "total": 551
       },
       "public_complete_verified": {
-        "passed": 327,
-        "ratio": 0.593466,
+        "passed": 330,
+        "ratio": 0.598911,
         "total": 551
       }
     },
@@ -62,13 +62,13 @@
         "total": 312
       },
       "public_complete_pending": {
-        "passed": 3,
-        "ratio": 0.009615,
+        "passed": 0,
+        "ratio": 0.0,
         "total": 312
       },
       "public_complete_verified": {
-        "passed": 104,
-        "ratio": 0.333333,
+        "passed": 107,
+        "ratio": 0.342949,
         "total": 312
       }
     },
@@ -84,13 +84,13 @@
         "total": 266
       },
       "public_complete_pending": {
-        "passed": 3,
-        "ratio": 0.011278,
+        "passed": 0,
+        "ratio": 0.0,
         "total": 266
       },
       "public_complete_verified": {
-        "passed": 58,
-        "ratio": 0.218045,
+        "passed": 61,
+        "ratio": 0.229323,
         "total": 266
       }
     }
@@ -225,11 +225,7 @@
     "L5": 0
   },
   "negative_controls_registered": 86,
-  "public_complete_pending_symbols": [
-    "hsv_to_rgb",
-    "nv12_to_rgb",
-    "rgb_to_hsv"
-  ],
+  "public_complete_pending_symbols": [],
   "public_complete_verified_symbols": [
     "ADAPTIVE_THRESH_GAUSSIAN_C",
     "ADAPTIVE_THRESH_MEAN_C",
@@ -484,6 +480,7 @@
     "have_image_reader",
     "have_image_writer",
     "hconcat",
+    "hsv_to_rgb",
     "images_from_blob",
     "imshow",
     "in_range",
@@ -509,6 +506,7 @@
     "nms",
     "nonfree_enabled",
     "norm",
+    "nv12_to_rgb",
     "patch_nans",
     "pipeline",
     "pixel_max",
@@ -523,6 +521,7 @@
     "reproject_image_to_3d",
     "resize_window",
     "rgb_to_gray",
+    "rgb_to_hsv",
     "rotate",
     "sampson_distance",
     "save_window_parameters",

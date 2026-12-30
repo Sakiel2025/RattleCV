@@ -10320,7 +10320,9 @@
         "wrong_hsv_to_rgb"
       ],
       "public_api_level": "L4",
-      "public_ci_status": "pending",
+      "public_ci_status": "verified",
+      "public_revision": "9ddee993afc28a1a8b75456cebd7f7dcc732f21d",
+      "public_run_id": 52851706636,
       "public_spec_ref": "verification/colorspace-contract.md",
       "python_module": "rattlecv._imgproc",
       "rattle_impl_ref": "vision/src/lib.rt::hsv_to_rgb_image",
@@ -12080,7 +12082,9 @@
         "wrong_nv12_to_rgb"
       ],
       "public_api_level": "L4",
-      "public_ci_status": "pending",
+      "public_ci_status": "verified",
+      "public_revision": "9ddee993afc28a1a8b75456cebd7f7dcc732f21d",
+      "public_run_id": 52851706636,
       "public_spec_ref": "verification/colorspace-contract.md",
       "python_module": "rattlecv._imgproc",
       "rattle_impl_ref": "vision/src/lib.rt::nv12_to_rgb_image",
@@ -13196,7 +13200,9 @@
         "wrong_rgb_to_hsv"
       ],
       "public_api_level": "L4",
-      "public_ci_status": "pending",
+      "public_ci_status": "verified",
+      "public_revision": "9ddee993afc28a1a8b75456cebd7f7dcc732f21d",
+      "public_run_id": 52851706636,
       "public_spec_ref": "verification/colorspace-contract.md",
       "python_module": "rattlecv._imgproc",
       "rattle_impl_ref": "vision/src/lib.rt::rgb_to_hsv_image",
