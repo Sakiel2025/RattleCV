@@ -2784,6 +2784,22 @@ median9_u8-returns h =
     let s2g = sort3_ge m h.args.x6 h.args.x7 h.args.x8 in
     (grind (hle, s0l, s1l, s2l), grind (hge, s0g, s1g, s2g))
 
+bit_le_cong : (a b c d : ℕ) → a ≡ c → b ≡ d → bit_le a b ≡ bit_le c d
+bit_le_cong _ b c _ ea eb = ap (λ t. bit_le t b) ea ∙ ap (λ t. bit_le c t) eb
+
+is_median9_eq : (x0 x1 x2 x3 x4 x5 x6 x7 x8 y0 y1 y2 y3 y4 y5 y6 y7 y8 m n : ℕ) →
+    x0 ≡ y0 → x1 ≡ y1 → x2 ≡ y2 → x3 ≡ y3 → x4 ≡ y4 → x5 ≡ y5 → x6 ≡ y6 → x7 ≡ y7 → x8 ≡ y8 → m ≡ n →
+    IsMedian9 x0 x1 x2 x3 x4 x5 x6 x7 x8 m → IsMedian9 y0 y1 y2 y3 y4 y5 y6 y7 y8 n
+is_median9_eq _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ e0 e1 e2 e3 e4 e5 e6 e7 e8 em hm =
+    (omega (hm.0,
+            bit_le_cong _ _ _ _ e0 em, bit_le_cong _ _ _ _ e1 em, bit_le_cong _ _ _ _ e2 em,
+            bit_le_cong _ _ _ _ e3 em, bit_le_cong _ _ _ _ e4 em, bit_le_cong _ _ _ _ e5 em,
+            bit_le_cong _ _ _ _ e6 em, bit_le_cong _ _ _ _ e7 em, bit_le_cong _ _ _ _ e8 em),
+     omega (hm.1,
+            bit_le_cong _ _ _ _ em e0, bit_le_cong _ _ _ _ em e1, bit_le_cong _ _ _ _ em e2,
+            bit_le_cong _ _ _ _ em e3, bit_le_cong _ _ _ _ em e4, bit_le_cong _ _ _ _ em e5,
+            bit_le_cong _ _ _ _ em e6, bit_le_cong _ _ _ _ em e7, bit_le_cong _ _ _ _ em e8))
+
 pub median_blur_3x3_gray-loop-x-preserved {𝓁} : needs.median_blur_3x3_gray-loop-x-preserved-goal {𝓁}
 median_blur_3x3_gray-loop-x-preserved h =
     (omega, grind length-set, refl,
@@ -2797,8 +2813,27 @@ median_blur_3x3_gray-loop-x-preserved h =
                   grind (get_or-set-ne, h.d_idx.is, h.r1.is, old.1))
            | inr same ↦
                  let eq = unique_pixel h.args.w a b h.loop-x.x h.loop-y.y ha omega same in
-                 (grind (get_or-set_same, h.d_idx.is, h.r1.is, eq.0, eq.1, h.median9_u8-dst.ensures.value.0, get_elem?-eq-get_or {A = ℕ} _ 0),
-                  grind (get_or-set_same, h.d_idx.is, h.r1.is, eq.0, eq.1, h.median9_u8-dst.ensures.value.1, get_elem?-eq-get_or {A = ℕ} _ 0))
+                 let e0 : h.element-src.value ≡ get_or h.args.src.now (clamp_dec b * h.args.w + clamp_dec a) 0 =
+                     grind (h.element-src.is, h.r0.is, eq.0, eq.1, get_elem?-eq-get_or {A = ℕ} _ 0) in
+                 let e1 : h.element-src-2.value ≡ get_or h.args.src.now (clamp_dec b * h.args.w + a) 0 =
+                     grind (h.element-src-2.is, h.r0.is, eq.0, eq.1, get_elem?-eq-get_or {A = ℕ} _ 0) in
+                 let e2 : h.element-src-3.value ≡ get_or h.args.src.now (clamp_dec b * h.args.w + clamp_inc a h.args.w) 0 =
+                     grind (h.element-src-3.is, h.r0.is, eq.0, eq.1, get_elem?-eq-get_or {A = ℕ} _ 0) in
+                 let e3 : h.element-src-4.value ≡ get_or h.args.src.now (b * h.args.w + clamp_dec a) 0 =
+                     grind (h.element-src-4.is, h.r1.is, eq.0, eq.1, get_elem?-eq-get_or {A = ℕ} _ 0) in
+                 let e4 : h.element-src-5.value ≡ get_or h.args.src.now (b * h.args.w + a) 0 =
+                     grind (h.element-src-5.is, h.r1.is, eq.0, eq.1, get_elem?-eq-get_or {A = ℕ} _ 0) in
+                 let e5 : h.element-src-6.value ≡ get_or h.args.src.now (b * h.args.w + clamp_inc a h.args.w) 0 =
+                     grind (h.element-src-6.is, h.r1.is, eq.0, eq.1, get_elem?-eq-get_or {A = ℕ} _ 0) in
+                 let e6 : h.element-src-7.value ≡ get_or h.args.src.now (clamp_inc b h.args.h * h.args.w + clamp_dec a) 0 =
+                     grind (h.element-src-7.is, h.r2.is, eq.0, eq.1, get_elem?-eq-get_or {A = ℕ} _ 0) in
+                 let e7 : h.element-src-8.value ≡ get_or h.args.src.now (clamp_inc b h.args.h * h.args.w + a) 0 =
+                     grind (h.element-src-8.is, h.r2.is, eq.0, eq.1, get_elem?-eq-get_or {A = ℕ} _ 0) in
+                 let e8 : h.element-src-9.value ≡ get_or h.args.src.now (clamp_inc b h.args.h * h.args.w + clamp_inc a h.args.w) 0 =
+                     grind (h.element-src-9.is, h.r2.is, eq.0, eq.1, get_elem?-eq-get_or {A = ℕ} _ 0) in
+                 let em : h.median9_u8-dst.result ≡ get_or (set h.loop-x.dst h.d_idx.result h.median9_u8-dst.result) (b * h.args.w + a) 0 =
+                     grind (get_or-set_same, h.d_idx.is, h.r1.is, eq.0, eq.1) in
+                 is_median9_eq _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ e0 e1 e2 e3 e4 e5 e6 e7 e8 em h.median9_u8-dst.ensures.value
          ])
 
 -- List append helpers for find_non_zero_gray.
@@ -2867,7 +2902,7 @@ nz_rows_ys_step _ _ _ = simp unary_clauses refl
 pub find_non_zero_gray-loop-y-init {𝓁} : needs.find_non_zero_gray-loop-y-init-goal {𝓁}
 unfolding nz_rows_xs nz_rows_ys
 find_non_zero_gray-loop-y-init h =
-    (omega, omega, h.args.out_xy.len, refl, omega, λ k hk. absurd (omega only hk))
+    (omega, omega, omega, refl, omega, λ k hk. absurd (omega only hk))
 
 pub find_non_zero_gray-loop-x-init {𝓁} : needs.find_non_zero_gray-loop-x-init-goal {𝓁}
 unfolding nz_row_xs nz_row_ys
@@ -2897,7 +2932,7 @@ find_non_zero_gray-loop-x-preserved h =
     elim h.if-v-ne0.branch [
         inl nz ↦
             let hv : 0 < get_or h.args.src.now (h.loop-y.y * h.args.w + h.loop-x.x) 0 =
-                grind (nz.if-v-ne0.is, h.v.is, h.idx.is, h.row.is, get_elem?-eq-get_or {A = ℕ} _ 0) in
+                grind (nz.if-v-ne0.is, h.element-src.is, h.idx.is, h.row.is, get_elem?-eq-get_or {A = ℕ} _ 0) in
             let hnext_x : nz_rows_xs h.args.src.now h.args.w h.loop-y.y ++ nz_row_xs h.args.src.now h.args.w h.loop-y.y h.x.result ≡ xs_cur ++ (h.loop-x.x ∷ []) =
                 grind (h.x.is, hsx, hv, ha_x) in
             let hnext_y : nz_rows_ys h.args.src.now h.args.w h.loop-y.y ++ nz_row_ys h.args.src.now h.args.w h.loop-y.y h.x.result ≡ ys_cur ++ (h.loop-y.y ∷ []) =
@@ -2933,7 +2968,7 @@ find_non_zero_gray-loop-x-preserved h =
             ]
       | inr z ↦
             let hv : get_or h.args.src.now (h.loop-y.y * h.args.w + h.loop-x.x) 0 ≡ 0 =
-                grind (z.if-v-ne0.is, h.v.is, h.idx.is, h.row.is, get_elem?-eq-get_or {A = ℕ} _ 0) in
+                grind (z.if-v-ne0.is, h.element-src.is, h.idx.is, h.row.is, get_elem?-eq-get_or {A = ℕ} _ 0) in
             let hnext_x : nz_rows_xs h.args.src.now h.args.w h.loop-y.y ++ nz_row_xs h.args.src.now h.args.w h.loop-y.y h.x.result ≡ xs_cur =
                 grind (h.x.is, hsx, hv) in
             let hnext_y : nz_rows_ys h.args.src.now h.args.w h.loop-y.y ++ nz_row_ys h.args.src.now h.args.w h.loop-y.y h.x.result ≡ ys_cur =
@@ -3087,15 +3122,15 @@ equalize_hist_gray-loop-j-else-total-cdf_min-preserved h =
 
 pub equalize_hist_gray-loop-i-init {𝓁} : needs.equalize_hist_gray-loop-i-init-goal {𝓁}
 equalize_hist_gray-loop-i-init h =
-    (omega, h.args.dst.len, refl,
+    (omega, omega, refl,
      λ b hb.
          elim h.if-first_nz-lt256.branch [
              inl lt ↦
                  let hmin_eq : lt.cdf_min.result ≡ hist_bin_prefix h.args.src.now h.args.n (first_nz_bin h.args.src.now h.args.n 256) =
                      grind (h.calc_hist_u8.ensures.value.1 h.loop-k.first_nz omega, h.loop-k.invariant.1, lt.cdf_min.is, get_elem?-eq-get_or {A = ℕ} _ 0) in
                  elim lt.if-total-cdf_min.branch [
-                     inl deg ↦ grind (lt.lut-is, deg.lut-is, deg.loop-j.invariant.1 b hb, h.loop-k.invariant.1, hmin_eq, lt.total.is, lt.if-first_nz-lt256.is, deg.if-total-cdf_min.is)
-                   | inr norm ↦ grind (lt.lut-is, norm.lut-is, norm.loop-j-else-total-cdf_min.invariant.3 b hb)
+                     inl deg ↦ grind (lt.lut-is, deg.lut-is, deg.loop-j.invariant.1 b omega, h.loop-k.invariant.1, hmin_eq, lt.total.is, lt.if-first_nz-lt256.is, deg.if-total-cdf_min.is)
+                   | inr norm ↦ grind (lt.lut-is, norm.lut-is, norm.loop-j-else-total-cdf_min.invariant.3 b omega)
                  ]
            | inr none_nz ↦
                  let hr = get_or_rep 256 0 b hb in
