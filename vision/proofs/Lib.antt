@@ -2553,10 +2553,10 @@ integral_image_u64-loop-x-preserved h =
     let habove_le : h.element-integral-2.value ≤ 255 * h.loop-y.y * (h.loop-x.x + 1) =
         grind (old_above.1, h.p_idx.is, h.prev_row.is, h.iw.is, get_elem?-eq-get_or {A = ℕ} _ 0) in
     let hcl_le : h.element-integral-2.value ≤ 17179869184 = grind (habove_le, hprod) in
-    let hcl_eq : h.if-above-le17179869184.value ≡ h.element-integral-2.value =
+    let hcl_eq : h.if-above-le17179869184.clamped_above ≡ h.element-integral-2.value =
         elim h.if-above-le17179869184.branch [
-            inl ok ↦ grind ok
-          | inr big ↦ grind (hcl_le, big)
+            inl ok ↦ grind ok.clamped_above-is
+          | inr big ↦ grind (hcl_le, big.if-above-le17179869184.is)
         ] in
     let hrstep = row_sum_step h.args.src.now (h.loop-y.y * h.args.w) h.loop-x.x in
     let hr_eq : h.row_sum.result ≡ row_sum_prefix h.args.src.now (h.loop-y.y * h.args.w) (h.loop-x.x + 1) =
