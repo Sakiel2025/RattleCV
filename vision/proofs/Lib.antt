@@ -2612,6 +2612,11 @@ dilate_5x5_gray-loop-x-preserved h =
 pub sample_border5_pad1-returns {𝓁} : needs.sample_border5_pad1-returns-goal {𝓁}
 sample_border5_pad1-returns h = grind (get_elem?-eq-get_or {A = ℕ} _ 0)
 
+pub scharr_3x3_i32_gray-overflow_add-idx {𝓁} : needs.scharr_3x3_i32_gray-overflow_add-idx-goal {𝓁}
+scharr_3x3_i32_gray-overflow_add-idx h =
+    let hprod : h.loop-y.y * h.args.w ≤ 67108864 = mul_le h.loop-y.y 8192 h.args.w 8192 omega omega in
+    omega (hprod, h.row.is, h.wide_words.address_space)
+
 pub scharr_3x3_i32_gray-loop-x-preserved {𝓁} : needs.scharr_3x3_i32_gray-loop-x-preserved-goal {𝓁}
 scharr_3x3_i32_gray-loop-x-preserved h =
     (omega, grind length-set, refl,
