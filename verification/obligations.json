@@ -8730,7 +8730,9 @@
         "wrong_equalize_hist"
       ],
       "public_api_level": "L4",
-      "public_ci_status": "pending",
+      "public_ci_status": "verified",
+      "public_revision": "92f8d879ad02cebdd39c49d621e00c574830db89",
+      "public_run_id": 52824911332,
       "public_spec_ref": "verification/mednzhist-contract.md",
       "python_module": "rattlecv._imgproc",
       "rattle_impl_ref": "vision/src/lib.rt::equalize_hist_gray",
@@ -9345,7 +9347,9 @@
         "wrong_find_non_zero"
       ],
       "public_api_level": "L4",
-      "public_ci_status": "pending",
+      "public_ci_status": "verified",
+      "public_revision": "92f8d879ad02cebdd39c49d621e00c574830db89",
+      "public_run_id": 52824911332,
       "public_spec_ref": "verification/mednzhist-contract.md",
       "python_module": "rattlecv._imgproc",
       "rattle_impl_ref": "vision/src/lib.rt::find_non_zero_gray",
@@ -11513,7 +11517,9 @@
         "wrong_median_blur_3x3"
       ],
       "public_api_level": "L4",
-      "public_ci_status": "pending",
+      "public_ci_status": "verified",
+      "public_revision": "92f8d879ad02cebdd39c49d621e00c574830db89",
+      "public_run_id": 52824911332,
       "public_spec_ref": "verification/mednzhist-contract.md",
       "python_module": "rattlecv._imgproc",
       "rattle_impl_ref": "vision/src/lib.rt::median_blur_3x3_gray",

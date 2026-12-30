@@ -3,7 +3,7 @@
 - **Branch**: `verify/functional-coverage-100`
 - **Base commit (`main`)**: `23dea0c54d90cc5d6b48016689f342da3f88eda2`
 
-## Coverage snapshot for `95c5dfd` (2026-12-30)
+## Coverage snapshot for `92f8d87` (2026-12-30)
 
 | Run | Revision | L4 kernels out of 266 | Negative controls | Evidence |
 |---|---|---:|---:|---|
@@ -23,9 +23,10 @@
 | [52755885250](https://github.com/Sakiel2025/RattleCV/actions/runs/52755885250) | `b641354` | 52 | 77 | 2 `borderinteg` Set A public IPC contracts accepted (`d2d5daa`) → Set A **`52/266`**, Set A+B **`98/312`**, Set A+B+C **`321/551 (58.26%)`** |
 | [52766874341](https://github.com/Sakiel2025/RattleCV/actions/runs/52766874341) | `40689c4` | 55 | 80 | 3 L4 kernels (`erode_5x5_gray`, `dilate_5x5_gray`, `scharr_3x3_i32_gray`) → **55/266 (20.68%)** L4 kernels, **80** negative controls (`61881c4`) |
 | [52778980964](https://github.com/Sakiel2025/RattleCV/actions/runs/52778980964) | `af2ebe8` | 55 | 80 | 3 `morphscharr` Set A public IPC contracts accepted (`f9a8972`) → Set A **`55/266 (20.68%)`**, Set A+B **`101/312 (32.37%)`**, Set A+B+C **`324/551 (58.80%)`** |
-| [52814405414](https://github.com/Sakiel2025/RattleCV/actions/runs/52814405414) | `95c5dfd` | 58 | 83 | 3 L4 kernels (`median_blur_3x3_gray` + `median9_u8`, `find_non_zero_gray`, `equalize_hist_gray`) → **58/266 (21.80%)** L4 kernels, **83** negative controls, all **324/551** re-audited (0 pending) |
+| [52814405414](https://github.com/Sakiel2025/RattleCV/actions/runs/52814405414) | `95c5dfd` | 58 | 83 | 3 L4 kernels (`median_blur_3x3_gray` + `median9_u8`, `find_non_zero_gray`, `equalize_hist_gray`) → **58/266 (21.80%)** L4 kernels, **83** negative controls (`b327388`) |
+| [52824911332](https://github.com/Sakiel2025/RattleCV/actions/runs/52824911332) | `92f8d87` | 58 | 83 | 3 `mednzhist` Set A public IPC contracts accepted → Set A **`58/266 (21.80%)`**, Set A+B **`104/312 (33.33%)`**, Set A+B+C **`327/551 (59.35%)`**, 0 pending |
 
-The **58 audited L4 kernel proofs** cover **21.80%** of the 266 non-composite operators and **18.59%** of all 312 operators, backed by **83 negative controls** across 12 CI shards. The [generated report](../verification/reports/latest.md) matches the archived inputs through Run [52814405414](https://github.com/Sakiel2025/RattleCV/actions/runs/52814405414) (`95c5dfd`).
+The **58 audited L4 kernel proofs** cover **21.80%** of the 266 non-composite operators and **18.59%** of all 312 operators, backed by **83 negative controls** across 12 CI shards. The [generated report](../verification/reports/latest.md) matches the archived inputs through Run [52824911332](https://github.com/Sakiel2025/RattleCV/actions/runs/52824911332) (`92f8d87`).
 
 ### Recent verified milestones (2026-12-29 – 2026-12-30)
 
@@ -41,19 +42,20 @@ The **58 audited L4 kernel proofs** cover **21.80%** of the 266 non-composite op
 - **Run [52755885250](https://github.com/Sakiel2025/RattleCV/actions/runs/52755885250) (`b641354`)**: Proved and accepted end-to-end IPC public contracts ([borderinteg](../verification/borderinteg-contract.md)) for `copy_make_border` and `integral` (`d2d5daa`, Set A Public Complete `52/266`, Set A+B+C `321/551`).
 - **Run [52766874341](https://github.com/Sakiel2025/RattleCV/actions/runs/52766874341) (`40689c4`)**: Proved 3 new L4 Rattle kernels (`erode_5x5_gray`, `dilate_5x5_gray`, `scharr_3x3_i32_gray`) with 3 new negative controls (**80 total**), elevating `erode_5x5`, `dilate_5x5`, and `scharr` to **55/266 (20.68%)** L4 kernels (`61881c4`).
 - **Run [52778980964](https://github.com/Sakiel2025/RattleCV/actions/runs/52778980964) (`af2ebe8`)**: Proved and accepted end-to-end IPC public contracts ([morphscharr](../verification/morphscharr-contract.md)) for `erode_5x5`, `dilate_5x5`, and `scharr` (`f9a8972`, Set A `55/266`, Set A+B `101/312`, Set A+B+C `324/551`).
-- **Run [52814405414](https://github.com/Sakiel2025/RattleCV/actions/runs/52814405414) (`95c5dfd`)**: Proved 3 new L4 Rattle kernels (`median9_u8` + `median_blur_3x3_gray` via order-statistic `IsMedian9`, `find_non_zero_gray`, and `equalize_hist_gray` reusing `calc_hist_u8`) with 3 new negative controls (**83 total**), elevating `median_blur_3x3`, `find_non_zero`, and `equalize_hist` to **58/266 (21.80%)** L4 kernels and re-auditing all **324/551** public contracts with **0 pending**.
+- **Run [52814405414](https://github.com/Sakiel2025/RattleCV/actions/runs/52814405414) (`95c5dfd`)**: Proved 3 new L4 Rattle kernels (`median9_u8` + `median_blur_3x3_gray` via order-statistic `IsMedian9`, `find_non_zero_gray`, and `equalize_hist_gray` reusing `calc_hist_u8`) with 3 new negative controls (**83 total**), elevating `median_blur_3x3`, `find_non_zero`, and `equalize_hist` to **58/266 (21.80%)** L4 kernels (`b327388`).
+- **Run [52824911332](https://github.com/Sakiel2025/RattleCV/actions/runs/52824911332) (`92f8d87`)**: Proved and accepted end-to-end IPC public contracts ([mednzhist](../verification/mednzhist-contract.md)) for `median_blur_3x3`, `find_non_zero`, and `equalize_hist`, reaching Set A **`58/266 (21.80%)`**, Set A+B **`104/312 (33.33%)`**, and Set A+B+C **`327/551 (59.35%)`** with **0 pending**.
 
 <!-- public-coverage:start -->
 
 | Frozen set | Accepted public contracts | Pending | Remaining |
 |---|---:|---:|---:|
-| Non-composite operators | 55/266 (20.68%) | 3 | 211 |
-| All operators | 101/312 (32.37%) | 3 | 211 |
-| All public symbols | 324/551 (58.80%) | 3 | 227 |
+| Non-composite operators | 58/266 (21.80%) | 0 | 208 |
+| All operators | 104/312 (33.33%) | 0 | 208 |
+| All public symbols | 327/551 (59.35%) | 0 | 224 |
 
 | Contract family | Accepted | Pending |
 |---|---:|---:|
-| Non-composite operators | 55/266 | 3 |
+| Non-composite operators | 58/266 | 0 |
 | Python operators | 46/46 | 0 |
 | Constants | 147/163 | 0 |
 | Classes | 33/33 | 0 |
@@ -61,7 +63,7 @@ The **58 audited L4 kernel proofs** cover **21.80%** of the 266 non-composite op
 | Debug | 8/8 | 0 |
 | Registry queries | 3/3 | 0 |
 
-Public evidence runs  [52073753176](https://github.com/Sakiel2025/RattleCV/actions/runs/52073753176) (1) · [52108904262](https://github.com/Sakiel2025/RattleCV/actions/runs/52108904262) (4) · [52205880189](https://github.com/Sakiel2025/RattleCV/actions/runs/52205880189) (8) · [52267887232](https://github.com/Sakiel2025/RattleCV/actions/runs/52267887232) (5) · [52305660340](https://github.com/Sakiel2025/RattleCV/actions/runs/52305660340) (17) · [52469347236](https://github.com/Sakiel2025/RattleCV/actions/runs/52469347236) (30) · [52489967714](https://github.com/Sakiel2025/RattleCV/actions/runs/52489967714) (13) · [52496622972](https://github.com/Sakiel2025/RattleCV/actions/runs/52496622972) (46) · [52700408508](https://github.com/Sakiel2025/RattleCV/actions/runs/52700408508) (42) · [52719672477](https://github.com/Sakiel2025/RattleCV/actions/runs/52719672477) (11) · [52730808779](https://github.com/Sakiel2025/RattleCV/actions/runs/52730808779) (21) · [52814405414](https://github.com/Sakiel2025/RattleCV/actions/runs/52814405414) (126)
+Public evidence runs  [52073753176](https://github.com/Sakiel2025/RattleCV/actions/runs/52073753176) (1) · [52108904262](https://github.com/Sakiel2025/RattleCV/actions/runs/52108904262) (4) · [52205880189](https://github.com/Sakiel2025/RattleCV/actions/runs/52205880189) (8) · [52267887232](https://github.com/Sakiel2025/RattleCV/actions/runs/52267887232) (5) · [52305660340](https://github.com/Sakiel2025/RattleCV/actions/runs/52305660340) (17) · [52469347236](https://github.com/Sakiel2025/RattleCV/actions/runs/52469347236) (30) · [52489967714](https://github.com/Sakiel2025/RattleCV/actions/runs/52489967714) (13) · [52496622972](https://github.com/Sakiel2025/RattleCV/actions/runs/52496622972) (46) · [52700408508](https://github.com/Sakiel2025/RattleCV/actions/runs/52700408508) (42) · [52719672477](https://github.com/Sakiel2025/RattleCV/actions/runs/52719672477) (11) · [52730808779](https://github.com/Sakiel2025/RattleCV/actions/runs/52730808779) (21) · [52814405414](https://github.com/Sakiel2025/RattleCV/actions/runs/52814405414) (126) · [52824911332](https://github.com/Sakiel2025/RattleCV/actions/runs/52824911332) (3)
 
 <!-- public-coverage:end -->
 

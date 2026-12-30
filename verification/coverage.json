@@ -16,13 +16,13 @@
       "total": 551
     },
     "public_complete_pending": {
-      "passed": 3,
-      "ratio": 0.005445,
+      "passed": 0,
+      "ratio": 0.0,
       "total": 551
     },
     "public_complete_verified": {
-      "passed": 324,
-      "ratio": 0.588022,
+      "passed": 327,
+      "ratio": 0.593466,
       "total": 551
     },
     "total_live_exports": 551
@@ -40,13 +40,13 @@
         "total": 551
       },
       "public_complete_pending": {
-        "passed": 3,
-        "ratio": 0.005445,
+        "passed": 0,
+        "ratio": 0.0,
         "total": 551
       },
       "public_complete_verified": {
-        "passed": 324,
-        "ratio": 0.588022,
+        "passed": 327,
+        "ratio": 0.593466,
         "total": 551
       }
     },
@@ -62,13 +62,13 @@
         "total": 312
       },
       "public_complete_pending": {
-        "passed": 3,
-        "ratio": 0.009615,
+        "passed": 0,
+        "ratio": 0.0,
         "total": 312
       },
       "public_complete_verified": {
-        "passed": 101,
-        "ratio": 0.323718,
+        "passed": 104,
+        "ratio": 0.333333,
         "total": 312
       }
     },
@@ -84,13 +84,13 @@
         "total": 266
       },
       "public_complete_pending": {
-        "passed": 3,
-        "ratio": 0.011278,
+        "passed": 0,
+        "ratio": 0.0,
         "total": 266
       },
       "public_complete_verified": {
-        "passed": 55,
-        "ratio": 0.206767,
+        "passed": 58,
+        "ratio": 0.218045,
         "total": 266
       }
     }
@@ -222,11 +222,7 @@
     "L5": 0
   },
   "negative_controls_registered": 83,
-  "public_complete_pending_symbols": [
-    "equalize_hist",
-    "find_non_zero",
-    "median_blur_3x3"
-  ],
+  "public_complete_pending_symbols": [],
   "public_complete_verified_symbols": [
     "ADAPTIVE_THRESH_GAUSSIAN_C",
     "ADAPTIVE_THRESH_MEAN_C",
@@ -461,11 +457,13 @@
     "ellipse2poly",
     "enable_history",
     "encode",
+    "equalize_hist",
     "erode_3x3",
     "erode_5x5",
     "estimate_affine_partial_2d",
     "export_case",
     "extract_channel",
+    "find_non_zero",
     "flip",
     "gaussian_blur_3x3",
     "get_gabor_kernel",
@@ -494,6 +492,7 @@
     "magnitude",
     "mean",
     "mean_std_dev",
+    "median_blur_3x3",
     "merge",
     "min_max_loc",
     "mix_channels",
