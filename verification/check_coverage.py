@@ -265,6 +265,15 @@ def compute_coverage(rect42_digest=None) -> tuple[dict, list[str]]:
     import mlclasses_proof
     mlclasses_digest = mlclasses_proof.verify()
     print("MLCLASSES_PROOF ml_models 7 14 " + mlclasses_digest)
+    import featclasses_proof
+    featclasses_digest = featclasses_proof.verify()
+    print("FEATCLASSES_PROOF feat_models 9 18 " + featclasses_digest)
+    import trackclasses_proof
+    trackclasses_digest = trackclasses_proof.verify()
+    print("TRACKCLASSES_PROOF track_models 9 18 " + trackclasses_digest)
+    import workerclasses_proof
+    workerclasses_digest = workerclasses_proof.verify()
+    print("WORKERCLASSES_PROOF worker_models 3 6 " + workerclasses_digest)
     registry_proof.verify()
     registry_digest = registry_proof.fingerprint()
     print("REGISTRY_PROOF list_algorithms stable_filter 3 " + registry_digest)
@@ -484,6 +493,18 @@ def compute_coverage(rect42_digest=None) -> tuple[dict, list[str]]:
             elif name in mlclasses_proof.CONTROLS:
                 contract, digest = "mlclasses", mlclasses_digest
                 controls = mlclasses_proof.CONTROLS[name]
+                required = ["construction", "state_invariants", "failure_state", "lifecycle"]
+            elif name in featclasses_proof.CONTROLS:
+                contract, digest = "featclasses", featclasses_digest
+                controls = featclasses_proof.CONTROLS[name]
+                required = ["construction", "state_invariants", "failure_state", "lifecycle"]
+            elif name in trackclasses_proof.CONTROLS:
+                contract, digest = "trackclasses", trackclasses_digest
+                controls = trackclasses_proof.CONTROLS[name]
+                required = ["construction", "state_invariants", "failure_state", "lifecycle"]
+            elif name in workerclasses_proof.CONTROLS:
+                contract, digest = "workerclasses", workerclasses_digest
+                controls = workerclasses_proof.CONTROLS[name]
                 required = ["construction", "state_invariants", "failure_state", "lifecycle"]
             elif name == "list_algorithms":
                 contract, digest = "registry", registry_digest

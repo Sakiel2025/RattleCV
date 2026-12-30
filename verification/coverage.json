@@ -16,8 +16,8 @@
       "total": 551
     },
     "public_complete_pending": {
-      "passed": 0,
-      "ratio": 0.0,
+      "passed": 21,
+      "ratio": 0.038113,
       "total": 551
     },
     "public_complete_verified": {
@@ -40,8 +40,8 @@
         "total": 551
       },
       "public_complete_pending": {
-        "passed": 0,
-        "ratio": 0.0,
+        "passed": 21,
+        "ratio": 0.038113,
         "total": 551
       },
       "public_complete_verified": {
@@ -97,8 +97,8 @@
   },
   "group_C_contracts": {
     "C_class_pending": {
-      "passed": 0,
-      "ratio": 0.0,
+      "passed": 21,
+      "ratio": 0.636364,
       "total": 33
     },
     "C_class_verified": {
@@ -214,7 +214,29 @@
     "L5": 0
   },
   "negative_controls_registered": 74,
-  "public_complete_pending_symbols": [],
+  "public_complete_pending_symbols": [
+    "AKAZE",
+    "ArUcoDetector",
+    "BFMatcher",
+    "BRISK",
+    "BackgroundSubtractorKNN",
+    "BackgroundSubtractorMOG2",
+    "CascadeClassifier",
+    "ExtraWorker",
+    "ExtraWorkerPool",
+    "FlannIndex",
+    "HOGDescriptor",
+    "KAZE",
+    "KalmanBox",
+    "KalmanFilter",
+    "MSER",
+    "QRCodeDetector",
+    "SIFT",
+    "StereoBM",
+    "StereoSGBM",
+    "Stitcher",
+    "Worker"
+  ],
   "public_complete_verified_symbols": [
     "ADAPTIVE_THRESH_GAUSSIAN_C",
     "ADAPTIVE_THRESH_MEAN_C",
