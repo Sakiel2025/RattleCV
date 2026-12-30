@@ -188,6 +188,9 @@ def main():
         ("options", "OPTIONS_PROOF dispatch 13 13"),
         ("imgflags", "IMGFLAGS_PROOF selectors 23 23"),
         ("cvmodes", "CVMODES_PROOF selectors 23 23"),
+        ("guiconsts", "GUICONSTS_PROOF selectors 14 14"),
+        ("guiwire", "GUIWIRE_PROOF wire_state 23 23"),
+        ("debugcore", "DEBUGCORE_PROOF debug_bundle 5 6"),
         ("localui", "LOCALUI_PROOF queue_snapshot 5 9"),
         ("rect16", "RECT16_PROOF optional_rect 2 4"),
         ("fixed", "FIXED_PROOF one_shot 5 11"),
@@ -227,6 +230,8 @@ def main():
                 require(logs["verify"].count("ACCUM_LINUX 84") == 1, "Missing accum checks")
             if backend == "statskern":
                 require(logs["verify"].count("STATSKERN_LINUX 18") == 1, "Missing statskern checks")
+            if backend == "debugcore":
+                require(logs["verify"].count("DEBUGCORE_LINUX 6") == 1, "Missing debugcore checks")
             if backend == "layout":
                 require(logs["verify"].count("LAYOUT_LINUX 92") == 1, "Missing layout checks")
             if backend == "order":

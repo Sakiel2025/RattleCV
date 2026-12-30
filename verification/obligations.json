@@ -2324,50 +2324,50 @@
       "spec_ref": null
     },
     "FONT_BITMAP": {
-      "audit_notes": "Value, type and export consistency tested. Formal refinement of export and consumer mappings remains open.",
+      "audit_notes": "GUI property/button, drawing line/font, and GrabCut constant consumer dispatch verified with dedicated mutation.",
       "backend": "none",
       "baseline_group": "C_constant",
       "ci_status": "pending",
-      "complete_path_inventory": false,
+      "complete_path_inventory": true,
       "id": "SYM-096",
       "kernel_level": "L0",
       "kind": "constant",
-      "missing_obligations": [
-        "public_export_and_consumer_refinement"
+      "missing_obligations": [],
+      "negative_controls": [
+        "misroute_font_bitmap"
       ],
-      "negative_controls": [],
-      "public_api_level": "L0",
+      "public_api_level": "L4",
       "python_module": "rattlecv",
       "rattle_impl_ref": null,
       "required_obligations": [
         "constant_spec_and_export_consistency",
         "public_export_and_consumer_refinement"
       ],
-      "reviewed_spec": false,
-      "spec_ref": "verification/constants_spec.json"
+      "reviewed_spec": true,
+      "spec_ref": "verification/guiconsts-contract.md"
     },
     "FONT_HERSHEY_SIMPLEX": {
-      "audit_notes": "Value, type and export consistency tested. Formal refinement of export and consumer mappings remains open.",
+      "audit_notes": "GUI property/button, drawing line/font, and GrabCut constant consumer dispatch verified with dedicated mutation.",
       "backend": "none",
       "baseline_group": "C_constant",
       "ci_status": "pending",
-      "complete_path_inventory": false,
+      "complete_path_inventory": true,
       "id": "SYM-097",
       "kernel_level": "L0",
       "kind": "constant",
-      "missing_obligations": [
-        "public_export_and_consumer_refinement"
+      "missing_obligations": [],
+      "negative_controls": [
+        "misroute_font_hershey_simplex"
       ],
-      "negative_controls": [],
-      "public_api_level": "L0",
+      "public_api_level": "L4",
       "python_module": "rattlecv",
       "rattle_impl_ref": null,
       "required_obligations": [
         "constant_spec_and_export_consistency",
         "public_export_and_consumer_refinement"
       ],
-      "reviewed_spec": false,
-      "spec_ref": "verification/constants_spec.json"
+      "reviewed_spec": true,
+      "spec_ref": "verification/guiconsts-contract.md"
     },
     "FlannIndex": {
       "audit_notes": "Pending Phase 1-7 formal audit and proof.",
@@ -2420,96 +2420,96 @@
       "spec_ref": "verification/records-contract.md"
     },
     "GC_BGD": {
-      "audit_notes": "Value, type and export consistency tested. Formal refinement of export and consumer mappings remains open.",
+      "audit_notes": "GUI property/button, drawing line/font, and GrabCut constant consumer dispatch verified with dedicated mutation.",
       "backend": "none",
       "baseline_group": "C_constant",
       "ci_status": "pending",
-      "complete_path_inventory": false,
+      "complete_path_inventory": true,
       "id": "SYM-100",
       "kernel_level": "L0",
       "kind": "constant",
-      "missing_obligations": [
-        "public_export_and_consumer_refinement"
+      "missing_obligations": [],
+      "negative_controls": [
+        "misroute_gc_bgd"
       ],
-      "negative_controls": [],
-      "public_api_level": "L0",
+      "public_api_level": "L4",
       "python_module": "rattlecv",
       "rattle_impl_ref": null,
       "required_obligations": [
         "constant_spec_and_export_consistency",
         "public_export_and_consumer_refinement"
       ],
-      "reviewed_spec": false,
-      "spec_ref": "verification/constants_spec.json"
+      "reviewed_spec": true,
+      "spec_ref": "verification/guiconsts-contract.md"
     },
     "GC_FGD": {
-      "audit_notes": "Value, type and export consistency tested. Formal refinement of export and consumer mappings remains open.",
+      "audit_notes": "GUI property/button, drawing line/font, and GrabCut constant consumer dispatch verified with dedicated mutation.",
       "backend": "none",
       "baseline_group": "C_constant",
       "ci_status": "pending",
-      "complete_path_inventory": false,
+      "complete_path_inventory": true,
       "id": "SYM-101",
       "kernel_level": "L0",
       "kind": "constant",
-      "missing_obligations": [
-        "public_export_and_consumer_refinement"
+      "missing_obligations": [],
+      "negative_controls": [
+        "misroute_gc_fgd"
       ],
-      "negative_controls": [],
-      "public_api_level": "L0",
+      "public_api_level": "L4",
       "python_module": "rattlecv",
       "rattle_impl_ref": null,
       "required_obligations": [
         "constant_spec_and_export_consistency",
         "public_export_and_consumer_refinement"
       ],
-      "reviewed_spec": false,
-      "spec_ref": "verification/constants_spec.json"
+      "reviewed_spec": true,
+      "spec_ref": "verification/guiconsts-contract.md"
     },
     "GC_PR_BGD": {
-      "audit_notes": "Value, type and export consistency tested. Formal refinement of export and consumer mappings remains open.",
+      "audit_notes": "GUI property/button, drawing line/font, and GrabCut constant consumer dispatch verified with dedicated mutation.",
       "backend": "none",
       "baseline_group": "C_constant",
       "ci_status": "pending",
-      "complete_path_inventory": false,
+      "complete_path_inventory": true,
       "id": "SYM-102",
       "kernel_level": "L0",
       "kind": "constant",
-      "missing_obligations": [
-        "public_export_and_consumer_refinement"
+      "missing_obligations": [],
+      "negative_controls": [
+        "misroute_gc_pr_bgd"
       ],
-      "negative_controls": [],
-      "public_api_level": "L0",
+      "public_api_level": "L4",
       "python_module": "rattlecv",
       "rattle_impl_ref": null,
       "required_obligations": [
         "constant_spec_and_export_consistency",
         "public_export_and_consumer_refinement"
       ],
-      "reviewed_spec": false,
-      "spec_ref": "verification/constants_spec.json"
+      "reviewed_spec": true,
+      "spec_ref": "verification/guiconsts-contract.md"
     },
     "GC_PR_FGD": {
-      "audit_notes": "Value, type and export consistency tested. Formal refinement of export and consumer mappings remains open.",
+      "audit_notes": "GUI property/button, drawing line/font, and GrabCut constant consumer dispatch verified with dedicated mutation.",
       "backend": "none",
       "baseline_group": "C_constant",
       "ci_status": "pending",
-      "complete_path_inventory": false,
+      "complete_path_inventory": true,
       "id": "SYM-103",
       "kernel_level": "L0",
       "kind": "constant",
-      "missing_obligations": [
-        "public_export_and_consumer_refinement"
+      "missing_obligations": [],
+      "negative_controls": [
+        "misroute_gc_pr_fgd"
       ],
-      "negative_controls": [],
-      "public_api_level": "L0",
+      "public_api_level": "L4",
       "python_module": "rattlecv",
       "rattle_impl_ref": null,
       "required_obligations": [
         "constant_spec_and_export_consistency",
         "public_export_and_consumer_refinement"
       ],
-      "reviewed_spec": false,
-      "spec_ref": "verification/constants_spec.json"
+      "reviewed_spec": true,
+      "spec_ref": "verification/guiconsts-contract.md"
     },
     "HISTCMP_BHATTACHARYYA": {
       "audit_notes": "Finite image selector specialization over symbolic arguments. Consumer algorithm correctness remains separate.",
@@ -2946,50 +2946,50 @@
       "spec_ref": "verification/records-contract.md"
     },
     "LINE_8": {
-      "audit_notes": "Value, type and export consistency tested. Formal refinement of export and consumer mappings remains open.",
+      "audit_notes": "GUI property/button, drawing line/font, and GrabCut constant consumer dispatch verified with dedicated mutation.",
       "backend": "none",
       "baseline_group": "C_constant",
       "ci_status": "pending",
-      "complete_path_inventory": false,
+      "complete_path_inventory": true,
       "id": "SYM-122",
       "kernel_level": "L0",
       "kind": "constant",
-      "missing_obligations": [
-        "public_export_and_consumer_refinement"
+      "missing_obligations": [],
+      "negative_controls": [
+        "misroute_line_8"
       ],
-      "negative_controls": [],
-      "public_api_level": "L0",
+      "public_api_level": "L4",
       "python_module": "rattlecv",
       "rattle_impl_ref": null,
       "required_obligations": [
         "constant_spec_and_export_consistency",
         "public_export_and_consumer_refinement"
       ],
-      "reviewed_spec": false,
-      "spec_ref": "verification/constants_spec.json"
+      "reviewed_spec": true,
+      "spec_ref": "verification/guiconsts-contract.md"
     },
     "LINE_AA": {
-      "audit_notes": "Value, type and export consistency tested. Formal refinement of export and consumer mappings remains open.",
+      "audit_notes": "GUI property/button, drawing line/font, and GrabCut constant consumer dispatch verified with dedicated mutation.",
       "backend": "none",
       "baseline_group": "C_constant",
       "ci_status": "pending",
-      "complete_path_inventory": false,
+      "complete_path_inventory": true,
       "id": "SYM-123",
       "kernel_level": "L0",
       "kind": "constant",
-      "missing_obligations": [
-        "public_export_and_consumer_refinement"
+      "missing_obligations": [],
+      "negative_controls": [
+        "misroute_line_aa"
       ],
-      "negative_controls": [],
-      "public_api_level": "L0",
+      "public_api_level": "L4",
       "python_module": "rattlecv",
       "rattle_impl_ref": null,
       "required_obligations": [
         "constant_spec_and_export_consistency",
         "public_export_and_consumer_refinement"
       ],
-      "reviewed_spec": false,
-      "spec_ref": "verification/constants_spec.json"
+      "reviewed_spec": true,
+      "spec_ref": "verification/guiconsts-contract.md"
     },
     "LMEDS": {
       "audit_notes": "Border/template/contour/warp/estimator/version constant value, export binding and consumer dispatch verified with dedicated misroute mutation.",
@@ -3613,26 +3613,30 @@
       "spec_ref": "verification/records-contract.md"
     },
     "PipelineInspector": {
-      "audit_notes": "Pending Phase 1-7 formal audit and proof.",
+      "audit_notes": "Reproducible case bundle SHA-256/path-guard, PipelineInspector lifecycle, and QOI ring-buffer capture contracts verified with runtime checks and mutations.",
       "backend": "python",
       "baseline_group": "C_class",
       "ci_status": "pending",
-      "complete_path_inventory": false,
+      "complete_path_inventory": true,
       "id": "SYM-149",
       "kernel_level": "L0",
       "kind": "class",
-      "missing_obligations": [
-        "public_contract_spec_and_verification"
+      "missing_obligations": [],
+      "negative_controls": [
+        "suppress_exception",
+        "alias_steps_summary"
       ],
-      "negative_controls": [],
-      "public_api_level": "L0",
+      "public_api_level": "L4",
       "python_module": "rattlecv._debug",
       "rattle_impl_ref": null,
       "required_obligations": [
-        "public_contract_spec_and_verification"
+        "construction",
+        "state_invariants",
+        "failure_state",
+        "lifecycle"
       ],
-      "reviewed_spec": false,
-      "spec_ref": null
+      "reviewed_spec": true,
+      "spec_ref": "verification/debugcore-contract.md"
     },
     "QRCodeDetector": {
       "audit_notes": "Pending Phase 1-7 formal audit and proof.",
@@ -3657,50 +3661,50 @@
       "spec_ref": null
     },
     "QT_CHECKBOX": {
-      "audit_notes": "Value, type and export consistency tested. Formal refinement of export and consumer mappings remains open.",
+      "audit_notes": "GUI property/button, drawing line/font, and GrabCut constant consumer dispatch verified with dedicated mutation.",
       "backend": "none",
       "baseline_group": "C_constant",
       "ci_status": "pending",
-      "complete_path_inventory": false,
+      "complete_path_inventory": true,
       "id": "SYM-151",
       "kernel_level": "L0",
       "kind": "constant",
-      "missing_obligations": [
-        "public_export_and_consumer_refinement"
+      "missing_obligations": [],
+      "negative_controls": [
+        "misroute_qt_checkbox"
       ],
-      "negative_controls": [],
-      "public_api_level": "L0",
+      "public_api_level": "L4",
       "python_module": "rattlecv",
       "rattle_impl_ref": null,
       "required_obligations": [
         "constant_spec_and_export_consistency",
         "public_export_and_consumer_refinement"
       ],
-      "reviewed_spec": false,
-      "spec_ref": "verification/constants_spec.json"
+      "reviewed_spec": true,
+      "spec_ref": "verification/guiconsts-contract.md"
     },
     "QT_PUSH_BUTTON": {
-      "audit_notes": "Value, type and export consistency tested. Formal refinement of export and consumer mappings remains open.",
+      "audit_notes": "GUI property/button, drawing line/font, and GrabCut constant consumer dispatch verified with dedicated mutation.",
       "backend": "none",
       "baseline_group": "C_constant",
       "ci_status": "pending",
-      "complete_path_inventory": false,
+      "complete_path_inventory": true,
       "id": "SYM-152",
       "kernel_level": "L0",
       "kind": "constant",
-      "missing_obligations": [
-        "public_export_and_consumer_refinement"
+      "missing_obligations": [],
+      "negative_controls": [
+        "misroute_qt_push_button"
       ],
-      "negative_controls": [],
-      "public_api_level": "L0",
+      "public_api_level": "L4",
       "python_module": "rattlecv",
       "rattle_impl_ref": null,
       "required_obligations": [
         "constant_spec_and_export_consistency",
         "public_export_and_consumer_refinement"
       ],
-      "reviewed_spec": false,
-      "spec_ref": "verification/constants_spec.json"
+      "reviewed_spec": true,
+      "spec_ref": "verification/guiconsts-contract.md"
     },
     "RANSAC": {
       "audit_notes": "Border/template/contour/warp/estimator/version constant value, export binding and consumer dispatch verified with dedicated misroute mutation.",
@@ -4604,73 +4608,73 @@
       "spec_ref": "verification/constants_spec.json"
     },
     "WND_PROP_ASPECT_RATIO": {
-      "audit_notes": "Value, type and export consistency tested. Formal refinement of export and consumer mappings remains open.",
+      "audit_notes": "GUI property/button, drawing line/font, and GrabCut constant consumer dispatch verified with dedicated mutation.",
       "backend": "none",
       "baseline_group": "C_constant",
       "ci_status": "pending",
-      "complete_path_inventory": false,
+      "complete_path_inventory": true,
       "id": "SYM-190",
       "kernel_level": "L0",
       "kind": "constant",
-      "missing_obligations": [
-        "public_export_and_consumer_refinement"
+      "missing_obligations": [],
+      "negative_controls": [
+        "misroute_wnd_prop_aspect_ratio"
       ],
-      "negative_controls": [],
-      "public_api_level": "L0",
+      "public_api_level": "L4",
       "python_module": "rattlecv",
       "rattle_impl_ref": null,
       "required_obligations": [
         "constant_spec_and_export_consistency",
         "public_export_and_consumer_refinement"
       ],
-      "reviewed_spec": false,
-      "spec_ref": "verification/constants_spec.json"
+      "reviewed_spec": true,
+      "spec_ref": "verification/guiconsts-contract.md"
     },
     "WND_PROP_AUTOSIZE": {
-      "audit_notes": "Value, type and export consistency tested. Formal refinement of export and consumer mappings remains open.",
+      "audit_notes": "GUI property/button, drawing line/font, and GrabCut constant consumer dispatch verified with dedicated mutation.",
       "backend": "none",
       "baseline_group": "C_constant",
       "ci_status": "pending",
-      "complete_path_inventory": false,
+      "complete_path_inventory": true,
       "id": "SYM-191",
       "kernel_level": "L0",
       "kind": "constant",
-      "missing_obligations": [
-        "public_export_and_consumer_refinement"
+      "missing_obligations": [],
+      "negative_controls": [
+        "misroute_wnd_prop_autosize"
       ],
-      "negative_controls": [],
-      "public_api_level": "L0",
+      "public_api_level": "L4",
       "python_module": "rattlecv",
       "rattle_impl_ref": null,
       "required_obligations": [
         "constant_spec_and_export_consistency",
         "public_export_and_consumer_refinement"
       ],
-      "reviewed_spec": false,
-      "spec_ref": "verification/constants_spec.json"
+      "reviewed_spec": true,
+      "spec_ref": "verification/guiconsts-contract.md"
     },
     "WND_PROP_FULLSCREEN": {
-      "audit_notes": "Value, type and export consistency tested. Formal refinement of export and consumer mappings remains open.",
+      "audit_notes": "GUI property/button, drawing line/font, and GrabCut constant consumer dispatch verified with dedicated mutation.",
       "backend": "none",
       "baseline_group": "C_constant",
       "ci_status": "pending",
-      "complete_path_inventory": false,
+      "complete_path_inventory": true,
       "id": "SYM-192",
       "kernel_level": "L0",
       "kind": "constant",
-      "missing_obligations": [
-        "public_export_and_consumer_refinement"
+      "missing_obligations": [],
+      "negative_controls": [
+        "misroute_wnd_prop_fullscreen"
       ],
-      "negative_controls": [],
-      "public_api_level": "L0",
+      "public_api_level": "L4",
       "python_module": "rattlecv",
       "rattle_impl_ref": null,
       "required_obligations": [
         "constant_spec_and_export_consistency",
         "public_export_and_consumer_refinement"
       ],
-      "reviewed_spec": false,
-      "spec_ref": "verification/constants_spec.json"
+      "reviewed_spec": true,
+      "spec_ref": "verification/guiconsts-contract.md"
     },
     "WND_PROP_TOPMOST": {
       "audit_notes": "Value, type and export consistency tested. Formal refinement of export and consumer mappings remains open.",
@@ -4696,27 +4700,27 @@
       "spec_ref": "verification/constants_spec.json"
     },
     "WND_PROP_VISIBLE": {
-      "audit_notes": "Value, type and export consistency tested. Formal refinement of export and consumer mappings remains open.",
+      "audit_notes": "GUI property/button, drawing line/font, and GrabCut constant consumer dispatch verified with dedicated mutation.",
       "backend": "none",
       "baseline_group": "C_constant",
       "ci_status": "pending",
-      "complete_path_inventory": false,
+      "complete_path_inventory": true,
       "id": "SYM-194",
       "kernel_level": "L0",
       "kind": "constant",
-      "missing_obligations": [
-        "public_export_and_consumer_refinement"
+      "missing_obligations": [],
+      "negative_controls": [
+        "misroute_wnd_prop_visible"
       ],
-      "negative_controls": [],
-      "public_api_level": "L0",
+      "public_api_level": "L4",
       "python_module": "rattlecv",
       "rattle_impl_ref": null,
       "required_obligations": [
         "constant_spec_and_export_consistency",
         "public_export_and_consumer_refinement"
       ],
-      "reviewed_spec": false,
-      "spec_ref": "verification/constants_spec.json"
+      "reviewed_spec": true,
+      "spec_ref": "verification/guiconsts-contract.md"
     },
     "Worker": {
       "audit_notes": "Pending Phase 1-7 formal audit and proof.",
@@ -5954,26 +5958,26 @@
       "spec_ref": null
     },
     "capture_on": {
-      "audit_notes": "Pending Phase 1-7 formal audit and proof.",
+      "audit_notes": "Reproducible case bundle SHA-256/path-guard, PipelineInspector lifecycle, and QOI ring-buffer capture contracts verified with runtime checks and mutations.",
       "backend": "python",
       "baseline_group": "C_debug",
       "ci_status": "pending",
-      "complete_path_inventory": false,
+      "complete_path_inventory": true,
       "id": "SYM-238",
       "kernel_level": "L0",
       "kind": "debug",
-      "missing_obligations": [
-        "public_contract_spec_and_verification"
+      "missing_obligations": [],
+      "negative_controls": [
+        "drop_bool_condition"
       ],
-      "negative_controls": [],
-      "public_api_level": "L0",
+      "public_api_level": "L4",
       "python_module": "rattlecv._debug",
       "rattle_impl_ref": null,
       "required_obligations": [
         "public_contract_spec_and_verification"
       ],
-      "reviewed_spec": false,
-      "spec_ref": null
+      "reviewed_spec": true,
+      "spec_ref": "verification/debugcore-contract.md"
     },
     "cart_to_polar": {
       "audit_notes": "Pending Phase 1-7 formal audit and proof.",
@@ -6790,26 +6794,26 @@
       "spec_ref": null
     },
     "create_button": {
-      "audit_notes": "Pending Phase 1-7 formal audit and proof.",
+      "audit_notes": "GUI local state-machine and cvgui/extra_cli wire-protocol contract verified with dedicated mutation.",
       "backend": "cvgui",
       "baseline_group": "C_gui",
       "ci_status": "pending",
-      "complete_path_inventory": false,
+      "complete_path_inventory": true,
       "id": "SYM-268",
       "kernel_level": "L2",
       "kind": "gui",
-      "missing_obligations": [
-        "public_contract_spec_and_verification"
+      "missing_obligations": [],
+      "negative_controls": [
+        "wrong_create_button_contract"
       ],
-      "negative_controls": [],
-      "public_api_level": "L0",
+      "public_api_level": "L4",
       "python_module": "rattlecv._gui",
       "rattle_impl_ref": null,
       "required_obligations": [
         "public_contract_spec_and_verification"
       ],
-      "reviewed_spec": false,
-      "spec_ref": null
+      "reviewed_spec": true,
+      "spec_ref": "verification/guiwire-contract.md"
     },
     "create_hanning_window": {
       "audit_notes": "Separable window, Gabor kernel, elliptic polyline, polygon convexity, convexity defects, ArUco marker rendering and rectangle clustering conditional on NumPy primitives.",
@@ -6979,26 +6983,26 @@
       "spec_ref": null
     },
     "create_trackbar": {
-      "audit_notes": "Pending Phase 1-7 formal audit and proof.",
+      "audit_notes": "GUI local state-machine and cvgui/extra_cli wire-protocol contract verified with dedicated mutation.",
       "backend": "cvgui",
       "baseline_group": "C_gui",
       "ci_status": "pending",
-      "complete_path_inventory": false,
+      "complete_path_inventory": true,
       "id": "SYM-275",
       "kernel_level": "L2",
       "kind": "gui",
-      "missing_obligations": [
-        "public_contract_spec_and_verification"
+      "missing_obligations": [],
+      "negative_controls": [
+        "wrong_create_trackbar_contract"
       ],
-      "negative_controls": [],
-      "public_api_level": "L0",
+      "public_api_level": "L4",
       "python_module": "rattlecv._gui",
       "rattle_impl_ref": null,
       "required_obligations": [
         "public_contract_spec_and_verification"
       ],
-      "reviewed_spec": false,
-      "spec_ref": null
+      "reviewed_spec": true,
+      "spec_ref": "verification/guiwire-contract.md"
     },
     "crop_roi": {
       "audit_notes": "Byte and word planes, interleaved channels, explicit frame decoding and universal index mapping. See planes-contract.md for stride and transport scope.",
@@ -7418,48 +7422,48 @@
       "spec_ref": null
     },
     "destroy_all_windows": {
-      "audit_notes": "Pending Phase 1-7 formal audit and proof.",
+      "audit_notes": "GUI local state-machine and cvgui/extra_cli wire-protocol contract verified with dedicated mutation.",
       "backend": "cvgui",
       "baseline_group": "C_gui",
       "ci_status": "pending",
-      "complete_path_inventory": false,
+      "complete_path_inventory": true,
       "id": "SYM-291",
       "kernel_level": "L2",
       "kind": "gui",
-      "missing_obligations": [
-        "public_contract_spec_and_verification"
+      "missing_obligations": [],
+      "negative_controls": [
+        "wrong_destroy_all_windows_contract"
       ],
-      "negative_controls": [],
-      "public_api_level": "L0",
+      "public_api_level": "L4",
       "python_module": "rattlecv._gui",
       "rattle_impl_ref": null,
       "required_obligations": [
         "public_contract_spec_and_verification"
       ],
-      "reviewed_spec": false,
-      "spec_ref": null
+      "reviewed_spec": true,
+      "spec_ref": "verification/guiwire-contract.md"
     },
     "destroy_window": {
-      "audit_notes": "Pending Phase 1-7 formal audit and proof.",
+      "audit_notes": "GUI local state-machine and cvgui/extra_cli wire-protocol contract verified with dedicated mutation.",
       "backend": "cvgui",
       "baseline_group": "C_gui",
       "ci_status": "pending",
-      "complete_path_inventory": false,
+      "complete_path_inventory": true,
       "id": "SYM-292",
       "kernel_level": "L2",
       "kind": "gui",
-      "missing_obligations": [
-        "public_contract_spec_and_verification"
+      "missing_obligations": [],
+      "negative_controls": [
+        "wrong_destroy_window_contract"
       ],
-      "negative_controls": [],
-      "public_api_level": "L0",
+      "public_api_level": "L4",
       "python_module": "rattlecv._gui",
       "rattle_impl_ref": null,
       "required_obligations": [
         "public_contract_spec_and_verification"
       ],
-      "reviewed_spec": false,
-      "spec_ref": null
+      "reviewed_spec": true,
+      "spec_ref": "verification/guiwire-contract.md"
     },
     "detail_enhance": {
       "audit_notes": "Pending Phase 1-7 formal audit and proof.",
@@ -7719,48 +7723,48 @@
       "spec_ref": "metrics/specs/Lib.antt::diou_gt"
     },
     "display_overlay": {
-      "audit_notes": "Pending Phase 1-7 formal audit and proof.",
+      "audit_notes": "GUI local state-machine and cvgui/extra_cli wire-protocol contract verified with dedicated mutation.",
       "backend": "cvgui",
       "baseline_group": "C_gui",
       "ci_status": "pending",
-      "complete_path_inventory": false,
+      "complete_path_inventory": true,
       "id": "SYM-302",
       "kernel_level": "L2",
       "kind": "gui",
-      "missing_obligations": [
-        "public_contract_spec_and_verification"
+      "missing_obligations": [],
+      "negative_controls": [
+        "wrong_display_overlay_contract"
       ],
-      "negative_controls": [],
-      "public_api_level": "L0",
+      "public_api_level": "L4",
       "python_module": "rattlecv._gui",
       "rattle_impl_ref": null,
       "required_obligations": [
         "public_contract_spec_and_verification"
       ],
-      "reviewed_spec": false,
-      "spec_ref": null
+      "reviewed_spec": true,
+      "spec_ref": "verification/guiwire-contract.md"
     },
     "display_status_bar": {
-      "audit_notes": "Pending Phase 1-7 formal audit and proof.",
+      "audit_notes": "GUI local state-machine and cvgui/extra_cli wire-protocol contract verified with dedicated mutation.",
       "backend": "cvgui",
       "baseline_group": "C_gui",
       "ci_status": "pending",
-      "complete_path_inventory": false,
+      "complete_path_inventory": true,
       "id": "SYM-303",
       "kernel_level": "L2",
       "kind": "gui",
-      "missing_obligations": [
-        "public_contract_spec_and_verification"
+      "missing_obligations": [],
+      "negative_controls": [
+        "wrong_display_status_bar_contract"
       ],
-      "negative_controls": [],
-      "public_api_level": "L0",
+      "public_api_level": "L4",
       "python_module": "rattlecv._gui",
       "rattle_impl_ref": null,
       "required_obligations": [
         "public_contract_spec_and_verification"
       ],
-      "reviewed_spec": false,
-      "spec_ref": null
+      "reviewed_spec": true,
+      "spec_ref": "verification/guiwire-contract.md"
     },
     "distance_transform": {
       "audit_notes": "Pending Phase 1-7 formal audit and proof.",
@@ -8212,26 +8216,26 @@
       "spec_ref": "verification/signalgeom-contract.md"
     },
     "enable_history": {
-      "audit_notes": "Pending Phase 1-7 formal audit and proof.",
+      "audit_notes": "GUI local state-machine and cvgui/extra_cli wire-protocol contract verified with dedicated mutation.",
       "backend": "cvgui",
       "baseline_group": "C_gui",
       "ci_status": "pending",
-      "complete_path_inventory": false,
+      "complete_path_inventory": true,
       "id": "SYM-320",
       "kernel_level": "L2",
       "kind": "gui",
-      "missing_obligations": [
-        "public_contract_spec_and_verification"
+      "missing_obligations": [],
+      "negative_controls": [
+        "wrong_enable_history_contract"
       ],
-      "negative_controls": [],
-      "public_api_level": "L0",
+      "public_api_level": "L4",
       "python_module": "rattlecv._gui",
       "rattle_impl_ref": null,
       "required_obligations": [
         "public_contract_spec_and_verification"
       ],
-      "reviewed_spec": false,
-      "spec_ref": null
+      "reviewed_spec": true,
+      "spec_ref": "verification/guiwire-contract.md"
     },
     "encode": {
       "audit_notes": "Python command selection or request serialization only. No detector or worker correctness implied.",
@@ -8685,26 +8689,26 @@
       "spec_ref": null
     },
     "export_case": {
-      "audit_notes": "Pending Phase 1-7 formal audit and proof.",
+      "audit_notes": "Reproducible case bundle SHA-256/path-guard, PipelineInspector lifecycle, and QOI ring-buffer capture contracts verified with runtime checks and mutations.",
       "backend": "python",
       "baseline_group": "C_debug",
       "ci_status": "pending",
-      "complete_path_inventory": false,
+      "complete_path_inventory": true,
       "id": "SYM-337",
       "kernel_level": "L0",
       "kind": "debug",
-      "missing_obligations": [
-        "public_contract_spec_and_verification"
+      "missing_obligations": [],
+      "negative_controls": [
+        "allow_pickle_export"
       ],
-      "negative_controls": [],
-      "public_api_level": "L0",
+      "public_api_level": "L4",
       "python_module": "rattlecv._debug",
       "rattle_impl_ref": null,
       "required_obligations": [
         "public_contract_spec_and_verification"
       ],
-      "reviewed_spec": false,
-      "spec_ref": null
+      "reviewed_spec": true,
+      "spec_ref": "verification/debugcore-contract.md"
     },
     "extract_channel": {
       "audit_notes": "HW/HWC coordinate maps, dtype and alias behavior conditional on NumPy primitives.",
@@ -10375,26 +10379,26 @@
       "spec_ref": null
     },
     "imshow": {
-      "audit_notes": "Pending Phase 1-7 formal audit and proof.",
+      "audit_notes": "GUI local state-machine and cvgui/extra_cli wire-protocol contract verified with dedicated mutation.",
       "backend": "cvgui",
       "baseline_group": "C_gui",
       "ci_status": "pending",
-      "complete_path_inventory": false,
+      "complete_path_inventory": true,
       "id": "SYM-398",
       "kernel_level": "L2",
       "kind": "gui",
-      "missing_obligations": [
-        "public_contract_spec_and_verification"
+      "missing_obligations": [],
+      "negative_controls": [
+        "wrong_imshow_contract"
       ],
-      "negative_controls": [],
-      "public_api_level": "L0",
+      "public_api_level": "L4",
       "python_module": "rattlecv._gui",
       "rattle_impl_ref": null,
       "required_obligations": [
         "public_contract_spec_and_verification"
       ],
-      "reviewed_spec": false,
-      "spec_ref": null
+      "reviewed_spec": true,
+      "spec_ref": "verification/guiwire-contract.md"
     },
     "imwrite": {
       "audit_notes": "Pending Phase 1-7 formal audit and proof.",
@@ -10894,26 +10898,26 @@
       "spec_ref": "verification/registry-contract.md"
     },
     "load_window_parameters": {
-      "audit_notes": "Pending Phase 1-7 formal audit and proof.",
+      "audit_notes": "GUI local state-machine and cvgui/extra_cli wire-protocol contract verified with dedicated mutation.",
       "backend": "cvgui",
       "baseline_group": "C_gui",
       "ci_status": "pending",
-      "complete_path_inventory": false,
+      "complete_path_inventory": true,
       "id": "SYM-417",
       "kernel_level": "L2",
       "kind": "gui",
-      "missing_obligations": [
-        "public_contract_spec_and_verification"
+      "missing_obligations": [],
+      "negative_controls": [
+        "wrong_load_window_parameters_contract"
       ],
-      "negative_controls": [],
-      "public_api_level": "L0",
+      "public_api_level": "L4",
       "python_module": "rattlecv._gui",
       "rattle_impl_ref": null,
       "required_obligations": [
         "public_contract_spec_and_verification"
       ],
-      "reviewed_spec": false,
-      "spec_ref": null
+      "reviewed_spec": true,
+      "spec_ref": "verification/guiwire-contract.md"
     },
     "log": {
       "audit_notes": "Pending Phase 1-7 formal audit and proof.",
@@ -11511,26 +11515,26 @@
       "spec_ref": null
     },
     "move_window": {
-      "audit_notes": "Pending Phase 1-7 formal audit and proof.",
+      "audit_notes": "GUI local state-machine and cvgui/extra_cli wire-protocol contract verified with dedicated mutation.",
       "backend": "cvgui",
       "baseline_group": "C_gui",
       "ci_status": "pending",
-      "complete_path_inventory": false,
+      "complete_path_inventory": true,
       "id": "SYM-439",
       "kernel_level": "L2",
       "kind": "gui",
-      "missing_obligations": [
-        "public_contract_spec_and_verification"
+      "missing_obligations": [],
+      "negative_controls": [
+        "wrong_move_window_contract"
       ],
-      "negative_controls": [],
-      "public_api_level": "L0",
+      "public_api_level": "L4",
       "python_module": "rattlecv._gui",
       "rattle_impl_ref": null,
       "required_obligations": [
         "public_contract_spec_and_verification"
       ],
-      "reviewed_spec": false,
-      "spec_ref": null
+      "reviewed_spec": true,
+      "spec_ref": "verification/guiwire-contract.md"
     },
     "msrcr_retinex": {
       "audit_notes": "Pending Phase 1-7 formal audit and proof.",
@@ -11647,26 +11651,26 @@
       "spec_ref": "vision/specs/Lib.antt::arith_sample"
     },
     "named_window": {
-      "audit_notes": "Pending Phase 1-7 formal audit and proof.",
+      "audit_notes": "GUI local state-machine and cvgui/extra_cli wire-protocol contract verified with dedicated mutation.",
       "backend": "cvgui",
       "baseline_group": "C_gui",
       "ci_status": "pending",
-      "complete_path_inventory": false,
+      "complete_path_inventory": true,
       "id": "SYM-444",
       "kernel_level": "L2",
       "kind": "gui",
-      "missing_obligations": [
-        "public_contract_spec_and_verification"
+      "missing_obligations": [],
+      "negative_controls": [
+        "wrong_named_window_contract"
       ],
-      "negative_controls": [],
-      "public_api_level": "L0",
+      "public_api_level": "L4",
       "python_module": "rattlecv._gui",
       "rattle_impl_ref": null,
       "required_obligations": [
         "public_contract_spec_and_verification"
       ],
-      "reviewed_spec": false,
-      "spec_ref": null
+      "reviewed_spec": true,
+      "spec_ref": "verification/guiwire-contract.md"
     },
     "nms": {
       "audit_notes": "Single frame, stable class-aware suppression and original indices via subprocess and serialized Worker.",
@@ -12264,26 +12268,26 @@
       "spec_ref": null
     },
     "pipeline": {
-      "audit_notes": "Pending Phase 1-7 formal audit and proof.",
+      "audit_notes": "Reproducible case bundle SHA-256/path-guard, PipelineInspector lifecycle, and QOI ring-buffer capture contracts verified with runtime checks and mutations.",
       "backend": "python",
       "baseline_group": "C_debug",
       "ci_status": "pending",
-      "complete_path_inventory": false,
+      "complete_path_inventory": true,
       "id": "SYM-466",
       "kernel_level": "L0",
       "kind": "debug",
-      "missing_obligations": [
-        "public_contract_spec_and_verification"
+      "missing_obligations": [],
+      "negative_controls": [
+        "wrong_pipeline_factory"
       ],
-      "negative_controls": [],
-      "public_api_level": "L0",
+      "public_api_level": "L4",
       "python_module": "rattlecv._debug",
       "rattle_impl_ref": null,
       "required_obligations": [
         "public_contract_spec_and_verification"
       ],
-      "reviewed_spec": false,
-      "spec_ref": null
+      "reviewed_spec": true,
+      "spec_ref": "verification/debugcore-contract.md"
     },
     "pixel_max": {
       "audit_notes": "Byte, masked, broadcast and signed Q8 semantics with typed output conversion.",
@@ -12875,26 +12879,26 @@
       "spec_ref": "vision/specs/Lib.antt::Pixels"
     },
     "resize_window": {
-      "audit_notes": "Pending Phase 1-7 formal audit and proof.",
+      "audit_notes": "GUI local state-machine and cvgui/extra_cli wire-protocol contract verified with dedicated mutation.",
       "backend": "cvgui",
       "baseline_group": "C_gui",
       "ci_status": "pending",
-      "complete_path_inventory": false,
+      "complete_path_inventory": true,
       "id": "SYM-488",
       "kernel_level": "L2",
       "kind": "gui",
-      "missing_obligations": [
-        "public_contract_spec_and_verification"
+      "missing_obligations": [],
+      "negative_controls": [
+        "wrong_resize_window_contract"
       ],
-      "negative_controls": [],
-      "public_api_level": "L0",
+      "public_api_level": "L4",
       "python_module": "rattlecv._gui",
       "rattle_impl_ref": null,
       "required_obligations": [
         "public_contract_spec_and_verification"
       ],
-      "reviewed_spec": false,
-      "spec_ref": null
+      "reviewed_spec": true,
+      "spec_ref": "verification/guiwire-contract.md"
     },
     "rgb_to_gray": {
       "audit_notes": "Byte stream op 10, header worker route and shared-memory inner 10 all reach rgb_to_gray_image. BT.601 fixed-point luma. See gray-contract.md for the three transports and their assumptions.",
@@ -13235,48 +13239,48 @@
       "spec_ref": null
     },
     "select_roi": {
-      "audit_notes": "Pending Phase 1-7 formal audit and proof.",
+      "audit_notes": "GUI local state-machine and cvgui/extra_cli wire-protocol contract verified with dedicated mutation.",
       "backend": "cvgui",
       "baseline_group": "C_gui",
       "ci_status": "pending",
-      "complete_path_inventory": false,
+      "complete_path_inventory": true,
       "id": "SYM-501",
       "kernel_level": "L2",
       "kind": "gui",
-      "missing_obligations": [
-        "public_contract_spec_and_verification"
+      "missing_obligations": [],
+      "negative_controls": [
+        "wrong_select_roi_contract"
       ],
-      "negative_controls": [],
-      "public_api_level": "L0",
+      "public_api_level": "L4",
       "python_module": "rattlecv._gui",
       "rattle_impl_ref": null,
       "required_obligations": [
         "public_contract_spec_and_verification"
       ],
-      "reviewed_spec": false,
-      "spec_ref": null
+      "reviewed_spec": true,
+      "spec_ref": "verification/guiwire-contract.md"
     },
     "select_rois": {
-      "audit_notes": "Pending Phase 1-7 formal audit and proof.",
+      "audit_notes": "GUI local state-machine and cvgui/extra_cli wire-protocol contract verified with dedicated mutation.",
       "backend": "cvgui",
       "baseline_group": "C_gui",
       "ci_status": "pending",
-      "complete_path_inventory": false,
+      "complete_path_inventory": true,
       "id": "SYM-502",
       "kernel_level": "L2",
       "kind": "gui",
-      "missing_obligations": [
-        "public_contract_spec_and_verification"
+      "missing_obligations": [],
+      "negative_controls": [
+        "wrong_select_rois_contract"
       ],
-      "negative_controls": [],
-      "public_api_level": "L0",
+      "public_api_level": "L4",
       "python_module": "rattlecv._gui",
       "rattle_impl_ref": null,
       "required_obligations": [
         "public_contract_spec_and_verification"
       ],
-      "reviewed_spec": false,
-      "spec_ref": null
+      "reviewed_spec": true,
+      "spec_ref": "verification/guiwire-contract.md"
     },
     "sep_filter_2d": {
       "audit_notes": "Pending Phase 1-7 formal audit and proof.",
@@ -13307,48 +13311,48 @@
       "spec_ref": null
     },
     "serve": {
-      "audit_notes": "Pending Phase 1-7 formal audit and proof.",
+      "audit_notes": "GUI local state-machine and cvgui/extra_cli wire-protocol contract verified with dedicated mutation.",
       "backend": "cvgui",
       "baseline_group": "C_gui",
       "ci_status": "pending",
-      "complete_path_inventory": false,
+      "complete_path_inventory": true,
       "id": "SYM-504",
       "kernel_level": "L2",
       "kind": "gui",
-      "missing_obligations": [
-        "public_contract_spec_and_verification"
+      "missing_obligations": [],
+      "negative_controls": [
+        "wrong_serve_contract"
       ],
-      "negative_controls": [],
-      "public_api_level": "L0",
+      "public_api_level": "L4",
       "python_module": "rattlecv._gui",
       "rattle_impl_ref": null,
       "required_obligations": [
         "public_contract_spec_and_verification"
       ],
-      "reviewed_spec": false,
-      "spec_ref": null
+      "reviewed_spec": true,
+      "spec_ref": "verification/guiwire-contract.md"
     },
     "set_inspect": {
-      "audit_notes": "Pending Phase 1-7 formal audit and proof.",
+      "audit_notes": "GUI local state-machine and cvgui/extra_cli wire-protocol contract verified with dedicated mutation.",
       "backend": "cvgui",
       "baseline_group": "C_gui",
       "ci_status": "pending",
-      "complete_path_inventory": false,
+      "complete_path_inventory": true,
       "id": "SYM-505",
       "kernel_level": "L2",
       "kind": "gui",
-      "missing_obligations": [
-        "public_contract_spec_and_verification"
+      "missing_obligations": [],
+      "negative_controls": [
+        "wrong_set_inspect_contract"
       ],
-      "negative_controls": [],
-      "public_api_level": "L0",
+      "public_api_level": "L4",
       "python_module": "rattlecv._gui",
       "rattle_impl_ref": null,
       "required_obligations": [
         "public_contract_spec_and_verification"
       ],
-      "reviewed_spec": false,
-      "spec_ref": null
+      "reviewed_spec": true,
+      "spec_ref": "verification/guiwire-contract.md"
     },
     "set_mouse_callback": {
       "audit_notes": "Local Python GUI mirror operation only. See gui-contract.md for the observable transition, synchronization and trusted base.",
@@ -13375,114 +13379,114 @@
       "spec_ref": "verification/gui-contract.md"
     },
     "set_trackbar_max": {
-      "audit_notes": "Pending Phase 1-7 formal audit and proof.",
+      "audit_notes": "GUI local state-machine and cvgui/extra_cli wire-protocol contract verified with dedicated mutation.",
       "backend": "cvgui",
       "baseline_group": "C_gui",
       "ci_status": "pending",
-      "complete_path_inventory": false,
+      "complete_path_inventory": true,
       "id": "SYM-507",
       "kernel_level": "L2",
       "kind": "gui",
-      "missing_obligations": [
-        "public_contract_spec_and_verification"
+      "missing_obligations": [],
+      "negative_controls": [
+        "wrong_set_trackbar_max_contract"
       ],
-      "negative_controls": [],
-      "public_api_level": "L0",
+      "public_api_level": "L4",
       "python_module": "rattlecv._gui",
       "rattle_impl_ref": null,
       "required_obligations": [
         "public_contract_spec_and_verification"
       ],
-      "reviewed_spec": false,
-      "spec_ref": null
+      "reviewed_spec": true,
+      "spec_ref": "verification/guiwire-contract.md"
     },
     "set_trackbar_min": {
-      "audit_notes": "Pending Phase 1-7 formal audit and proof.",
+      "audit_notes": "GUI local state-machine and cvgui/extra_cli wire-protocol contract verified with dedicated mutation.",
       "backend": "cvgui",
       "baseline_group": "C_gui",
       "ci_status": "pending",
-      "complete_path_inventory": false,
+      "complete_path_inventory": true,
       "id": "SYM-508",
       "kernel_level": "L2",
       "kind": "gui",
-      "missing_obligations": [
-        "public_contract_spec_and_verification"
+      "missing_obligations": [],
+      "negative_controls": [
+        "wrong_set_trackbar_min_contract"
       ],
-      "negative_controls": [],
-      "public_api_level": "L0",
+      "public_api_level": "L4",
       "python_module": "rattlecv._gui",
       "rattle_impl_ref": null,
       "required_obligations": [
         "public_contract_spec_and_verification"
       ],
-      "reviewed_spec": false,
-      "spec_ref": null
+      "reviewed_spec": true,
+      "spec_ref": "verification/guiwire-contract.md"
     },
     "set_trackbar_pos": {
-      "audit_notes": "Pending Phase 1-7 formal audit and proof.",
+      "audit_notes": "GUI local state-machine and cvgui/extra_cli wire-protocol contract verified with dedicated mutation.",
       "backend": "cvgui",
       "baseline_group": "C_gui",
       "ci_status": "pending",
-      "complete_path_inventory": false,
+      "complete_path_inventory": true,
       "id": "SYM-509",
       "kernel_level": "L2",
       "kind": "gui",
-      "missing_obligations": [
-        "public_contract_spec_and_verification"
+      "missing_obligations": [],
+      "negative_controls": [
+        "wrong_set_trackbar_pos_contract"
       ],
-      "negative_controls": [],
-      "public_api_level": "L0",
+      "public_api_level": "L4",
       "python_module": "rattlecv._gui",
       "rattle_impl_ref": null,
       "required_obligations": [
         "public_contract_spec_and_verification"
       ],
-      "reviewed_spec": false,
-      "spec_ref": null
+      "reviewed_spec": true,
+      "spec_ref": "verification/guiwire-contract.md"
     },
     "set_window_property": {
-      "audit_notes": "Pending Phase 1-7 formal audit and proof.",
+      "audit_notes": "GUI local state-machine and cvgui/extra_cli wire-protocol contract verified with dedicated mutation.",
       "backend": "cvgui",
       "baseline_group": "C_gui",
       "ci_status": "pending",
-      "complete_path_inventory": false,
+      "complete_path_inventory": true,
       "id": "SYM-510",
       "kernel_level": "L2",
       "kind": "gui",
-      "missing_obligations": [
-        "public_contract_spec_and_verification"
+      "missing_obligations": [],
+      "negative_controls": [
+        "wrong_set_window_property_contract"
       ],
-      "negative_controls": [],
-      "public_api_level": "L0",
+      "public_api_level": "L4",
       "python_module": "rattlecv._gui",
       "rattle_impl_ref": null,
       "required_obligations": [
         "public_contract_spec_and_verification"
       ],
-      "reviewed_spec": false,
-      "spec_ref": null
+      "reviewed_spec": true,
+      "spec_ref": "verification/guiwire-contract.md"
     },
     "set_window_title": {
-      "audit_notes": "Pending Phase 1-7 formal audit and proof.",
+      "audit_notes": "GUI local state-machine and cvgui/extra_cli wire-protocol contract verified with dedicated mutation.",
       "backend": "cvgui",
       "baseline_group": "C_gui",
       "ci_status": "pending",
-      "complete_path_inventory": false,
+      "complete_path_inventory": true,
       "id": "SYM-511",
       "kernel_level": "L2",
       "kind": "gui",
-      "missing_obligations": [
-        "public_contract_spec_and_verification"
+      "missing_obligations": [],
+      "negative_controls": [
+        "wrong_set_window_title_contract"
       ],
-      "negative_controls": [],
-      "public_api_level": "L0",
+      "public_api_level": "L4",
       "python_module": "rattlecv._gui",
       "rattle_impl_ref": null,
       "required_obligations": [
         "public_contract_spec_and_verification"
       ],
-      "reviewed_spec": false,
-      "spec_ref": null
+      "reviewed_spec": true,
+      "spec_ref": "verification/guiwire-contract.md"
     },
     "slic_superpixels": {
       "audit_notes": "Pending Phase 1-7 formal audit and proof.",
@@ -13825,26 +13829,26 @@
       "spec_ref": null
     },
     "start_window_thread": {
-      "audit_notes": "Pending Phase 1-7 formal audit and proof.",
+      "audit_notes": "GUI local state-machine and cvgui/extra_cli wire-protocol contract verified with dedicated mutation.",
       "backend": "cvgui",
       "baseline_group": "C_gui",
       "ci_status": "pending",
-      "complete_path_inventory": false,
+      "complete_path_inventory": true,
       "id": "SYM-524",
       "kernel_level": "L2",
       "kind": "gui",
-      "missing_obligations": [
-        "public_contract_spec_and_verification"
+      "missing_obligations": [],
+      "negative_controls": [
+        "wrong_start_window_thread_contract"
       ],
-      "negative_controls": [],
-      "public_api_level": "L0",
+      "public_api_level": "L4",
       "python_module": "rattlecv._gui",
       "rattle_impl_ref": null,
       "required_obligations": [
         "public_contract_spec_and_verification"
       ],
-      "reviewed_spec": false,
-      "spec_ref": null
+      "reviewed_spec": true,
+      "spec_ref": "verification/guiwire-contract.md"
     },
     "stereo_rectify": {
       "audit_notes": "Epipolar lines, pinhole intrinsics, RQ projection decomposition, 4-DOF similarity RANSAC and Bouguet stereo rectification conditional on NumPy linear algebra and RNG primitives.",
@@ -14039,26 +14043,26 @@
       "spec_ref": null
     },
     "term_show": {
-      "audit_notes": "Pending Phase 1-7 formal audit and proof.",
+      "audit_notes": "GUI local state-machine and cvgui/extra_cli wire-protocol contract verified with dedicated mutation.",
       "backend": "cvgui",
       "baseline_group": "C_gui",
       "ci_status": "pending",
-      "complete_path_inventory": false,
+      "complete_path_inventory": true,
       "id": "SYM-532",
       "kernel_level": "L2",
       "kind": "gui",
-      "missing_obligations": [
-        "public_contract_spec_and_verification"
+      "missing_obligations": [],
+      "negative_controls": [
+        "wrong_term_show_contract"
       ],
-      "negative_controls": [],
-      "public_api_level": "L0",
+      "public_api_level": "L4",
       "python_module": "rattlecv._gui",
       "rattle_impl_ref": null,
       "required_obligations": [
         "public_contract_spec_and_verification"
       ],
-      "reviewed_spec": false,
-      "spec_ref": null
+      "reviewed_spec": true,
+      "spec_ref": "verification/guiwire-contract.md"
     },
     "threshold": {
       "audit_notes": "Pending Phase 1-7 formal audit and proof.",
@@ -14313,26 +14317,26 @@
       "spec_ref": "verification/layout-contract.md"
     },
     "verify_case": {
-      "audit_notes": "Pending Phase 1-7 formal audit and proof.",
+      "audit_notes": "Reproducible case bundle SHA-256/path-guard, PipelineInspector lifecycle, and QOI ring-buffer capture contracts verified with runtime checks and mutations.",
       "backend": "python",
       "baseline_group": "C_debug",
       "ci_status": "pending",
-      "complete_path_inventory": false,
+      "complete_path_inventory": true,
       "id": "SYM-542",
       "kernel_level": "L0",
       "kind": "debug",
-      "missing_obligations": [
-        "public_contract_spec_and_verification"
+      "missing_obligations": [],
+      "negative_controls": [
+        "skip_symlink_check"
       ],
-      "negative_controls": [],
-      "public_api_level": "L0",
+      "public_api_level": "L4",
       "python_module": "rattlecv._debug",
       "rattle_impl_ref": null,
       "required_obligations": [
         "public_contract_spec_and_verification"
       ],
-      "reviewed_spec": false,
-      "spec_ref": null
+      "reviewed_spec": true,
+      "spec_ref": "verification/debugcore-contract.md"
     },
     "wait_key": {
       "audit_notes": "Local GUI operation under the documented queue and lock semantics. No browser delivery or scheduling guarantee.",

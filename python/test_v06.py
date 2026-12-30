@@ -2117,6 +2117,7 @@ if __name__ == "__main__":
     import runpy
     from pathlib import Path
     verification_dir = Path(__file__).resolve().parents[1] / "verification"
+    runpy.run_path(str(verification_dir / "debugcore_linux.py"))["run"]()
     runpy.run_path(str(verification_dir / "statskern_linux.py"))["run"]()
     runpy.run_path(str(verification_dir / "calibgeom_linux.py"))["run"]()
     runpy.run_path(str(verification_dir / "signalgeom_linux.py"))["run"]()

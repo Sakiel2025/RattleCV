@@ -227,12 +227,16 @@ def compute_coverage(rect42_digest=None) -> tuple[dict, list[str]]:
     import cvmodes_proof
     cvmodes_digest = cvmodes_proof.verify()
     print("CVMODES_PROOF selectors 23 23 " + cvmodes_digest)
+    import guiconsts_proof
+    guiconsts_digest = guiconsts_proof.verify()
+    print("GUICONSTS_PROOF selectors 14 14 " + guiconsts_digest)
     for backend, module, checksum in [
         ("dictionaries", dictionaries_proof, dictionaries_digest),
         ("morph", morph_proof, morph_digest),
         ("colors", colors_proof, colors_digest), ("imageopts", imageopts_proof, imageopts_digest),
         ("options", options_proof, options_digest), ("palette", palette_proof, palette_digest),
         ("imgflags", imgflags_proof, imgflags_digest), ("cvmodes", cvmodes_proof, cvmodes_digest),
+        ("guiconsts", guiconsts_proof, guiconsts_digest),
     ]:
         for symbol, labels in module.CONTROLS.items():
             if symbol in constant_contracts:
@@ -249,6 +253,12 @@ def compute_coverage(rect42_digest=None) -> tuple[dict, list[str]]:
     print("SCALAR_PROOF radix_suffix 3 6 " + scalar_digest)
     gui_digest = gui_proof.verify()
     print("GUI_PROOF local_state 4 " + gui_digest)
+    import guiwire_proof
+    guiwire_digest = guiwire_proof.verify()
+    print("GUIWIRE_PROOF wire_state 23 23 " + guiwire_digest)
+    import debugcore_proof
+    debugcore_digest = debugcore_proof.verify()
+    print("DEBUGCORE_PROOF debug_bundle 5 6 " + debugcore_digest)
     registry_proof.verify()
     registry_digest = registry_proof.fingerprint()
     print("REGISTRY_PROOF list_algorithms stable_filter 3 " + registry_digest)
@@ -454,6 +464,14 @@ def compute_coverage(rect42_digest=None) -> tuple[dict, list[str]]:
             elif name in gui_proof.CONTROLS:
                 contract, digest = "gui", gui_digest
                 controls = [gui_proof.CONTROLS[name]]
+            elif name in guiwire_proof.CONTROLS:
+                contract, digest = "guiwire", guiwire_digest
+                controls = guiwire_proof.CONTROLS[name]
+            elif name in debugcore_proof.CONTROLS:
+                contract, digest = "debugcore", debugcore_digest
+                controls = debugcore_proof.CONTROLS[name]
+                if name == "PipelineInspector":
+                    required = ["construction", "state_invariants", "failure_state", "lifecycle"]
             elif name == "list_algorithms":
                 contract, digest = "registry", registry_digest
                 controls = ["status_inversion", "wrong_maturity_guard", "wrong_emission"]
