@@ -7519,8 +7519,8 @@ pub fn sobel_sep_i32_gray(
 // Output dimensions: dw = (sw + 1) / 2, dh = (sh + 1) / 2 (matches cv2.pyrDown).
 #[total]
 fn pyr_down_sample_reflect101(src: &[u8], sw: usize, sh: usize, cx: usize, cy: usize) -> u32
-    requires { (2 ≤ sw) × (2 ≤ sh) × (sw ≤ 8192) × (sh ≤ 8192) × (cx ≤ 16388) × (cy ≤ 16388) × (length src.now ≡ sw * sh) }
-    ensures { result ≡ specs.border_ext_pixel src.now sw sh 2 2 2 0 cx cy }
+    requires { (2 ≤ sw) × (2 ≤ sh) × (sw ≤ 8192) × (sh ≤ 8192) × (cx ≤ 16384) × (cy ≤ 16384) × (length src.now ≡ sw * sh) }
+    ensures { (result ≤ 255) × (result ≡ specs.border_ext_pixel src.now sw sh 2 2 2 0 cx cy) }
 {
     let sy = border_index_ext_nat(cy, 2, sh, 2);
     let sx = border_index_ext_nat(cx, 2, sw, 2);
@@ -7535,8 +7535,8 @@ fn pyr_down_sample_reflect101(src: &[u8], sw: usize, sh: usize, cx: usize, cy: u
 
 #[total]
 fn pyr_down_row5_at(src: &[u8], sw: usize, sh: usize, sy: usize, cx: usize) -> u32
-    requires { (2 ≤ sw) × (2 ≤ sh) × (sw ≤ 8192) × (sh ≤ 8192) × (cx ≤ 16384) × (sy ≤ 16388) × (length src.now ≡ sw * sh) }
-    ensures { result ≡ specs.pyr_down_row5 src.now sw sh sy cx }
+    requires { (2 ≤ sw) × (2 ≤ sh) × (sw ≤ 8192) × (sh ≤ 8192) × (cx ≤ 16380) × (sy ≤ 16384) × (length src.now ≡ sw * sh) }
+    ensures { (result ≤ 4080) × (result ≡ specs.pyr_down_row5 src.now sw sh sy cx) }
 {
     let p0 = pyr_down_sample_reflect101(src, sw, sh, cx, sy);
     let p1 = pyr_down_sample_reflect101(src, sw, sh, cx + 1, sy);

@@ -3197,6 +3197,40 @@ nv12_to_rgb_image-loop-x-preserved h =
 
 -- Batch 16: make_structuring_element_u8, pyr_down_2x_gray, and otsu_threshold_value L4 proofs.
 
+pub make_structuring_element_u8-overflow_mul-dx2-else-ry2-eq0 {𝓁} : needs.make_structuring_element_u8-overflow_mul-dx2-else-ry2-eq0-goal {𝓁}
+make_structuring_element_u8-overflow_mul-dx2-else-ry2-eq0 h =
+    let hdx : h.if-x-cx-else-shape-eq1.dx ≤ 63 =
+        elim h.if-x-cx-else-shape-eq1.branch [ inl w ↦ omega (w.dx-is, w.dx.is) | inr w ↦ omega (w.dx-is, w.dx.is) ] in
+    let hdx2 : h.dx2.result ≤ 3969 = omega (h.dx2.is, mul_le h.if-x-cx-else-shape-eq1.dx 63 h.if-x-cx-else-shape-eq1.dx 63 hdx hdx) in
+    let hry2 : h.ry2.result ≤ 961 = omega (h.ry2.is, mul_le h.cy.result 31 h.cy.result 31 (omega h.cy.is) (omega h.cy.is)) in
+    omega (mul_le h.dx2.result 3969 h.ry2.result 961 hdx2 hry2)
+
+pub make_structuring_element_u8-overflow_mul-dy2-else-ry2-eq0 {𝓁} : needs.make_structuring_element_u8-overflow_mul-dy2-else-ry2-eq0-goal {𝓁}
+make_structuring_element_u8-overflow_mul-dy2-else-ry2-eq0 h =
+    let hdy : h.if-y-cy.dy ≤ 63 =
+        elim h.if-y-cy.branch [ inl w ↦ omega (w.dy-is, w.dy.is) | inr w ↦ omega (w.dy-is, w.dy.is) ] in
+    let hdy2 : h.dy2.result ≤ 3969 = omega (h.dy2.is, mul_le h.if-y-cy.dy 63 h.if-y-cy.dy 63 hdy hdy) in
+    let hrx2 : h.rx2.result ≤ 961 = omega (h.rx2.is, mul_le h.cx.result 31 h.cx.result 31 (omega h.cx.is) (omega h.cx.is)) in
+    omega (mul_le h.dy2.result 3969 h.rx2.result 961 hdy2 hrx2)
+
+pub make_structuring_element_u8-overflow_add-dx2 {𝓁} : needs.make_structuring_element_u8-overflow_add-dx2-goal {𝓁}
+make_structuring_element_u8-overflow_add-dx2 h =
+    let hdx : h.if-x-cx-else-shape-eq1.dx ≤ 63 =
+        elim h.if-x-cx-else-shape-eq1.branch [ inl w ↦ omega (w.dx-is, w.dx.is) | inr w ↦ omega (w.dx-is, w.dx.is) ] in
+    let hdy : h.if-y-cy.dy ≤ 63 =
+        elim h.if-y-cy.branch [ inl w ↦ omega (w.dy-is, w.dy.is) | inr w ↦ omega (w.dy-is, w.dy.is) ] in
+    let hdx2 : h.dx2.result ≤ 3969 = omega (h.dx2.is, mul_le h.if-x-cx-else-shape-eq1.dx 63 h.if-x-cx-else-shape-eq1.dx 63 hdx hdx) in
+    let hdy2 : h.dy2.result ≤ 3969 = omega (h.dy2.is, mul_le h.if-y-cy.dy 63 h.if-y-cy.dy 63 hdy hdy) in
+    let hrx2 : h.rx2.result ≤ 961 = omega (h.rx2.is, mul_le h.cx.result 31 h.cx.result 31 (omega h.cx.is) (omega h.cx.is)) in
+    let hry2 : h.ry2.result ≤ 961 = omega (h.ry2.is, mul_le h.cy.result 31 h.cy.result 31 (omega h.cy.is) (omega h.cy.is)) in
+    omega (mul_le h.dx2.result 3969 h.ry2.result 961 hdx2 hry2, mul_le h.dy2.result 3969 h.rx2.result 961 hdy2 hrx2)
+
+pub make_structuring_element_u8-overflow_mul-rx2-else-ry2-eq0 {𝓁} : needs.make_structuring_element_u8-overflow_mul-rx2-else-ry2-eq0-goal {𝓁}
+make_structuring_element_u8-overflow_mul-rx2-else-ry2-eq0 h =
+    let hrx2 : h.rx2.result ≤ 961 = omega (h.rx2.is, mul_le h.cx.result 31 h.cx.result 31 (omega h.cx.is) (omega h.cx.is)) in
+    let hry2 : h.ry2.result ≤ 961 = omega (h.ry2.is, mul_le h.cy.result 31 h.cy.result 31 (omega h.cy.is) (omega h.cy.is)) in
+    omega (mul_le h.rx2.result 961 h.ry2.result 961 hrx2 hry2)
+
 pub make_structuring_element_u8-loop-x-preserved {𝓁} : needs.make_structuring_element_u8-loop-x-preserved-goal {𝓁}
 make_structuring_element_u8-loop-x-preserved h =
     (omega, grind length-set, refl,
@@ -3204,13 +3238,28 @@ make_structuring_element_u8-loop-x-preserved h =
          grind)
 
 pub pyr_down_sample_reflect101-returns {𝓁} : needs.pyr_down_sample_reflect101-returns-goal {𝓁}
-pyr_down_sample_reflect101-returns h = grind (get_elem?-eq-get_or {A = ℕ} _ 0)
+pyr_down_sample_reflect101-returns h = (grind, grind (get_elem?-eq-get_or {A = ℕ} _ 0))
+
+pub pyr_down_2x_gray-overflow_add-out_idx {𝓁} : needs.pyr_down_2x_gray-overflow_add-out_idx-goal {𝓁}
+pyr_down_2x_gray-overflow_add-out_idx h =
+    let hdrow : h.drow.result ≤ 16777216 =
+        omega (h.drow.is, mul_le h.loop-dy.dy 4096 h.dw.result 4096 (omega h.dh.is) (omega h.dw.is)) in
+    omega (hdrow, h.dw.is, h.wide_words.address_space)
+
+pub pyr_down_2x_gray-prove {𝓁} : needs.pyr_down_2x_gray-prove-goal {𝓁}
+pyr_down_2x_gray-prove h =
+    index_bound _ _ _ _ _ h.loop-dx-test.is h.loop-dy-test.is (grind (h.out_idx.is, h.drow.is))
 
 pub pyr_down_2x_gray-loop-dx-preserved {𝓁} : needs.pyr_down_2x_gray-loop-dx-preserved-goal {𝓁}
 pyr_down_2x_gray-loop-dx-preserved h =
     (omega, grind length-set, refl,
      extend_pixels _ _ _ _ _ _ _ _ h.loop-dx-test.is omega (grind (h.out_idx.is, h.drow.is)) h.dx.is h.loop-dx.invariant.3
-         (grind (h.r0.ensures.value, h.r1.ensures.value, h.r2.ensures.value, h.r3.ensures.value, h.r4.ensures.value, h.cx.is, h.cy.is, h.acc.is, h.q.is)))
+         (grind (h.pyr_down_row5_at-r0.ensures.value.1, h.pyr_down_row5_at-r1.ensures.value.1, h.pyr_down_row5_at-r2.ensures.value.1, h.pyr_down_row5_at-r3.ensures.value.1, h.pyr_down_row5_at-r4.ensures.value.1, h.cx.is, h.cy.is, h.acc.is, h.q.is)))
+
+pub pyr_down_2x_gray-loop-dy-preserved {𝓁} : needs.pyr_down_2x_gray-loop-dy-preserved-goal {𝓁}
+pyr_down_2x_gray-loop-dy-preserved h =
+    (omega, omega, refl,
+     λ x y hx hlt. h.loop-dx.invariant.3 x y hx (grind (hlt, h.dy.is)))
 
 weighted_cdf_step : (src : List ℕ) (n t : ℕ) →
     weighted_cdf_prefix src n (t + 1) ≡ weighted_cdf_prefix src n t + t * hist_bin_prefix src n t
@@ -3293,10 +3342,10 @@ otsu_threshold_value-loop-t-preserved h =
      grind (hwb, h.t.is), grind (hsumb, h.t.is),
      elim h.if-w_b-gt0.branch [
          inl gt0 ↦
-             elim gt0.if-w_b-n64.branch [
+             elim gt0.if-w_b-n64-then-w_b-gt0.branch [
                  inl ltn ↦
                      let hden_pos : 0 < ltn.den.result =
-                         let hp = mul_le 1 h.if-w_b-n64.w_b 1 ltn.w_f.result omega (omega (ltn.w_f.is, ltn.if-w_b-n64.is)) in
+                         let hp = mul_le 1 h.if-w_b-n64.w_b 1 ltn.w_f.result omega (omega (ltn.w_f.is, ltn.if-w_b-n64-then-w_b-gt0.is)) in
                          omega (hp, ltn.den.is) in
                      let hdiff_le : ltn.if-lhs-rhs.diff ≤ 10000000000000000000 =
                          elim ltn.if-lhs-rhs.branch [
@@ -3308,23 +3357,23 @@ otsu_threshold_value-loop-t-preserved h =
                              elim okd.if-den-gt0.branch [
                                  inl okden ↦
                                      elim okden.if-score-best_score.branch [
-                                         inl better ↦ grind (h.t.is, hobs, hwb, hsumb, htot, h.n64.is, h.loop-t.invariant.5, gt0.best_score-is, ltn.best_score-is, okd.best_score-is, okden.best_score-is, better.best_score-is, better.if-score-best_score.is, okden.score.is, ltn.den.is, ltn.w_f.is, ltn.lhs.is, ltn.rhs.is, gt0.if-w_b-gt0.is, ltn.if-w_b-n64.is)
-                                       | inr keep ↦ grind (h.t.is, hobs, hwb, hsumb, htot, h.n64.is, h.loop-t.invariant.5, gt0.best_score-is, ltn.best_score-is, okd.best_score-is, okden.best_score-is, keep.best_score-is, keep.if-score-best_score.is, okden.score.is, ltn.den.is, ltn.w_f.is, ltn.lhs.is, ltn.rhs.is, gt0.if-w_b-gt0.is, ltn.if-w_b-n64.is)
+                                         inl better ↦ grind (h.t.is, hobs, hwb, hsumb, htot, h.n64.is, h.loop-t.invariant.5, gt0.best_score-is, ltn.best_score-is, okd.best_score-is, okden.best_score-is, better.best_score-is, better.if-score-best_score.is, okden.score.is, ltn.den.is, ltn.w_f.is, ltn.lhs.is, ltn.rhs.is, gt0.if-w_b-gt0.is, ltn.if-w_b-n64-then-w_b-gt0.is)
+                                       | inr keep ↦ grind (h.t.is, hobs, hwb, hsumb, htot, h.n64.is, h.loop-t.invariant.5, gt0.best_score-is, ltn.best_score-is, okd.best_score-is, okden.best_score-is, keep.best_score-is, keep.if-score-best_score.is, okden.score.is, ltn.den.is, ltn.w_f.is, ltn.lhs.is, ltn.rhs.is, gt0.if-w_b-gt0.is, ltn.if-w_b-n64-then-w_b-gt0.is)
                                      ]
                                | inr zden ↦ absurd (omega (hden_pos, zden.if-den-gt0.is))
                              ]
                        | inr bigd ↦ absurd (omega (hdiff_le, bigd.if-diff-le10000000000000000000.is))
                      ]
-               | inr gen ↦ grind (h.t.is, hobs, hwb, h.n64.is, h.loop-t.invariant.5, gt0.best_score-is, gen.best_score-is, gen.if-w_b-n64.is)
+               | inr gen ↦ grind (h.t.is, hobs, hwb, h.n64.is, h.loop-t.invariant.5, gt0.best_score-is, gen.best_score-is, gen.if-w_b-n64-then-w_b-gt0.is)
              ]
        | inr le0 ↦ grind (h.t.is, hobs, hwb, h.loop-t.invariant.5, le0.best_score-is, le0.if-w_b-gt0.is)
      ],
      elim h.if-w_b-gt0.branch [
          inl gt0 ↦
-             elim gt0.if-w_b-n64.branch [
+             elim gt0.if-w_b-n64-then-w_b-gt0.branch [
                  inl ltn ↦
                      let hden_pos : 0 < ltn.den.result =
-                         let hp = mul_le 1 h.if-w_b-n64.w_b 1 ltn.w_f.result omega (omega (ltn.w_f.is, ltn.if-w_b-n64.is)) in
+                         let hp = mul_le 1 h.if-w_b-n64.w_b 1 ltn.w_f.result omega (omega (ltn.w_f.is, ltn.if-w_b-n64-then-w_b-gt0.is)) in
                          omega (hp, ltn.den.is) in
                      let hdiff_le : ltn.if-lhs-rhs.diff ≤ 10000000000000000000 =
                          elim ltn.if-lhs-rhs.branch [
@@ -3336,14 +3385,14 @@ otsu_threshold_value-loop-t-preserved h =
                              elim okd.if-den-gt0.branch [
                                  inl okden ↦
                                      elim okden.if-score-best_score.branch [
-                                         inl better ↦ grind (h.t.is, hobt, hwb, hsumb, htot, h.n64.is, h.loop-t.invariant.5, h.loop-t.invariant.6, gt0.best_t-is, ltn.best_t-is, okd.best_t-is, okden.best_t-is, better.best_t-is, better.if-score-best_score.is, okden.score.is, ltn.den.is, ltn.w_f.is, ltn.lhs.is, ltn.rhs.is, gt0.if-w_b-gt0.is, ltn.if-w_b-n64.is)
-                                       | inr keep ↦ grind (h.t.is, hobt, hwb, hsumb, htot, h.n64.is, h.loop-t.invariant.5, h.loop-t.invariant.6, gt0.best_t-is, ltn.best_t-is, okd.best_t-is, okden.best_t-is, keep.best_t-is, keep.if-score-best_score.is, okden.score.is, ltn.den.is, ltn.w_f.is, ltn.lhs.is, ltn.rhs.is, gt0.if-w_b-gt0.is, ltn.if-w_b-n64.is)
+                                         inl better ↦ grind (h.t.is, hobt, hwb, hsumb, htot, h.n64.is, h.loop-t.invariant.5, h.loop-t.invariant.6, gt0.best_t-is, ltn.best_t-is, okd.best_t-is, okden.best_t-is, better.best_t-is, better.if-score-best_score.is, okden.score.is, ltn.den.is, ltn.w_f.is, ltn.lhs.is, ltn.rhs.is, gt0.if-w_b-gt0.is, ltn.if-w_b-n64-then-w_b-gt0.is)
+                                       | inr keep ↦ grind (h.t.is, hobt, hwb, hsumb, htot, h.n64.is, h.loop-t.invariant.5, h.loop-t.invariant.6, gt0.best_t-is, ltn.best_t-is, okd.best_t-is, okden.best_t-is, keep.best_t-is, keep.if-score-best_score.is, okden.score.is, ltn.den.is, ltn.w_f.is, ltn.lhs.is, ltn.rhs.is, gt0.if-w_b-gt0.is, ltn.if-w_b-n64-then-w_b-gt0.is)
                                      ]
                                | inr zden ↦ absurd (omega (hden_pos, zden.if-den-gt0.is))
                              ]
                        | inr bigd ↦ absurd (omega (hdiff_le, bigd.if-diff-le10000000000000000000.is))
                      ]
-               | inr gen ↦ grind (h.t.is, hobt, hwb, h.n64.is, h.loop-t.invariant.5, h.loop-t.invariant.6, gt0.best_t-is, gen.best_t-is, gen.if-w_b-n64.is)
+               | inr gen ↦ grind (h.t.is, hobt, hwb, h.n64.is, h.loop-t.invariant.5, h.loop-t.invariant.6, gt0.best_t-is, gen.best_t-is, gen.if-w_b-n64-then-w_b-gt0.is)
              ]
        | inr le0 ↦ grind (h.t.is, hobt, hwb, h.loop-t.invariant.5, h.loop-t.invariant.6, le0.best_t-is, le0.if-w_b-gt0.is)
      ])
