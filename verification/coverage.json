@@ -16,13 +16,13 @@
       "total": 551
     },
     "public_complete_pending": {
-      "passed": 3,
-      "ratio": 0.005445,
+      "passed": 0,
+      "ratio": 0.0,
       "total": 551
     },
     "public_complete_verified": {
-      "passed": 330,
-      "ratio": 0.598911,
+      "passed": 333,
+      "ratio": 0.604356,
       "total": 551
     },
     "total_live_exports": 551
@@ -40,13 +40,13 @@
         "total": 551
       },
       "public_complete_pending": {
-        "passed": 3,
-        "ratio": 0.005445,
+        "passed": 0,
+        "ratio": 0.0,
         "total": 551
       },
       "public_complete_verified": {
-        "passed": 330,
-        "ratio": 0.598911,
+        "passed": 333,
+        "ratio": 0.604356,
         "total": 551
       }
     },
@@ -62,13 +62,13 @@
         "total": 312
       },
       "public_complete_pending": {
-        "passed": 3,
-        "ratio": 0.009615,
+        "passed": 0,
+        "ratio": 0.0,
         "total": 312
       },
       "public_complete_verified": {
-        "passed": 107,
-        "ratio": 0.342949,
+        "passed": 110,
+        "ratio": 0.352564,
         "total": 312
       }
     },
@@ -84,13 +84,13 @@
         "total": 266
       },
       "public_complete_pending": {
-        "passed": 3,
-        "ratio": 0.011278,
+        "passed": 0,
+        "ratio": 0.0,
         "total": 266
       },
       "public_complete_verified": {
-        "passed": 61,
-        "ratio": 0.229323,
+        "passed": 64,
+        "ratio": 0.240602,
         "total": 266
       }
     }
@@ -228,11 +228,7 @@
     "L5": 0
   },
   "negative_controls_registered": 89,
-  "public_complete_pending_symbols": [
-    "get_structuring_element",
-    "otsu_threshold",
-    "pyr_down"
-  ],
+  "public_complete_pending_symbols": [],
   "public_complete_verified_symbols": [
     "ADAPTIVE_THRESH_GAUSSIAN_C",
     "ADAPTIVE_THRESH_MEAN_C",
@@ -479,6 +475,7 @@
     "get_gabor_kernel",
     "get_optimal_dft_size",
     "get_optimal_new_camera_matrix",
+    "get_structuring_element",
     "get_trackbar_pos",
     "get_window_image_rect",
     "get_window_property",
@@ -514,11 +511,13 @@
     "nonfree_enabled",
     "norm",
     "nv12_to_rgb",
+    "otsu_threshold",
     "patch_nans",
     "pipeline",
     "pixel_max",
     "pixel_min",
     "poll_key",
+    "pyr_down",
     "read_optical_flow",
     "rect32_iou_above",
     "reduce",
