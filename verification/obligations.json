@@ -9851,13 +9851,15 @@
       "id": "SYM-370",
       "kernel_level": "L4",
       "kind": "operator",
-      "missing_obligations": [
-        "public_python_ipc_contract_refinement"
-      ],
+      "missing_obligations": [],
       "negative_controls": [
         "wrong_structuring_elem"
       ],
-      "public_api_level": "L0",
+      "public_api_level": "L4",
+      "public_ci_status": "pending",
+      "public_revision": null,
+      "public_run_id": null,
+      "public_spec_ref": "verification/structpyrotsu-contract.md",
       "python_module": "rattlecv._imgproc",
       "rattle_impl_ref": "vision/src/lib.rt::make_structuring_element_u8",
       "required_obligations": [
@@ -12301,13 +12303,15 @@
       "id": "SYM-458",
       "kernel_level": "L4",
       "kind": "operator",
-      "missing_obligations": [
-        "public_python_ipc_contract_refinement"
-      ],
+      "missing_obligations": [],
       "negative_controls": [
         "wrong_otsu_score"
       ],
-      "public_api_level": "L0",
+      "public_api_level": "L4",
+      "public_ci_status": "pending",
+      "public_revision": null,
+      "public_run_id": null,
+      "public_spec_ref": "verification/structpyrotsu-contract.md",
       "python_module": "rattlecv._imgproc",
       "rattle_impl_ref": "vision/src/lib.rt::otsu_threshold_value",
       "required_obligations": [
@@ -12779,13 +12783,15 @@
       "id": "SYM-475",
       "kernel_level": "L4",
       "kind": "operator",
-      "missing_obligations": [
-        "public_python_ipc_contract_refinement"
-      ],
+      "missing_obligations": [],
       "negative_controls": [
         "wrong_pyr_down"
       ],
-      "public_api_level": "L0",
+      "public_api_level": "L4",
+      "public_ci_status": "pending",
+      "public_revision": null,
+      "public_run_id": null,
+      "public_spec_ref": "verification/structpyrotsu-contract.md",
       "python_module": "rattlecv._imgproc",
       "rattle_impl_ref": "vision/src/lib.rt::pyr_down_2x_gray",
       "required_obligations": [
