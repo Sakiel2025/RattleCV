@@ -3986,6 +3986,38 @@ on_rect_pixel_filled x1 y1 x2 y2 lx rx px py hlx hrx hty hby =
     let h4 : z_max lx rx ≡ rx = grind only (hlx, hrx) in
     grind only (hlx, hrx, h1, h2, h3, h4)
 
+on_rect_pixel_border_h : (x1 y1 x2 y2 lx rx : ℤ) (thickness px py : ℕ) →
+    0 < thickness → lx ≡ z_min x1 x2 → rx ≡ z_max x1 x2 →
+    pos 0 ≤ℤ rx → z_min y1 y2 ≤ℤ pos py → pos py ≤ℤ z_max y1 y2 →
+    ((pos py -ℤ z_min y1 y2 +ℤ pos 1 ≤ℤ pos thickness) ⊎ (z_max y1 y2 -ℤ pos py +ℤ pos 1 ≤ℤ pos thickness)) →
+    on_rect_pixel x1 y1 x2 y2 thickness px py ≡ on_hline lx rx (pos py) px py
+on_rect_pixel_border_h x1 y1 x2 y2 lx rx thickness px py hth hlx hrx hrx0 hty hby hband =
+    let h1 : z_le_b (z_min y1 y2) (pos py) ≡ true = grind only (hty) in
+    let h2 : z_le_b (pos py) (z_max y1 y2) ≡ true = grind only (hby) in
+    let h3 : z_le_b (pos 0) (z_max x1 x2) ≡ true = grind only (hrx, hrx0) in
+    let h4 : cond (z_lt_b (pos py -ℤ z_min y1 y2) (pos thickness)) true (z_lt_b (z_max y1 y2 -ℤ pos py) (pos thickness)) ≡ true =
+        elim hband [ inl ha ↦ grind only (ha) | inr hb ↦ grind only (hb) ] in
+    let h5 : z_min lx rx ≡ lx = grind only (hlx, hrx) in
+    let h6 : z_max lx rx ≡ rx = grind only (hlx, hrx) in
+    grind only (hth, hlx, hrx, h1, h2, h3, h4, h5, h6)
+
+on_rect_pixel_sides : (x1 y1 x2 y2 lx rx lx2 rx1 : ℤ) (thickness px py : ℕ) →
+    0 < thickness → lx ≡ z_min x1 x2 → rx ≡ z_max x1 x2 →
+    pos 0 ≤ℤ rx → z_min y1 y2 ≤ℤ pos py → pos py ≤ℤ z_max y1 y2 →
+    pos thickness ≤ℤ pos py -ℤ z_min y1 y2 → pos thickness ≤ℤ z_max y1 y2 -ℤ pos py →
+    lx2 ≡ z_clamp_16384 (lx +ℤ pos thickness -ℤ pos 1) →
+    rx1 ≡ z_clamp_16384 (rx -ℤ pos thickness +ℤ pos 1) →
+    on_rect_pixel x1 y1 x2 y2 thickness px py ≡
+        cond (on_hline rx1 rx (pos py) px py) true (on_hline lx lx2 (pos py) px py)
+on_rect_pixel_sides x1 y1 x2 y2 lx rx lx2 rx1 thickness px py hth hlx hrx hrx0 hty hby ha hb hlx2 hrx1 =
+    let h1 : z_le_b (z_min y1 y2) (pos py) ≡ true = grind only (hty) in
+    let h2 : z_le_b (pos py) (z_max y1 y2) ≡ true = grind only (hby) in
+    let h3 : z_le_b (pos 0) (z_max x1 x2) ≡ true = grind only (hrx, hrx0) in
+    let h4 : z_lt_b (pos py -ℤ z_min y1 y2) (pos thickness) ≡ false = grind only (ha) in
+    let h5 : z_lt_b (z_max y1 y2 -ℤ pos py) (pos thickness) ≡ false = grind only (hb) in
+    let h6 : z_le_b (pos py) (pos py) ≡ true = grind in
+    grind only (hth, hlx, hrx, hlx2, hrx1, h1, h2, h3, h4, h5, h6)
+
 pub draw_rect_hwc3-loop-y-preserved {𝓁} : needs.draw_rect_hwc3-loop-y-preserved-goal {𝓁}
 draw_rect_hwc3-loop-y-preserved h =
     (omega,
@@ -3997,15 +4029,26 @@ draw_rect_hwc3-loop-y-preserved h =
          let hpy_cases : (py ≡ h.loop-y.y) ⊎ ((py < h.loop-y.y) ⊎ (h.loop-y.y < py)) = omega in
          elim hpy_cases [
              inl heq ↦
+                 let hlx : h.if-x1-x2.lx ≡ z_min h.args.x1 h.args.x2 = grind only (h.if-x1-x2.branch) in
+                 let hrx : h.if-x1-x2-2.rx ≡ z_max h.args.x1 h.args.x2 = grind only (h.if-x1-x2-2.branch) in
+                 let hty : z_min h.args.y1 h.args.y2 ≤ℤ pos py = grind (heq, h.loop-y.invariant.0) in
+                 let hby : pos py ≤ℤ z_max h.args.y1 h.args.y2 = grind (heq) in
                  elim h.if-thickness-eq0.branch [
                      inl ht0 ↦
-                         let hlx : h.if-x1-x2.lx ≡ z_min h.args.x1 h.args.x2 = grind only (h.if-x1-x2.branch) in
-                         let hrx : h.if-x1-x2-2.rx ≡ z_max h.args.x1 h.args.x2 = grind only (h.if-x1-x2-2.branch) in
-                         let hty : z_min h.args.y1 h.args.y2 ≤ℤ pos py = grind (heq, h.loop-y.invariant.0) in
-                         let hby : pos py ≤ℤ z_max h.args.y1 h.args.y2 = grind (heq) in
                          let hrect = on_rect_pixel_filled h.args.x1 h.args.y1 h.args.x2 h.args.y2 h.if-x1-x2.lx h.if-x1-x2-2.rx px py hlx hrx hty hby in
                          grind (prev, heq, hrect, ht0.put_hline_hwc3_exact.ensures.value.1 px hpx py hpy c hc)
-                   | inr htp ↦ grind (prev, heq, htp)
+                   | inr htp ↦
+                         let hth : 0 < h.args.thickness = omega in
+                         let hrx0 : pos 0 ≤ℤ h.if-x1-x2-2.rx = grind in
+                         let hband : ((pos py -ℤ z_min h.args.y1 h.args.y2 +ℤ pos 1 ≤ℤ pos h.args.thickness) ⊎ (z_max h.args.y1 h.args.y2 -ℤ pos py +ℤ pos 1 ≤ℤ pos h.args.thickness)) ⊎ ((pos h.args.thickness ≤ℤ pos py -ℤ z_min h.args.y1 h.args.y2) × (pos h.args.thickness ≤ℤ z_max h.args.y1 h.args.y2)) = grind in
+                         elim hband [
+                             inl hb ↦
+                                 let hrect = on_rect_pixel_border_h h.args.x1 h.args.y1 h.args.x2 h.args.y2 h.if-x1-x2.lx h.if-x1-x2-2.rx h.args.thickness px py hth hlx hrx hrx0 hty hby hb in
+                                 grind (prev, heq, htp, hb, hrect)
+                           | inr hs ↦
+                                 let hrect = on_rect_pixel_sides h.args.x1 h.args.y1 h.args.x2 h.args.y2 h.if-x1-x2.lx h.if-x1-x2-2.rx (z_clamp_16384 (h.if-x1-x2.lx +ℤ pos h.args.thickness -ℤ pos 1)) (z_clamp_16384 (h.if-x1-x2-2.rx -ℤ pos h.args.thickness +ℤ pos 1)) h.args.thickness px py hth hlx hrx hrx0 hty hby hs.0 hs.1 refl refl in
+                                 grind (prev, heq, htp, hs, hrect)
+                         ]
                  ]
            | inr hne ↦
                  elim h.if-thickness-eq0.branch [
