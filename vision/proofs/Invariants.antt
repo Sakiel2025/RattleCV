@@ -1304,10 +1304,14 @@ median_blur_hist_gray = record {
             (get_or now.hist v 0 ≡ win_hist_count now.src.now now.w now.h now.x now.y now.ksize v)
             × (get_or now.hist v 0 ≤ now.ksize * now.ksize));
     loop-x-measure = λ now. now.w - now.x;
-    loop-b = λ now. (now.b ≤ 256) × (now.acc ≤ now.half)
-        × (hist_median_from (win_hist_count now.src.now now.w now.h now.x now.y now.ksize) now.half now.acc now.b (256 - now.b)
-           ≡ median_hist_pixel now.src.now now.w now.h now.ksize now.x now.y);
-    loop-b-measure = λ now. 256 - now.b;
+    loop-b = λ now. (now.b ≤ 256)
+        × (now.acc ≤ now.half + 10000)
+        × cond now.found
+            (now.med ≡ median_hist_pixel now.src.now now.w now.h now.ksize now.x now.y)
+            ((now.acc ≤ now.half) × (now.med ≡ 255)
+             × (hist_median_from (win_hist_count now.src.now now.w now.h now.x now.y now.ksize) now.half now.acc now.b (256 - now.b)
+                ≡ median_hist_pixel now.src.now now.w now.h now.ksize now.x now.y));
+    loop-b-measure = λ now. (256 - now.b) + cond now.found 0 1;
     loop-sy_k = λ now. (now.sy_k ≤ now.ksize) × (length now.dst.old ≡ now.w * now.h)
         × (length now.hist ≡ 256)
         × ((v : ℕ) → v < 256 →

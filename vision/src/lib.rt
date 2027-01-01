@@ -4028,6 +4028,14 @@ pub fn rotate_180_u16(src: &[u16], w: usize, h: usize, dst: &mut [u16])
 #[total]
 fn clamp_i64(v: i64, lo: i64, hi: i64) -> i64
     requires { lo ≤ℤ hi }
+    ensures { (lo ≤ℤ result) × (result ≤ℤ hi) }
+{
+    if v < lo { lo } else if v > hi { hi } else { v }
+}
+
+#[total]
+fn clamp_i64_exact(v: i64, lo: i64, hi: i64) -> i64
+    requires { lo ≤ℤ hi }
     ensures { (lo ≤ℤ result) × (result ≤ℤ hi) × (result ≡ specs.z_clamp v lo hi) }
 {
     if v < lo { lo } else if v > hi { hi } else { v }
@@ -4061,8 +4069,8 @@ pub fn ic_angle_bin16(src: &[u8], w: usize, h: usize, cx: usize, cy: usize) -> u
             let dx: i32 = (dx_u as i32) - 7;
             if dx * dx + dy * dy <= 49 {
                 let v = sample_clamped_i32(src, w, h, (cx as i32) + dx, (cy as i32) + dy) as i64;
-                let tx = clamp_i64((dx as i64) * v, -2000, 2000);
-                let ty = clamp_i64((dy as i64) * v, -2000, 2000);
+                let tx = clamp_i64_exact((dx as i64) * v, -2000, 2000);
+                let ty = clamp_i64_exact((dy as i64) * v, -2000, 2000);
                 if m10 > -1000000 && m10 < 1000000 {
                     m10 += tx;
                 }
@@ -4159,13 +4167,13 @@ fn rot_pair_q8(x: i32, y: i32, c: i32, s: i32) -> (i32, i32)
         × (result.1 ≡ specs.rot_pair_y x y c s)
     }
 {
-    let xc = clamp_i64((x as i64) * (c as i64), -2048, 2048);
-    let ys = clamp_i64((y as i64) * (s as i64), -2048, 2048);
-    let xs = clamp_i64((x as i64) * (s as i64), -2048, 2048);
-    let yc = clamp_i64((y as i64) * (c as i64), -2048, 2048);
+    let xc = clamp_i64_exact((x as i64) * (c as i64), -2048, 2048);
+    let ys = clamp_i64_exact((y as i64) * (s as i64), -2048, 2048);
+    let xs = clamp_i64_exact((x as i64) * (s as i64), -2048, 2048);
+    let yc = clamp_i64_exact((y as i64) * (c as i64), -2048, 2048);
     let rx_raw = (xc - ys) / 256;
     let ry_raw = (xs + yc) / 256;
-    (clamp_i64(rx_raw, -16, 16) as i32, clamp_i64(ry_raw, -16, 16) as i32)
+    (clamp_i64_exact(rx_raw, -16, 16) as i32, clamp_i64_exact(ry_raw, -16, 16) as i32)
 }
 
 // Verified ORB / BRIEF-256 descriptor extraction (32 bytes per keypoint).
@@ -7496,15 +7504,17 @@ pub fn median_blur_hist_gray(src: &[u8], w: usize, h: usize, ksize: usize, dst: 
             // Find median from histogram
             let mut acc: u32 = 0;
             let mut med: u8 = 255;
+            let mut found = false;
             let mut b: usize = 0;
-            while b < 256 {
+            while b < 256 && !found {
                 let hb = if hist[b] <= 10000 { hist[b] } else { 10000 };
                 acc += hb;
                 if acc > half {
                     med = b as u8;
-                    break;
+                    found = true;
+                } else {
+                    b += 1;
                 }
-                b += 1;
             }
             let out_idx = row + x;
             prove! { out_idx < w * h };
