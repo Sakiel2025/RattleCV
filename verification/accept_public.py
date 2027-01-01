@@ -65,7 +65,7 @@ def main():
         if markers[0] != digest:
             print("Stale proof inputs, keeping pending:", name)
             continue
-        if backend in ("rect42", "accum", "statskern", "borderinteg", "morphscharr", "mednzhist", "colorspace", "structpyrotsu", "hamharrisgauss", "pipeline", "mixed", "float", "fixed", "rect16", "array", "bitwise", "lookup", "gray", "planar", "conv", "gauss", "planes"):
+        if backend in ("rect42", "accum", "statskern", "borderinteg", "morphscharr", "mednzhist", "colorspace", "structpyrotsu", "hamharrisgauss", "codecrect", "pipeline", "mixed", "float", "fixed", "rect16", "array", "bitwise", "lookup", "gray", "planar", "conv", "gauss", "planes"):
             kernel = json.loads((HERE / "kernel_run.json").read_bytes())
             if backend == "accum" and entry["ci_status"] == "pending":
                 controls = set(entry["negative_controls"])

@@ -8308,13 +8308,13 @@
       "id": "SYM-315",
       "kernel_level": "L4",
       "kind": "operator",
-      "missing_obligations": [
-        "public_python_ipc_contract_refinement"
-      ],
+      "missing_obligations": [],
       "negative_controls": [
         "wrong_draw_rect"
       ],
-      "public_api_level": "L0",
+      "public_api_level": "L4",
+      "public_ci_status": "pending",
+      "public_spec_ref": "verification/codecrect-contract.md",
       "python_module": "rattlecv._imgproc",
       "rattle_impl_ref": "vision/src/lib.rt::draw_rect_hwc3",
       "required_obligations": [
@@ -8324,7 +8324,7 @@
         "public_python_ipc_contract_refinement"
       ],
       "reviewed_spec": true,
-      "spec_ref": "vision/specs/Lib.antt::on_rect_pixel"
+      "spec_ref": "vision/specs/Lib.antt"
     },
     "draw_text": {
       "audit_notes": "Pending Phase 1-7 formal audit and proof.",
@@ -8501,13 +8501,13 @@
       "id": "SYM-322",
       "kernel_level": "L4",
       "kind": "operator",
-      "missing_obligations": [
-        "public_python_ipc_contract_refinement"
-      ],
+      "missing_obligations": [],
       "negative_controls": [
         "wrong_encode_bmp"
       ],
-      "public_api_level": "L0",
+      "public_api_level": "L4",
+      "public_ci_status": "pending",
+      "public_spec_ref": "verification/codecrect-contract.md",
       "python_module": "rattlecv._imgproc",
       "rattle_impl_ref": "vision/src/lib.rt::encode_bmp_rgb24",
       "required_obligations": [
@@ -8517,7 +8517,7 @@
         "public_python_ipc_contract_refinement"
       ],
       "reviewed_spec": true,
-      "spec_ref": "vision/specs/Lib.antt::bmp_hdr_byte"
+      "spec_ref": "vision/specs/Lib.antt"
     },
     "encode_exr": {
       "audit_notes": "Pending Phase 1-7 formal audit and proof.",
@@ -8613,13 +8613,13 @@
       "id": "SYM-326",
       "kernel_level": "L4",
       "kind": "operator",
-      "missing_obligations": [
-        "public_python_ipc_contract_refinement"
-      ],
+      "missing_obligations": [],
       "negative_controls": [
         "wrong_encode_pnm"
       ],
-      "public_api_level": "L0",
+      "public_api_level": "L4",
+      "public_ci_status": "pending",
+      "public_spec_ref": "verification/codecrect-contract.md",
       "python_module": "rattlecv._imgproc",
       "rattle_impl_ref": "vision/src/lib.rt::encode_pnm",
       "required_obligations": [
@@ -8629,7 +8629,7 @@
         "public_python_ipc_contract_refinement"
       ],
       "reviewed_spec": true,
-      "spec_ref": "vision/specs/Lib.antt::pnm_byte"
+      "spec_ref": "vision/specs/Lib.antt"
     },
     "encode_qoi": {
       "audit_notes": "Pending Phase 1-7 formal audit and proof.",
