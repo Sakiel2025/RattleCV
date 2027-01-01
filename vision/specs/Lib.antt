@@ -1360,3 +1360,244 @@ on_rect_pixel x1 y1 x2 y2 thickness px py =
     cond (eqb thickness 0)
         (in_y && in_x)
         (in_y && z_le_b (pos 0) rx && cond on_top_bot in_x (cond on_left true on_right))
+
+-- ============================================================
+-- Batch 22: decode_bmp_rgb24, decode_pnm, fast9_detect_gray
+-- ============================================================
+
+-- 24-bit uncompressed BMP decoder spec (bottom-up and top-down DIBs).
+abbrev pub u16_le_at : List ℕ → ℕ → ℕ
+u16_le_at buf off = get_or buf off 0 + get_or buf (off + 1) 0 * 256
+
+abbrev pub u32_le_at : List ℕ → ℕ → ℕ
+u32_le_at buf off =
+    get_or buf off 0
+    + get_or buf (off + 1) 0 * 256
+    + get_or buf (off + 2) 0 * 65536
+    + get_or buf (off + 3) 0 * 16777216
+
+abbrev pub bmp_dec_off : List ℕ → ℕ
+bmp_dec_off buf = u32_le_at buf 10
+
+abbrev pub bmp_dec_w : List ℕ → ℕ
+bmp_dec_w buf = u32_le_at buf 18
+
+abbrev pub bmp_dec_top_down : List ℕ → Bool
+bmp_dec_top_down buf = leb 2147483648 (u32_le_at buf 22)
+
+abbrev pub bmp_dec_h : List ℕ → ℕ
+bmp_dec_h buf =
+    let hr = u32_le_at buf 22 in
+    cond (leb 2147483648 hr) (4294967296 - hr) hr
+
+abbrev pub bmp_dec_ok : List ℕ → Bool
+bmp_dec_ok buf =
+    let n = length buf in
+    let off = bmp_dec_off buf in
+    let dib = u32_le_at buf 14 in
+    let w = bmp_dec_w buf in
+    let h = bmp_dec_h buf in
+    let planes = u16_le_at buf 26 in
+    let bpp = u16_le_at buf 28 in
+    let comp = u32_le_at buf 30 in
+    let pbytes = bmp_row_stride w * h in
+    leb 54 n
+    && eqb (get_or buf 0 0) 66
+    && eqb (get_or buf 1 0) 77
+    && leb 40 dib
+    && eqb planes 1
+    && eqb bpp 24
+    && eqb comp 0
+    && leb 54 off
+    && ltb 0 w && leb w 8192
+    && ltb 0 h && leb h 8192
+    && leb off n
+    && leb pbytes (n - off)
+
+abbrev pub bmp_dec_pixel : List ℕ → ℕ → ℕ → ℕ → ℕ → ℕ → ℕ
+bmp_dec_pixel buf off w sy x c =
+    let sb = off + sy * bmp_row_stride w + x * 3 in
+    cond (eqb c 0) (get_or buf (sb + 2) 0) (
+    cond (eqb c 1) (get_or buf (sb + 1) 0)
+        (get_or buf sb 0))
+
+abbrev pub BmpDecRowsOk : List ℕ → List ℕ → ℕ → ℕ → ℕ → Bool → ℕ → Type 0
+BmpDecRowsOk dst buf off w h top_down ny =
+    (sy : ℕ) → sy < ny → (x : ℕ) → x < w → (c : ℕ) → c < 3 →
+        let dy = cond top_down sy (h - 1 - sy) in
+        get_or dst (dy * (w * 3) + x * 3 + c) 0 ≡ bmp_dec_pixel buf off w sy x c
+
+abbrev pub BmpDecRowColsOk : List ℕ → List ℕ → ℕ → ℕ → ℕ → Bool → ℕ → ℕ → Type 0
+BmpDecRowColsOk dst buf off w h top_down sy nx =
+    (x : ℕ) → x < nx → (c : ℕ) → c < 3 →
+        let dy = cond top_down sy (h - 1 - sy) in
+        get_or dst (dy * (w * 3) + x * 3 + c) 0 ≡ bmp_dec_pixel buf off w sy x c
+
+abbrev pub BmpDecOk : List ℕ → List ℕ → ℕ → ℕ → ℕ → Bool → Type 0
+BmpDecOk dst buf off w h top_down =
+    (dy : ℕ) → dy < h → (x : ℕ) → x < w → (c : ℕ) → c < 3 →
+        let sy = cond top_down dy (h - 1 - dy) in
+        get_or dst (dy * (w * 3) + x * 3 + c) 0 ≡ bmp_dec_pixel buf off w sy x c
+
+-- PNM (P5/P6) header parser and decoder spec.
+abbrev pub pnm_is_ws : ℕ → Bool
+pnm_is_ws b =
+    cond (eqb b 32) true (
+    cond (eqb b 9) true (
+    cond (eqb b 10) true (eqb b 13)))
+
+unfoldable pub pnm_skip_ws : List ℕ → ℕ → Bool → ℕ → ℕ
+pnm_skip_ws _ p _ zero = p
+pnm_skip_ws buf p in_c (suc fuel) =
+    cond (ltb p (length buf))
+        (let b = get_or buf p 0 in
+         cond in_c
+             (pnm_skip_ws buf (p + 1) (cond (eqb b 10) false true) fuel)
+             (cond (pnm_is_ws b)
+                 (pnm_skip_ws buf (p + 1) false fuel)
+                 (cond (eqb b 35)
+                     (pnm_skip_ws buf (p + 1) true fuel)
+                     p)))
+        p
+
+unfoldable pub pnm_digits_ok : List ℕ → ℕ → ℕ → ℕ → ℕ → Bool
+pnm_digits_ok _ _ val _ zero = leb val 65535
+pnm_digits_ok buf p val digits (suc fuel) =
+    cond (ltb p (length buf) && ltb digits 6)
+        (let b = get_or buf p 0 in
+         cond (ltb b 48) (leb val 65535) (
+         cond (ltb 57 b) (leb val 65535) (
+         cond (leb val 6553)
+             (pnm_digits_ok buf (p + 1) (val * 10 + (b - 48)) (digits + 1) fuel)
+             false)))
+        (leb val 65535)
+
+unfoldable pub pnm_digits_val : List ℕ → ℕ → ℕ → ℕ → ℕ → ℕ
+pnm_digits_val _ _ val _ zero = val
+pnm_digits_val buf p val digits (suc fuel) =
+    cond (ltb p (length buf) && ltb digits 6)
+        (let b = get_or buf p 0 in
+         cond (ltb b 48) val (
+         cond (ltb 57 b) val (
+         cond (leb val 6553)
+             (pnm_digits_val buf (p + 1) (val * 10 + (b - 48)) (digits + 1) fuel)
+             val)))
+        val
+
+unfoldable pub pnm_digits_end : List ℕ → ℕ → ℕ → ℕ → ℕ → ℕ
+pnm_digits_end _ p _ _ zero = p
+pnm_digits_end buf p val digits (suc fuel) =
+    cond (ltb p (length buf) && ltb digits 6)
+        (let b = get_or buf p 0 in
+         cond (ltb b 48) p (
+         cond (ltb 57 b) p (
+         cond (leb val 6553)
+             (pnm_digits_end buf (p + 1) (val * 10 + (b - 48)) (digits + 1) fuel)
+             p)))
+        p
+
+abbrev pub pnm_uint_p0 : List ℕ → ℕ → ℕ
+pnm_uint_p0 buf start = pnm_skip_ws buf start false (length buf - start)
+
+abbrev pub pnm_uint_ok : List ℕ → ℕ → Bool
+pnm_uint_ok buf start =
+    let p0 = pnm_uint_p0 buf start in
+    let b0 = get_or buf p0 0 in
+    ltb p0 (length buf) && leb 48 b0 && leb b0 57 && pnm_digits_ok buf p0 0 0 6
+
+abbrev pub pnm_uint_val : List ℕ → ℕ → ℕ
+pnm_uint_val buf start = pnm_digits_val buf (pnm_uint_p0 buf start) 0 0 6
+
+abbrev pub pnm_uint_end : List ℕ → ℕ → ℕ
+pnm_uint_end buf start = pnm_digits_end buf (pnm_uint_p0 buf start) 0 0 6
+
+abbrev pub pnm_hdr_ch : List ℕ → ℕ
+pnm_hdr_ch buf = cond (eqb (get_or buf 1 0) 53) 1 3
+
+abbrev pub pnm_hdr_w : List ℕ → ℕ
+pnm_hdr_w buf = pnm_uint_val buf 2
+
+abbrev pub pnm_hdr_h : List ℕ → ℕ
+pnm_hdr_h buf = pnm_uint_val buf (pnm_uint_end buf 2)
+
+abbrev pub pnm_hdr_off : List ℕ → ℕ
+pnm_hdr_off buf =
+    let p1 = pnm_uint_end buf 2 in
+    let p2 = pnm_uint_end buf p1 in
+    pnm_uint_end buf p2 + 1
+
+abbrev pub pnm_hdr_ok : List ℕ → Bool
+pnm_hdr_ok buf =
+    let n = length buf in
+    let b1 = get_or buf 1 0 in
+    let b2 = get_or buf 2 0 in
+    let p1 = pnm_uint_end buf 2 in
+    let w = pnm_uint_val buf 2 in
+    let p2 = pnm_uint_end buf p1 in
+    let h = pnm_uint_val buf p1 in
+    let p3 = pnm_uint_end buf p2 in
+    let maxv = pnm_uint_val buf p2 in
+    let ch = pnm_hdr_ch buf in
+    let off = p3 + 1 in
+    leb 11 n
+    && eqb (get_or buf 0 0) 80
+    && cond (eqb b1 53) true (eqb b1 54)
+    && cond (pnm_is_ws b2) true (eqb b2 35)
+    && pnm_uint_ok buf 2 && leb p1 n
+    && pnm_uint_ok buf p1 && leb p2 n
+    && pnm_uint_ok buf p2
+    && ltb 0 w && leb w 8192
+    && ltb 0 h && leb h 8192
+    && eqb maxv 255
+    && ltb p3 n && pnm_is_ws (get_or buf p3 0)
+    && leb off n && leb (w * h * ch) (n - off)
+
+-- FAST-9 corner detector spec (16-pixel Bresenham radius-3 circle, 9 contiguous bright or dark pixels).
+abbrev pub fast9_ring_at : List ℕ → ℕ → ℕ → ℕ → ℕ → ℕ
+fast9_ring_at src w x y m =
+    cond (eqb m 0) (get_or src ((y - 3) * w + x) 0) (
+    cond (eqb m 1) (get_or src ((y - 3) * w + x + 1) 0) (
+    cond (eqb m 2) (get_or src ((y - 2) * w + x + 2) 0) (
+    cond (eqb m 3) (get_or src ((y - 1) * w + x + 3) 0) (
+    cond (eqb m 4) (get_or src (y * w + x + 3) 0) (
+    cond (eqb m 5) (get_or src ((y + 1) * w + x + 3) 0) (
+    cond (eqb m 6) (get_or src ((y + 2) * w + x + 2) 0) (
+    cond (eqb m 7) (get_or src ((y + 3) * w + x + 1) 0) (
+    cond (eqb m 8) (get_or src ((y + 3) * w + x) 0) (
+    cond (eqb m 9) (get_or src ((y + 3) * w + x - 1) 0) (
+    cond (eqb m 10) (get_or src ((y + 2) * w + x - 2) 0) (
+    cond (eqb m 11) (get_or src ((y + 1) * w + x - 3) 0) (
+    cond (eqb m 12) (get_or src (y * w + x - 3) 0) (
+    cond (eqb m 13) (get_or src ((y - 1) * w + x - 3) 0) (
+    cond (eqb m 14) (get_or src ((y - 2) * w + x - 2) 0)
+        (get_or src ((y - 3) * w + x - 1) 0)))))))))))))))
+
+unfoldable pub fast9_bright : List ℕ → ℕ → ℕ → ℕ → ℕ → ℕ → ℕ
+fast9_bright _ _ _ _ _ zero = 0
+fast9_bright src w thresh x y (suc k) =
+    let c = get_or src (y * w + x) 0 in
+    let pv = fast9_ring_at src w x y (k % 16) in
+    cond (ltb (c + thresh) pv) (min (fast9_bright src w thresh x y k + 1) 25) 0
+
+unfoldable pub fast9_dark : List ℕ → ℕ → ℕ → ℕ → ℕ → ℕ → ℕ
+fast9_dark _ _ _ _ _ zero = 0
+fast9_dark src w thresh x y (suc k) =
+    let c = get_or src (y * w + x) 0 in
+    let pv = fast9_ring_at src w x y (k % 16) in
+    cond (ltb (c + thresh) pv) 0
+        (cond (ltb (pv + thresh) c) (min (fast9_dark src w thresh x y k + 1) 25) 0)
+
+unfoldable pub fast9_hit : List ℕ → ℕ → ℕ → ℕ → ℕ → ℕ → Bool
+fast9_hit _ _ _ _ _ zero = false
+fast9_hit src w thresh x y (suc k) =
+    cond (fast9_hit src w thresh x y k) true
+        (cond (leb 9 (fast9_bright src w thresh x y (suc k))) true
+              (leb 9 (fast9_dark src w thresh x y (suc k))))
+
+abbrev pub fast9_pixel : List ℕ → ℕ → ℕ → ℕ → ℕ → ℕ → ℕ
+fast9_pixel src w h thresh x y =
+    cond (ltb y 3) 0 (
+    cond (leb h (y + 3)) 0 (
+    cond (ltb x 3) 0 (
+    cond (leb w (x + 3)) 0
+        (cond (fast9_hit src w thresh x y 25) 255 0))))

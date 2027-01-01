@@ -209,6 +209,9 @@ if [[ ${1:-} == --negative || ${1:-} == --negative-only ]]; then
     reject wrong_encode_pnm '/pub fn encode_pnm(/,/^}/s/out\[1\] = if channels == 1 { 53 } else { 54 };/out[1] = if channels == 1 { 54 } else { 53 };/' 'theorem:encode_pnm-loop-i-init' vision vision
     reject wrong_encode_bmp '/pub fn encode_bmp_rgb24(/,/^}/s/out\[db\] = src_rgb\[sb + 2\];/out[db] = src_rgb[sb];/' 'theorem:encode_bmp_rgb24-loop-x-preserved' vision vision
     reject wrong_draw_rect '/pub fn draw_rect_hwc3(/,/^}/s/let lx2 = (lx as i64 + ti - 1);/let lx2 = (lx as i64 + ti);/' 'theorem:draw_rect_hwc3-loop-y-preserved' vision vision
+    reject wrong_decode_bmp '/pub fn decode_bmp_rgb24(/,/^}/s/dst_rgb\[db\] = buf\[sb + 2\];/dst_rgb[db] = buf[sb];/' 'theorem:decode_bmp_rgb24-loop-x-preserved' vision vision
+    reject wrong_decode_pnm '/pub fn decode_pnm(/,/^}/s/let s_idx = data_off + i;/let s_idx = data_off;/' 'theorem:decode_pnm-loop-i-preserved' vision vision
+    reject wrong_fast_corners '/pub fn fast9_detect_gray(/,/^}/s/if bright >= 9 || dark >= 9 {/if bright >= 10 || dark >= 10 {/' 'theorem:fast9_detect_gray-loop-k-preserved' vision vision
     (( count > 0 )) || exit 1
     echo "Negative shard $shard/$shards: $count of $index controls"
 fi

@@ -3600,7 +3600,10 @@ pub fn fast9_detect_gray(src: &[u8], w: usize, h: usize, threshold: u8, dst: &mu
         (0 < w) × (0 < h) × (w ≤ 8192) × (h ≤ 8192)
         × (length src.now ≡ w * h) × (length dst.old ≡ w * h)
     }
-    ensures { length dst.new ≡ w * h }
+    ensures {
+        (length dst.new ≡ w * h)
+        × specs.Pixels dst.new w (w * h) (specs.fast9_pixel src.now w h threshold)
+    }
 {
     let mut y: usize = 0;
     while y < h {
@@ -4675,13 +4678,24 @@ pub fn encode_pnm(src: &[u8], w: usize, h: usize, channels: usize, out: &mut [u8
 }
 
 #[total]
-fn is_pnm_ws(b: u8) -> bool {
+fn is_pnm_ws(b: u8) -> bool
+    ensures { result ≡ specs.pnm_is_ws b }
+{
     b == 32 || b == 9 || b == 10 || b == 13
 }
 
 #[total]
 fn parse_pnm_uint(buf: &[u8], start: usize) -> Option<(usize, usize)>
     requires { start ≤ length buf.now }
+    ensures {
+        elim result [
+            Some vp ↦ (specs.pnm_uint_ok buf.now start ≡ true)
+                × (vp.0 ≡ specs.pnm_uint_val buf.now start)
+                × (vp.1 ≡ specs.pnm_uint_end buf.now start)
+                × (vp.1 ≤ length buf.now)
+          | None ↦ specs.pnm_uint_ok buf.now start ≡ false
+        ]
+    }
 {
     let n = buf.len();
     let mut p = start;
@@ -4735,7 +4749,17 @@ fn parse_pnm_uint(buf: &[u8], start: usize) -> Option<(usize, usize)>
 
 // Verified zero-OOB PNM (P5/P6) header parser: returns Some((w, h, channels, data_offset)).
 #[total]
-pub fn decode_pnm_header(buf: &[u8]) -> Option<(usize, usize, usize, usize)> {
+pub fn decode_pnm_header(buf: &[u8]) -> Option<(usize, usize, usize, usize)>
+    ensures {
+        elim result [
+            Some hdr ↦ (specs.pnm_hdr_ok buf.now ≡ true)
+                × (hdr.0 ≡ specs.pnm_hdr_w buf.now)
+                × (hdr.1 ≡ specs.pnm_hdr_h buf.now)
+                × (hdr.2 ≡ specs.pnm_hdr_ch buf.now)
+                × (hdr.3 ≡ specs.pnm_hdr_off buf.now)
+          | None ↦ specs.pnm_hdr_ok buf.now ≡ false
+        ]
+    } {
     let n = buf.len();
     if n < 11 {
         return None;
@@ -4775,7 +4799,19 @@ pub fn decode_pnm_header(buf: &[u8]) -> Option<(usize, usize, usize, usize)> {
 // Verified zero-OOB PNM (P5/P6) decoder.
 #[total]
 pub fn decode_pnm(buf: &[u8], dst: &mut [u8]) -> Option<(usize, usize, usize)>
-    ensures { length dst.new ≡ length dst.old }
+    ensures {
+        (length dst.new ≡ length dst.old)
+        × elim result [
+            Some dims ↦ (specs.pnm_hdr_ok buf.now ≡ true)
+                × (specs.pnm_hdr_w buf.now * specs.pnm_hdr_h buf.now * specs.pnm_hdr_ch buf.now ≤ length dst.old)
+                × (dims.0 ≡ specs.pnm_hdr_w buf.now)
+                × (dims.1 ≡ specs.pnm_hdr_h buf.now)
+                × (dims.2 ≡ specs.pnm_hdr_ch buf.now)
+                × ((i : ℕ) → i < dims.0 * dims.1 * dims.2 →
+                    get_or dst.new i 0 ≡ get_or buf.now (specs.pnm_hdr_off buf.now + i) 0)
+          | None ↦ (specs.pnm_hdr_ok buf.now ≡ false) ⊎ (length dst.old < specs.pnm_hdr_w buf.now * specs.pnm_hdr_h buf.now * specs.pnm_hdr_ch buf.now)
+        ]
+    }
 {
     let Some((w, h, ch, data_off)) = decode_pnm_header(buf) else { return None; };
     if w == 0 || h == 0 || w > 8192 || h > 8192 || (ch != 1 && ch != 3) {
@@ -4813,15 +4849,20 @@ fn write_u32_le(val: u32, out: &mut [u8], off: usize)
 #[total]
 fn read_u16_le(buf: &[u8], off: usize) -> u16
     requires { off + 2 ≤ length buf.now }
+    ensures { result ≡ specs.u16_le_at buf.now off }
 {
-    u16::from_le_bytes([buf[off], buf[off + 1]])
+    (buf[off] as u16) + (buf[off + 1] as u16) * 256
 }
 
 #[total]
 fn read_u32_le(buf: &[u8], off: usize) -> u32
     requires { off + 4 ≤ length buf.now }
+    ensures { result ≡ specs.u32_le_at buf.now off }
 {
-    u32::from_le_bytes([buf[off], buf[off + 1], buf[off + 2], buf[off + 3]])
+    (buf[off] as u32)
+        + (buf[off + 1] as u32) * 256
+        + (buf[off + 2] as u32) * 65536
+        + (buf[off + 3] as u32) * 16777216
 }
 
 #[total]
@@ -4900,7 +4941,18 @@ pub fn encode_bmp_rgb24(src_rgb: &[u8], w: usize, h: usize, out: &mut [u8]) -> u
 
 // Verified zero-OOB 24-bit uncompressed BMP header parser: returns Some((w, h, data_offset, top_down)).
 #[total]
-pub fn decode_bmp_header(buf: &[u8]) -> Option<(usize, usize, usize, bool)> {
+pub fn decode_bmp_header(buf: &[u8]) -> Option<(usize, usize, usize, bool)>
+    ensures {
+        elim result [
+            Some hdr ↦ (specs.bmp_dec_ok buf.now ≡ true)
+                × (hdr.0 ≡ specs.bmp_dec_w buf.now)
+                × (hdr.1 ≡ specs.bmp_dec_h buf.now)
+                × (hdr.2 ≡ specs.bmp_dec_off buf.now)
+                × (hdr.3 ≡ specs.bmp_dec_top_down buf.now)
+          | None ↦ specs.bmp_dec_ok buf.now ≡ false
+        ]
+    }
+{
     let n = buf.len();
     if n < 54 {
         return None;
@@ -4922,8 +4974,7 @@ pub fn decode_bmp_header(buf: &[u8]) -> Option<(usize, usize, usize, bool)> {
     let w = w_u32 as usize;
     let top_down = h_raw >= 2147483648;
     let h: usize = if top_down {
-        let neg = (0u32).wrapping_sub(h_raw);
-        neg as usize
+        (4294967296u64 - (h_raw as u64)) as usize
     } else {
         h_raw as usize
     };
@@ -4941,7 +4992,17 @@ pub fn decode_bmp_header(buf: &[u8]) -> Option<(usize, usize, usize, bool)> {
 // Verified zero-OOB 24-bit uncompressed BMP decoder (writes contiguous RGB HWC3).
 #[total]
 pub fn decode_bmp_rgb24(buf: &[u8], dst_rgb: &mut [u8]) -> Option<(usize, usize)>
-    ensures { length dst_rgb.new ≡ length dst_rgb.old }
+    ensures {
+        (length dst_rgb.new ≡ length dst_rgb.old)
+        × elim result [
+            Some dims ↦ (specs.bmp_dec_ok buf.now ≡ true)
+                × (specs.bmp_dec_w buf.now * specs.bmp_dec_h buf.now * 3 ≤ length dst_rgb.old)
+                × (dims.0 ≡ specs.bmp_dec_w buf.now)
+                × (dims.1 ≡ specs.bmp_dec_h buf.now)
+                × specs.BmpDecOk dst_rgb.new buf.now (specs.bmp_dec_off buf.now) (specs.bmp_dec_w buf.now) (specs.bmp_dec_h buf.now) (specs.bmp_dec_top_down buf.now)
+          | None ↦ (specs.bmp_dec_ok buf.now ≡ false) ⊎ (length dst_rgb.old < specs.bmp_dec_w buf.now * specs.bmp_dec_h buf.now * 3)
+        ]
+    }
 {
     let Some((w, h, data_off, top_down)) = decode_bmp_header(buf) else { return None; };
     if w == 0 || h == 0 || w > 8192 || h > 8192 {

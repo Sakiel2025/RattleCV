@@ -14,7 +14,7 @@ from std.Logic use inl, inr, ◌⊎◌
 from RattleOwnership.Slice.Masks use select_lanes
 from Rattle.core.specs.Lemmas.Numbers.Simd use get_or-select_lanes, length-select_lanes, get_or-zip_with
 use Rattle.vision.specs as specs
-from Rattle.vision.specs use RoundedPrefix, normalized, FloatPrefix, Pixels, PixelsI32, ElemSpec, SwapRB, HsvSpec, Hwc3Nearest, Hwc4Nearest, sum_prefix, sum_sq_prefix, sum_list, hist_bin_prefix, masked_hist_bin_prefix, masked_cnt_prefix, masked_sum_prefix, masked_sum_sq_prefix, MaskedMinMaxBound, MaskedMinMaxInv, border_const_hwc3, border_ext_pixel, row_sum_prefix, rect_sum, IntegralPrefix, erode_5x5, dilate_5x5, scharr_3x3_i32, row_min5, row_max5, bit_le, count_le9, count_ge9, IsMedian9, Median3x3Pixels, nz_row_xs, nz_row_ys, nz_rows_xs, nz_rows_ys, NonZeroCoords, first_nz_bin, cdf_prefix, eq_lut_val, equalize_hist_spec, RgbToHsvSpec, HsvToRgbSpec, rgb_to_hsv_h, rgb_to_hsv_s, hsv_to_rgb_r, hsv_to_rgb_g, hsv_to_rgb_b, nv12_to_rgb_val, structuring_elem_val, pyr_down_val, weighted_cdf_prefix, otsu_score_at, otsu_best_score, otsu_best_t, popcount_bits, popcount8, hamming_prefix, hamming_dist_256, hamming_best_d, hamming_second_d, hamming_best_idx, match_hamming_idx_at, match_hamming_dist_at, sample_clamped_z, harris_gx, harris_gy, harris_sxx_row, harris_sxx, harris_syy_row, harris_syy, harris_sxy_row, harris_sxy, harris_score_at, exp_neg_q20_spec, gauss_denom, gauss_raw_at, gauss_raw_sum, gauss_safe_sum, gauss_q15_raw_at, gauss_q15_sum, gauss_kernel_q15_at, dec_u16_len, dec_u16_digit, pnm_hdr_len, pnm_byte, u32_le_byte, bmp_row_stride, bmp_hdr_byte, bmp_row_byte, BmpHeaderOk, BmpRowsOk, BmpRowColsOk, z_le_b, z_lt_b, z_min, z_max, z_clamp_16384, hwc3_color, on_hline, on_rect_pixel, f64_zero, Lut3Ch, PixelsHwc3, flip_h_idx, flip_v_idx, rot90_cw_idx, rot90_ccw_idx, rot180_idx, count_nz_prefix, MinMaxBound, PixelsHwc3Val, gaussian_3x3_hwc3, gaussian_3x3_border, absdiff_u8_spec, sat_sub_u8_spec, sat_add_u8_spec, bit_and_u8_spec, bit_or_u8_spec, bit_xor_u8_spec, bit_not_u8_spec, min_u8_spec, max_u8_spec, masked_core_spec, thresh_bin, convert_scale_abs_spec, erode_3x3_hwc3, dilate_3x3_hwc3, RowPrefix, erode_3x3, dilate_3x3, clamp_dec, clamp_inc
+from Rattle.vision.specs use RoundedPrefix, normalized, FloatPrefix, Pixels, PixelsI32, ElemSpec, SwapRB, HsvSpec, Hwc3Nearest, Hwc4Nearest, sum_prefix, sum_sq_prefix, sum_list, hist_bin_prefix, masked_hist_bin_prefix, masked_cnt_prefix, masked_sum_prefix, masked_sum_sq_prefix, MaskedMinMaxBound, MaskedMinMaxInv, border_const_hwc3, border_ext_pixel, row_sum_prefix, rect_sum, IntegralPrefix, erode_5x5, dilate_5x5, scharr_3x3_i32, row_min5, row_max5, bit_le, count_le9, count_ge9, IsMedian9, Median3x3Pixels, nz_row_xs, nz_row_ys, nz_rows_xs, nz_rows_ys, NonZeroCoords, first_nz_bin, cdf_prefix, eq_lut_val, equalize_hist_spec, RgbToHsvSpec, HsvToRgbSpec, rgb_to_hsv_h, rgb_to_hsv_s, hsv_to_rgb_r, hsv_to_rgb_g, hsv_to_rgb_b, nv12_to_rgb_val, structuring_elem_val, pyr_down_val, weighted_cdf_prefix, otsu_score_at, otsu_best_score, otsu_best_t, popcount_bits, popcount8, hamming_prefix, hamming_dist_256, hamming_best_d, hamming_second_d, hamming_best_idx, match_hamming_idx_at, match_hamming_dist_at, sample_clamped_z, harris_gx, harris_gy, harris_sxx_row, harris_sxx, harris_syy_row, harris_syy, harris_sxy_row, harris_sxy, harris_score_at, exp_neg_q20_spec, gauss_denom, gauss_raw_at, gauss_raw_sum, gauss_safe_sum, gauss_q15_raw_at, gauss_q15_sum, gauss_kernel_q15_at, dec_u16_len, dec_u16_digit, pnm_hdr_len, pnm_byte, u32_le_byte, bmp_row_stride, bmp_hdr_byte, bmp_row_byte, BmpHeaderOk, BmpRowsOk, BmpRowColsOk, z_le_b, z_lt_b, z_min, z_max, z_clamp_16384, hwc3_color, on_hline, on_rect_pixel, u16_le_at, u32_le_at, bmp_dec_off, bmp_dec_w, bmp_dec_top_down, bmp_dec_h, bmp_dec_ok, bmp_dec_pixel, BmpDecRowsOk, BmpDecRowColsOk, BmpDecOk, pnm_is_ws, pnm_skip_ws, pnm_digits_ok, pnm_digits_val, pnm_digits_end, pnm_uint_p0, pnm_uint_ok, pnm_uint_val, pnm_uint_end, pnm_hdr_ch, pnm_hdr_w, pnm_hdr_h, pnm_hdr_off, pnm_hdr_ok, fast9_ring_at, fast9_bright, fast9_dark, fast9_hit, fast9_pixel, f64_zero, Lut3Ch, PixelsHwc3, flip_h_idx, flip_v_idx, rot90_cw_idx, rot90_ccw_idx, rot180_idx, count_nz_prefix, MinMaxBound, PixelsHwc3Val, gaussian_3x3_hwc3, gaussian_3x3_border, absdiff_u8_spec, sat_sub_u8_spec, sat_add_u8_spec, bit_and_u8_spec, bit_or_u8_spec, bit_xor_u8_spec, bit_not_u8_spec, min_u8_spec, max_u8_spec, masked_core_spec, thresh_bin, convert_scale_abs_spec, erode_3x3_hwc3, dilate_3x3_hwc3, RowPrefix, erode_3x3, dilate_3x3, clamp_dec, clamp_inc
 from RattleIntegers.Integer use ℤ, pos, neg_ℤ, positive_part, ◌≤ℤ◌, ◌+ℤ◌, ◌-ℤ◌, ◌*ℤ◌
 from RattleIeee.Float use Float
 
@@ -4074,3 +4074,247 @@ draw_rect_hwc3-returns h =
                let hoff = on_rect_pixel_gt_by h.args.x1 h.args.y1 h.args.x2 h.args.y2 h.args.thickness px py hby in
                grind only (hinv, hoff, hgt, h.loop-y.invariant.1, h.end-img)
          ])
+
+-- ============================================================
+-- Batch 22: decode_bmp_rgb24, decode_pnm, fast9_detect_gray
+-- ============================================================
+
+pub read_u16_le-returns {𝓁} : needs.read_u16_le-returns-goal {𝓁}
+read_u16_le-returns h = grind (get_elem?-eq-get_or {A = ℕ} _ 0)
+
+pub read_u32_le-returns {𝓁} : needs.read_u32_le-returns-goal {𝓁}
+read_u32_le-returns h = grind (get_elem?-eq-get_or {A = ℕ} _ 0)
+
+pub decode_bmp_rgb24-loop-y-init {𝓁} : needs.decode_bmp_rgb24-loop-y-init-goal {𝓁}
+decode_bmp_rgb24-loop-y-init h = (omega, refl, refl, λ sy hsy x hx c hc. absurd omega)
+
+pub decode_bmp_rgb24-loop-x-init {𝓁} : needs.decode_bmp_rgb24-loop-x-init-goal {𝓁}
+decode_bmp_rgb24-loop-x-init h =
+    (omega, h.loop-y.invariant.1, h.loop-y.invariant.2, h.loop-y.invariant.3,
+     λ x hx c hc. absurd omega)
+
+pub decode_bmp_rgb24-loop-x-preserved {𝓁} : needs.decode_bmp_rgb24-loop-x-preserved-goal {𝓁}
+decode_bmp_rgb24-loop-x-preserved h =
+    (omega,
+     grind length-set,
+     refl,
+     λ sy hsy x hx c hc.
+         let hne_row : ¬ (cond h.top_down sy (h.h - 1 - sy) ≡ cond h.top_down h.loop-y.y (h.h - 1 - h.loop-y.y)) =
+             λ heq. absurd (grind (heq, hsy, h.loop-y.invariant.0)) in
+         let hne_idx : ¬ (cond h.top_down sy (h.h - 1 - sy) * (h.w * 3) + x * 3 + c ≡ h.drow.result + h.loop-x.x * 3)
+             × ¬ (cond h.top_down sy (h.h - 1 - sy) * (h.w * 3) + x * 3 + c ≡ h.drow.result + h.loop-x.x * 3 + 1)
+             × ¬ (cond h.top_down sy (h.h - 1 - sy) * (h.w * 3) + x * 3 + c ≡ h.drow.result + h.loop-x.x * 3 + 2) =
+             (λ heq. let pair = unique_pixel (h.w * 3) (x * 3 + c) (cond h.top_down sy (h.h - 1 - sy)) (h.loop-x.x * 3) (cond h.top_down h.loop-y.y (h.h - 1 - h.loop-y.y)) omega omega (grind (heq, h.drow.is)) in hne_row pair.1,
+              λ heq. let pair = unique_pixel (h.w * 3) (x * 3 + c) (cond h.top_down sy (h.h - 1 - sy)) (h.loop-x.x * 3 + 1) (cond h.top_down h.loop-y.y (h.h - 1 - h.loop-y.y)) omega omega (grind (heq, h.drow.is)) in hne_row pair.1,
+              λ heq. let pair = unique_pixel (h.w * 3) (x * 3 + c) (cond h.top_down sy (h.h - 1 - sy)) (h.loop-x.x * 3 + 2) (cond h.top_down h.loop-y.y (h.h - 1 - h.loop-y.y)) omega omega (grind (heq, h.drow.is)) in hne_row pair.1) in
+         grind (get_or-set-ne, hne_idx, h.loop-x.invariant.3 sy hsy x hx c hc),
+     λ x hx c hc.
+         let hxc : (x < h.loop-x.x) ⊎ (x ≡ h.loop-x.x) = omega in
+         elim hxc [
+             inl old ↦ grind (get_or-set-ne, h.loop-x.invariant.4 x old c hc)
+           | inr eqx ↦ grind (get_or-set_same, get_or-set-ne, length-set, eqx, get_elem?-eq-get_or {A = ℕ} _ 0)
+         ])
+
+pub decode_bmp_rgb24-loop-y-preserved {𝓁} : needs.decode_bmp_rgb24-loop-y-preserved-goal {𝓁}
+decode_bmp_rgb24-loop-y-preserved h =
+    (omega,
+     h.loop-x.invariant.1,
+     h.loop-x.invariant.2,
+     λ sy hsy x hx c hc.
+         let hys : (sy < h.loop-y.y) ⊎ (sy ≡ h.loop-y.y) = omega in
+         elim hys [
+             inl old ↦ h.loop-x.invariant.3 sy old x hx c hc
+           | inr eqy ↦ grind (eqy, h.loop-x.invariant.4 x hx c hc)
+         ])
+
+pub decode_bmp_rgb24-returns {𝓁} : needs.decode_bmp_rgb24-returns-goal {𝓁}
+decode_bmp_rgb24-returns h =
+    (grind (h.loop-y.invariant.1),
+     grind,
+     grind,
+     grind,
+     grind,
+     λ dy hdy x hx c hc.
+         let sy = cond h.top_down dy (h.h - 1 - dy) in
+         let hsy : sy < h.h = grind in
+         let hinv = h.loop-y.invariant.3 sy (grind (hsy)) x (grind (hx)) c hc in
+         grind (hinv))
+
+pnm_skip_ws_step : (buf : List ℕ) (p : ℕ) (in_c : Bool) (fuel : ℕ) →
+    p < length buf → fuel ≡ length buf - p →
+    pnm_skip_ws buf p in_c fuel ≡
+        let b = get_or buf p 0 in
+        cond in_c
+            (pnm_skip_ws buf (p + 1) (cond (eqb b 10) false true) (length buf - (p + 1)))
+            (cond (pnm_is_ws b)
+                (pnm_skip_ws buf (p + 1) false (length buf - (p + 1)))
+                (cond (eqb b 35)
+                    (pnm_skip_ws buf (p + 1) true (length buf - (p + 1)))
+                    p))
+unfolding pnm_skip_ws
+pnm_skip_ws_step buf p in_c zero hlt hfuel = absurd omega
+pnm_skip_ws_step buf p in_c (suc k) hlt hfuel = grind
+
+pnm_digits_ok_step : (buf : List ℕ) (p val digits fuel : ℕ) →
+    p < length buf → digits < 6 → fuel ≡ 6 - digits →
+    pnm_digits_ok buf p val digits fuel ≡
+        let b = get_or buf p 0 in
+        cond (ltb b 48) (leb val 65535) (
+        cond (ltb 57 b) (leb val 65535) (
+        cond (leb val 6553)
+            (pnm_digits_ok buf (p + 1) (val * 10 + (b - 48)) (digits + 1) (6 - (digits + 1)))
+            false))
+unfolding pnm_digits_ok
+pnm_digits_ok_step buf p val digits zero hlt hd hf = absurd omega
+pnm_digits_ok_step buf p val digits (suc k) hlt hd hf = grind
+
+pnm_digits_val_step : (buf : List ℕ) (p val digits fuel : ℕ) →
+    p < length buf → digits < 6 → fuel ≡ 6 - digits →
+    pnm_digits_val buf p val digits fuel ≡
+        let b = get_or buf p 0 in
+        cond (ltb b 48) val (
+        cond (ltb 57 b) val (
+        cond (leb val 6553)
+            (pnm_digits_val buf (p + 1) (val * 10 + (b - 48)) (digits + 1) (6 - (digits + 1)))
+            val))
+unfolding pnm_digits_val
+pnm_digits_val_step buf p val digits zero hlt hd hf = absurd omega
+pnm_digits_val_step buf p val digits (suc k) hlt hd hf = grind
+
+pnm_digits_end_step : (buf : List ℕ) (p val digits fuel : ℕ) →
+    p < length buf → digits < 6 → fuel ≡ 6 - digits →
+    pnm_digits_end buf p val digits fuel ≡
+        let b = get_or buf p 0 in
+        cond (ltb b 48) p (
+        cond (ltb 57 b) p (
+        cond (leb val 6553)
+            (pnm_digits_end buf (p + 1) (val * 10 + (b - 48)) (digits + 1) (6 - (digits + 1)))
+            p))
+unfolding pnm_digits_end
+pnm_digits_end_step buf p val digits zero hlt hd hf = absurd omega
+pnm_digits_end_step buf p val digits (suc k) hlt hd hf = grind
+
+pnm_digits_done : (buf : List ℕ) (p val digits fuel : ℕ) →
+    ((length buf ≤ p) ⊎ (digits ≡ 6)) → fuel ≡ 6 - digits →
+    (pnm_digits_ok buf p val digits fuel ≡ leb val 65535)
+    × (pnm_digits_val buf p val digits fuel ≡ val)
+    × (pnm_digits_end buf p val digits fuel ≡ p)
+unfolding pnm_digits_ok pnm_digits_val pnm_digits_end
+pnm_digits_done buf p val digits zero hd hf = (refl, refl, refl)
+pnm_digits_done buf p val digits (suc k) hd hf =
+    elim hd [ inl hp ↦ (grind, grind, grind) | inr h6 ↦ absurd omega ]
+
+pub parse_pnm_uint-loop-p-init {𝓁} : needs.parse_pnm_uint-loop-p-init-goal {𝓁}
+parse_pnm_uint-loop-p-init h = (omega, refl)
+
+pub parse_pnm_uint-loop-p-preserved {𝓁} : needs.parse_pnm_uint-loop-p-preserved-goal {𝓁}
+parse_pnm_uint-loop-p-preserved h =
+    let hstep = pnm_skip_ws_step h.args.buf.now h.loop-p.p h.loop-p.in_comment (h.n.result - h.loop-p.p) omega omega in
+    (omega, grind (hstep, h.loop-p.invariant.1, get_elem?-eq-get_or {A = ℕ} _ 0))
+
+pub parse_pnm_uint-loop-p-2-init {𝓁} : needs.parse_pnm_uint-loop-p-2-init-goal {𝓁}
+parse_pnm_uint-loop-p-2-init h = (omega, omega, omega, refl, refl, refl)
+
+pub parse_pnm_uint-loop-p-2-preserved {𝓁} : needs.parse_pnm_uint-loop-p-2-preserved-goal {𝓁}
+parse_pnm_uint-loop-p-2-preserved h =
+    let hok = pnm_digits_ok_step h.args.buf.now h.loop-p-2.p h.loop-p-2.val h.loop-p-2.digits (6 - h.loop-p-2.digits) omega omega refl in
+    let hval = pnm_digits_val_step h.args.buf.now h.loop-p-2.p h.loop-p-2.val h.loop-p-2.digits (6 - h.loop-p-2.digits) omega omega refl in
+    let hend = pnm_digits_end_step h.args.buf.now h.loop-p-2.p h.loop-p-2.val h.loop-p-2.digits (6 - h.loop-p-2.digits) omega omega refl in
+    let hdone = pnm_digits_done h.args.buf.now h.loop-p-2.p h.loop-p-2.val 6 0 (inr refl) refl in
+    (omega, omega, grind,
+     grind (hok, hdone.0, h.loop-p-2.invariant.3, get_elem?-eq-get_or {A = ℕ} _ 0),
+     grind (hval, hdone.1, h.loop-p-2.invariant.4, get_elem?-eq-get_or {A = ℕ} _ 0),
+     grind (hend, hdone.2, h.loop-p-2.invariant.5, get_elem?-eq-get_or {A = ℕ} _ 0))
+
+pub decode_pnm-loop-i-init {𝓁} : needs.decode_pnm-loop-i-init-goal {𝓁}
+decode_pnm-loop-i-init h = (omega, refl, refl, λ k hk. absurd omega)
+
+pub decode_pnm-loop-i-preserved {𝓁} : needs.decode_pnm-loop-i-preserved-goal {𝓁}
+decode_pnm-loop-i-preserved h =
+    (omega,
+     grind length-set,
+     refl,
+     λ k hk.
+         let hc : (k < h.loop-i.i) ⊎ (k ≡ h.loop-i.i) = omega in
+         elim hc [
+             inl old ↦ grind (get_or-set-ne, h.loop-i.invariant.3 k old)
+           | inr eqk ↦ grind (get_or-set_same, length-set, eqk, h.s_idx.is, get_elem?-eq-get_or {A = ℕ} _ 0)
+         ])
+
+pub decode_pnm-returns {𝓁} : needs.decode_pnm-returns-goal {𝓁}
+decode_pnm-returns h =
+    (grind (h.loop-i.invariant.1),
+     grind,
+     grind,
+     grind,
+     grind,
+     grind,
+     λ k hk. grind (h.loop-i.invariant.3 k))
+
+fast9_bright_step : (src : List ℕ) (w thresh x y k : ℕ) →
+    fast9_bright src w thresh x y (k + 1) ≡
+        let c = get_or src (y * w + x) 0 in
+        let pv = fast9_ring_at src w x y (k % 16) in
+        cond (ltb (c + thresh) pv) (min (fast9_bright src w thresh x y k + 1) 25) 0
+unfolding fast9_bright
+fast9_bright_step src w thresh x y k = grind
+
+fast9_dark_step : (src : List ℕ) (w thresh x y k : ℕ) →
+    fast9_dark src w thresh x y (k + 1) ≡
+        let c = get_or src (y * w + x) 0 in
+        let pv = fast9_ring_at src w x y (k % 16) in
+        cond (ltb (c + thresh) pv) 0
+            (cond (ltb (pv + thresh) c) (min (fast9_dark src w thresh x y k + 1) 25) 0)
+unfolding fast9_dark
+fast9_dark_step src w thresh x y k = grind
+
+fast9_hit_step : (src : List ℕ) (w thresh x y k : ℕ) →
+    fast9_hit src w thresh x y (k + 1) ≡
+        cond (fast9_hit src w thresh x y k) true
+            (cond (leb 9 (fast9_bright src w thresh x y (k + 1))) true
+                  (leb 9 (fast9_dark src w thresh x y (k + 1))))
+unfolding fast9_hit
+fast9_hit_step src w thresh x y k = grind
+
+pub fast9_detect_gray-loop-y-init {𝓁} : needs.fast9_detect_gray-loop-y-init-goal {𝓁}
+fast9_detect_gray-loop-y-init h = (omega, h.requires.5, refl, λ x y hx hlt. absurd omega)
+
+pub fast9_detect_gray-loop-x-init {𝓁} : needs.fast9_detect_gray-loop-x-init-goal {𝓁}
+fast9_detect_gray-loop-x-init h = (omega, h.loop-y.invariant.1, h.loop-y.invariant.2, grind (h.loop-y.invariant.3))
+
+pub fast9_detect_gray-loop-k-init {𝓁} : needs.fast9_detect_gray-loop-k-init-goal {𝓁}
+unfolding fast9_bright fast9_dark fast9_hit
+fast9_detect_gray-loop-k-init h = (omega, omega, omega, refl, refl, refl)
+
+pub fast9_detect_gray-loop-k-preserved {𝓁} : needs.fast9_detect_gray-loop-k-preserved-goal {𝓁}
+fast9_detect_gray-loop-k-preserved h =
+    let hb = fast9_bright_step h.args.src.now h.args.w h.args.threshold h.loop-x.x h.loop-y.y h.loop-k.k in
+    let hd = fast9_dark_step h.args.src.now h.args.w h.args.threshold h.loop-x.x h.loop-y.y h.loop-k.k in
+    let hh = fast9_hit_step h.args.src.now h.args.w h.args.threshold h.loop-x.x h.loop-y.y h.loop-k.k in
+    let hm : (h.loop-k.k % 16 < 16) = omega in
+    let hpv : h.pv.result ≡ pos (fast9_ring_at h.args.src.now h.args.w h.loop-x.x h.loop-y.y (h.loop-k.k % 16)) =
+        grind (h.ring.is, h.r_m3.is, h.r_m2.is, h.r_m1.is, h.r_cur.is, h.r_p1.is, h.r_p2.is, h.r_p3.is, get_elem?-eq-get_or {A = ℕ} _ 0) in
+    (omega, grind, grind,
+     grind (hb, hpv, h.c.is, h.t.is, h.hi.is, h.lo.is, h.loop-k.invariant.3, get_elem?-eq-get_or {A = ℕ} _ 0),
+     grind (hd, hpv, h.c.is, h.t.is, h.hi.is, h.lo.is, h.loop-k.invariant.4, get_elem?-eq-get_or {A = ℕ} _ 0),
+     grind (hh, hb, hd, hpv, h.c.is, h.t.is, h.hi.is, h.lo.is, h.loop-k.invariant.3, h.loop-k.invariant.4, h.loop-k.invariant.5, get_elem?-eq-get_or {A = ℕ} _ 0))
+
+pub fast9_detect_gray-loop-x-preserved {𝓁} : needs.fast9_detect_gray-loop-x-preserved-goal {𝓁}
+fast9_detect_gray-loop-x-preserved h =
+    (omega,
+     grind length-set,
+     refl,
+     λ px py hpx hlt.
+         let hc : (py * h.args.w + px < h.loop-y.y * h.args.w + h.loop-x.x) ⊎ (py * h.args.w + px ≡ h.loop-y.y * h.args.w + h.loop-x.x) = omega in
+         elim hc [
+             inl old ↦ grind (get_or-set-ne, h.loop-x.invariant.3 px py hpx old)
+           | inr eqp ↦
+               let pair = unique_pixel h.args.w px py h.loop-x.x h.loop-y.y hpx omega eqp in
+               grind (get_or-set_same, length-set, pair)
+         ])
+
+pub fast9_detect_gray-loop-y-preserved {𝓁} : needs.fast9_detect_gray-loop-y-preserved-goal {𝓁}
+fast9_detect_gray-loop-y-preserved h = (omega, h.loop-x.invariant.1, h.loop-x.invariant.2, grind (h.loop-x.invariant.3))
+
+pub fast9_detect_gray-returns {𝓁} : needs.fast9_detect_gray-returns-goal {𝓁}
+fast9_detect_gray-returns h = (grind (h.loop-y.invariant.1), λ x y hx hlt. grind (h.loop-y.invariant.3 x y hx))
