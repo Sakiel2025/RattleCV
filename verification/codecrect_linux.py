@@ -114,11 +114,11 @@ def run():
     count += 1
 
     try:
-        cv.encode_bmp(g53)
+        cv.encode_bmp(np.zeros((2, 2, 4), dtype=np.uint8))
     except ValueError:
         count += 1
     else:
-        raise AssertionError("expected ValueError for grayscale BMP")
+        raise AssertionError("expected ValueError for 4ch BMP")
 
     # 3. draw_rect (op 86): filled, outlined + reversed, clipped, offscreen negative rx < 0, invalid args
     canvas = ((np.arange(90).reshape(5, 6, 3) * 3) % 256).astype(np.uint8)
