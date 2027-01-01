@@ -87,7 +87,7 @@ def run():
     assert cv.encode_pnm(g53) == _ref_encode_pnm(g53)
     count += 1
 
-    rgb43 = (np.arange(36, dtype=np.uint8).reshape(3, 4, 3) * 7) % 256
+    rgb43 = ((np.arange(36).reshape(3, 4, 3) * 7) % 256).astype(np.uint8)
     assert cv.encode_pnm(rgb43) == _ref_encode_pnm(rgb43)
     count += 1
 
@@ -102,7 +102,7 @@ def run():
         raise AssertionError("expected ValueError for 4ch PNM")
 
     # 2. encode_bmp (op 67): non-aligned width=3, aligned width=4, 1x1, invalid grayscale
-    rgb32 = (np.arange(18, dtype=np.uint8).reshape(2, 3, 3) * 13) % 256
+    rgb32 = ((np.arange(18).reshape(2, 3, 3) * 13) % 256).astype(np.uint8)
     assert cv.encode_bmp(rgb32) == _ref_encode_bmp(rgb32)
     count += 1
 
@@ -121,7 +121,7 @@ def run():
         raise AssertionError("expected ValueError for grayscale BMP")
 
     # 3. draw_rect (op 86): filled, outlined + reversed, clipped, offscreen negative rx < 0, invalid args
-    canvas = (np.arange(90, dtype=np.uint8).reshape(5, 6, 3) * 3) % 256
+    canvas = ((np.arange(90).reshape(5, 6, 3) * 3) % 256).astype(np.uint8)
     got_fill = cv.draw_rect(canvas, (1, 1), (4, 3), (200, 100, 50), thickness=-1)
     assert np.array_equal(got_fill, _ref_draw_rect(canvas, (1, 1), (4, 3), (200, 100, 50), thickness=-1))
     count += 1
