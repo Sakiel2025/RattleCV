@@ -212,6 +212,9 @@ if [[ ${1:-} == --negative || ${1:-} == --negative-only ]]; then
     reject wrong_decode_bmp '/pub fn decode_bmp_rgb24(/,/^}/s/dst_rgb\[db\] = buf\[sb + 2\];/dst_rgb[db] = buf[sb];/' 'theorem:decode_bmp_rgb24-loop-x-preserved' vision vision
     reject wrong_decode_pnm '/pub fn decode_pnm(/,/^}/s/dst\[i\] = buf\[s_idx\];/dst[i] = 0;/' 'theorem:decode_pnm-loop-i-preserved' vision vision
     reject wrong_fast_corners '/pub fn fast9_detect_gray(/,/^}/s/if bright >= 9 || dark >= 9 {/if bright >= 10 || dark >= 10 {/' 'theorem:fast9_detect_gray-loop-k-preserved' vision vision
+    reject wrong_draw_circle '/pub fn draw_circle_hwc3(/,/^}/s/d += 2 \* (y as i64) + 1;/d += 2 * (y as i64) + 2;/' 'theorem:draw_circle_hwc3-loop-x-preserved' vision vision
+    reject wrong_brief_descriptors '/pub fn brief_descriptors_gray(/,/^}/s/if p1 < p2 {/if p1 <= p2 {/' 'theorem:brief_descriptors_gray-loop-b-preserved' vision vision
+    reject wrong_median_blur_hist '/pub fn median_blur_hist_gray(/,/^}/s/if acc > half {/if acc >= half {/' 'theorem:median_blur_hist_gray-loop-b-preserved' vision vision
     (( count > 0 )) || exit 1
     echo "Negative shard $shard/$shards: $count of $index controls"
 fi

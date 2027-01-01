@@ -1601,3 +1601,227 @@ fast9_pixel src w h thresh x y =
     cond (ltb x 3) 0 (
     cond (leb w (x + 3)) 0
         (cond (fast9_hit src w thresh x y 25) 255 0))))
+
+-- ============================================================
+-- Batch 24: draw_circle_hwc3, brief_descriptors_gray, median_blur_hist_gray
+-- ============================================================
+
+-- Midpoint circle drawing spec (clipped HWC3, outlined and filled).
+abbrev pub on_pixel : ℤ → ℤ → ℕ → ℕ → Bool
+on_pixel x y px py =
+    z_le_b (pos px) x && z_le_b x (pos px) && z_le_b (pos py) y && z_le_b y (pos py)
+
+abbrev pub on_circle_iter : ℤ → ℤ → Bool → ℤ → ℤ → ℕ → ℕ → Bool
+on_circle_iter cx cy filled x y px py =
+    cond filled
+        (cond (on_hline (cx -ℤ x) (cx +ℤ x) (cy +ℤ y) px py) true (
+         cond (on_hline (cx -ℤ x) (cx +ℤ x) (cy -ℤ y) px py) true (
+         cond (on_hline (cx -ℤ y) (cx +ℤ y) (cy +ℤ x) px py) true
+              (on_hline (cx -ℤ y) (cx +ℤ y) (cy -ℤ x) px py))))
+        (cond (on_pixel (cx +ℤ x) (cy +ℤ y) px py) true (
+         cond (on_pixel (cx -ℤ x) (cy +ℤ y) px py) true (
+         cond (on_pixel (cx +ℤ x) (cy -ℤ y) px py) true (
+         cond (on_pixel (cx -ℤ x) (cy -ℤ y) px py) true (
+         cond (on_pixel (cx +ℤ y) (cy +ℤ x) px py) true (
+         cond (on_pixel (cx -ℤ y) (cy +ℤ x) px py) true (
+         cond (on_pixel (cx +ℤ y) (cy -ℤ x) px py) true
+              (on_pixel (cx -ℤ y) (cy -ℤ x) px py))))))))
+
+unfoldable pub on_circle_loop : ℤ → ℤ → Bool → ℤ → ℤ → ℤ → ℕ → ℕ → ℕ → Bool
+on_circle_loop _ _ _ _ _ _ zero _ _ = false
+on_circle_loop cx cy filled x y d (suc rem) px py =
+    cond (z_le_b y x)
+        (let y1 = y +ℤ pos 1 in
+         let x1 = cond (z_lt_b d (pos 0)) x (x -ℤ pos 1) in
+         let d1 = cond (z_lt_b d (pos 0))
+                       (d +ℤ pos 2 *ℤ y1 +ℤ pos 1)
+                       (d +ℤ pos 2 *ℤ (y1 -ℤ x1) +ℤ pos 1) in
+         cond (on_circle_iter cx cy filled x y px py) true
+              (on_circle_loop cx cy filled x1 y1 d1 rem px py))
+        false
+
+abbrev pub on_circle_pixel : ℤ → ℤ → ℕ → Bool → ℕ → ℕ → Bool
+on_circle_pixel cx cy radius filled px py =
+    on_circle_loop cx cy filled (pos radius) (pos 0) (pos 1 -ℤ pos radius) (radius + 1) px py
+
+-- BRIEF-256 / oriented ORB descriptor spec (intensity-centroid 16-bin orientation + rotated 256-pair binary tests).
+abbrev pub z_clamp : ℤ → ℤ → ℤ → ℤ
+z_clamp v lo hi = cond (z_lt_b v lo) lo (cond (z_lt_b hi v) hi v)
+
+abbrev pub brief_x1 : ℕ → ℤ
+brief_x1 bit = pos ((bit * 7 + 3) % 15) -ℤ pos 7
+
+abbrev pub brief_y1 : ℕ → ℤ
+brief_y1 bit = pos ((bit * 11 + 5) % 15) -ℤ pos 7
+
+abbrev pub brief_x2 : ℕ → ℤ
+brief_x2 bit = pos ((bit * 13 + 11 + bit / 15) % 15) -ℤ pos 7
+
+abbrev pub brief_y2 : ℕ → ℤ
+brief_y2 bit = pos ((bit * 4 + 2 + bit / 15) % 15) -ℤ pos 7
+
+abbrev pub rot_cos_spec : ℕ → ℤ
+rot_cos_spec bin =
+    cond (eqb bin 0) (pos 256) (
+    cond (eqb bin 1) (pos 237) (
+    cond (eqb bin 2) (pos 181) (
+    cond (eqb bin 3) (pos 98) (
+    cond (eqb bin 4) (pos 0) (
+    cond (eqb bin 5) (neg_ℤ (pos 98)) (
+    cond (eqb bin 6) (neg_ℤ (pos 181)) (
+    cond (eqb bin 7) (neg_ℤ (pos 237)) (
+    cond (eqb bin 8) (neg_ℤ (pos 256)) (
+    cond (eqb bin 9) (neg_ℤ (pos 237)) (
+    cond (eqb bin 10) (neg_ℤ (pos 181)) (
+    cond (eqb bin 11) (neg_ℤ (pos 98)) (
+    cond (eqb bin 12) (pos 0) (
+    cond (eqb bin 13) (pos 98) (
+    cond (eqb bin 14) (pos 181)
+        (pos 237)))))))))))))))
+
+abbrev pub rot_sin_spec : ℕ → ℤ
+rot_sin_spec bin =
+    cond (eqb bin 0) (pos 0) (
+    cond (eqb bin 1) (pos 98) (
+    cond (eqb bin 2) (pos 181) (
+    cond (eqb bin 3) (pos 237) (
+    cond (eqb bin 4) (pos 256) (
+    cond (eqb bin 5) (pos 237) (
+    cond (eqb bin 6) (pos 181) (
+    cond (eqb bin 7) (pos 98) (
+    cond (eqb bin 8) (pos 0) (
+    cond (eqb bin 9) (neg_ℤ (pos 98)) (
+    cond (eqb bin 10) (neg_ℤ (pos 181)) (
+    cond (eqb bin 11) (neg_ℤ (pos 237)) (
+    cond (eqb bin 12) (neg_ℤ (pos 256)) (
+    cond (eqb bin 13) (neg_ℤ (pos 237)) (
+    cond (eqb bin 14) (neg_ℤ (pos 181))
+        (neg_ℤ (pos 98)))))))))))))))
+
+abbrev pub rot_pair_x : ℤ → ℤ → ℤ → ℤ → ℤ
+rot_pair_x x y c s =
+    let xc = z_clamp (x *ℤ c) (neg_ℤ (pos 2048)) (pos 2048) in
+    let ys = z_clamp (y *ℤ s) (neg_ℤ (pos 2048)) (pos 2048) in
+    z_clamp ((xc -ℤ ys) /ℤ pos 256) (neg_ℤ (pos 16)) (pos 16)
+
+abbrev pub rot_pair_y : ℤ → ℤ → ℤ → ℤ → ℤ
+rot_pair_y x y c s =
+    let xs = z_clamp (x *ℤ s) (neg_ℤ (pos 2048)) (pos 2048) in
+    let yc = z_clamp (y *ℤ c) (neg_ℤ (pos 2048)) (pos 2048) in
+    z_clamp ((xs +ℤ yc) /ℤ pos 256) (neg_ℤ (pos 16)) (pos 16)
+
+abbrev pub ic_term_x : List ℕ → ℕ → ℕ → ℕ → ℕ → ℕ → ℕ → ℤ
+ic_term_x src w h cx cy dy_u dx_u =
+    let dy = pos dy_u -ℤ pos 7 in
+    let dx = pos dx_u -ℤ pos 7 in
+    cond (z_le_b (dx *ℤ dx +ℤ dy *ℤ dy) (pos 49))
+        (z_clamp (dx *ℤ pos (sample_clamped_z src w h (pos cx +ℤ dx) (pos cy +ℤ dy))) (neg_ℤ (pos 2000)) (pos 2000))
+        (pos 0)
+
+abbrev pub ic_term_y : List ℕ → ℕ → ℕ → ℕ → ℕ → ℕ → ℕ → ℤ
+ic_term_y src w h cx cy dy_u dx_u =
+    let dy = pos dy_u -ℤ pos 7 in
+    let dx = pos dx_u -ℤ pos 7 in
+    cond (z_le_b (dx *ℤ dx +ℤ dy *ℤ dy) (pos 49))
+        (z_clamp (dy *ℤ pos (sample_clamped_z src w h (pos cx +ℤ dx) (pos cy +ℤ dy))) (neg_ℤ (pos 2000)) (pos 2000))
+        (pos 0)
+
+unfoldable pub ic_m10_row : List ℕ → ℕ → ℕ → ℕ → ℕ → ℕ → ℕ → ℤ
+ic_m10_row _ _ _ _ _ _ zero = pos 0
+ic_m10_row src w h cx cy dy_u (suc dx_u) =
+    ic_m10_row src w h cx cy dy_u dx_u +ℤ ic_term_x src w h cx cy dy_u dx_u
+
+unfoldable pub ic_m01_row : List ℕ → ℕ → ℕ → ℕ → ℕ → ℕ → ℕ → ℤ
+ic_m01_row _ _ _ _ _ _ zero = pos 0
+ic_m01_row src w h cx cy dy_u (suc dx_u) =
+    ic_m01_row src w h cx cy dy_u dx_u +ℤ ic_term_y src w h cx cy dy_u dx_u
+
+unfoldable pub ic_m10 : List ℕ → ℕ → ℕ → ℕ → ℕ → ℕ → ℤ
+ic_m10 _ _ _ _ _ zero = pos 0
+ic_m10 src w h cx cy (suc dy_u) =
+    ic_m10 src w h cx cy dy_u +ℤ ic_m10_row src w h cx cy dy_u 15
+
+unfoldable pub ic_m01 : List ℕ → ℕ → ℕ → ℕ → ℕ → ℕ → ℤ
+ic_m01 _ _ _ _ _ zero = pos 0
+ic_m01 src w h cx cy (suc dy_u) =
+    ic_m01 src w h cx cy dy_u +ℤ ic_m01_row src w h cx cy dy_u 15
+
+abbrev pub ic_angle_from_moments : ℤ → ℤ → ℕ
+ic_angle_from_moments m10 m01 =
+    cond (z_le_b m10 (pos 0) && z_le_b (pos 0) m10 && z_le_b m01 (pos 0) && z_le_b (pos 0) m01) 0 (
+    let ax = cond (z_lt_b m10 (pos 0)) (neg_ℤ m10) m10 in
+    let ay = cond (z_lt_b m01 (pos 0)) (neg_ℤ m01) m01 in
+    let q_bin =
+        cond (z_lt_b (ay *ℤ pos 256) (ax *ℤ pos 51)) 0 (
+        cond (z_lt_b (ay *ℤ pos 256) (ax *ℤ pos 171)) 1 (
+        cond (z_lt_b (ay *ℤ pos 256) (ax *ℤ pos 383)) 2 (
+        cond (z_lt_b (ay *ℤ pos 256) (ax *ℤ pos 1287)) 3 4))) in
+    cond (z_le_b (pos 0) m10 && z_le_b (pos 0) m01) q_bin (
+    cond (z_lt_b m10 (pos 0) && z_le_b (pos 0) m01) (8 - q_bin) (
+    cond (z_lt_b m10 (pos 0) && z_lt_b m01 (pos 0)) (8 + q_bin)
+        (cond (eqb q_bin 0) 0 (16 - q_bin)))))
+
+abbrev pub ic_angle_bin16_spec : List ℕ → ℕ → ℕ → ℕ → ℕ → ℕ
+ic_angle_bin16_spec src w h cx cy =
+    ic_angle_from_moments (ic_m10 src w h cx cy 15) (ic_m01 src w h cx cy 15)
+
+unfoldable pub brief_byte_bits : List ℕ → ℕ → ℕ → ℕ → ℕ → Bool → ℤ → ℤ → ℕ → ℕ → ℕ
+brief_byte_bits _ _ _ _ _ _ _ _ _ zero = 0
+brief_byte_bits src w h cx cy oriented c_q8 s_q8 byte_i (suc b) =
+    let prev = brief_byte_bits src w h cx cy oriented c_q8 s_q8 byte_i b in
+    let bit_idx = byte_i * 8 + b in
+    let x1 = brief_x1 bit_idx in
+    let y1 = brief_y1 bit_idx in
+    let x2 = brief_x2 bit_idx in
+    let y2 = brief_y2 bit_idx in
+    let rx1 = cond oriented (rot_pair_x x1 y1 c_q8 s_q8) x1 in
+    let ry1 = cond oriented (rot_pair_y x1 y1 c_q8 s_q8) y1 in
+    let rx2 = cond oriented (rot_pair_x x2 y2 c_q8 s_q8) x2 in
+    let ry2 = cond oriented (rot_pair_y x2 y2 c_q8 s_q8) y2 in
+    let p1 = sample_clamped_z src w h (pos cx +ℤ rx1) (pos cy +ℤ ry1) in
+    let p2 = sample_clamped_z src w h (pos cx +ℤ rx2) (pos cy +ℤ ry2) in
+    cond (ltb p1 p2) (bit_or prev (2 ^ b)) prev
+
+abbrev pub brief_desc_byte : List ℕ → ℕ → ℕ → List ℕ → Bool → ℕ → ℕ → ℕ
+brief_desc_byte src w h kpts oriented k byte_i =
+    let rx = get_or kpts (k * 2) 0 in
+    let ry = get_or kpts (k * 2 + 1) 0 in
+    let cx = min rx (w - 1) in
+    let cy = min ry (h - 1) in
+    let bin = cond oriented (ic_angle_bin16_spec src w h cx cy) 0 in
+    brief_byte_bits src w h cx cy oriented (rot_cos_spec bin) (rot_sin_spec bin) byte_i 8
+
+-- Huang's 256-bin sliding-histogram odd-kernel median blur spec (BORDER_REPLICATE).
+abbrev pub clamp_nat_z : ℤ → ℕ → ℕ
+clamp_nat_z v n = min (positive_part v) (n - 1)
+
+unfoldable pub win_hist_row : List ℕ → ℕ → ℕ → ℕ → ℕ → ℕ → ℕ → ℕ → ℕ
+win_hist_row _ _ _ _ _ _ _ zero = 0
+win_hist_row src w h x sy ksize v (suc kx) =
+    let sx = clamp_nat_z (pos x +ℤ pos kx -ℤ pos (ksize / 2)) w in
+    win_hist_row src w h x sy ksize v kx + cond (eqb (get_or src (sy * w + sx) 0) v) 1 0
+
+unfoldable pub win_hist_rect : List ℕ → ℕ → ℕ → ℕ → ℕ → ℕ → ℕ → ℕ → ℕ → ℕ
+win_hist_rect _ _ _ _ _ _ _ zero _ = 0
+win_hist_rect src w h x y ksize v (suc ky) nkx =
+    let sy = clamp_nat_z (pos y +ℤ pos ky -ℤ pos (ksize / 2)) h in
+    win_hist_rect src w h x y ksize v ky nkx + win_hist_row src w h x sy ksize v nkx
+
+unfoldable pub win_hist_tail : List ℕ → ℕ → ℕ → ℕ → ℕ → ℕ → ℕ → ℕ → ℕ → ℕ
+win_hist_tail _ _ _ _ _ _ _ _ zero = 0
+win_hist_tail src w h x y ksize v sy_k (suc rem) =
+    let sy = clamp_nat_z (pos y +ℤ pos sy_k -ℤ pos (ksize / 2)) h in
+    win_hist_row src w h x sy ksize v ksize + win_hist_tail src w h x y ksize v (sy_k + 1) rem
+
+abbrev pub win_hist_count : List ℕ → ℕ → ℕ → ℕ → ℕ → ℕ → ℕ → ℕ
+win_hist_count src w h x y ksize v = win_hist_rect src w h x y ksize v ksize ksize
+
+unfoldable pub hist_median_from : (ℕ → ℕ) → ℕ → ℕ → ℕ → ℕ → ℕ
+hist_median_from _ _ _ _ zero = 255
+hist_median_from hfn half acc b (suc rem) =
+    let acc1 = acc + hfn b in
+    cond (ltb half acc1) b (hist_median_from hfn half acc1 (b + 1) rem)
+
+abbrev pub median_hist_pixel : List ℕ → ℕ → ℕ → ℕ → ℕ → ℕ → ℕ
+median_hist_pixel src w h ksize x y =
+    hist_median_from (win_hist_count src w h x y ksize) ((ksize * ksize) / 2) 0 0 256

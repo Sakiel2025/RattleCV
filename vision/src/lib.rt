@@ -4028,7 +4028,7 @@ pub fn rotate_180_u16(src: &[u16], w: usize, h: usize, dst: &mut [u16])
 #[total]
 fn clamp_i64(v: i64, lo: i64, hi: i64) -> i64
     requires { lo ≤ℤ hi }
-    ensures { (lo ≤ℤ result) × (result ≤ℤ hi) }
+    ensures { (lo ≤ℤ result) × (result ≤ℤ hi) × (result ≡ specs.z_clamp v lo hi) }
 {
     if v < lo { lo } else if v > hi { hi } else { v }
 }
@@ -4036,6 +4036,7 @@ fn clamp_i64(v: i64, lo: i64, hi: i64) -> i64
 #[total]
 fn sample_clamped_i32(src: &[u8], w: usize, h: usize, x: i32, y: i32) -> u8
     requires { (0 < w) × (0 < h) × (w ≤ 8192) × (h ≤ 8192) × (length src.now ≡ w * h) }
+    ensures { result ≡ specs.sample_clamped_z src.now w h x y }
 {
     let cx: usize = if x < 0 { 0 } else if (x as usize) >= w { w - 1 } else { x as usize };
     let cy: usize = if y < 0 { 0 } else if (y as usize) >= h { h - 1 } else { y as usize };
@@ -4048,15 +4049,31 @@ fn sample_clamped_i32(src: &[u8], w: usize, h: usize, x: i32, y: i32) -> u8
 #[total]
 pub fn ic_angle_bin16(src: &[u8], w: usize, h: usize, cx: usize, cy: usize) -> usize
     requires { (0 < w) × (0 < h) × (w ≤ 8192) × (h ≤ 8192) × (cx < w) × (cy < h) × (length src.now ≡ w * h) }
-    ensures { result < 16 }
+    ensures { (result < 16) × (result ≡ specs.ic_angle_bin16_spec src.now w h cx cy) }
 {
     let mut m10: i64 = 0;
     let mut m01: i64 = 0;
     let mut dy_u: usize = 0;
-    while dy_u < 15 {
+    while dy_u < 15
+        invariant {
+            (dy_u ≤ 15)
+            × (neg_ℤ (pos (dy_u * 30000)) ≤ℤ m10) × (m10 ≤ℤ pos (dy_u * 30000))
+            × (neg_ℤ (pos (dy_u * 30000)) ≤ℤ m01) × (m01 ≤ℤ pos (dy_u * 30000))
+            × (m10 ≡ specs.ic_m10 src.now w h cx cy dy_u)
+            × (m01 ≡ specs.ic_m01 src.now w h cx cy dy_u)
+        }
+    {
         let dy: i32 = (dy_u as i32) - 7;
         let mut dx_u: usize = 0;
-        while dx_u < 15 {
+        while dx_u < 15
+            invariant {
+                (dx_u ≤ 15)
+                × (neg_ℤ (pos (dy_u * 30000 + dx_u * 2000)) ≤ℤ m10) × (m10 ≤ℤ pos (dy_u * 30000 + dx_u * 2000))
+                × (neg_ℤ (pos (dy_u * 30000 + dx_u * 2000)) ≤ℤ m01) × (m01 ≤ℤ pos (dy_u * 30000 + dx_u * 2000))
+                × (m10 ≡ specs.ic_m10 src.now w h cx cy dy_u +ℤ specs.ic_m10_row src.now w h cx cy dy_u dx_u)
+                × (m01 ≡ specs.ic_m01 src.now w h cx cy dy_u +ℤ specs.ic_m01_row src.now w h cx cy dy_u dx_u)
+            }
+        {
             let dx: i32 = (dx_u as i32) - 7;
             if dx * dx + dy * dy <= 49 {
                 let v = sample_clamped_i32(src, w, h, (cx as i32) + dx, (cy as i32) + dy) as i64;
@@ -4110,6 +4127,10 @@ fn brief_pair_offsets(bit: usize) -> (i32, i32, i32, i32)
         × (neg_ℤ (pos 7) ≤ℤ result.1) × (result.1 ≤ℤ pos 7)
         × (neg_ℤ (pos 7) ≤ℤ result.2) × (result.2 ≤ℤ pos 7)
         × (neg_ℤ (pos 7) ≤ℤ result.3) × (result.3 ≤ℤ pos 7)
+        × (result.0 ≡ specs.brief_x1 bit)
+        × (result.1 ≡ specs.brief_y1 bit)
+        × (result.2 ≡ specs.brief_x2 bit)
+        × (result.3 ≡ specs.brief_y2 bit)
     }
 {
     let x1 = ((bit * 7 + 3) % 15) as i32 - 7;
@@ -4122,7 +4143,7 @@ fn brief_pair_offsets(bit: usize) -> (i32, i32, i32, i32)
 #[total]
 fn rot_cos_q8(bin: usize) -> i32
     requires { bin < 16 }
-    ensures { (neg_ℤ (pos 256) ≤ℤ result) × (result ≤ℤ pos 256) }
+    ensures { (neg_ℤ (pos 256) ≤ℤ result) × (result ≤ℤ pos 256) × (result ≡ specs.rot_cos_spec bin) }
 {
     let lut: [i32; 16] = [256, 237, 181, 98, 0, -98, -181, -237, -256, -237, -181, -98, 0, 98, 181, 237];
     let v = lut[bin];
@@ -4132,7 +4153,7 @@ fn rot_cos_q8(bin: usize) -> i32
 #[total]
 fn rot_sin_q8(bin: usize) -> i32
     requires { bin < 16 }
-    ensures { (neg_ℤ (pos 256) ≤ℤ result) × (result ≤ℤ pos 256) }
+    ensures { (neg_ℤ (pos 256) ≤ℤ result) × (result ≤ℤ pos 256) × (result ≡ specs.rot_sin_spec bin) }
 {
     let lut: [i32; 16] = [0, 98, 181, 237, 256, 237, 181, 98, 0, -98, -181, -237, -256, -237, -181, -98];
     let v = lut[bin];
@@ -4150,6 +4171,8 @@ fn rot_pair_q8(x: i32, y: i32, c: i32, s: i32) -> (i32, i32)
     ensures {
         (neg_ℤ (pos 16) ≤ℤ result.0) × (result.0 ≤ℤ pos 16)
         × (neg_ℤ (pos 16) ≤ℤ result.1) × (result.1 ≤ℤ pos 16)
+        × (result.0 ≡ specs.rot_pair_x x y c s)
+        × (result.1 ≡ specs.rot_pair_y x y c s)
     }
 {
     let xc = clamp_i64((x as i64) * (c as i64), -2048, 2048);
@@ -4180,10 +4203,21 @@ pub fn brief_descriptors_gray(
         × (length kpts.now ≡ num_kp * 2)
         × (length out_descs.old ≡ num_kp * 32)
     }
-    ensures { length out_descs.new ≡ num_kp * 32 }
+    ensures {
+        (length out_descs.new ≡ num_kp * 32)
+        × ((idx : ℕ) → idx < num_kp * 32 →
+            get_or out_descs.new idx 0 ≡ specs.brief_desc_byte src.now w h kpts.now oriented (idx / 32) (idx % 32))
+    }
 {
     let mut k: usize = 0;
-    while k < num_kp {
+    while k < num_kp
+        invariant {
+            (k ≤ num_kp)
+            × (length out_descs.now ≡ num_kp * 32)
+            × ((idx : ℕ) → idx < k * 32 →
+                get_or out_descs.now idx 0 ≡ specs.brief_desc_byte src.now w h kpts.now oriented (idx / 32) (idx % 32))
+        }
+    {
         let kx_idx = k * 2;
         let ky_idx = kx_idx + 1;
         prove! { kx_idx < num_kp * 2 × ky_idx < num_kp * 2 };
@@ -4196,10 +4230,24 @@ pub fn brief_descriptors_gray(
         let s_q8 = rot_sin_q8(bin);
 
         let mut byte_i: usize = 0;
-        while byte_i < 32 {
+        while byte_i < 32
+            invariant {
+                (byte_i ≤ 32)
+                × (length out_descs.now ≡ num_kp * 32)
+                × ((idx : ℕ) → idx < k * 32 + byte_i →
+                    get_or out_descs.now idx 0 ≡ specs.brief_desc_byte src.now w h kpts.now oriented (idx / 32) (idx % 32))
+            }
+        {
             let mut acc: u8 = 0;
+            let mut mask: u8 = 1;
             let mut b: usize = 0;
-            while b < 8 {
+            while b < 8
+                invariant {
+                    (b ≤ 8)
+                    × (b < 8 → mask ≡ 2 ^ b)
+                    × (acc ≡ specs.brief_byte_bits src.now w h cx cy oriented c_q8 s_q8 byte_i b)
+                }
+            {
                 let bit_idx = byte_i * 8 + b;
                 prove! { bit_idx < 256 };
                 let (x1, y1, x2, y2) = brief_pair_offsets(bit_idx);
@@ -4208,7 +4256,10 @@ pub fn brief_descriptors_gray(
                 let p1 = sample_clamped_i32(src, w, h, (cx as i32) + rx1, (cy as i32) + ry1);
                 let p2 = sample_clamped_i32(src, w, h, (cx as i32) + rx2, (cy as i32) + ry2);
                 if p1 < p2 {
-                    acc = acc | ((1u8) << (b as u32));
+                    acc = acc | mask;
+                }
+                if b < 7 {
+                    mask = mask * 2;
                 }
                 b += 1;
             }
@@ -6798,6 +6849,29 @@ fn put_hline_hwc3(img: &mut [u8], w: usize, h: usize, x0: i32, x1: i32, y: i32, 
 }
 
 #[total]
+fn put_pixel_hwc3_exact(img: &mut [u8], w: usize, h: usize, x: i32, y: i32, r: u8, g: u8, b: u8)
+    requires { (0 < w) × (0 < h) × (w ≤ 8192) × (h ≤ 8192) × (length img.old ≡ 3 * w * h) }
+    ensures {
+        (length img.new ≡ 3 * w * h)
+        × ((px : ℕ) → px < w → (py : ℕ) → py < h → (c : ℕ) → c < 3 →
+            get_or img.new ((py * w + px) * 3 + c) 0 ≡
+                cond (specs.on_pixel x y px py) (specs.hwc3_color r g b c) (get_or img.old ((py * w + px) * 3 + c) 0))
+    }
+{
+    if x >= 0 && y >= 0 {
+        let xu = x as usize;
+        let yu = y as usize;
+        if xu < w && yu < h {
+            let base = (yu * w + xu) * 3;
+            prove! { base + 2 < 3 * w * h };
+            img[base] = r;
+            img[base + 1] = g;
+            img[base + 2] = b;
+        }
+    }
+}
+
+#[total]
 fn put_hline_hwc3_exact(img: &mut [u8], w: usize, h: usize, x0: i32, x1: i32, y: i32, r: u8, g: u8, b: u8)
     requires { (0 < w) × (0 < h) × (w ≤ 8192) × (h ≤ 8192) × (length img.old ≡ 3 * w * h) }
     ensures {
@@ -6971,28 +7045,50 @@ pub fn draw_circle_hwc3(
         × (neg_ℤ (pos 16384) ≤ℤ cy) × (cy ≤ℤ pos 16384)
         × (length img.old ≡ 3 * w * h)
     }
-    ensures { length img.new ≡ 3 * w * h }
+    ensures {
+        (length img.new ≡ 3 * w * h)
+        × ((px : ℕ) → px < w → (py : ℕ) → py < h → (c : ℕ) → c < 3 →
+            get_or img.new ((py * w + px) * 3 + c) 0 ≡
+                cond (specs.on_circle_pixel cx cy radius filled px py)
+                     (specs.hwc3_color r g b c)
+                     (get_or img.old ((py * w + px) * 3 + c) 0))
+    }
 {
     let mut x: i32 = radius as i32;
     let mut y: i32 = 0;
     let mut d: i64 = 1 - (radius as i64);
     let mut iter: usize = 0;
     let limit: usize = radius + 1;
-    while x >= y && iter < limit {
+    while x >= y && iter < limit
+        invariant {
+            (iter ≤ limit)
+            × (pos 0 ≤ℤ y) × (y ≤ℤ pos radius +ℤ pos 1)
+            × (neg_ℤ (pos 1) ≤ℤ x) × (x ≤ℤ pos radius)
+            × (neg_ℤ (pos (8192 + iter * 40000)) ≤ℤ d) × (d ≤ℤ pos (8192 + iter * 40000))
+            × (length img.now ≡ 3 * w * h)
+            × ((px : ℕ) → px < w → (py : ℕ) → py < h → (c : ℕ) → c < 3 →
+                cond (specs.on_circle_loop cx cy filled x y d (limit - iter) px py)
+                     (specs.hwc3_color r g b c)
+                     (get_or img.now ((py * w + px) * 3 + c) 0)
+                ≡ cond (specs.on_circle_pixel cx cy radius filled px py)
+                       (specs.hwc3_color r g b c)
+                       (get_or img.old ((py * w + px) * 3 + c) 0))
+        }
+    {
         if filled {
-            put_hline_hwc3(img, w, h, cx - x, cx + x, cy + y, r, g, b);
-            put_hline_hwc3(img, w, h, cx - x, cx + x, cy - y, r, g, b);
-            put_hline_hwc3(img, w, h, cx - y, cx + y, cy + x, r, g, b);
-            put_hline_hwc3(img, w, h, cx - y, cx + y, cy - x, r, g, b);
+            put_hline_hwc3_exact(img, w, h, cx - x, cx + x, cy + y, r, g, b);
+            put_hline_hwc3_exact(img, w, h, cx - x, cx + x, cy - y, r, g, b);
+            put_hline_hwc3_exact(img, w, h, cx - y, cx + y, cy + x, r, g, b);
+            put_hline_hwc3_exact(img, w, h, cx - y, cx + y, cy - x, r, g, b);
         } else {
-            put_pixel_hwc3(img, w, h, cx + x, cy + y, r, g, b);
-            put_pixel_hwc3(img, w, h, cx - x, cy + y, r, g, b);
-            put_pixel_hwc3(img, w, h, cx + x, cy - y, r, g, b);
-            put_pixel_hwc3(img, w, h, cx - x, cy - y, r, g, b);
-            put_pixel_hwc3(img, w, h, cx + y, cy + x, r, g, b);
-            put_pixel_hwc3(img, w, h, cx - y, cy + x, r, g, b);
-            put_pixel_hwc3(img, w, h, cx + y, cy - x, r, g, b);
-            put_pixel_hwc3(img, w, h, cx - y, cy - x, r, g, b);
+            put_pixel_hwc3_exact(img, w, h, cx + x, cy + y, r, g, b);
+            put_pixel_hwc3_exact(img, w, h, cx - x, cy + y, r, g, b);
+            put_pixel_hwc3_exact(img, w, h, cx + x, cy - y, r, g, b);
+            put_pixel_hwc3_exact(img, w, h, cx - x, cy - y, r, g, b);
+            put_pixel_hwc3_exact(img, w, h, cx + y, cy + x, r, g, b);
+            put_pixel_hwc3_exact(img, w, h, cx - y, cy + x, r, g, b);
+            put_pixel_hwc3_exact(img, w, h, cx + y, cy - x, r, g, b);
+            put_pixel_hwc3_exact(img, w, h, cx - y, cy - x, r, g, b);
         }
         y += 1;
         if d < 0 {
@@ -7409,26 +7505,52 @@ pub fn sep_filter_1d_q15_gray(
 pub fn median_blur_hist_gray(src: &[u8], w: usize, h: usize, ksize: usize, dst: &mut [u8])
     requires {
         (0 < w) × (0 < h) × (w ≤ 8192) × (h ≤ 8192)
-        × (3 ≤ ksize) × (ksize ≤ 31)
+        × (3 ≤ ksize) × (ksize ≤ 31) × (ksize % 2 ≡ 1)
         × (length src.now ≡ w * h)
         × (length dst.old ≡ w * h)
     }
-    ensures { length dst.new ≡ w * h }
+    ensures {
+        (length dst.new ≡ w * h)
+        × specs.Pixels dst.new w (w * h) (specs.median_hist_pixel src.now w h ksize)
+    }
 {
     let rad = (ksize / 2) as i32;
     let half: u32 = ((ksize * ksize) / 2) as u32;
     let mut y: usize = 0;
-    while y < h {
+    while y < h
+        invariant {
+            (y ≤ h)
+            × (length dst.now ≡ w * h)
+            × specs.Pixels dst.now w (y * w) (specs.median_hist_pixel src.now w h ksize)
+        }
+    {
         let row = y * w;
         // Initialize 256-bin histogram for x = 0
         let mut hist: [u32; 256] = [0u32; 256];
         let mut ky: usize = 0;
-        while ky < ksize {
+        while ky < ksize
+            invariant {
+                (ky ≤ ksize)
+                × (length hist ≡ 256)
+                × ((v : ℕ) → v < 256 →
+                    (get_or hist v 0 ≡ specs.win_hist_rect src.now w h 0 y ksize v ky ksize)
+                    × (get_or hist v 0 ≤ ky * ksize))
+            }
+        {
             let sy_i = (y as i32) + (ky as i32) - rad;
             let sy: usize = if sy_i < 0 { 0 } else if (sy_i as usize) >= h { h - 1 } else { sy_i as usize };
             let srow = sy * w;
             let mut kx: usize = 0;
-            while kx < ksize {
+            while kx < ksize
+                invariant {
+                    (kx ≤ ksize)
+                    × (length hist ≡ 256)
+                    × ((v : ℕ) → v < 256 →
+                        (get_or hist v 0 ≡ specs.win_hist_rect src.now w h 0 y ksize v ky ksize
+                                          + specs.win_hist_row src.now w h 0 sy ksize v kx)
+                        × (get_or hist v 0 ≤ ky * ksize + kx))
+                }
+            {
                 let sx_i = (kx as i32) - rad;
                 let sx: usize = if sx_i < 0 { 0 } else if (sx_i as usize) >= w { w - 1 } else { sx_i as usize };
                 let sidx = srow + sx;
@@ -7444,12 +7566,29 @@ pub fn median_blur_hist_gray(src: &[u8], w: usize, h: usize, ksize: usize, dst: 
         }
 
         let mut x: usize = 0;
-        while x < w {
+        while x < w
+            invariant {
+                (x ≤ w)
+                × (length dst.now ≡ w * h)
+                × (length hist ≡ 256)
+                × specs.Pixels dst.now w (y * w + x) (specs.median_hist_pixel src.now w h ksize)
+                × ((v : ℕ) → v < 256 →
+                    (get_or hist v 0 ≡ specs.win_hist_count src.now w h x y ksize v)
+                    × (get_or hist v 0 ≤ ksize * ksize))
+            }
+        {
             // Find median from histogram
             let mut acc: u32 = 0;
             let mut med: u8 = 255;
             let mut b: usize = 0;
-            while b < 256 {
+            while b < 256
+                invariant {
+                    (b ≤ 256)
+                    × (acc ≤ half)
+                    × (specs.hist_median_from (specs.win_hist_count src.now w h x y ksize) half acc b (256 - b)
+                       ≡ specs.median_hist_pixel src.now w h ksize x y)
+                }
+            {
                 let hb = if hist[b] <= 10000 { hist[b] } else { 10000 };
                 acc += hb;
                 if acc > half {
@@ -7469,7 +7608,16 @@ pub fn median_blur_hist_gray(src: &[u8], w: usize, h: usize, ksize: usize, dst: 
                 let new_x_i = (x as i32) + rad + 1;
                 let new_x: usize = if new_x_i < 0 { 0 } else if (new_x_i as usize) >= w { w - 1 } else { new_x_i as usize };
                 let mut sy_k: usize = 0;
-                while sy_k < ksize {
+                while sy_k < ksize
+                    invariant {
+                        (sy_k ≤ ksize)
+                        × (length hist ≡ 256)
+                        × ((v : ℕ) → v < 256 →
+                            (get_or hist v 0 ≡ specs.win_hist_rect src.now w h (x + 1) y ksize v sy_k ksize
+                                              + specs.win_hist_tail src.now w h x y ksize v sy_k (ksize - sy_k))
+                            × (get_or hist v 0 ≤ ksize * ksize))
+                    }
+                {
                     let sy_i = (y as i32) + (sy_k as i32) - rad;
                     let sy: usize = if sy_i < 0 { 0 } else if (sy_i as usize) >= h { h - 1 } else { sy_i as usize };
                     let srow = sy * w;

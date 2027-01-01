@@ -6,23 +6,23 @@
   },
   "dynamic_current": {
     "kernel_L4_pending": {
-      "passed": 0,
-      "ratio": 0.0,
+      "passed": 76,
+      "ratio": 0.137931,
       "total": 551
     },
     "kernel_L4_verified": {
-      "passed": 73,
-      "ratio": 0.132486,
-      "total": 551
-    },
-    "public_complete_pending": {
       "passed": 0,
       "ratio": 0.0,
       "total": 551
     },
+    "public_complete_pending": {
+      "passed": 302,
+      "ratio": 0.548094,
+      "total": 551
+    },
     "public_complete_verified": {
-      "passed": 342,
-      "ratio": 0.62069,
+      "passed": 40,
+      "ratio": 0.072595,
       "total": 551
     },
     "total_live_exports": 551
@@ -30,125 +30,124 @@
   "frozen_baseline": {
     "ABC_all_symbols": {
       "kernel_L4_pending": {
-        "passed": 0,
-        "ratio": 0.0,
+        "passed": 76,
+        "ratio": 0.137931,
         "total": 551
       },
       "kernel_L4_verified": {
-        "passed": 73,
-        "ratio": 0.132486,
-        "total": 551
-      },
-      "public_complete_pending": {
         "passed": 0,
         "ratio": 0.0,
         "total": 551
       },
+      "public_complete_pending": {
+        "passed": 302,
+        "ratio": 0.548094,
+        "total": 551
+      },
       "public_complete_verified": {
-        "passed": 342,
-        "ratio": 0.62069,
+        "passed": 40,
+        "ratio": 0.072595,
         "total": 551
       }
     },
     "AB_all_ops": {
       "kernel_L4_pending": {
-        "passed": 0,
-        "ratio": 0.0,
+        "passed": 76,
+        "ratio": 0.24359,
         "total": 312
       },
       "kernel_L4_verified": {
-        "passed": 73,
-        "ratio": 0.233974,
-        "total": 312
-      },
-      "public_complete_pending": {
         "passed": 0,
         "ratio": 0.0,
         "total": 312
       },
+      "public_complete_pending": {
+        "passed": 79,
+        "ratio": 0.253205,
+        "total": 312
+      },
       "public_complete_verified": {
-        "passed": 119,
-        "ratio": 0.38141,
+        "passed": 40,
+        "ratio": 0.128205,
         "total": 312
       }
     },
     "A_non_python_ops": {
       "kernel_L4_pending": {
-        "passed": 0,
-        "ratio": 0.0,
+        "passed": 76,
+        "ratio": 0.285714,
         "total": 266
       },
       "kernel_L4_verified": {
-        "passed": 73,
-        "ratio": 0.274436,
-        "total": 266
-      },
-      "public_complete_pending": {
         "passed": 0,
         "ratio": 0.0,
         "total": 266
       },
-      "public_complete_verified": {
+      "public_complete_pending": {
         "passed": 73,
         "ratio": 0.274436,
+        "total": 266
+      },
+      "public_complete_verified": {
+        "passed": 0,
+        "ratio": 0.0,
         "total": 266
       }
     }
   },
   "group_C_contracts": {
     "C_class_pending": {
-      "passed": 0,
-      "ratio": 0.0,
-      "total": 33
-    },
-    "C_class_verified": {
       "passed": 33,
       "ratio": 1.0,
       "total": 33
     },
-    "C_constant_pending": {
+    "C_class_verified": {
       "passed": 0,
       "ratio": 0.0,
-      "total": 163
+      "total": 33
     },
-    "C_constant_verified": {
+    "C_constant_pending": {
       "passed": 147,
       "ratio": 0.90184,
       "total": 163
     },
-    "C_debug_pending": {
+    "C_constant_verified": {
       "passed": 0,
       "ratio": 0.0,
-      "total": 8
+      "total": 163
     },
-    "C_debug_verified": {
+    "C_debug_pending": {
       "passed": 8,
       "ratio": 1.0,
       "total": 8
     },
-    "C_gui_pending": {
+    "C_debug_verified": {
       "passed": 0,
       "ratio": 0.0,
-      "total": 32
+      "total": 8
     },
-    "C_gui_verified": {
+    "C_gui_pending": {
       "passed": 32,
       "ratio": 1.0,
       "total": 32
     },
-    "C_nonfree_api_pending": {
+    "C_gui_verified": {
       "passed": 0,
       "ratio": 0.0,
-      "total": 3
+      "total": 32
     },
-    "C_nonfree_api_verified": {
+    "C_nonfree_api_pending": {
       "passed": 3,
       "ratio": 1.0,
       "total": 3
+    },
+    "C_nonfree_api_verified": {
+      "passed": 0,
+      "ratio": 0.0,
+      "total": 3
     }
   },
-  "kernel_L4_pending_symbols": [],
-  "kernel_L4_verified_symbols": [
+  "kernel_L4_pending_symbols": [
     "absdiff",
     "accumulate",
     "accumulate_product",
@@ -163,6 +162,7 @@
     "bitwise_or",
     "bitwise_xor",
     "box_blur_3x3",
+    "brief_descriptors",
     "calc_hist",
     "clip_rect",
     "compare_mask",
@@ -178,6 +178,7 @@
     "dilate_5x5",
     "diou_above",
     "divide",
+    "draw_circle",
     "draw_rect",
     "encode_bmp",
     "encode_pnm",
@@ -200,6 +201,7 @@
     "magnitude",
     "match_hamming",
     "mean_std_dev",
+    "median_blur",
     "median_blur_3x3",
     "min_max_loc",
     "multiply",
@@ -223,22 +225,22 @@
     "swap_rb",
     "threshold_binary"
   ],
+  "kernel_L4_verified_symbols": [],
   "kernel_evidence": {
-    "matches_inputs": true,
+    "matches_inputs": false,
     "reference": "53146378764 (2d40c7b)"
   },
   "kernel_incomplete_evidence": [],
   "kernel_level_distribution": {
     "L0": 224,
     "L1": 0,
-    "L2": 246,
+    "L2": 243,
     "L3": 8,
-    "L4": 73,
+    "L4": 76,
     "L5": 0
   },
-  "negative_controls_registered": 98,
-  "public_complete_pending_symbols": [],
-  "public_complete_verified_symbols": [
+  "negative_controls_registered": 101,
+  "public_complete_pending_symbols": [
     "ADAPTIVE_THRESH_GAUSSIAN_C",
     "ADAPTIVE_THRESH_MEAN_C",
     "AKAZE",
@@ -428,39 +430,29 @@
     "add",
     "add_weighted",
     "algorithm_info",
-    "aruco_generate_marker",
     "bilinear_q8",
     "bitwise_and",
     "bitwise_not",
     "bitwise_or",
     "bitwise_xor",
     "box_blur_3x3",
-    "calc_back_project",
     "calc_hist",
-    "calibration_matrix_values",
     "capture_on",
-    "check_range",
     "clip_line",
     "clip_rect",
     "command",
     "compare",
-    "compare_hist",
     "compare_mask",
-    "compute_correspond_epilines",
-    "compute_ecc",
     "conv3x3_i32",
     "convert_scale_abs",
-    "convexity_defects",
     "copy_make_border",
     "count_non_zero",
     "create_button",
-    "create_hanning_window",
     "create_trackbar",
     "crop_roi",
     "current_ui_framework",
     "decode_bmp",
     "decode_pnm",
-    "decompose_projection_matrix",
     "destroy_all_windows",
     "destroy_window",
     "detect",
@@ -472,7 +464,6 @@
     "display_status_bar",
     "divide",
     "draw_rect",
-    "ellipse2poly",
     "enable_history",
     "encode",
     "encode_bmp",
@@ -480,54 +471,40 @@
     "equalize_hist",
     "erode_3x3",
     "erode_5x5",
-    "estimate_affine_partial_2d",
     "export_case",
-    "extract_channel",
     "fast_corners",
     "find_non_zero",
     "flip",
     "gaussian_blur_3x3",
-    "get_gabor_kernel",
     "get_gaussian_kernel",
     "get_optimal_dft_size",
-    "get_optimal_new_camera_matrix",
     "get_structuring_element",
     "get_trackbar_pos",
     "get_window_image_rect",
     "get_window_property",
     "giou_above",
-    "group_rectangles",
     "harris_response",
     "have_image_reader",
     "have_image_writer",
-    "hconcat",
     "hsv_to_rgb",
-    "images_from_blob",
     "imshow",
     "in_range",
-    "insert_channel",
     "inspect_detections",
     "integral",
-    "invert_affine_transform",
-    "is_contour_convex",
     "letterbox_unmap_rect",
     "list_algorithms",
     "load_window_parameters",
     "lut",
     "magnitude",
     "match_hamming",
-    "mean",
     "mean_std_dev",
     "median_blur_3x3",
-    "merge",
     "min_max_loc",
-    "mix_channels",
     "move_window",
     "multiply",
     "named_window",
     "nms",
     "nonfree_enabled",
-    "norm",
     "nv12_to_rgb",
     "otsu_threshold",
     "patch_nans",
@@ -536,18 +513,11 @@
     "pixel_min",
     "poll_key",
     "pyr_down",
-    "read_optical_flow",
     "rect32_iou_above",
-    "reduce",
-    "reduce_arg_max",
-    "reduce_arg_min",
-    "repeat",
-    "reproject_image_to_3d",
     "resize_window",
     "rgb_to_gray",
     "rgb_to_hsv",
     "rotate",
-    "sampson_distance",
     "save_window_parameters",
     "scale_add",
     "scharr",
@@ -563,23 +533,57 @@
     "set_window_title",
     "sobel_mag_3x3",
     "soft_nms_score",
-    "sort",
-    "sort_idx",
-    "split",
     "sqrt",
     "start_window_thread",
-    "stereo_rectify",
     "subtract",
-    "sum_elems",
     "swap_rb",
     "tensor_view",
     "term_show",
     "threshold_binary",
-    "transpose",
-    "vconcat",
     "verify_case",
     "wait_key",
-    "wait_key_ex",
+    "wait_key_ex"
+  ],
+  "public_complete_verified_symbols": [
+    "aruco_generate_marker",
+    "calc_back_project",
+    "calibration_matrix_values",
+    "check_range",
+    "compare_hist",
+    "compute_correspond_epilines",
+    "compute_ecc",
+    "convexity_defects",
+    "create_hanning_window",
+    "decompose_projection_matrix",
+    "ellipse2poly",
+    "estimate_affine_partial_2d",
+    "extract_channel",
+    "get_gabor_kernel",
+    "get_optimal_new_camera_matrix",
+    "group_rectangles",
+    "hconcat",
+    "images_from_blob",
+    "insert_channel",
+    "invert_affine_transform",
+    "is_contour_convex",
+    "mean",
+    "merge",
+    "mix_channels",
+    "norm",
+    "read_optical_flow",
+    "reduce",
+    "reduce_arg_max",
+    "reduce_arg_min",
+    "repeat",
+    "reproject_image_to_3d",
+    "sampson_distance",
+    "sort",
+    "sort_idx",
+    "split",
+    "stereo_rectify",
+    "sum_elems",
+    "transpose",
+    "vconcat",
     "write_optical_flow"
   ],
   "schema_version": 4
