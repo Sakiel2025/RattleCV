@@ -173,6 +173,9 @@ def compute_coverage(rect42_digest=None) -> tuple[dict, list[str]]:
     import codecrect_proof
     codecrect_digest = codecrect_proof.verify(array_digest)
     print("CODECRECT_PROOF codec_rect_ipc 3 3 " + codecrect_digest)
+    import decfast_proof
+    decfast_digest = decfast_proof.verify(array_digest)
+    print("DECFAST_PROOF decode_fast_ipc 3 3 " + decfast_digest)
     native_contracts = {
         "rect32_iou_above": ("rect42", rect42_digest, ["inclusive_rect32_iou"],
                              "vision/specs/Lib.antt::rect32_iou_above_spec")
@@ -190,6 +193,7 @@ def compute_coverage(rect42_digest=None) -> tuple[dict, list[str]]:
         (structpyrotsu_proof, structpyrotsu_digest),
         (hamharrisgauss_proof, hamharrisgauss_digest),
         (codecrect_proof, codecrect_digest),
+        (decfast_proof, decfast_digest),
         (fixed_proof, fixed_digest), (rect16_proof, rect16_digest),
         (array_proof, array_digest), (bitwise_proof, bitwise_digest),
         (lookup_proof, lookup_digest), (gray_proof, gray_digest),
