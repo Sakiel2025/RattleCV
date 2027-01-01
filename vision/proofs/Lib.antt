@@ -3480,11 +3480,11 @@ match_hamming_256-loop-j-preserved h =
 pub match_hamming_256-loop-i-preserved {𝓁} : needs.match_hamming_256-loop-i-preserved-goal {𝓁}
 match_hamming_256-loop-i-preserved h =
     (omega, grind length-set, grind length-set, refl, refl,
-     λ p hp. elim (omega : (p < h.loop-i.i) ⊎ (p ≡ h.loop-i.i)) [
+     λ p hp. let hc : (p < h.loop-i.i) ⊎ (p ≡ h.loop-i.i) = omega in elim hc [
          inl old ↦ grind (get_or-set-ne, h.loop-i.invariant.5 p old)
        | inr eqp ↦ grind (get_or-set_same, length-set, eqp, h.off1.is, h.loop-j.invariant.3, h.loop-j.invariant.4, h.loop-j.invariant.5)
      ],
-     λ p hp. elim (omega : (p < h.loop-i.i) ⊎ (p ≡ h.loop-i.i)) [
+     λ p hp. let hc : (p < h.loop-i.i) ⊎ (p ≡ h.loop-i.i) = omega in elim hc [
          inl old ↦ grind (get_or-set-ne, h.loop-i.invariant.6 p old)
        | inr eqp ↦ grind (get_or-set_same, length-set, eqp, h.off1.is, h.loop-j.invariant.3, h.loop-j.invariant.4, h.loop-j.invariant.5)
      ])
@@ -3565,7 +3565,7 @@ harris_response_pts_gray-loop-wy-preserved h =
 pub harris_response_pts_gray-loop-k-preserved {𝓁} : needs.harris_response_pts_gray-loop-k-preserved-goal {𝓁}
 harris_response_pts_gray-loop-k-preserved h =
     (omega, grind length-set, refl,
-     λ p hp. elim (omega : (p < h.loop-k.k) ⊎ (p ≡ h.loop-k.k)) [
+     λ p hp. let hc : (p < h.loop-k.k) ⊎ (p ≡ h.loop-k.k) = omega in elim hc [
          inl old ↦ grind (get_or-set-ne, h.loop-k.invariant.3 p old)
        | inr eqp ↦ grind (get_or-set_same, length-set, eqp, h.kx_idx.is, h.ky_idx.is, h.px.is, h.py.is, h.det.is, h.tr.is, h.loop-wy.invariant.7, h.loop-wy.invariant.8, h.loop-wy.invariant.9, get_elem?-eq-get_or {A = ℕ} _ 0)
      ])
@@ -3585,7 +3585,7 @@ unfolding gauss_raw_sum
 gauss_raw_sum_mono _ _ zero zero _ = omega
 gauss_raw_sum_mono _ _ (suc _) zero h = absurd omega
 gauss_raw_sum_mono ksize sigma_q8 a (suc b) h =
-    elim (omega : (a ≤ b) ⊎ (a ≡ suc b)) [
+    let hc : (a ≤ b) ⊎ (a ≡ suc b) = omega in elim hc [
         inl le ↦ omega (gauss_raw_sum_mono ksize sigma_q8 a b le)
       | inr eq ↦ grind eq
     ]
@@ -3618,7 +3618,7 @@ gaussian_kernel_1d_q15-loop-i-preserved h =
         grind (h.exp_neg_q20-w_val.ensures.value.1, h.x_q20.is, h.denom.is, h.center.is) in
     (omega, omega h.exp_neg_q20-w_val.ensures.value.0,
      grind (h.i.is, h.sum.is, h.loop-i.invariant.2, hraw, hs),
-     λ p hp. elim (omega : (p < h.loop-i.i) ⊎ (p ≡ h.loop-i.i)) [
+     λ p hp. let hc : (p < h.loop-i.i) ⊎ (p ≡ h.loop-i.i) = omega in elim hc [
          inl old ↦ grind (get_or-set-ne, h.loop-i.invariant.3 p old)
        | inr eqp ↦ grind (get_or-set_same, length-set, eqp, hraw)
      ])
@@ -3637,7 +3637,7 @@ gaussian_kernel_1d_q15-loop-j-preserved h =
         grind (h.wq_u.is, h.loop-i.invariant.1, h.loop-i.invariant.2, hrawj, get_elem?-eq-get_or {A = ℕ} _ 0) in
     (omega, grind length-set, refl, omega, omega,
      grind (h.j.is, h.loop-j.invariant.5, hqle, hwq, hs),
-     λ p hp. elim (omega : (p < h.loop-j.j) ⊎ (p ≡ h.loop-j.j)) [
+     λ p hp. let hc : (p < h.loop-j.j) ⊎ (p ≡ h.loop-j.j) = omega in elim hc [
          inl old ↦ grind (get_or-set-ne, h.loop-j.invariant.6 p old)
        | inr eqp ↦ grind (get_or-set_same, length-set, eqp, hwq)
      ])
@@ -3645,7 +3645,7 @@ gaussian_kernel_1d_q15-loop-j-preserved h =
 pub gaussian_kernel_1d_q15-returns {𝓁} : needs.gaussian_kernel_1d_q15-returns-goal {𝓁}
 gaussian_kernel_1d_q15-returns h =
     (grind length-set,
-     λ j hj. elim (omega : (j ≡ h.center.result) ⊎ ((j < h.center.result) ⊎ (h.center.result < j))) [
+     λ j hj. let hc : (j ≡ h.center.result) ⊎ ((j < h.center.result) ⊎ (h.center.result < j)) = omega in elim hc [
          inl eqc ↦ grind (get_or-set_same, length-set, eqc, h.center.is, h.diff.is, h.nv.is, h.loop-j.invariant.5, h.loop-j.invariant.6 h.center.result omega, get_elem?-eq-get_or {A = ℤ} _ (pos 0))
        | inr nec ↦ grind (get_or-set-ne, h.center.is, h.loop-j.invariant.6 j hj)
      ])
