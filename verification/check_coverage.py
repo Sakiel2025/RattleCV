@@ -167,6 +167,9 @@ def compute_coverage(rect42_digest=None) -> tuple[dict, list[str]]:
     import structpyrotsu_proof
     structpyrotsu_digest = structpyrotsu_proof.verify(array_digest)
     print("STRUCTPYROTSU_PROOF struct_pyr_otsu_ipc 3 3 " + structpyrotsu_digest)
+    import hamharrisgauss_proof
+    hamharrisgauss_digest = hamharrisgauss_proof.verify(array_digest)
+    print("HAMHARRISGAUSS_PROOF ham_harris_gauss_ipc 3 3 " + hamharrisgauss_digest)
     native_contracts = {
         "rect32_iou_above": ("rect42", rect42_digest, ["inclusive_rect32_iou"],
                              "vision/specs/Lib.antt::rect32_iou_above_spec")
@@ -182,6 +185,7 @@ def compute_coverage(rect42_digest=None) -> tuple[dict, list[str]]:
         (mednzhist_proof, mednzhist_digest),
         (colorspace_proof, colorspace_digest),
         (structpyrotsu_proof, structpyrotsu_digest),
+        (hamharrisgauss_proof, hamharrisgauss_digest),
         (fixed_proof, fixed_digest), (rect16_proof, rect16_digest),
         (array_proof, array_digest), (bitwise_proof, bitwise_digest),
         (lookup_proof, lookup_digest), (gray_proof, gray_digest),

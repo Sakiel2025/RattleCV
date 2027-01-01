@@ -9683,13 +9683,15 @@
       "id": "SYM-364",
       "kernel_level": "L4",
       "kind": "operator",
-      "missing_obligations": [
-        "public_python_ipc_contract_refinement"
-      ],
+      "missing_obligations": [],
       "negative_controls": [
         "wrong_gaussian_kernel"
       ],
-      "public_api_level": "L0",
+      "public_api_level": "L4",
+      "public_ci_status": "pending",
+      "public_revision": null,
+      "public_run_id": null,
+      "public_spec_ref": "verification/hamharrisgauss-contract.md",
       "python_module": "rattlecv._imgproc",
       "rattle_impl_ref": "vision/src/lib.rt::gaussian_kernel_1d_q15",
       "required_obligations": [
@@ -10123,13 +10125,15 @@
       "id": "SYM-380",
       "kernel_level": "L4",
       "kind": "operator",
-      "missing_obligations": [
-        "public_python_ipc_contract_refinement"
-      ],
+      "missing_obligations": [],
       "negative_controls": [
         "wrong_harris_response"
       ],
-      "public_api_level": "L0",
+      "public_api_level": "L4",
+      "public_ci_status": "pending",
+      "public_revision": null,
+      "public_run_id": null,
+      "public_spec_ref": "verification/hamharrisgauss-contract.md",
       "python_module": "rattlecv._imgproc",
       "rattle_impl_ref": "vision/src/lib.rt::harris_response_pts_gray",
       "required_obligations": [
@@ -11318,13 +11322,15 @@
       "id": "SYM-423",
       "kernel_level": "L4",
       "kind": "operator",
-      "missing_obligations": [
-        "public_python_ipc_contract_refinement"
-      ],
+      "missing_obligations": [],
       "negative_controls": [
         "wrong_match_hamming"
       ],
-      "public_api_level": "L0",
+      "public_api_level": "L4",
+      "public_ci_status": "pending",
+      "public_revision": null,
+      "public_run_id": null,
+      "public_spec_ref": "verification/hamharrisgauss-contract.md",
       "python_module": "rattlecv._imgproc",
       "rattle_impl_ref": "vision/src/lib.rt::match_hamming_256",
       "required_obligations": [
