@@ -4408,12 +4408,14 @@ on_circle_loop_step : (cx cy : ℤ) → (filled : Bool) → (x y d : ℤ) → (r
                       (d +ℤ pos 2 *ℤ (y1 -ℤ x1) +ℤ pos 1) in
         cond (on_circle_iter cx cy filled x y px py) true
              (on_circle_loop cx cy filled x1 y1 d1 (rem - 1) px py)
+unfolding on_circle_loop
 on_circle_loop_step cx cy filled x y d zero px py hpos _ = absurd (omega hpos)
 on_circle_loop_step cx cy filled x y d (suc rem) px py _ hle = grind
 
 on_circle_loop_done : (cx cy : ℤ) → (filled : Bool) → (x y d : ℤ) → (rem px py : ℕ) →
     ((rem ≡ 0) ⊎ (x +ℤ pos 1 ≤ℤ y)) →
     on_circle_loop cx cy filled x y d rem px py ≡ false
+unfolding on_circle_loop
 on_circle_loop_done _ _ _ _ _ _ zero _ _ _ = refl
 on_circle_loop_done cx cy filled x y d (suc rem) px py hc =
     elim hc [
@@ -4423,19 +4425,19 @@ on_circle_loop_done cx cy filled x y d (suc rem) px py hc =
 
 pub draw_circle_hwc3-loop-x-init {𝓁} : needs.draw_circle_hwc3-loop-x-init-goal {𝓁}
 draw_circle_hwc3-loop-x-init h =
-    (omega, omega, omega, omega, omega, omega, omega, h.requires.9,
+    (omega, h.requires.9, refl, omega, omega, omega, omega, omega,
      λ px hpx py hpy c hc. grind)
 
 pub draw_circle_hwc3-loop-x-preserved {𝓁} : needs.draw_circle_hwc3-loop-x-preserved-goal {𝓁}
 draw_circle_hwc3-loop-x-preserved h =
     (omega,
-     omega,
-     omega,
-     omega,
-     omega,
-     omega,
-     omega,
      grind,
+     refl,
+     omega,
+     omega,
+     omega,
+     omega,
+     omega,
      λ px hpx py hpy c hc.
          let hinv = h.loop-x.invariant.8 px hpx py hpy c hc in
          let hstep = on_circle_loop_step h.args.cx h.args.cy h.args.filled h.loop-x.x h.loop-x.y h.loop-x.d (h.limit.result - h.loop-x.iter) px py omega omega in
@@ -4460,10 +4462,10 @@ draw_circle_hwc3-loop-x-preserved h =
 
 pub draw_circle_hwc3-returns {𝓁} : needs.draw_circle_hwc3-returns-goal {𝓁}
 draw_circle_hwc3-returns h =
-    (h.loop-x.invariant.7,
+    (grind (h.loop-x.invariant.1, h.loop-x.invariant.2),
      λ px hpx py hpy c hc.
          let hdone = on_circle_loop_done h.args.cx h.args.cy h.args.filled h.loop-x.x h.loop-x.y h.loop-x.d (h.limit.result - h.loop-x.iter) px py grind in
-         grind (hdone, h.loop-x.invariant.8 px hpx py hpy c hc))
+         grind (hdone, h.loop-x.invariant.2, h.loop-x.invariant.8 px hpx py hpy c hc))
 
 -- 2. BRIEF-256 / oriented ORB descriptor extraction
 pub rot_cos_q8-returns {𝓁} : needs.rot_cos_q8-returns-goal {𝓁}
@@ -4474,24 +4476,30 @@ rot_sin_q8-returns h = grind (unary_clauses 16, get_elem?-eq-get_or {A = ℤ} _ 
 
 ic_m10_row_step : (src : List ℕ) → (w h cx cy dy_u dx_u : ℕ) →
     ic_m10_row src w h cx cy dy_u (dx_u + 1) ≡ ic_m10_row src w h cx cy dy_u dx_u +ℤ ic_term_x src w h cx cy dy_u dx_u
+unfolding ic_m10_row
 ic_m10_row_step src w h cx cy dy_u dx_u = grind
 
 ic_m01_row_step : (src : List ℕ) → (w h cx cy dy_u dx_u : ℕ) →
     ic_m01_row src w h cx cy dy_u (dx_u + 1) ≡ ic_m01_row src w h cx cy dy_u dx_u +ℤ ic_term_y src w h cx cy dy_u dx_u
+unfolding ic_m01_row
 ic_m01_row_step src w h cx cy dy_u dx_u = grind
 
 ic_m10_step : (src : List ℕ) → (w h cx cy dy_u : ℕ) →
     ic_m10 src w h cx cy (dy_u + 1) ≡ ic_m10 src w h cx cy dy_u +ℤ ic_m10_row src w h cx cy dy_u 15
+unfolding ic_m10
 ic_m10_step src w h cx cy dy_u = grind
 
 ic_m01_step : (src : List ℕ) → (w h cx cy dy_u : ℕ) →
     ic_m01 src w h cx cy (dy_u + 1) ≡ ic_m01 src w h cx cy dy_u +ℤ ic_m01_row src w h cx cy dy_u 15
+unfolding ic_m01
 ic_m01_step src w h cx cy dy_u = grind
 
 pub ic_angle_bin16-loop-dy_u-init {𝓁} : needs.ic_angle_bin16-loop-dy_u-init-goal {𝓁}
+unfolding ic_m10 ic_m01
 ic_angle_bin16-loop-dy_u-init h = (omega, omega, omega, omega, omega, refl, refl)
 
 pub ic_angle_bin16-loop-dx_u-init {𝓁} : needs.ic_angle_bin16-loop-dx_u-init-goal {𝓁}
+unfolding ic_m10_row ic_m01_row
 ic_angle_bin16-loop-dx_u-init h = (omega, omega, omega, omega, omega, grind (h.loop-dy_u.invariant.5), grind (h.loop-dy_u.invariant.6))
 
 pub ic_angle_bin16-loop-dx_u-preserved {𝓁} : needs.ic_angle_bin16-loop-dx_u-preserved-goal {𝓁}
@@ -4525,15 +4533,17 @@ brief_byte_bits_step : (src : List ℕ) → (w h cx cy : ℕ) → (oriented : Bo
         let p1 = sample_clamped_z src w h (pos cx +ℤ rx1) (pos cy +ℤ ry1) in
         let p2 = sample_clamped_z src w h (pos cx +ℤ rx2) (pos cy +ℤ ry2) in
         cond (ltb p1 p2) (bit_or prev (2 ^ b)) prev
+unfolding brief_byte_bits
 brief_byte_bits_step src w h cx cy oriented c_q8 s_q8 byte_i b = grind
 
 pub brief_descriptors_gray-loop-k-init {𝓁} : needs.brief_descriptors_gray-loop-k-init-goal {𝓁}
-brief_descriptors_gray-loop-k-init h = (omega, h.requires.7, λ idx hlt. absurd (omega hlt))
+brief_descriptors_gray-loop-k-init h = (omega, h.requires.7, refl, λ idx hlt. absurd (omega hlt))
 
 pub brief_descriptors_gray-loop-byte_i-init {𝓁} : needs.brief_descriptors_gray-loop-byte_i-init-goal {𝓁}
-brief_descriptors_gray-loop-byte_i-init h = (omega, h.loop-k.invariant.1, λ idx hlt. h.loop-k.invariant.2 idx omega)
+brief_descriptors_gray-loop-byte_i-init h = (omega, h.loop-k.invariant.1, h.loop-k.invariant.2, λ idx hlt. h.loop-k.invariant.3 idx omega)
 
 pub brief_descriptors_gray-loop-b-init {𝓁} : needs.brief_descriptors_gray-loop-b-init-goal {𝓁}
+unfolding brief_byte_bits
 brief_descriptors_gray-loop-b-init h = (omega, λ _. refl, refl)
 
 pub brief_descriptors_gray-loop-b-preserved {𝓁} : needs.brief_descriptors_gray-loop-b-preserved-goal {𝓁}
@@ -4550,10 +4560,11 @@ pub brief_descriptors_gray-loop-byte_i-preserved {𝓁} : needs.brief_descriptor
 brief_descriptors_gray-loop-byte_i-preserved h =
     (omega,
      grind length-set,
+     refl,
      λ idx hlt.
          let hc : (idx < h.loop-k.k * 32 + h.loop-byte_i.byte_i) ⊎ (idx ≡ h.loop-k.k * 32 + h.loop-byte_i.byte_i) = omega in
          elim hc [
-             inl old ↦ grind (get_or-set-ne, h.loop-byte_i.invariant.2 idx old)
+             inl old ↦ grind (get_or-set-ne, h.loop-byte_i.invariant.3 idx old)
            | inr eqi ↦
                let hdiv : idx / 32 ≡ h.loop-k.k = omega in
                let hmod : idx % 32 ≡ h.loop-byte_i.byte_i = omega in
@@ -4561,22 +4572,24 @@ brief_descriptors_gray-loop-byte_i-preserved h =
          ])
 
 pub brief_descriptors_gray-loop-k-preserved {𝓁} : needs.brief_descriptors_gray-loop-k-preserved-goal {𝓁}
-brief_descriptors_gray-loop-k-preserved h = (omega, h.loop-byte_i.invariant.1, λ idx hlt. h.loop-byte_i.invariant.2 idx omega)
+brief_descriptors_gray-loop-k-preserved h = (omega, h.loop-byte_i.invariant.1, h.loop-byte_i.invariant.2, λ idx hlt. h.loop-byte_i.invariant.3 idx omega)
 
 pub brief_descriptors_gray-returns {𝓁} : needs.brief_descriptors_gray-returns-goal {𝓁}
-brief_descriptors_gray-returns h = (h.loop-k.invariant.1, λ idx hlt. h.loop-k.invariant.2 idx omega)
+brief_descriptors_gray-returns h = (grind (h.loop-k.invariant.1, h.loop-k.invariant.2), λ idx hlt. grind (h.loop-k.invariant.2, h.loop-k.invariant.3 idx omega))
 
 -- 3. Huang's 256-bin sliding-histogram odd-kernel median blur (median_blur_hist_gray)
 win_hist_row_step : (src : List ℕ) → (w h x sy ksize v kx : ℕ) →
     win_hist_row src w h x sy ksize v (kx + 1) ≡
         win_hist_row src w h x sy ksize v kx
         + cond (eqb (get_or src (sy * w + clamp_nat_z (pos x +ℤ pos kx -ℤ pos (ksize / 2)) w) 0) v) 1 0
+unfolding win_hist_row
 win_hist_row_step src w h x sy ksize v kx = grind
 
 win_hist_rect_step : (src : List ℕ) → (w h x y ksize v ky nkx : ℕ) →
     win_hist_rect src w h x y ksize v (ky + 1) nkx ≡
         win_hist_rect src w h x y ksize v ky nkx
         + win_hist_row src w h x (clamp_nat_z (pos y +ℤ pos ky -ℤ pos (ksize / 2)) h) ksize v nkx
+unfolding win_hist_rect
 win_hist_rect_step src w h x y ksize v ky nkx = grind
 
 win_hist_tail_step : (src : List ℕ) → (w h x y ksize v sy_k rem : ℕ) →
@@ -4584,12 +4597,14 @@ win_hist_tail_step : (src : List ℕ) → (w h x y ksize v sy_k rem : ℕ) →
     win_hist_tail src w h x y ksize v sy_k rem ≡
         win_hist_row src w h x (clamp_nat_z (pos y +ℤ pos sy_k -ℤ pos (ksize / 2)) h) ksize v ksize
         + win_hist_tail src w h x y ksize v (sy_k + 1) (rem - 1)
+unfolding win_hist_tail
 win_hist_tail_step _ _ _ _ _ _ _ _ zero hpos = absurd (omega hpos)
 win_hist_tail_step src w h x y ksize v sy_k (suc rem) _ = grind
 
 win_hist_rect_tail_split : (src : List ℕ) → (w h x y ksize v ky rem : ℕ) →
     win_hist_rect src w h x y ksize v ky ksize + win_hist_tail src w h x y ksize v ky rem ≡
         win_hist_rect src w h x y ksize v (ky + rem) ksize
+unfolding win_hist_tail
 win_hist_rect_tail_split src w h x y ksize v ky zero = grind
 win_hist_rect_tail_split src w h x y ksize v ky (suc rem) =
     let ih = win_hist_rect_tail_split src w h x y ksize v (ky + 1) rem in
@@ -4602,6 +4617,7 @@ win_hist_row_slide : (src : List ℕ) → (w h x sy ksize v nkx : ℕ) →
         + cond (eqb (get_or src (sy * w + clamp_nat_z (pos x -ℤ pos (ksize / 2)) w) 0) v) 1 0
     ≡ win_hist_row src w h x sy ksize v nkx
         + cond (eqb (get_or src (sy * w + clamp_nat_z (pos x +ℤ pos nkx -ℤ pos (ksize / 2)) w) 0) v) 1 0
+unfolding win_hist_row
 win_hist_row_slide _ _ _ _ _ _ _ zero hpos = absurd (omega hpos)
 win_hist_row_slide src w h x sy ksize v (suc zero) _ = grind
 win_hist_row_slide src w h x sy ksize v (suc (suc nkx)) _ =
@@ -4612,6 +4628,7 @@ win_hist_row_ge_first : (src : List ℕ) → (w h x sy ksize v nkx : ℕ) →
     0 < nkx →
     cond (eqb (get_or src (sy * w + clamp_nat_z (pos x -ℤ pos (ksize / 2)) w) 0) v) 1 0
         ≤ win_hist_row src w h x sy ksize v nkx
+unfolding win_hist_row
 win_hist_row_ge_first _ _ _ _ _ _ _ zero hpos = absurd (omega hpos)
 win_hist_row_ge_first src w h x sy ksize v (suc zero) _ = grind
 win_hist_row_ge_first src w h x sy ksize v (suc (suc nkx)) _ =
@@ -4620,6 +4637,7 @@ win_hist_row_ge_first src w h x sy ksize v (suc (suc nkx)) _ =
 
 win_hist_row_le : (src : List ℕ) → (w h x sy ksize v nkx : ℕ) →
     win_hist_row src w h x sy ksize v nkx ≤ nkx
+unfolding win_hist_row
 win_hist_row_le _ _ _ _ _ _ _ zero = omega
 win_hist_row_le src w h x sy ksize v (suc nkx) =
     let ih = win_hist_row_le src w h x sy ksize v nkx in
@@ -4627,6 +4645,7 @@ win_hist_row_le src w h x sy ksize v (suc nkx) =
 
 win_hist_rect_le : (src : List ℕ) → (w h x y ksize v ky nkx : ℕ) →
     win_hist_rect src w h x y ksize v ky nkx ≤ ky * nkx
+unfolding win_hist_rect
 win_hist_rect_le _ _ _ _ _ _ _ zero _ = omega
 win_hist_rect_le src w h x y ksize v (suc ky) nkx =
     let ih = win_hist_rect_le src w h x y ksize v ky nkx in
@@ -4635,6 +4654,7 @@ win_hist_rect_le src w h x y ksize v (suc ky) nkx =
 
 win_hist_tail_le : (src : List ℕ) → (w h x y ksize v sy_k rem : ℕ) →
     win_hist_tail src w h x y ksize v sy_k rem ≤ rem * ksize
+unfolding win_hist_tail
 win_hist_tail_le _ _ _ _ _ _ _ _ zero = omega
 win_hist_tail_le src w h x y ksize v sy_k (suc rem) =
     let ih = win_hist_tail_le src w h x y ksize v (sy_k + 1) rem in
@@ -4645,29 +4665,35 @@ hist_median_from_step : (hfn : ℕ → ℕ) → (half acc b rem : ℕ) →
     0 < rem →
     hist_median_from hfn half acc b rem ≡
         cond (ltb half (acc + hfn b)) b (hist_median_from hfn half (acc + hfn b) (b + 1) (rem - 1))
+unfolding hist_median_from
 hist_median_from_step _ _ _ _ zero hpos = absurd (omega hpos)
 hist_median_from_step hfn half acc b (suc rem) _ = grind
 
 pub median_blur_hist_gray-loop-y-init {𝓁} : needs.median_blur_hist_gray-loop-y-init-goal {𝓁}
-median_blur_hist_gray-loop-y-init h = (omega, h.requires.8, λ x y hx hlt. absurd (omega hlt))
+median_blur_hist_gray-loop-y-init h = (omega, h.requires.8, refl, λ x y hx hlt. absurd (omega hlt))
 
 pub median_blur_hist_gray-loop-ky-init {𝓁} : needs.median_blur_hist_gray-loop-ky-init-goal {𝓁}
+unfolding win_hist_rect
 median_blur_hist_gray-loop-ky-init h =
     (omega,
+     h.loop-y.invariant.1,
      grind,
      λ v hv. (grind (get_elem?-eq-get_or {A = ℕ} _ 0), grind (get_elem?-eq-get_or {A = ℕ} _ 0)))
 
 pub median_blur_hist_gray-loop-kx-init {𝓁} : needs.median_blur_hist_gray-loop-kx-init-goal {𝓁}
+unfolding win_hist_row
 median_blur_hist_gray-loop-kx-init h =
-    (omega, h.loop-ky.invariant.1, λ v hv. (grind (h.loop-ky.invariant.2 v hv), grind (h.loop-ky.invariant.2 v hv)))
+    (omega, h.loop-ky.invariant.1, h.loop-ky.invariant.2,
+     λ v hv. (grind (h.loop-ky.invariant.3 v hv), grind (h.loop-ky.invariant.3 v hv)))
 
 pub median_blur_hist_gray-loop-kx-preserved {𝓁} : needs.median_blur_hist_gray-loop-kx-preserved-goal {𝓁}
 median_blur_hist_gray-loop-kx-preserved h =
     (omega,
+     h.loop-kx.invariant.1,
      grind length-set,
      λ v hv.
-         let hinv = h.loop-kx.invariant.2 v hv in
-         let hbin_inv = h.loop-kx.invariant.2 h.bin.result omega in
+         let hinv = h.loop-kx.invariant.3 v hv in
+         let hbin_inv = h.loop-kx.invariant.3 h.bin.result omega in
          let hrow = win_hist_row_step h.args.src.now h.args.w h.args.h 0 h.if-sy_i-lt0.sy h.args.ksize v h.loop-kx.kx in
          let hlt10k : get_or h.loop-kx.hist h.bin.result 0 < 10000 = grind (hbin_inv.1) in
          let hc : (v ≡ h.bin.result) ⊎ (¬ (v ≡ h.bin.result)) = grind in
@@ -4682,16 +4708,17 @@ pub median_blur_hist_gray-loop-ky-preserved {𝓁} : needs.median_blur_hist_gray
 median_blur_hist_gray-loop-ky-preserved h =
     (omega,
      h.loop-kx.invariant.1,
+     h.loop-kx.invariant.2,
      λ v hv.
-         let hinv = h.loop-kx.invariant.2 v hv in
+         let hinv = h.loop-kx.invariant.3 v hv in
          let hrect = win_hist_rect_step h.args.src.now h.args.w h.args.h 0 h.loop-y.y h.args.ksize v h.loop-ky.ky h.args.ksize in
          (grind (hinv.0, hrect), grind (hinv.1)))
 
 pub median_blur_hist_gray-loop-x-init {𝓁} : needs.median_blur_hist_gray-loop-x-init-goal {𝓁}
 median_blur_hist_gray-loop-x-init h =
-    (omega, h.loop-y.invariant.1, h.loop-ky.invariant.1,
-     λ px py hpx hlt. h.loop-y.invariant.2 px py hpx omega,
-     λ v hv. (grind (h.loop-ky.invariant.2 v hv), grind (h.loop-ky.invariant.2 v hv)))
+    (omega, h.loop-ky.invariant.1, h.loop-y.invariant.2, h.loop-ky.invariant.2,
+     λ px py hpx hlt. h.loop-y.invariant.3 px py hpx omega,
+     λ v hv. (grind (h.loop-ky.invariant.3 v hv), grind (h.loop-ky.invariant.3 v hv)))
 
 pub median_blur_hist_gray-loop-b-init {𝓁} : needs.median_blur_hist_gray-loop-b-init-goal {𝓁}
 median_blur_hist_gray-loop-b-init h = (omega, omega, refl)
@@ -4699,28 +4726,31 @@ median_blur_hist_gray-loop-b-init h = (omega, omega, refl)
 pub median_blur_hist_gray-loop-b-preserved {𝓁} : needs.median_blur_hist_gray-loop-b-preserved-goal {𝓁}
 median_blur_hist_gray-loop-b-preserved h =
     let hstep = hist_median_from_step (win_hist_count h.args.src.now h.args.w h.args.h h.loop-x.x h.loop-y.y h.args.ksize) h.half.result h.loop-b.acc h.loop-b.b (256 - h.loop-b.b) omega in
-    let hbin = h.loop-x.invariant.4 h.loop-b.b omega in
+    let hbin = h.loop-x.invariant.5 h.loop-b.b omega in
     (omega,
      omega,
      grind (hstep, hbin.0, hbin.1, h.loop-b.invariant.2, get_elem?-eq-get_or {A = ℕ} _ 0))
 
 pub median_blur_hist_gray-loop-sy_k-init {𝓁} : needs.median_blur_hist_gray-loop-sy_k-init-goal {𝓁}
+unfolding win_hist_rect
 median_blur_hist_gray-loop-sy_k-init h =
     (omega,
-     h.loop-x.invariant.2,
+     grind length-set,
+     h.loop-x.invariant.3,
      λ v hv.
          let hsplit = win_hist_rect_tail_split h.args.src.now h.args.w h.args.h h.loop-x.x h.loop-y.y h.args.ksize v 0 h.args.ksize in
-         let hinv = h.loop-x.invariant.4 v hv in
+         let hinv = h.loop-x.invariant.5 v hv in
          (grind (hsplit, hinv.0), hinv.1))
 
 pub median_blur_hist_gray-loop-sy_k-preserved {𝓁} : needs.median_blur_hist_gray-loop-sy_k-preserved-goal {𝓁}
 median_blur_hist_gray-loop-sy_k-preserved h =
     (omega,
+     h.loop-sy_k.invariant.1,
      grind length-set,
      λ v hv.
-         let hinv = h.loop-sy_k.invariant.2 v hv in
-         let hbo_inv = h.loop-sy_k.invariant.2 h.bo.result omega in
-         let hbn_inv = h.loop-sy_k.invariant.2 h.bn.result omega in
+         let hinv = h.loop-sy_k.invariant.3 v hv in
+         let hbo_inv = h.loop-sy_k.invariant.3 h.bo.result omega in
+         let hbn_inv = h.loop-sy_k.invariant.3 h.bn.result omega in
          let hrect = win_hist_rect_step h.args.src.now h.args.w h.args.h (h.loop-x.x + 1) h.loop-y.y h.args.ksize v h.loop-sy_k.sy_k h.args.ksize in
          let htail = win_hist_tail_step h.args.src.now h.args.w h.args.h h.loop-x.x h.loop-y.y h.args.ksize v h.loop-sy_k.sy_k (h.args.ksize - h.loop-sy_k.sy_k) omega in
          let hslide = win_hist_row_slide h.args.src.now h.args.w h.args.h h.loop-x.x h.if-sy_i-lt0-2.sy h.args.ksize v h.args.ksize omega in
@@ -4738,35 +4768,39 @@ median_blur_hist_gray-loop-sy_k-preserved h =
          (heq_new, grind (heq_new, hle_r, hle_t)))
 
 pub median_blur_hist_gray-loop-x-preserved {𝓁} : needs.median_blur_hist_gray-loop-x-preserved-goal {𝓁}
+unfolding hist_median_from win_hist_tail
 median_blur_hist_gray-loop-x-preserved h =
     let hmed : h.loop-b.med ≡ median_hist_pixel h.args.src.now h.args.w h.args.h h.args.ksize h.loop-x.x h.loop-y.y =
         elim h.loop-b.exited [
             inl hbrk ↦
                 let hstep = hist_median_from_step (win_hist_count h.args.src.now h.args.w h.args.h h.loop-x.x h.loop-y.y h.args.ksize) h.half.result h.loop-b.acc h.loop-b.b (256 - h.loop-b.b) omega in
-                let hbin = h.loop-x.invariant.4 h.loop-b.b omega in
+                let hbin = h.loop-x.invariant.5 h.loop-b.b omega in
                 grind (hbrk, hstep, hbin.0, hbin.1, h.loop-b.invariant.2, get_elem?-eq-get_or {A = ℕ} _ 0)
           | inr hnorm ↦ grind (hnorm, h.loop-b.invariant.2)
         ] in
     (omega,
      grind length-set,
+     refl,
      grind,
      λ px py hpx hlt.
          let hc : (py * h.args.w + px < h.loop-y.y * h.args.w + h.loop-x.x) ⊎ (py * h.args.w + px ≡ h.loop-y.y * h.args.w + h.loop-x.x) = omega in
          elim hc [
-             inl old ↦ grind (get_or-set-ne, h.loop-x.invariant.3 px py hpx old)
+             inl old ↦ grind (get_or-set-ne, h.loop-x.invariant.4 px py hpx old)
            | inr eqp ↦
                let pair = unique_pixel h.args.w px py h.loop-x.x h.loop-y.y hpx omega eqp in
                grind (hmed, pair, get_or-set_same, length-set)
          ],
      λ v hv.
          elim h.if-x-plus1-lt-w.branch [
-             inl hltw ↦ (grind (hltw, h.loop-sy_k.invariant.2 v hv), grind (hltw, h.loop-sy_k.invariant.2 v hv))
-           | inr hge ↦ (grind (hge, h.loop-x.invariant.4 v hv), grind (hge, h.loop-x.invariant.4 v hv))
+             inl hltw ↦ (grind (hltw, h.loop-sy_k.invariant.3 v hv), grind (hltw, h.loop-sy_k.invariant.3 v hv))
+           | inr hge ↦ (grind (hge, h.loop-x.invariant.5 v hv), grind (hge, h.loop-x.invariant.5 v hv))
          ])
 
 pub median_blur_hist_gray-loop-y-preserved {𝓁} : needs.median_blur_hist_gray-loop-y-preserved-goal {𝓁}
 median_blur_hist_gray-loop-y-preserved h =
-    (omega, h.loop-x.invariant.1, λ px py hpx hlt. h.loop-x.invariant.3 px py hpx omega)
+    (omega, h.loop-x.invariant.1, h.loop-x.invariant.2, λ px py hpx hlt. h.loop-x.invariant.4 px py hpx omega)
 
 pub median_blur_hist_gray-returns {𝓁} : needs.median_blur_hist_gray-returns-goal {𝓁}
-median_blur_hist_gray-returns h = (h.loop-y.invariant.1, λ px py hpx hlt. h.loop-y.invariant.2 px py hpx omega)
+median_blur_hist_gray-returns h =
+    (grind (h.loop-y.invariant.1, h.loop-y.invariant.2),
+     λ px py hpx hlt. grind (h.loop-y.invariant.2, h.loop-y.invariant.3 px py hpx omega))

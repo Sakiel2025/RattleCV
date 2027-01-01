@@ -4054,26 +4054,10 @@ pub fn ic_angle_bin16(src: &[u8], w: usize, h: usize, cx: usize, cy: usize) -> u
     let mut m10: i64 = 0;
     let mut m01: i64 = 0;
     let mut dy_u: usize = 0;
-    while dy_u < 15
-        invariant {
-            (dy_u ≤ 15)
-            × (neg_ℤ (pos (dy_u * 30000)) ≤ℤ m10) × (m10 ≤ℤ pos (dy_u * 30000))
-            × (neg_ℤ (pos (dy_u * 30000)) ≤ℤ m01) × (m01 ≤ℤ pos (dy_u * 30000))
-            × (m10 ≡ specs.ic_m10 src.now w h cx cy dy_u)
-            × (m01 ≡ specs.ic_m01 src.now w h cx cy dy_u)
-        }
-    {
+    while dy_u < 15 {
         let dy: i32 = (dy_u as i32) - 7;
         let mut dx_u: usize = 0;
-        while dx_u < 15
-            invariant {
-                (dx_u ≤ 15)
-                × (neg_ℤ (pos (dy_u * 30000 + dx_u * 2000)) ≤ℤ m10) × (m10 ≤ℤ pos (dy_u * 30000 + dx_u * 2000))
-                × (neg_ℤ (pos (dy_u * 30000 + dx_u * 2000)) ≤ℤ m01) × (m01 ≤ℤ pos (dy_u * 30000 + dx_u * 2000))
-                × (m10 ≡ specs.ic_m10 src.now w h cx cy dy_u +ℤ specs.ic_m10_row src.now w h cx cy dy_u dx_u)
-                × (m01 ≡ specs.ic_m01 src.now w h cx cy dy_u +ℤ specs.ic_m01_row src.now w h cx cy dy_u dx_u)
-            }
-        {
+        while dx_u < 15 {
             let dx: i32 = (dx_u as i32) - 7;
             if dx * dx + dy * dy <= 49 {
                 let v = sample_clamped_i32(src, w, h, (cx as i32) + dx, (cy as i32) + dy) as i64;
@@ -4210,14 +4194,7 @@ pub fn brief_descriptors_gray(
     }
 {
     let mut k: usize = 0;
-    while k < num_kp
-        invariant {
-            (k ≤ num_kp)
-            × (length out_descs.now ≡ num_kp * 32)
-            × ((idx : ℕ) → idx < k * 32 →
-                get_or out_descs.now idx 0 ≡ specs.brief_desc_byte src.now w h kpts.now oriented (idx / 32) (idx % 32))
-        }
-    {
+    while k < num_kp {
         let kx_idx = k * 2;
         let ky_idx = kx_idx + 1;
         prove! { kx_idx < num_kp * 2 × ky_idx < num_kp * 2 };
@@ -4230,24 +4207,11 @@ pub fn brief_descriptors_gray(
         let s_q8 = rot_sin_q8(bin);
 
         let mut byte_i: usize = 0;
-        while byte_i < 32
-            invariant {
-                (byte_i ≤ 32)
-                × (length out_descs.now ≡ num_kp * 32)
-                × ((idx : ℕ) → idx < k * 32 + byte_i →
-                    get_or out_descs.now idx 0 ≡ specs.brief_desc_byte src.now w h kpts.now oriented (idx / 32) (idx % 32))
-            }
-        {
+        while byte_i < 32 {
             let mut acc: u8 = 0;
             let mut mask: u8 = 1;
             let mut b: usize = 0;
-            while b < 8
-                invariant {
-                    (b ≤ 8)
-                    × (b < 8 → mask ≡ 2 ^ b)
-                    × (acc ≡ specs.brief_byte_bits src.now w h cx cy oriented c_q8 s_q8 byte_i b)
-                }
-            {
+            while b < 8 {
                 let bit_idx = byte_i * 8 + b;
                 prove! { bit_idx < 256 };
                 let (x1, y1, x2, y2) = brief_pair_offsets(bit_idx);
@@ -7059,22 +7023,7 @@ pub fn draw_circle_hwc3(
     let mut d: i64 = 1 - (radius as i64);
     let mut iter: usize = 0;
     let limit: usize = radius + 1;
-    while x >= y && iter < limit
-        invariant {
-            (iter ≤ limit)
-            × (pos 0 ≤ℤ y) × (y ≤ℤ pos radius +ℤ pos 1)
-            × (neg_ℤ (pos 1) ≤ℤ x) × (x ≤ℤ pos radius)
-            × (neg_ℤ (pos (8192 + iter * 40000)) ≤ℤ d) × (d ≤ℤ pos (8192 + iter * 40000))
-            × (length img.now ≡ 3 * w * h)
-            × ((px : ℕ) → px < w → (py : ℕ) → py < h → (c : ℕ) → c < 3 →
-                cond (specs.on_circle_loop cx cy filled x y d (limit - iter) px py)
-                     (specs.hwc3_color r g b c)
-                     (get_or img.now ((py * w + px) * 3 + c) 0)
-                ≡ cond (specs.on_circle_pixel cx cy radius filled px py)
-                       (specs.hwc3_color r g b c)
-                       (get_or img.old ((py * w + px) * 3 + c) 0))
-        }
-    {
+    while x >= y && iter < limit {
         if filled {
             put_hline_hwc3_exact(img, w, h, cx - x, cx + x, cy + y, r, g, b);
             put_hline_hwc3_exact(img, w, h, cx - x, cx + x, cy - y, r, g, b);
@@ -7517,40 +7466,17 @@ pub fn median_blur_hist_gray(src: &[u8], w: usize, h: usize, ksize: usize, dst: 
     let rad = (ksize / 2) as i32;
     let half: u32 = ((ksize * ksize) / 2) as u32;
     let mut y: usize = 0;
-    while y < h
-        invariant {
-            (y ≤ h)
-            × (length dst.now ≡ w * h)
-            × specs.Pixels dst.now w (y * w) (specs.median_hist_pixel src.now w h ksize)
-        }
-    {
+    while y < h {
         let row = y * w;
         // Initialize 256-bin histogram for x = 0
         let mut hist: [u32; 256] = [0u32; 256];
         let mut ky: usize = 0;
-        while ky < ksize
-            invariant {
-                (ky ≤ ksize)
-                × (length hist ≡ 256)
-                × ((v : ℕ) → v < 256 →
-                    (get_or hist v 0 ≡ specs.win_hist_rect src.now w h 0 y ksize v ky ksize)
-                    × (get_or hist v 0 ≤ ky * ksize))
-            }
-        {
+        while ky < ksize {
             let sy_i = (y as i32) + (ky as i32) - rad;
             let sy: usize = if sy_i < 0 { 0 } else if (sy_i as usize) >= h { h - 1 } else { sy_i as usize };
             let srow = sy * w;
             let mut kx: usize = 0;
-            while kx < ksize
-                invariant {
-                    (kx ≤ ksize)
-                    × (length hist ≡ 256)
-                    × ((v : ℕ) → v < 256 →
-                        (get_or hist v 0 ≡ specs.win_hist_rect src.now w h 0 y ksize v ky ksize
-                                          + specs.win_hist_row src.now w h 0 sy ksize v kx)
-                        × (get_or hist v 0 ≤ ky * ksize + kx))
-                }
-            {
+            while kx < ksize {
                 let sx_i = (kx as i32) - rad;
                 let sx: usize = if sx_i < 0 { 0 } else if (sx_i as usize) >= w { w - 1 } else { sx_i as usize };
                 let sidx = srow + sx;
@@ -7566,29 +7492,12 @@ pub fn median_blur_hist_gray(src: &[u8], w: usize, h: usize, ksize: usize, dst: 
         }
 
         let mut x: usize = 0;
-        while x < w
-            invariant {
-                (x ≤ w)
-                × (length dst.now ≡ w * h)
-                × (length hist ≡ 256)
-                × specs.Pixels dst.now w (y * w + x) (specs.median_hist_pixel src.now w h ksize)
-                × ((v : ℕ) → v < 256 →
-                    (get_or hist v 0 ≡ specs.win_hist_count src.now w h x y ksize v)
-                    × (get_or hist v 0 ≤ ksize * ksize))
-            }
-        {
+        while x < w {
             // Find median from histogram
             let mut acc: u32 = 0;
             let mut med: u8 = 255;
             let mut b: usize = 0;
-            while b < 256
-                invariant {
-                    (b ≤ 256)
-                    × (acc ≤ half)
-                    × (specs.hist_median_from (specs.win_hist_count src.now w h x y ksize) half acc b (256 - b)
-                       ≡ specs.median_hist_pixel src.now w h ksize x y)
-                }
-            {
+            while b < 256 {
                 let hb = if hist[b] <= 10000 { hist[b] } else { 10000 };
                 acc += hb;
                 if acc > half {
@@ -7608,16 +7517,7 @@ pub fn median_blur_hist_gray(src: &[u8], w: usize, h: usize, ksize: usize, dst: 
                 let new_x_i = (x as i32) + rad + 1;
                 let new_x: usize = if new_x_i < 0 { 0 } else if (new_x_i as usize) >= w { w - 1 } else { new_x_i as usize };
                 let mut sy_k: usize = 0;
-                while sy_k < ksize
-                    invariant {
-                        (sy_k ≤ ksize)
-                        × (length hist ≡ 256)
-                        × ((v : ℕ) → v < 256 →
-                            (get_or hist v 0 ≡ specs.win_hist_rect src.now w h (x + 1) y ksize v sy_k ksize
-                                              + specs.win_hist_tail src.now w h x y ksize v sy_k (ksize - sy_k))
-                            × (get_or hist v 0 ≤ ksize * ksize))
-                    }
-                {
+                while sy_k < ksize {
                     let sy_i = (y as i32) + (sy_k as i32) - rad;
                     let sy: usize = if sy_i < 0 { 0 } else if (sy_i as usize) >= h { h - 1 } else { sy_i as usize };
                     let srow = sy * w;
