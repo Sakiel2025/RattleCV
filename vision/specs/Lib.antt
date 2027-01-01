@@ -1696,7 +1696,7 @@ rot_sin_spec bin =
     cond (eqb bin 12) (neg_ℤ (pos 256)) (
     cond (eqb bin 13) (neg_ℤ (pos 237)) (
     cond (eqb bin 14) (neg_ℤ (pos 181))
-        (neg_ℤ (pos 98)))))))))))))))
+        (neg_ℤ (pos 98))))))))))))))))
 
 abbrev pub rot_pair_x : ℤ → ℤ → ℤ → ℤ → ℤ
 rot_pair_x x y c s =
