@@ -6768,6 +6768,13 @@ fn put_hline_hwc3_exact(img: &mut [u8], w: usize, h: usize, x0: i32, x1: i32, y:
     }
 }
 
+#[total]
+fn clamp_i32_16384(v: i64) -> i32
+    ensures { result ≡ specs.z_clamp_16384 v }
+{
+    if v > 16384 { 16384 } else if v < -16384 { -16384 } else { v as i32 }
+}
+
 // Verified clipped rectangle drawing on HWC3 uint8 image.
 // thickness == 0 draws a filled rectangle; thickness >= 1 draws an outline.
 #[total]
@@ -6817,8 +6824,8 @@ pub fn draw_rect_hwc3(
             } else {
                 let lx2 = (lx as i64 + ti - 1);
                 let rx1 = (rx as i64 - ti + 1);
-                let lx2_i = if lx2 > 16384 { 16384 } else if lx2 < -16384 { -16384 } else { lx2 as i32 };
-                let rx1_i = if rx1 > 16384 { 16384 } else if rx1 < -16384 { -16384 } else { rx1 as i32 };
+                let lx2_i = clamp_i32_16384(lx2);
+                let rx1_i = clamp_i32_16384(rx1);
                 put_hline_hwc3_exact(img, w, h, lx, lx2_i, y as i32, r, g, b);
                 put_hline_hwc3_exact(img, w, h, rx1_i, rx, y as i32, r, g, b);
             }
