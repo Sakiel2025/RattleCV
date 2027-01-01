@@ -4025,7 +4025,7 @@ pub fn rotate_180_u16(src: &[u16], w: usize, h: usize, dst: &mut [u16])
 #[total]
 fn clamp_i64(v: i64, lo: i64, hi: i64) -> i64
     requires { lo ≤ℤ hi }
-    ensures { (lo ≤ℤ result) × (result ≤ℤ hi) × ((lo ≤ℤ v) × (v ≤ℤ hi) → result ≡ v) }
+    ensures { (lo ≤ℤ result) × (result ≤ℤ hi) }
 {
     if v < lo { lo } else if v > hi { hi } else { v }
 }
@@ -4033,7 +4033,6 @@ fn clamp_i64(v: i64, lo: i64, hi: i64) -> i64
 #[total]
 fn sample_clamped_i32(src: &[u8], w: usize, h: usize, x: i32, y: i32) -> u8
     requires { (0 < w) × (0 < h) × (w ≤ 8192) × (h ≤ 8192) × (length src.now ≡ w * h) }
-    ensures { result ≡ specs.sample_clamped_z src.now w h x y }
 {
     let cx: usize = if x < 0 { 0 } else if (x as usize) >= w { w - 1 } else { x as usize };
     let cy: usize = if y < 0 { 0 } else if (y as usize) >= h { h - 1 } else { y as usize };
@@ -7592,6 +7591,26 @@ pub fn pyr_down_2x_gray(src: &[u8], sw: usize, sh: usize, dst: &mut [u8])
     }
 }
 
+#[total]
+fn clamp_i64_exact(v: i64, lo: i64, hi: i64) -> i64
+    requires { lo ≤ℤ hi }
+    ensures { (lo ≤ℤ result) × (result ≤ℤ hi) × ((lo ≤ℤ v) × (v ≤ℤ hi) → result ≡ v) }
+{
+    if v < lo { lo } else if v > hi { hi } else { v }
+}
+
+#[total]
+fn sample_clamped_i32_exact(src: &[u8], w: usize, h: usize, x: i32, y: i32) -> u8
+    requires { (0 < w) × (0 < h) × (w ≤ 8192) × (h ≤ 8192) × (length src.now ≡ w * h) }
+    ensures { result ≡ specs.sample_clamped_z src.now w h x y }
+{
+    let cx: usize = if x < 0 { 0 } else if (x as usize) >= w { w - 1 } else { x as usize };
+    let cy: usize = if y < 0 { 0 } else if (y as usize) >= h { h - 1 } else { y as usize };
+    let idx = cy * w + cx;
+    prove! { idx < w * h };
+    src[idx]
+}
+
 // Verified exact integer Harris corner response for a list of (x, y) keypoints (3x3 window).
 // Computes R = 25 * (Sxx * Syy - Sxy^2) - (Sxx + Syy)^2 (equivalent to k = 0.04, zero float).
 #[total]
@@ -7631,13 +7650,13 @@ pub fn harris_response_pts_gray(
             let mut wx: usize = 0;
             while wx < 3 {
                 let dx = (wx as i32) - 1;
-                let gx = (sample_clamped_i32(img, w, h, px + dx + 1, py + dy) as i64)
-                    - (sample_clamped_i32(img, w, h, px + dx - 1, py + dy) as i64);
-                let gy = (sample_clamped_i32(img, w, h, px + dx, py + dy + 1) as i64)
-                    - (sample_clamped_i32(img, w, h, px + dx, py + dy - 1) as i64);
-                let xx = clamp_i64(gx * gx, 0, 300000);
-                let yy = clamp_i64(gy * gy, 0, 300000);
-                let xy = clamp_i64(gx * gy, -300000, 300000);
+                let gx = (sample_clamped_i32_exact(img, w, h, px + dx + 1, py + dy) as i64)
+                    - (sample_clamped_i32_exact(img, w, h, px + dx - 1, py + dy) as i64);
+                let gy = (sample_clamped_i32_exact(img, w, h, px + dx, py + dy + 1) as i64)
+                    - (sample_clamped_i32_exact(img, w, h, px + dx, py + dy - 1) as i64);
+                let xx = clamp_i64_exact(gx * gx, 0, 300000);
+                let yy = clamp_i64_exact(gy * gy, 0, 300000);
+                let xy = clamp_i64_exact(gx * gy, -300000, 300000);
                 sxx += xx;
                 syy += yy;
                 sxy += xy;

@@ -3399,8 +3399,8 @@ otsu_threshold_value-loop-t-preserved h =
 
 -- Batch 18: match_hamming_256, harris_response_pts_gray, and gaussian_kernel_1d_q15 L4 proofs.
 
-pub sample_clamped_i32-returns {𝓁} : needs.sample_clamped_i32-returns-goal {𝓁}
-sample_clamped_i32-returns h = grind (get_elem?-eq-get_or {A = ℕ} _ 0)
+pub sample_clamped_i32_exact-returns {𝓁} : needs.sample_clamped_i32_exact-returns-goal {𝓁}
+sample_clamped_i32_exact-returns h = grind (get_elem?-eq-get_or {A = ℕ} _ 0)
 
 popcount_bits_step : (v k : ℕ) → popcount_bits v (k + 1) ≡ popcount_bits (v / 2) k + v % 2
 unfolding popcount_bits
@@ -3412,7 +3412,7 @@ popcount_u8-loop-i-init h = (omega, omega, omega)
 pub popcount_u8-loop-i-preserved {𝓁} : needs.popcount_u8-loop-i-preserved-goal {𝓁}
 popcount_u8-loop-i-preserved h =
     let hs = popcount_bits_step h.loop-i.v (7 - h.loop-i.i) in
-    (omega, omega, grind (h.i.is, h.v.is, h.loop-i.invariant.2, hs))
+    (omega, grind, grind (h.i.is, h.v.is, h.loop-i.invariant.2, hs))
 
 pub popcount_u8-returns {𝓁} : needs.popcount_u8-returns-goal {𝓁}
 unfolding popcount_bits
@@ -3431,7 +3431,7 @@ hamming_distance_256-loop-i-init h = (omega, omega, refl)
 pub hamming_distance_256-loop-i-preserved {𝓁} : needs.hamming_distance_256-loop-i-preserved-goal {𝓁}
 hamming_distance_256-loop-i-preserved h =
     let hs = hamming_prefix_step h.args.a.now h.args.a_off h.args.b.now h.args.b_off h.loop-i.i in
-    (omega, omega h.popcount_u8-pc.ensures.value.0,
+    (omega, grind h.popcount_u8-pc.ensures.value.0,
      grind (h.i.is, h.ia.is, h.ib.is, h.loop-i.invariant.2, h.popcount_u8-pc.ensures.value.0, h.popcount_u8-pc.ensures.value.1, hs, get_elem?-eq-get_or {A = ℕ} _ 0))
 
 hamming_best_d_step : (d1 : List ℕ) (off1 : ℕ) (d2 : List ℕ) (j : ℕ) →
@@ -3472,7 +3472,7 @@ match_hamming_256-loop-j-preserved h =
     let hbd = hamming_best_d_step h.args.descs1.now h.off1.result h.args.descs2.now h.loop-j.j in
     let hsd = hamming_second_d_step h.args.descs1.now h.off1.result h.args.descs2.now h.loop-j.j in
     let hbi = hamming_best_idx_step h.args.descs1.now h.off1.result h.args.descs2.now h.loop-j.j in
-    (omega, omega h.hamming_distance_256-d.ensures.value.0, omega h.hamming_distance_256-d.ensures.value.0,
+    (omega, grind h.hamming_distance_256-d.ensures.value.0, grind h.hamming_distance_256-d.ensures.value.0,
      grind (h.j.is, h.off2.is, h.hamming_distance_256-d.ensures.value.1, h.loop-j.invariant.3, hbd),
      grind (h.j.is, h.off2.is, h.hamming_distance_256-d.ensures.value.1, h.loop-j.invariant.3, h.loop-j.invariant.4, hsd),
      grind (h.j.is, h.off2.is, h.hamming_distance_256-d.ensures.value.1, h.loop-j.invariant.3, h.loop-j.invariant.5, hbi))
@@ -3532,22 +3532,25 @@ harris_response_pts_gray-loop-wy-init h = (omega, omega, omega, omega, omega, om
 pub harris_response_pts_gray-loop-wx-init {𝓁} : needs.harris_response_pts_gray-loop-wx-init-goal {𝓁}
 unfolding harris_sxx_row harris_syy_row harris_sxy_row
 harris_response_pts_gray-loop-wx-init h =
-    (omega, omega, omega, omega, omega, omega, omega,
+    (omega, omega, omega, omega, omega, grind, omega,
      grind h.loop-wy.invariant.7, grind h.loop-wy.invariant.8, grind h.loop-wy.invariant.9)
+
+pub harris_response_pts_gray-overflow_mul-xy {𝓁} : needs.harris_response_pts_gray-overflow_mul-xy-goal {𝓁}
+harris_response_pts_gray-overflow_mul-xy h = grind (h.gx.is, h.gy.is)
 
 pub harris_response_pts_gray-loop-wx-preserved {𝓁} : needs.harris_response_pts_gray-loop-wx-preserved-goal {𝓁}
 harris_response_pts_gray-loop-wx-preserved h =
-    let hxx_nc = h.clamp_i64-xx.ensures.value.2 (grind h.gx.is, grind h.gx.is) in
-    let hyy_nc = h.clamp_i64-yy.ensures.value.2 (grind h.gy.is, grind h.gy.is) in
-    let hxy_nc = h.clamp_i64-xy.ensures.value.2 (grind (h.gx.is, h.gy.is), grind (h.gx.is, h.gy.is)) in
+    let hxx_nc = h.clamp_i64_exact-xx.ensures.value.2 (grind h.gx.is, grind h.gx.is) in
+    let hyy_nc = h.clamp_i64_exact-yy.ensures.value.2 (grind h.gy.is, grind h.gy.is) in
+    let hxy_nc = h.clamp_i64_exact-xy.ensures.value.2 (grind (h.gx.is, h.gy.is), grind (h.gx.is, h.gy.is)) in
     let hgx : h.gx.result ≡ harris_gx h.args.img.now h.args.w h.args.h (positive_part h.px.result) (positive_part h.py.result) h.loop-wx.wx h.loop-wy.wy =
-        grind (h.gx.is, h.dx.is, h.dy.is, h.px.is, h.py.is, h.sample_clamped_i32-gx.ensures.value, h.sample_clamped_i32-gx-2.ensures.value) in
+        grind (h.gx.is, h.dx.is, h.dy.is, h.px.is, h.py.is, h.sample_clamped_i32_exact.ensures.value, h.sample_clamped_i32_exact-2.ensures.value) in
     let hgy : h.gy.result ≡ harris_gy h.args.img.now h.args.w h.args.h (positive_part h.px.result) (positive_part h.py.result) h.loop-wx.wx h.loop-wy.wy =
-        grind (h.gy.is, h.dx.is, h.dy.is, h.px.is, h.py.is, h.sample_clamped_i32-gy.ensures.value, h.sample_clamped_i32-gy-2.ensures.value) in
+        grind (h.gy.is, h.dx.is, h.dy.is, h.px.is, h.py.is, h.sample_clamped_i32_exact-3.ensures.value, h.sample_clamped_i32_exact-4.ensures.value) in
     let hsxx = harris_sxx_row_step h.args.img.now h.args.w h.args.h (positive_part h.px.result) (positive_part h.py.result) h.loop-wy.wy h.loop-wx.wx in
     let hsyy = harris_syy_row_step h.args.img.now h.args.w h.args.h (positive_part h.px.result) (positive_part h.py.result) h.loop-wy.wy h.loop-wx.wx in
     let hsxy = harris_sxy_row_step h.args.img.now h.args.w h.args.h (positive_part h.px.result) (positive_part h.py.result) h.loop-wy.wy h.loop-wx.wx in
-    (omega, omega, omega, omega, omega, omega, omega,
+    (omega, omega, omega, omega, omega, grind, omega,
      grind (h.wx.is, h.sxx.is, h.loop-wx.invariant.7, hxx_nc, hgx, hsxx),
      grind (h.wx.is, h.syy.is, h.loop-wx.invariant.8, hyy_nc, hgy, hsyy),
      grind (h.wx.is, h.sxy.is, h.loop-wx.invariant.9, hxy_nc, hgx, hgy, hsxy))
@@ -3557,7 +3560,7 @@ harris_response_pts_gray-loop-wy-preserved h =
     let hsxx = harris_sxx_step h.args.img.now h.args.w h.args.h (positive_part h.px.result) (positive_part h.py.result) h.loop-wy.wy in
     let hsyy = harris_syy_step h.args.img.now h.args.w h.args.h (positive_part h.px.result) (positive_part h.py.result) h.loop-wy.wy in
     let hsxy = harris_sxy_step h.args.img.now h.args.w h.args.h (positive_part h.px.result) (positive_part h.py.result) h.loop-wy.wy in
-    (omega, omega, omega, omega, omega, omega, omega,
+    (omega, omega, omega, omega, omega, grind, omega,
      grind (h.wy.is, h.loop-wx.invariant.7, hsxx),
      grind (h.wy.is, h.loop-wx.invariant.8, hsyy),
      grind (h.wy.is, h.loop-wx.invariant.9, hsxy))
@@ -3635,7 +3638,7 @@ gaussian_kernel_1d_q15-loop-j-preserved h =
         h.loop-i.invariant.3 h.loop-j.j omega in
     let hwq : h.if-wq_u-le32768.wq ≡ pos (gauss_q15_raw_at h.args.ksize h.args.sigma_q8 h.loop-j.j) =
         grind (h.wq_u.is, h.loop-i.invariant.1, h.loop-i.invariant.2, hrawj, get_elem?-eq-get_or {A = ℕ} _ 0) in
-    (omega, grind length-set, refl, omega, omega,
+    (omega, grind length-set, refl, grind, grind,
      grind (h.j.is, h.loop-j.invariant.5, hqle, hwq, hs),
      λ p hp. let hc : (p < h.loop-j.j) ⊎ (p ≡ h.loop-j.j) = omega in elim hc [
          inl old ↦ grind (get_or-set-ne, h.loop-j.invariant.6 p old)
@@ -3647,5 +3650,5 @@ gaussian_kernel_1d_q15-returns h =
     (grind length-set,
      λ j hj. let hc : (j ≡ h.center.result) ⊎ ((j < h.center.result) ⊎ (h.center.result < j)) = omega in elim hc [
          inl eqc ↦ grind (get_or-set_same, length-set, eqc, h.center.is, h.diff.is, h.nv.is, h.loop-j.invariant.5, h.loop-j.invariant.6 h.center.result omega, get_elem?-eq-get_or {A = ℤ} _ (pos 0))
-       | inr nec ↦ grind (get_or-set-ne, h.center.is, h.loop-j.invariant.6 j hj)
+       | inr nec ↦ grind (get_or-set-ne, h.center.is, h.loop-j.invariant.6 j omega)
      ])
