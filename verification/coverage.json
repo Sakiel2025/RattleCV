@@ -16,13 +16,13 @@
       "total": 551
     },
     "public_complete_pending": {
-      "passed": 3,
-      "ratio": 0.005445,
+      "passed": 0,
+      "ratio": 0.0,
       "total": 551
     },
     "public_complete_verified": {
-      "passed": 339,
-      "ratio": 0.615245,
+      "passed": 342,
+      "ratio": 0.62069,
       "total": 551
     },
     "total_live_exports": 551
@@ -40,13 +40,13 @@
         "total": 551
       },
       "public_complete_pending": {
-        "passed": 3,
-        "ratio": 0.005445,
+        "passed": 0,
+        "ratio": 0.0,
         "total": 551
       },
       "public_complete_verified": {
-        "passed": 339,
-        "ratio": 0.615245,
+        "passed": 342,
+        "ratio": 0.62069,
         "total": 551
       }
     },
@@ -62,13 +62,13 @@
         "total": 312
       },
       "public_complete_pending": {
-        "passed": 3,
-        "ratio": 0.009615,
+        "passed": 0,
+        "ratio": 0.0,
         "total": 312
       },
       "public_complete_verified": {
-        "passed": 116,
-        "ratio": 0.371795,
+        "passed": 119,
+        "ratio": 0.38141,
         "total": 312
       }
     },
@@ -84,13 +84,13 @@
         "total": 266
       },
       "public_complete_pending": {
-        "passed": 3,
-        "ratio": 0.011278,
+        "passed": 0,
+        "ratio": 0.0,
         "total": 266
       },
       "public_complete_verified": {
-        "passed": 70,
-        "ratio": 0.263158,
+        "passed": 73,
+        "ratio": 0.274436,
         "total": 266
       }
     }
@@ -237,11 +237,7 @@
     "L5": 0
   },
   "negative_controls_registered": 98,
-  "public_complete_pending_symbols": [
-    "decode_bmp",
-    "decode_pnm",
-    "fast_corners"
-  ],
+  "public_complete_pending_symbols": [],
   "public_complete_verified_symbols": [
     "ADAPTIVE_THRESH_GAUSSIAN_C",
     "ADAPTIVE_THRESH_MEAN_C",
@@ -462,6 +458,8 @@
     "create_trackbar",
     "crop_roi",
     "current_ui_framework",
+    "decode_bmp",
+    "decode_pnm",
     "decompose_projection_matrix",
     "destroy_all_windows",
     "destroy_window",
@@ -485,6 +483,7 @@
     "estimate_affine_partial_2d",
     "export_case",
     "extract_channel",
+    "fast_corners",
     "find_non_zero",
     "flip",
     "gaussian_blur_3x3",

@@ -7339,6 +7339,10 @@
         "wrong_decode_bmp"
       ],
       "public_api_level": "L4",
+      "public_ci_status": "verified",
+      "public_revision": "2253ccf8ab3e9f5888d5dff67591c067898ba972",
+      "public_run_id": 53153275391,
+      "public_spec_ref": "verification/decfast-contract.md",
       "python_module": "rattlecv._imgproc",
       "rattle_impl_ref": "vision/src/lib.rt::decode_bmp_rgb24",
       "required_obligations": [
@@ -7348,9 +7352,7 @@
         "public_python_ipc_contract_refinement"
       ],
       "reviewed_spec": true,
-      "spec_ref": "vision/specs/Lib.antt",
-      "public_ci_status": "pending",
-      "public_spec_ref": "verification/decfast-contract.md"
+      "spec_ref": "vision/specs/Lib.antt"
     },
     "decode_exr": {
       "audit_notes": "Pending Phase 1-7 formal audit and proof.",
@@ -7451,6 +7453,10 @@
         "wrong_decode_pnm"
       ],
       "public_api_level": "L4",
+      "public_ci_status": "verified",
+      "public_revision": "2253ccf8ab3e9f5888d5dff67591c067898ba972",
+      "public_run_id": 53153275391,
+      "public_spec_ref": "verification/decfast-contract.md",
       "python_module": "rattlecv._imgproc",
       "rattle_impl_ref": "vision/src/lib.rt::decode_pnm",
       "required_obligations": [
@@ -7460,9 +7466,7 @@
         "public_python_ipc_contract_refinement"
       ],
       "reviewed_spec": true,
-      "spec_ref": "vision/specs/Lib.antt",
-      "public_ci_status": "pending",
-      "public_spec_ref": "verification/decfast-contract.md"
+      "spec_ref": "vision/specs/Lib.antt"
     },
     "decode_qoi": {
       "audit_notes": "Pending Phase 1-7 formal audit and proof.",
@@ -8989,6 +8993,10 @@
         "wrong_fast_corners"
       ],
       "public_api_level": "L4",
+      "public_ci_status": "verified",
+      "public_revision": "2253ccf8ab3e9f5888d5dff67591c067898ba972",
+      "public_run_id": 53153275391,
+      "public_spec_ref": "verification/decfast-contract.md",
       "python_module": "rattlecv._imgproc",
       "rattle_impl_ref": "vision/src/lib.rt::fast9_detect_gray",
       "required_obligations": [
@@ -8998,9 +9006,7 @@
         "public_python_ipc_contract_refinement"
       ],
       "reviewed_spec": true,
-      "spec_ref": "vision/specs/Lib.antt",
-      "public_ci_status": "pending",
-      "public_spec_ref": "verification/decfast-contract.md"
+      "spec_ref": "vision/specs/Lib.antt"
     },
     "fast_nl_means_denoising": {
       "audit_notes": "Pending Phase 1-7 formal audit and proof.",

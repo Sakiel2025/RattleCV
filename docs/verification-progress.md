@@ -67,13 +67,13 @@ The **73 audited L4 kernel proofs** cover **27.44%** of the 266 non-composite op
 
 | Frozen set | Accepted public contracts | Pending | Remaining |
 |---|---:|---:|---:|
-| Non-composite operators | 70/266 (26.32%) | 3 | 196 |
-| All operators | 116/312 (37.18%) | 3 | 196 |
-| All public symbols | 339/551 (61.52%) | 3 | 212 |
+| Non-composite operators | 73/266 (27.44%) | 0 | 193 |
+| All operators | 119/312 (38.14%) | 0 | 193 |
+| All public symbols | 342/551 (62.07%) | 0 | 209 |
 
 | Contract family | Accepted | Pending |
 |---|---:|---:|
-| Non-composite operators | 70/266 | 3 |
+| Non-composite operators | 73/266 | 0 |
 | Python operators | 46/46 | 0 |
 | Constants | 147/163 | 0 |
 | Classes | 33/33 | 0 |
@@ -81,7 +81,7 @@ The **73 audited L4 kernel proofs** cover **27.44%** of the 266 non-composite op
 | Debug | 8/8 | 0 |
 | Registry queries | 3/3 | 0 |
 
-Public evidence runs  [53146378764](https://github.com/Sakiel2025/RattleCV/actions/runs/53146378764) (339)
+Public evidence runs  [53146378764](https://github.com/Sakiel2025/RattleCV/actions/runs/53146378764) (339) · [53153275391](https://github.com/Sakiel2025/RattleCV/actions/runs/53153275391) (3)
 
 <!-- public-coverage:end -->
 
