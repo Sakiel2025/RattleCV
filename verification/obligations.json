@@ -8313,7 +8313,9 @@
         "wrong_draw_rect"
       ],
       "public_api_level": "L4",
-      "public_ci_status": "pending",
+      "public_ci_status": "verified",
+      "public_revision": "df3951a834d375b9dca276d32d71a02a4c8ef0c6",
+      "public_run_id": 53126986528,
       "public_spec_ref": "verification/codecrect-contract.md",
       "python_module": "rattlecv._imgproc",
       "rattle_impl_ref": "vision/src/lib.rt::draw_rect_hwc3",
@@ -8506,7 +8508,9 @@
         "wrong_encode_bmp"
       ],
       "public_api_level": "L4",
-      "public_ci_status": "pending",
+      "public_ci_status": "verified",
+      "public_revision": "df3951a834d375b9dca276d32d71a02a4c8ef0c6",
+      "public_run_id": 53126986528,
       "public_spec_ref": "verification/codecrect-contract.md",
       "python_module": "rattlecv._imgproc",
       "rattle_impl_ref": "vision/src/lib.rt::encode_bmp_rgb24",
@@ -8618,7 +8622,9 @@
         "wrong_encode_pnm"
       ],
       "public_api_level": "L4",
-      "public_ci_status": "pending",
+      "public_ci_status": "verified",
+      "public_revision": "df3951a834d375b9dca276d32d71a02a4c8ef0c6",
+      "public_run_id": 53126986528,
       "public_spec_ref": "verification/codecrect-contract.md",
       "python_module": "rattlecv._imgproc",
       "rattle_impl_ref": "vision/src/lib.rt::encode_pnm",

@@ -16,13 +16,13 @@
       "total": 551
     },
     "public_complete_pending": {
-      "passed": 3,
-      "ratio": 0.005445,
+      "passed": 0,
+      "ratio": 0.0,
       "total": 551
     },
     "public_complete_verified": {
-      "passed": 336,
-      "ratio": 0.6098,
+      "passed": 339,
+      "ratio": 0.615245,
       "total": 551
     },
     "total_live_exports": 551
@@ -40,13 +40,13 @@
         "total": 551
       },
       "public_complete_pending": {
-        "passed": 3,
-        "ratio": 0.005445,
+        "passed": 0,
+        "ratio": 0.0,
         "total": 551
       },
       "public_complete_verified": {
-        "passed": 336,
-        "ratio": 0.6098,
+        "passed": 339,
+        "ratio": 0.615245,
         "total": 551
       }
     },
@@ -62,13 +62,13 @@
         "total": 312
       },
       "public_complete_pending": {
-        "passed": 3,
-        "ratio": 0.009615,
+        "passed": 0,
+        "ratio": 0.0,
         "total": 312
       },
       "public_complete_verified": {
-        "passed": 113,
-        "ratio": 0.362179,
+        "passed": 116,
+        "ratio": 0.371795,
         "total": 312
       }
     },
@@ -84,13 +84,13 @@
         "total": 266
       },
       "public_complete_pending": {
-        "passed": 3,
-        "ratio": 0.011278,
+        "passed": 0,
+        "ratio": 0.0,
         "total": 266
       },
       "public_complete_verified": {
-        "passed": 67,
-        "ratio": 0.25188,
+        "passed": 70,
+        "ratio": 0.263158,
         "total": 266
       }
     }
@@ -234,11 +234,7 @@
     "L5": 0
   },
   "negative_controls_registered": 95,
-  "public_complete_pending_symbols": [
-    "draw_rect",
-    "encode_bmp",
-    "encode_pnm"
-  ],
+  "public_complete_pending_symbols": [],
   "public_complete_verified_symbols": [
     "ADAPTIVE_THRESH_GAUSSIAN_C",
     "ADAPTIVE_THRESH_MEAN_C",
@@ -470,9 +466,12 @@
     "display_overlay",
     "display_status_bar",
     "divide",
+    "draw_rect",
     "ellipse2poly",
     "enable_history",
     "encode",
+    "encode_bmp",
+    "encode_pnm",
     "equalize_hist",
     "erode_3x3",
     "erode_5x5",
