@@ -1359,4 +1359,4 @@ on_rect_pixel x1 y1 x2 y2 thickness px py =
     let on_right = z_le_b (z_min rx1 rx) (pos px) && z_le_b (pos px) (z_max rx1 rx) in
     cond (eqb thickness 0)
         (in_y && in_x)
-        (in_y && cond on_top_bot in_x (cond on_left true on_right))
+        (in_y && z_le_b (pos 0) rx && cond on_top_bot in_x (cond on_left true on_right))
