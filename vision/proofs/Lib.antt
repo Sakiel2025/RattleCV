@@ -4219,7 +4219,7 @@ parse_pnm_uint-loop-p-init h = (omega, refl)
 pub parse_pnm_uint-loop-p-preserved {𝓁} : needs.parse_pnm_uint-loop-p-preserved-goal {𝓁}
 parse_pnm_uint-loop-p-preserved h =
     let hstep = pnm_skip_ws_step h.args.buf.now h.loop-p.p h.loop-p.in_comment (h.len-n.result - h.loop-p.p) omega omega in
-    (omega, grind (hstep, h.loop-p.invariant.1, get_elem?-eq-get_or {A = ℕ} _ 0))
+    (grind, grind (hstep, h.loop-p.invariant.1, get_elem?-eq-get_or {A = ℕ} _ 0))
 
 pub parse_pnm_uint-returns-then-p-n {𝓁} : needs.parse_pnm_uint-returns-then-p-n-goal {𝓁}
 unfolding pnm_skip_ws
