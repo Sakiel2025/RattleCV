@@ -7,7 +7,7 @@ from Prim.Native.Nat use ◌+◌, ◌<◌
 from native.List use get_elem?-eq-get_or, get_or, get_or-set-ne, get_or-set_same, length-set, length, set, take, drop, replicate, lengths
 from native.Bool use eqb, ltb, leb
 from native.Numerals use unary_clauses
-from std.Bool use Bool, cond, false
+from std.Bool use Bool, cond, true, false
 from std.List use List, [], ◌∷◌, ◌++◌, zip_with, map
 from std.Path use ◌≡◌, refl, ap, ◌∙◌
 from std.Logic use inl, inr, ◌⊎◌
@@ -3968,6 +3968,24 @@ draw_rect_hwc3-loop-y-init h =
            | inr hge ↦ grind (hge)
          ])
 
+on_rect_pixel_gt_by : (x1 y1 x2 y2 : ℤ) (thickness px py : ℕ) →
+    z_max y1 y2 +ℤ pos 1 ≤ℤ pos py →
+    on_rect_pixel x1 y1 x2 y2 thickness px py ≡ false
+on_rect_pixel_gt_by x1 y1 x2 y2 thickness px py hgt =
+    let hny : z_le_b (pos py) (z_max y1 y2) ≡ false = grind in
+    grind (hny)
+
+on_rect_pixel_filled : (x1 y1 x2 y2 lx rx : ℤ) (px py : ℕ) →
+    lx ≡ z_min x1 x2 → rx ≡ z_max x1 x2 →
+    z_min y1 y2 ≤ℤ pos py → pos py ≤ℤ z_max y1 y2 →
+    on_rect_pixel x1 y1 x2 y2 0 px py ≡ on_hline lx rx (pos py) px py
+on_rect_pixel_filled x1 y1 x2 y2 lx rx px py hlx hrx hty hby =
+    let h1 : z_le_b (z_min y1 y2) (pos py) ≡ true = grind only (hty) in
+    let h2 : z_le_b (pos py) (z_max y1 y2) ≡ true = grind only (hby) in
+    let h3 : z_min lx rx ≡ lx = grind only (hlx, hrx) in
+    let h4 : z_max lx rx ≡ rx = grind only (hlx, hrx) in
+    grind only (hlx, hrx, h1, h2, h3, h4)
+
 pub draw_rect_hwc3-loop-y-preserved {𝓁} : needs.draw_rect_hwc3-loop-y-preserved-goal {𝓁}
 draw_rect_hwc3-loop-y-preserved h =
     (omega,
@@ -3980,7 +3998,13 @@ draw_rect_hwc3-loop-y-preserved h =
          elim hpy_cases [
              inl heq ↦
                  elim h.if-thickness-eq0.branch [
-                     inl ht0 ↦ grind (prev, heq, ht0.put_hline_hwc3_exact.ensures.value.1 px hpx py hpy c hc)
+                     inl ht0 ↦
+                         let hlx : h.if-x1-x2.lx ≡ z_min h.args.x1 h.args.x2 = grind only (h.if-x1-x2.branch) in
+                         let hrx : h.if-x1-x2-2.rx ≡ z_max h.args.x1 h.args.x2 = grind only (h.if-x1-x2-2.branch) in
+                         let hty : z_min h.args.y1 h.args.y2 ≤ℤ pos py = grind (heq, h.loop-y.invariant.0) in
+                         let hby : pos py ≤ℤ z_max h.args.y1 h.args.y2 = grind (heq) in
+                         let hrect = on_rect_pixel_filled h.args.x1 h.args.y1 h.args.x2 h.args.y2 h.if-x1-x2.lx h.if-x1-x2-2.rx px py hlx hrx hty hby in
+                         grind (prev, heq, hrect, ht0.put_hline_hwc3_exact.ensures.value.1 px hpx py hpy c hc)
                    | inr htp ↦ grind (prev, heq, htp)
                  ]
            | inr hne ↦
@@ -3999,7 +4023,8 @@ draw_rect_hwc3-returns h =
          elim hpy_le [
              inl hle ↦ grind (hinv, hle)
            | inr hgt ↦
-               let hoff : on_rect_pixel h.args.x1 h.args.y1 h.args.x2 h.args.y2 h.args.thickness px py ≡ false =
+               let hby : z_max h.args.y1 h.args.y2 +ℤ pos 1 ≤ℤ pos py =
                    grind only (hgt, hpy, h.if-ye_raw-h.branch, h.ye_raw.is, h.if-by-lt0.is, h.if-y1-y2-2.branch) in
+               let hoff = on_rect_pixel_gt_by h.args.x1 h.args.y1 h.args.x2 h.args.y2 h.args.thickness px py hby in
                grind only (hinv, hoff, hgt, h.loop-y.invariant.1, h.end-img)
          ])
