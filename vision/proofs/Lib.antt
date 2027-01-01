@@ -4040,7 +4040,7 @@ draw_rect_hwc3-loop-y-preserved h =
                    | inr htp ↦
                          let hth : 0 < h.args.thickness = omega in
                          let hrx0 : pos 0 ≤ℤ h.if-x1-x2-2.rx = grind in
-                         let hband : ((pos py -ℤ z_min h.args.y1 h.args.y2 +ℤ pos 1 ≤ℤ pos h.args.thickness) ⊎ (z_max h.args.y1 h.args.y2 -ℤ pos py +ℤ pos 1 ≤ℤ pos h.args.thickness)) ⊎ ((pos h.args.thickness ≤ℤ pos py -ℤ z_min h.args.y1 h.args.y2) × (pos h.args.thickness ≤ℤ z_max h.args.y1 h.args.y2)) = grind only (hth) in
+                         let hband : ((pos py -ℤ z_min h.args.y1 h.args.y2 +ℤ pos 1 ≤ℤ pos h.args.thickness) ⊎ (z_max h.args.y1 h.args.y2 -ℤ pos py +ℤ pos 1 ≤ℤ pos h.args.thickness)) ⊎ ((pos h.args.thickness ≤ℤ pos py -ℤ z_min h.args.y1 h.args.y2) × (pos h.args.thickness ≤ℤ z_max h.args.y1 h.args.y2 -ℤ pos py)) = grind only (hth) in
                          elim hband [
                              inl hb ↦
                                  let hrect = on_rect_pixel_border_h h.args.x1 h.args.y1 h.args.x2 h.args.y2 h.if-x1-x2.lx h.if-x1-x2-2.rx h.args.thickness px py hth hlx hrx hrx0 hty hby hb in
