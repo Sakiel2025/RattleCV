@@ -1214,3 +1214,149 @@ gauss_kernel_q15_at ksize sigma_q8 j =
     cond (eqb j center && leb qsum (wq + 32768) && leb wq qsum)
         (pos (wq + 32768 - qsum))
         (pos wq)
+
+-- ============================================================
+-- Batch 20: Lossless Codecs (PNM P5/P6, BMP 24-bit) & Drawing (draw_rect)
+-- ============================================================
+
+-- Decimal ASCII length and digits for values in 0..=8192.
+abbrev pub dec_u16_len : ℕ → ℕ
+dec_u16_len v =
+    cond (leb 1000 v) 4 (
+    cond (leb 100 v) 3 (
+    cond (leb 10 v) 2 1))
+
+abbrev pub dec_u16_digit : ℕ → ℕ → ℕ
+dec_u16_digit v k =
+    cond (leb 1000 v)
+        (cond (eqb k 0) (48 + (v / 1000) % 10) (
+         cond (eqb k 1) (48 + (v / 100) % 10) (
+         cond (eqb k 2) (48 + (v / 10) % 10) (48 + v % 10)))) (
+    cond (leb 100 v)
+        (cond (eqb k 0) (48 + (v / 100) % 10) (
+         cond (eqb k 1) (48 + (v / 10) % 10) (48 + v % 10))) (
+    cond (leb 10 v)
+        (cond (eqb k 0) (48 + (v / 10) % 10) (48 + v % 10))
+        (48 + v)))
+
+abbrev pub pnm_hdr_len : ℕ → ℕ → ℕ
+pnm_hdr_len w h = 3 + dec_u16_len w + 1 + dec_u16_len h + 5
+
+abbrev pub pnm_byte : List ℕ → ℕ → ℕ → ℕ → ℕ → ℕ
+pnm_byte src w h ch idx =
+    let p1 = 3 + dec_u16_len w in
+    let p2 = p1 + 1 + dec_u16_len h in
+    let hdr = p2 + 5 in
+    cond (eqb idx 0) 80 (
+    cond (eqb idx 1) (cond (eqb ch 1) 53 54) (
+    cond (eqb idx 2) 10 (
+    cond (ltb idx p1) (dec_u16_digit w (idx - 3)) (
+    cond (eqb idx p1) 32 (
+    cond (ltb idx p2) (dec_u16_digit h (idx - (p1 + 1))) (
+    cond (eqb idx p2) 10 (
+    cond (eqb idx (p2 + 1)) 50 (
+    cond (eqb idx (p2 + 2)) 53 (
+    cond (eqb idx (p2 + 3)) 53 (
+    cond (eqb idx (p2 + 4)) 10
+        (get_or src (idx - hdr) 0)))))))))))
+
+-- 24-bit uncompressed BMP encoder spec (54-byte BITMAPFILEHEADER + BITMAPINFOHEADER, bottom-up 4-byte padded BGR).
+abbrev pub u32_le_byte : ℕ → ℕ → ℕ
+u32_le_byte val k =
+    cond (eqb k 0) (val % 256) (
+    cond (eqb k 1) ((val / 256) % 256) (
+    cond (eqb k 2) ((val / 65536) % 256)
+        ((val / 16777216) % 256)))
+
+abbrev pub bmp_row_stride : ℕ → ℕ
+bmp_row_stride w = ((w * 3 + 3) / 4) * 4
+
+abbrev pub bmp_hdr_byte : ℕ → ℕ → ℕ → ℕ
+bmp_hdr_byte w h idx =
+    let stride = bmp_row_stride w in
+    let pbytes = stride * h in
+    let fsize = 54 + pbytes in
+    cond (eqb idx 0) 66 (
+    cond (eqb idx 1) 77 (
+    cond (leb 2 idx && ltb idx 6) (u32_le_byte fsize (idx - 2)) (
+    cond (leb 10 idx && ltb idx 14) (u32_le_byte 54 (idx - 10)) (
+    cond (leb 14 idx && ltb idx 18) (u32_le_byte 40 (idx - 14)) (
+    cond (leb 18 idx && ltb idx 22) (u32_le_byte w (idx - 18)) (
+    cond (leb 22 idx && ltb idx 26) (u32_le_byte h (idx - 22)) (
+    cond (eqb idx 26) 1 (
+    cond (eqb idx 28) 24 (
+    cond (leb 34 idx && ltb idx 38) (u32_le_byte pbytes (idx - 34)) (
+    cond (leb 38 idx && ltb idx 42) (u32_le_byte 2835 (idx - 38)) (
+    cond (leb 42 idx && ltb idx 46) (u32_le_byte 2835 (idx - 42))
+        0)))))))))))
+
+abbrev pub bmp_row_byte : List ℕ → ℕ → ℕ → ℕ → ℕ → ℕ
+bmp_row_byte src w h y col =
+    let src_y = h - 1 - y in
+    let srow = src_y * (w * 3) in
+    cond (ltb col (w * 3))
+        (let x = col / 3 in
+         let c = col % 3 in
+         let sb = srow + x * 3 in
+         cond (eqb c 0) (get_or src (sb + 2) 0) (
+         cond (eqb c 1) (get_or src (sb + 1) 0)
+             (get_or src sb 0)))
+        0
+
+abbrev pub BmpHeaderOk : List ℕ → ℕ → ℕ → Type 0
+BmpHeaderOk out w h = (k : ℕ) → k < 54 → get_or out k 0 ≡ bmp_hdr_byte w h k
+
+abbrev pub BmpRowsOk : List ℕ → List ℕ → ℕ → ℕ → ℕ → Type 0
+BmpRowsOk out src w h ny =
+    (ry : ℕ) → ry < ny → (col : ℕ) → col < bmp_row_stride w →
+        get_or out (54 + ry * bmp_row_stride w + col) 0 ≡ bmp_row_byte src w h ry col
+
+abbrev pub BmpRowColsOk : List ℕ → List ℕ → ℕ → ℕ → ℕ → ℕ → Type 0
+BmpRowColsOk out src w h y ncols =
+    (col : ℕ) → col < ncols →
+        get_or out (54 + y * bmp_row_stride w + col) 0 ≡ bmp_row_byte src w h y col
+
+-- Clipped HWC3 horizontal line and rectangle drawing specs.
+abbrev pub z_le_b : ℤ → ℤ → Bool
+z_le_b a b = eqb (positive_part (a -ℤ b)) 0
+
+abbrev pub z_lt_b : ℤ → ℤ → Bool
+z_lt_b a b = ltb 0 (positive_part (b -ℤ a))
+
+abbrev pub z_min : ℤ → ℤ → ℤ
+z_min a b = cond (z_le_b a b) a b
+
+abbrev pub z_max : ℤ → ℤ → ℤ
+z_max a b = cond (z_le_b a b) b a
+
+abbrev pub z_clamp_16384 : ℤ → ℤ
+z_clamp_16384 z =
+    cond (z_lt_b (pos 16384) z) (pos 16384) (
+    cond (z_lt_b z (neg_ℤ (pos 16384))) (neg_ℤ (pos 16384)) z)
+
+abbrev pub hwc3_color : ℕ → ℕ → ℕ → ℕ → ℕ
+hwc3_color r g b c = cond (eqb c 0) r (cond (eqb c 1) g b)
+
+abbrev pub on_hline : ℤ → ℤ → ℤ → ℕ → ℕ → Bool
+on_hline x0 x1 y px py =
+    let lo = z_min x0 x1 in
+    let hi = z_max x0 x1 in
+    z_le_b (pos py) y && z_le_b y (pos py) && z_le_b lo (pos px) && z_le_b (pos px) hi
+
+abbrev pub on_rect_pixel : ℤ → ℤ → ℤ → ℤ → ℕ → ℕ → ℕ → Bool
+on_rect_pixel x1 y1 x2 y2 thickness px py =
+    let lx = z_min x1 x2 in
+    let rx = z_max x1 x2 in
+    let ty = z_min y1 y2 in
+    let by = z_max y1 y2 in
+    let in_y = z_le_b ty (pos py) && z_le_b (pos py) by in
+    let in_x = z_le_b lx (pos px) && z_le_b (pos px) rx in
+    let ti = pos thickness in
+    let lx2 = z_clamp_16384 (lx +ℤ ti -ℤ pos 1) in
+    let rx1 = z_clamp_16384 (rx -ℤ ti +ℤ pos 1) in
+    let on_top_bot = cond (z_lt_b (pos py -ℤ ty) ti) true (z_lt_b (by -ℤ pos py) ti) in
+    let on_left = z_le_b (z_min lx lx2) (pos px) && z_le_b (pos px) (z_max lx lx2) in
+    let on_right = z_le_b (z_min rx1 rx) (pos px) && z_le_b (pos px) (z_max rx1 rx) in
+    cond (eqb thickness 0)
+        (in_y && in_x)
+        (in_y && cond on_top_bot in_x (cond on_left true on_right))

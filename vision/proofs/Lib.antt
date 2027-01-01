@@ -14,7 +14,7 @@ from std.Logic use inl, inr, ◌⊎◌
 from RattleOwnership.Slice.Masks use select_lanes
 from Rattle.core.specs.Lemmas.Numbers.Simd use get_or-select_lanes, length-select_lanes, get_or-zip_with
 use Rattle.vision.specs as specs
-from Rattle.vision.specs use RoundedPrefix, normalized, FloatPrefix, Pixels, PixelsI32, ElemSpec, SwapRB, HsvSpec, Hwc3Nearest, Hwc4Nearest, sum_prefix, sum_sq_prefix, sum_list, hist_bin_prefix, masked_hist_bin_prefix, masked_cnt_prefix, masked_sum_prefix, masked_sum_sq_prefix, MaskedMinMaxBound, MaskedMinMaxInv, border_const_hwc3, border_ext_pixel, row_sum_prefix, rect_sum, IntegralPrefix, erode_5x5, dilate_5x5, scharr_3x3_i32, row_min5, row_max5, bit_le, count_le9, count_ge9, IsMedian9, Median3x3Pixels, nz_row_xs, nz_row_ys, nz_rows_xs, nz_rows_ys, NonZeroCoords, first_nz_bin, cdf_prefix, eq_lut_val, equalize_hist_spec, RgbToHsvSpec, HsvToRgbSpec, rgb_to_hsv_h, rgb_to_hsv_s, hsv_to_rgb_r, hsv_to_rgb_g, hsv_to_rgb_b, nv12_to_rgb_val, structuring_elem_val, pyr_down_val, weighted_cdf_prefix, otsu_score_at, otsu_best_score, otsu_best_t, popcount_bits, popcount8, hamming_prefix, hamming_dist_256, hamming_best_d, hamming_second_d, hamming_best_idx, match_hamming_idx_at, match_hamming_dist_at, sample_clamped_z, harris_gx, harris_gy, harris_sxx_row, harris_sxx, harris_syy_row, harris_syy, harris_sxy_row, harris_sxy, harris_score_at, exp_neg_q20_spec, gauss_denom, gauss_raw_at, gauss_raw_sum, gauss_safe_sum, gauss_q15_raw_at, gauss_q15_sum, gauss_kernel_q15_at, f64_zero, Lut3Ch, PixelsHwc3, flip_h_idx, flip_v_idx, rot90_cw_idx, rot90_ccw_idx, rot180_idx, count_nz_prefix, MinMaxBound, PixelsHwc3Val, gaussian_3x3_hwc3, gaussian_3x3_border, absdiff_u8_spec, sat_sub_u8_spec, sat_add_u8_spec, bit_and_u8_spec, bit_or_u8_spec, bit_xor_u8_spec, bit_not_u8_spec, min_u8_spec, max_u8_spec, masked_core_spec, thresh_bin, convert_scale_abs_spec, erode_3x3_hwc3, dilate_3x3_hwc3, RowPrefix, erode_3x3, dilate_3x3, clamp_dec, clamp_inc
+from Rattle.vision.specs use RoundedPrefix, normalized, FloatPrefix, Pixels, PixelsI32, ElemSpec, SwapRB, HsvSpec, Hwc3Nearest, Hwc4Nearest, sum_prefix, sum_sq_prefix, sum_list, hist_bin_prefix, masked_hist_bin_prefix, masked_cnt_prefix, masked_sum_prefix, masked_sum_sq_prefix, MaskedMinMaxBound, MaskedMinMaxInv, border_const_hwc3, border_ext_pixel, row_sum_prefix, rect_sum, IntegralPrefix, erode_5x5, dilate_5x5, scharr_3x3_i32, row_min5, row_max5, bit_le, count_le9, count_ge9, IsMedian9, Median3x3Pixels, nz_row_xs, nz_row_ys, nz_rows_xs, nz_rows_ys, NonZeroCoords, first_nz_bin, cdf_prefix, eq_lut_val, equalize_hist_spec, RgbToHsvSpec, HsvToRgbSpec, rgb_to_hsv_h, rgb_to_hsv_s, hsv_to_rgb_r, hsv_to_rgb_g, hsv_to_rgb_b, nv12_to_rgb_val, structuring_elem_val, pyr_down_val, weighted_cdf_prefix, otsu_score_at, otsu_best_score, otsu_best_t, popcount_bits, popcount8, hamming_prefix, hamming_dist_256, hamming_best_d, hamming_second_d, hamming_best_idx, match_hamming_idx_at, match_hamming_dist_at, sample_clamped_z, harris_gx, harris_gy, harris_sxx_row, harris_sxx, harris_syy_row, harris_syy, harris_sxy_row, harris_sxy, harris_score_at, exp_neg_q20_spec, gauss_denom, gauss_raw_at, gauss_raw_sum, gauss_safe_sum, gauss_q15_raw_at, gauss_q15_sum, gauss_kernel_q15_at, dec_u16_len, dec_u16_digit, pnm_hdr_len, pnm_byte, u32_le_byte, bmp_row_stride, bmp_hdr_byte, bmp_row_byte, BmpHeaderOk, BmpRowsOk, BmpRowColsOk, z_le_b, z_lt_b, z_min, z_max, z_clamp_16384, hwc3_color, on_hline, on_rect_pixel, f64_zero, Lut3Ch, PixelsHwc3, flip_h_idx, flip_v_idx, rot90_cw_idx, rot90_ccw_idx, rot180_idx, count_nz_prefix, MinMaxBound, PixelsHwc3Val, gaussian_3x3_hwc3, gaussian_3x3_border, absdiff_u8_spec, sat_sub_u8_spec, sat_add_u8_spec, bit_and_u8_spec, bit_or_u8_spec, bit_xor_u8_spec, bit_not_u8_spec, min_u8_spec, max_u8_spec, masked_core_spec, thresh_bin, convert_scale_abs_spec, erode_3x3_hwc3, dilate_3x3_hwc3, RowPrefix, erode_3x3, dilate_3x3, clamp_dec, clamp_inc
 from RattleIntegers.Integer use ℤ, pos, neg_ℤ, positive_part, ◌≤ℤ◌, ◌+ℤ◌, ◌-ℤ◌, ◌*ℤ◌
 from RattleIeee.Float use Float
 
@@ -3678,3 +3678,261 @@ gaussian_kernel_1d_q15-returns h =
          inl eqc ↦ grind (get_or-set_same, length-set, eqc, h.center.is, h.diff.is, h.nv.is, h.loop-j.invariant.5, h.loop-j.invariant.6 h.center.result omega, get_elem?-eq-get_or {A = ℤ} _ (pos 0))
        | inr nec ↦ grind (get_or-set-ne, h.center.is, h.loop-j.invariant.6 j omega)
      ])
+
+-- ============================================================
+-- Batch 20: encode_pnm, encode_bmp_rgb24, draw_rect_hwc3
+-- ============================================================
+
+pub write_dec_u16-returns {𝓁} : needs.write_dec_u16-returns-goal {𝓁}
+write_dec_u16-returns h =
+    (grind length-set,
+     grind,
+     λ k hk.
+         let hc : (k ≡ h.args.pos) ⊎ ((k ≡ h.args.pos + 1) ⊎ ((k ≡ h.args.pos + 2) ⊎ ((k ≡ h.args.pos + 3) ⊎ ((k < h.args.pos) ⊎ (h.args.pos + 4 ≤ k))))) = omega in
+         elim hc [
+             inl _ ↦ grind (get_or-set_same, get_or-set-ne, length-set)
+           | inr r1 ↦ elim r1 [
+                 inl _ ↦ grind (get_or-set_same, get_or-set-ne, length-set)
+               | inr r2 ↦ elim r2 [
+                     inl _ ↦ grind (get_or-set_same, get_or-set-ne, length-set)
+                   | inr r3 ↦ elim r3 [
+                         inl _ ↦ grind (get_or-set_same, get_or-set-ne, length-set)
+                       | inr _ ↦ grind (get_or-set-ne, length-set)
+                     ]
+                 ]
+             ]
+         ])
+
+pub encode_pnm-loop-i-init {𝓁} : needs.encode_pnm-loop-i-init-goal {𝓁}
+encode_pnm-loop-i-init h =
+    (omega,
+     grind length-set,
+     refl,
+     λ k hk.
+         let hc : (k < 3) ⊎ ((3 ≤ k × k < h.write_dec_u16-p1.result) ⊎ ((k ≡ h.write_dec_u16-p1.result) ⊎ ((h.write_dec_u16-p1.result + 1 ≤ k × k < h.write_dec_u16-p2.result) ⊎ (h.write_dec_u16-p2.result ≤ k)))) = omega in
+         elim hc [
+             inl _ ↦ grind (get_or-set_same, get_or-set-ne, length-set)
+           | inr r1 ↦ elim r1 [
+                 inl _ ↦ grind (get_or-set_same, get_or-set-ne, length-set)
+               | inr r2 ↦ elim r2 [
+                     inl _ ↦ grind (get_or-set_same, get_or-set-ne, length-set)
+                   | inr r3 ↦ elim r3 [
+                         inl _ ↦ grind (get_or-set_same, get_or-set-ne, length-set)
+                       | inr _ ↦ grind (get_or-set_same, get_or-set-ne, length-set)
+                     ]
+                 ]
+             ]
+         ])
+
+pub encode_pnm-loop-i-preserved {𝓁} : needs.encode_pnm-loop-i-preserved-goal {𝓁}
+encode_pnm-loop-i-preserved h =
+    (omega,
+     grind length-set,
+     refl,
+     λ k hk.
+         let hc : (k < h.hdr_len.result + h.loop-i.i) ⊎ (k ≡ h.hdr_len.result + h.loop-i.i) = omega in
+         elim hc [
+             inl old ↦ grind (get_or-set-ne, h.loop-i.invariant.3 k old)
+           | inr eqk ↦ grind (get_or-set_same, length-set, eqk, h.d_idx.is, h.hdr_len.is, get_elem?-eq-get_or {A = ℕ} _ 0)
+         ])
+
+pub encode_pnm-returns {𝓁} : needs.encode_pnm-returns-goal {𝓁}
+encode_pnm-returns h =
+    (grind,
+     grind,
+     grind,
+     λ k hk. grind (h.loop-i.invariant.3 k))
+
+pub write_u32_le-returns {𝓁} : needs.write_u32_le-returns-goal {𝓁}
+write_u32_le-returns h =
+    (grind length-set,
+     λ k hk.
+         let hc : (k ≡ h.args.off) ⊎ ((k ≡ h.args.off + 1) ⊎ ((k ≡ h.args.off + 2) ⊎ ((k ≡ h.args.off + 3) ⊎ ((k < h.args.off) ⊎ (h.args.off + 4 ≤ k))))) = omega in
+         elim hc [
+             inl _ ↦ grind (get_or-set_same, get_or-set-ne, length-set)
+           | inr r1 ↦ elim r1 [
+                 inl _ ↦ grind (get_or-set_same, get_or-set-ne, length-set)
+               | inr r2 ↦ elim r2 [
+                     inl _ ↦ grind (get_or-set_same, get_or-set-ne, length-set)
+                   | inr r3 ↦ elim r3 [
+                         inl _ ↦ grind (get_or-set_same, get_or-set-ne, length-set)
+                       | inr _ ↦ grind (get_or-set-ne, length-set)
+                     ]
+                 ]
+             ]
+         ])
+
+pub encode_bmp_rgb24-loop-z-init {𝓁} : needs.encode_bmp_rgb24-loop-z-init-goal {𝓁}
+encode_bmp_rgb24-loop-z-init h = (omega, refl, refl, λ k hk. absurd omega)
+
+pub encode_bmp_rgb24-loop-z-preserved {𝓁} : needs.encode_bmp_rgb24-loop-z-preserved-goal {𝓁}
+encode_bmp_rgb24-loop-z-preserved h =
+    (omega,
+     grind length-set,
+     refl,
+     λ k hk.
+         let hc : (k < h.loop-z.z) ⊎ (k ≡ h.loop-z.z) = omega in
+         elim hc [
+             inl old ↦ grind (get_or-set-ne, h.loop-z.invariant.3 k old)
+           | inr eqk ↦ grind (get_or-set_same, length-set, eqk)
+         ])
+
+pub encode_bmp_rgb24-loop-y-init {𝓁} : needs.encode_bmp_rgb24-loop-y-init-goal {𝓁}
+encode_bmp_rgb24-loop-y-init h =
+    (omega,
+     grind length-set,
+     refl,
+     λ k hk.
+         let hc : (k < 10) ⊎ ((10 ≤ k × k < 26) ⊎ ((26 ≤ k × k < 34) ⊎ (34 ≤ k))) = omega in
+         elim hc [
+             inl _ ↦ grind (get_or-set_same, get_or-set-ne, length-set, h.loop-z.invariant.3 k)
+           | inr r1 ↦ elim r1 [
+                 inl _ ↦ grind (get_or-set_same, get_or-set-ne, length-set, h.loop-z.invariant.3 k)
+               | inr r2 ↦ elim r2 [
+                     inl _ ↦ grind (get_or-set_same, get_or-set-ne, length-set, h.loop-z.invariant.3 k)
+                   | inr _ ↦ grind (get_or-set_same, get_or-set-ne, length-set, h.loop-z.invariant.3 k)
+                 ]
+             ]
+         ],
+     λ ry hry col hcol. absurd omega)
+
+pub encode_bmp_rgb24-loop-x-init {𝓁} : needs.encode_bmp_rgb24-loop-x-init-goal {𝓁}
+encode_bmp_rgb24-loop-x-init h =
+    (omega,
+     h.loop-y.invariant.1,
+     h.loop-y.invariant.2,
+     h.loop-y.invariant.3,
+     h.loop-y.invariant.4,
+     λ col hcol. absurd omega)
+
+pub encode_bmp_rgb24-loop-x-preserved {𝓁} : needs.encode_bmp_rgb24-loop-x-preserved-goal {𝓁}
+encode_bmp_rgb24-loop-x-preserved h =
+    (omega,
+     grind length-set,
+     refl,
+     λ k hk. grind (get_or-set-ne, h.loop-x.invariant.3 k hk),
+     λ ry hry col hcol.
+         let hlt : (ry + 1) * h.row_stride.result ≤ h.loop-y.y * h.row_stride.result =
+             mul_le (ry + 1) h.loop-y.y h.row_stride.result h.row_stride.result omega omega in
+         grind (get_or-set-ne, hlt, h.loop-x.invariant.4 ry hry col hcol),
+     λ col hcol.
+         let hc : (col < h.loop-x.x * 3) ⊎ ((col ≡ h.loop-x.x * 3) ⊎ ((col ≡ h.loop-x.x * 3 + 1) ⊎ (col ≡ h.loop-x.x * 3 + 2))) = omega in
+         elim hc [
+             inl old ↦ grind (get_or-set-ne, h.loop-x.invariant.5 col old)
+           | inr r1 ↦ elim r1 [
+                 inl eq0 ↦ grind (get_or-set_same, get_or-set-ne, length-set, eq0, get_elem?-eq-get_or {A = ℕ} _ 0)
+               | inr r2 ↦ elim r2 [
+                     inl eq1 ↦ grind (get_or-set_same, get_or-set-ne, length-set, eq1, get_elem?-eq-get_or {A = ℕ} _ 0)
+                   | inr eq2 ↦ grind (get_or-set_same, get_or-set-ne, length-set, eq2, get_elem?-eq-get_or {A = ℕ} _ 0)
+                 ]
+             ]
+         ])
+
+pub encode_bmp_rgb24-loop-pad-init {𝓁} : needs.encode_bmp_rgb24-loop-pad-init-goal {𝓁}
+encode_bmp_rgb24-loop-pad-init h =
+    (omega,
+     omega,
+     h.loop-x.invariant.1,
+     h.loop-x.invariant.2,
+     h.loop-x.invariant.3,
+     h.loop-x.invariant.4,
+     λ col hcol. grind (h.loop-x.invariant.5 col))
+
+pub encode_bmp_rgb24-loop-pad-preserved {𝓁} : needs.encode_bmp_rgb24-loop-pad-preserved-goal {𝓁}
+encode_bmp_rgb24-loop-pad-preserved h =
+    (omega,
+     omega,
+     grind length-set,
+     refl,
+     λ k hk. grind (get_or-set-ne, h.loop-pad.invariant.4 k hk),
+     λ ry hry col hcol.
+         let hlt : (ry + 1) * h.row_stride.result ≤ h.loop-y.y * h.row_stride.result =
+             mul_le (ry + 1) h.loop-y.y h.row_stride.result h.row_stride.result omega omega in
+         grind (get_or-set-ne, hlt, h.loop-pad.invariant.5 ry hry col hcol),
+     λ col hcol.
+         let hc : (col < h.loop-pad.pad) ⊎ (col ≡ h.loop-pad.pad) = omega in
+         elim hc [
+             inl old ↦ grind (get_or-set-ne, h.loop-pad.invariant.6 col old)
+           | inr eqc ↦ grind (get_or-set_same, length-set, eqc)
+         ])
+
+pub encode_bmp_rgb24-loop-y-preserved {𝓁} : needs.encode_bmp_rgb24-loop-y-preserved-goal {𝓁}
+encode_bmp_rgb24-loop-y-preserved h =
+    (omega,
+     h.loop-pad.invariant.2,
+     h.loop-pad.invariant.3,
+     h.loop-pad.invariant.4,
+     λ ry hry col hcol.
+         let hc : (ry < h.loop-y.y) ⊎ (ry ≡ h.loop-y.y) = omega in
+         elim hc [
+             inl old ↦ h.loop-pad.invariant.5 ry old col hcol
+           | inr eqy ↦ grind (eqy, h.loop-pad.invariant.6 col)
+         ])
+
+pub encode_bmp_rgb24-returns {𝓁} : needs.encode_bmp_rgb24-returns-goal {𝓁}
+encode_bmp_rgb24-returns h =
+    (h.loop-y.invariant.1,
+     grind,
+     grind,
+     h.loop-y.invariant.3,
+     λ ry hry col hcol. grind (h.loop-y.invariant.4 ry))
+
+pub put_hline_hwc3_exact-loop-x-init {𝓁} : needs.put_hline_hwc3_exact-loop-x-init-goal {𝓁}
+put_hline_hwc3_exact-loop-x-init h =
+    (omega,
+     omega,
+     h.args.requires.value.4,
+     refl,
+     λ px hpx py hpy c hc. grind)
+
+pub put_hline_hwc3_exact-loop-x-preserved {𝓁} : needs.put_hline_hwc3_exact-loop-x-preserved-goal {𝓁}
+put_hline_hwc3_exact-loop-x-preserved h =
+    (omega,
+     omega,
+     grind length-set,
+     refl,
+     λ px hpx py hpy c hc.
+         let huniq : py * h.args.w + px ≡ h.yu.result * h.args.w + h.loop-x.x → (px ≡ h.loop-x.x) × (py ≡ h.yu.result) =
+             λ heq. unique_pixel h.args.w px py h.loop-x.x h.yu.result hpx omega heq in
+         let hcase : ((px ≡ h.loop-x.x) × (py ≡ h.yu.result)) ⊎ (¬ (py * h.args.w + px ≡ h.yu.result * h.args.w + h.loop-x.x)) =
+             let hcmp : (py * h.args.w + px ≡ h.yu.result * h.args.w + h.loop-x.x) ⊎ ((py * h.args.w + px < h.yu.result * h.args.w + h.loop-x.x) ⊎ (h.yu.result * h.args.w + h.loop-x.x < py * h.args.w + px)) = omega in
+             elim hcmp [
+                 inl heq ↦ inl (huniq heq)
+               | inr _ ↦ inr (λ heq. absurd omega)
+             ] in
+         elim hcase [
+             inl hit ↦ grind (get_or-set_same, get_or-set-ne, length-set, hit)
+           | inr miss ↦ grind (get_or-set-ne, miss, h.loop-x.invariant.4 px hpx py hpy c hc)
+         ])
+
+pub put_hline_hwc3_exact-returns {𝓁} : needs.put_hline_hwc3_exact-returns-goal {𝓁}
+put_hline_hwc3_exact-returns h =
+    (grind,
+     λ px hpx py hpy c hc. grind (h.loop-x.invariant.4 px hpx py hpy c hc))
+
+pub draw_rect_hwc3-loop-y-init {𝓁} : needs.draw_rect_hwc3-loop-y-init-goal {𝓁}
+draw_rect_hwc3-loop-y-init h =
+    (omega,
+     omega,
+     h.args.requires.value.5,
+     refl,
+     λ px hpx py hpy c hc. grind)
+
+pub draw_rect_hwc3-loop-y-preserved {𝓁} : needs.draw_rect_hwc3-loop-y-preserved-goal {𝓁}
+draw_rect_hwc3-loop-y-preserved h =
+    (omega,
+     omega,
+     grind,
+     refl,
+     λ px hpx py hpy c hc.
+         let prev = h.loop-y.invariant.4 px hpx py hpy c hc in
+         let hpy_cases : (py ≡ h.loop-y.y) ⊎ ((py < h.loop-y.y) ⊎ (h.loop-y.y < py)) = omega in
+         elim hpy_cases [
+             inl _ ↦ grind (prev)
+           | inr _ ↦ grind (prev)
+         ])
+
+pub draw_rect_hwc3-returns {𝓁} : needs.draw_rect_hwc3-returns-goal {𝓁}
+draw_rect_hwc3-returns h =
+    (grind,
+     λ px hpx py hpy c hc. grind (h.loop-y.invariant.4 px hpx py hpy c hc))

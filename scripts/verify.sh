@@ -206,6 +206,9 @@ if [[ ${1:-} == --negative || ${1:-} == --negative-only ]]; then
     reject wrong_match_hamming '/pub fn match_hamming_256(/,/^}/s/best_d <= max_dist/best_d < max_dist/' 'theorem:match_hamming_256-loop-i-preserved' vision vision
     reject wrong_harris_response '/pub fn harris_response_pts_gray(/,/^}/s/25 \* det - tr \* tr/24 * det - tr * tr/' 'theorem:harris_response_pts_gray-loop-k-preserved' vision vision
     reject wrong_gaussian_kernel '/pub fn gaussian_kernel_1d_q15(/,/^}/s/32768i64 - (q_sum as i64)/32767i64 - (q_sum as i64)/' 'theorem:gaussian_kernel_1d_q15-returns' vision vision
+    reject wrong_encode_pnm '/pub fn encode_pnm(/,/^}/s/out\[1\] = if channels == 1 { 53 } else { 54 };/out[1] = if channels == 1 { 54 } else { 53 };/' 'theorem:encode_pnm-loop-i-init' vision vision
+    reject wrong_encode_bmp '/pub fn encode_bmp_rgb24(/,/^}/s/out\[db\] = src_rgb\[sb + 2\];/out[db] = src_rgb[sb];/' 'theorem:encode_bmp_rgb24-loop-x-preserved' vision vision
+    reject wrong_draw_rect '/pub fn draw_rect_hwc3(/,/^}/s/let lx2 = (lx as i64 + ti - 1);/let lx2 = (lx as i64 + ti);/' 'theorem:draw_rect_hwc3-loop-y-preserved' vision vision
     (( count > 0 )) || exit 1
     echo "Negative shard $shard/$shards: $count of $index controls"
 fi

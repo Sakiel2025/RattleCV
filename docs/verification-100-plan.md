@@ -6,9 +6,9 @@
 
 | 固定范围 | 已验收的完整契约 | 待验收 | 距目标还差 |
 |---|---:|---:|---:|
-| 非 Python 组合算子 | 67/266（25.19%） | 0 | 199 |
-| 全部算子 | 113/312（36.22%） | 0 | 199 |
-| 全部公开符号 | 336/551（60.98%） | 0 | 215 |
+| 非 Python 组合算子 | 0/266（0.00%） | 67 | 266 |
+| 全部算子 | 46/312（14.74%） | 67 | 266 |
+| 全部公开符号 | 198/551（35.93%） | 138 | 353 |
 
 三个范围逐层包含，不能相加。待验收项仍计入缺口。只有公开接口的完整契约通过验收，才计入已验收列。
 
@@ -16,15 +16,21 @@
 
 | 契约类型 | 已验收 | 待验收 |
 |---|---:|---:|
-| 非组合算子 | 67/266 | 0 |
+| 非组合算子 | 0/266 | 67 |
 | Python 组合算子 | 46/46 | 0 |
-| 常量 | 147/163 | 0 |
+| 常量 | 76/163 | 71 |
 | 类 | 33/33 | 0 |
 | 图形界面 | 32/32 | 0 |
 | 调试 | 8/8 | 0 |
 | 管理接口 | 3/3 | 0 |
 
-内核功能证明已验收 **67/266**。这项单独统计，不直接计入上方三个目标。
+其中 13 项因排序修复涉及共享模块而重验，已包含在待验收数中。
+
+`CMP_EQ`, `CMP_GE`, `CMP_GT`, `CMP_LE`, `CMP_LT`, `CMP_NE`, `REDUCE_AVG`, `REDUCE_MAX`, `REDUCE_MIN`, `REDUCE_SUM`, `ROTATE_180`, `ROTATE_90_CLOCKWISE`, `ROTATE_90_COUNTERCLOCKWISE`
+
+**待验收算子**　`absdiff`、`accumulate`、`accumulate_product`、`accumulate_square`、`accumulate_weighted`、`adaptive_classify`、`add`、`add_weighted`、`bilinear_q8`、`bitwise_and`、`bitwise_not`、`bitwise_or`、`bitwise_xor`、`box_blur_3x3`、`calc_hist`、`clip_rect`、`compare_mask`、`conv3x3_i32`、`convert_scale_abs`、`copy_make_border`、`count_non_zero`、`crop_roi`、`detect`、`dilate_3x3`、`dilate_5x5`、`diou_above`、`divide`、`equalize_hist`、`erode_3x3`、`erode_5x5`、`find_non_zero`、`flip`、`gaussian_blur_3x3`、`get_gaussian_kernel`、`get_structuring_element`、`giou_above`、`harris_response`、`hsv_to_rgb`、`in_range`、`integral`、`letterbox_unmap_rect`、`lut`、`magnitude`、`match_hamming`、`mean_std_dev`、`median_blur_3x3`、`min_max_loc`、`multiply`、`nms`、`nv12_to_rgb`、`otsu_threshold`、`patch_nans`、`pixel_max`、`pixel_min`、`pyr_down`、`rect32_iou_above`、`rgb_to_gray`、`rgb_to_hsv`、`rotate`、`scale_add`、`scharr`、`sobel_mag_3x3`、`soft_nms_score`、`sqrt`、`subtract`、`swap_rb`、`threshold_binary`
+
+内核功能证明已验收 **0/266**。这项单独统计，不直接计入上方三个目标。
 
 **已有内核证明、尚未验收公开契约的算子共 0 项**，其中 0 项待验收。
 
@@ -157,7 +163,7 @@ coverage(S) = count(s in S where passed(s)) / size(S)
 
 <!-- evidence:start -->
 
-[53090717267](https://github.com/Sakiel2025/RattleCV/actions/runs/53090717267) （333 项） · [53095929529](https://github.com/Sakiel2025/RattleCV/actions/runs/53095929529) （3 项）
+[53090717267](https://github.com/Sakiel2025/RattleCV/actions/runs/53090717267) （198 项）
 
 <!-- evidence:end -->
 

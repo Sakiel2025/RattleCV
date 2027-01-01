@@ -4595,7 +4595,12 @@ pub fn optical_flow_lk_gray(
 #[total]
 fn write_dec_u16(val: usize, out: &mut [u8], pos: usize) -> usize
     requires { (val ≤ 8192) × (pos + 4 ≤ length out.old) }
-    ensures { (length out.new ≡ length out.old) × (pos ≤ result) × (result ≤ pos + 4) }
+    ensures {
+        (length out.new ≡ length out.old)
+        × (result ≡ pos + specs.dec_u16_len val)
+        × ((k : ℕ) → k < length out.old →
+            get_or out.new k 0 ≡ cond (leb pos k && ltb k (pos + specs.dec_u16_len val)) (specs.dec_u16_digit val (k - pos)) (get_or out.old k 0))
+    }
 {
     let mut p = pos;
     if val >= 1000 {
@@ -4638,7 +4643,13 @@ pub fn encode_pnm(src: &[u8], w: usize, h: usize, channels: usize, out: &mut [u8
         × (length src.now ≡ w * h * channels)
         × (w * h * channels + 32 ≤ length out.old)
     }
-    ensures { (length out.new ≡ length out.old) × (result ≤ length out.new) }
+    ensures {
+        (length out.new ≡ length out.old)
+        × (result ≡ specs.pnm_hdr_len w h + w * h * channels)
+        × (result ≤ length out.new)
+        × ((k : ℕ) → k < specs.pnm_hdr_len w h + w * h * channels →
+            get_or out.new k 0 ≡ specs.pnm_byte src.now w h channels k)
+    }
 {
     let total = w * h * channels;
     out[0] = 80; // 'P'
@@ -4787,13 +4798,16 @@ pub fn decode_pnm(buf: &[u8], dst: &mut [u8]) -> Option<(usize, usize, usize)>
 #[total]
 fn write_u32_le(val: u32, out: &mut [u8], off: usize)
     requires { off + 4 ≤ length out.old }
-    ensures { length out.new ≡ length out.old }
+    ensures {
+        (length out.new ≡ length out.old)
+        × ((k : ℕ) → k < length out.old →
+            get_or out.new k 0 ≡ cond (leb off k && ltb k (off + 4)) (specs.u32_le_byte val (k - off)) (get_or out.old k 0))
+    }
 {
-    let b = val.to_le_bytes();
-    out[off] = b[0];
-    out[off + 1] = b[1];
-    out[off + 2] = b[2];
-    out[off + 3] = b[3];
+    out[off] = (val % 256) as u8;
+    out[off + 1] = ((val / 256) % 256) as u8;
+    out[off + 2] = ((val / 65536) % 256) as u8;
+    out[off + 3] = ((val / 16777216) % 256) as u8;
 }
 
 #[total]
@@ -4825,7 +4839,13 @@ pub fn encode_bmp_rgb24(src_rgb: &[u8], w: usize, h: usize, out: &mut [u8]) -> u
         × (length src_rgb.now ≡ w * h * 3)
         × (54 + (((w * 3 + 3) / 4) * 4) * h ≤ length out.old)
     }
-    ensures { (length out.new ≡ length out.old) × (result ≤ length out.new) }
+    ensures {
+        (length out.new ≡ length out.old)
+        × (result ≡ 54 + specs.bmp_row_stride w * h)
+        × (result ≤ length out.new)
+        × specs.BmpHeaderOk out.new w h
+        × specs.BmpRowsOk out.new src_rgb.now w h h
+    }
 {
     let row_bytes = w * 3;
     let row_stride = ((row_bytes + 3) / 4) * 4;
@@ -6716,6 +6736,38 @@ fn put_hline_hwc3(img: &mut [u8], w: usize, h: usize, x0: i32, x1: i32, y: i32, 
     }
 }
 
+#[total]
+fn put_hline_hwc3_exact(img: &mut [u8], w: usize, h: usize, x0: i32, x1: i32, y: i32, r: u8, g: u8, b: u8)
+    requires { (0 < w) × (0 < h) × (w ≤ 8192) × (h ≤ 8192) × (length img.old ≡ 3 * w * h) }
+    ensures {
+        (length img.new ≡ 3 * w * h)
+        × ((px : ℕ) → px < w → (py : ℕ) → py < h → (c : ℕ) → c < 3 →
+            get_or img.new ((py * w + px) * 3 + c) 0 ≡
+                cond (specs.on_hline x0 x1 y px py) (specs.hwc3_color r g b c) (get_or img.old ((py * w + px) * 3 + c) 0))
+    }
+{
+    if y < 0 { return; }
+    let yu = y as usize;
+    if yu >= h { return; }
+    let lo_i = if x0 <= x1 { x0 } else { x1 };
+    let hi_i = if x0 <= x1 { x1 } else { x0 };
+    if hi_i < 0 { return; }
+    let x_start: usize = if lo_i < 0 { 0 } else { lo_i as usize };
+    let x_end_incl: usize = hi_i as usize;
+    if x_start >= w { return; }
+    let x_end: usize = if x_end_incl >= w { w - 1 } else { x_end_incl };
+    let row = yu * w;
+    let mut x = x_start;
+    while x <= x_end {
+        let base = (row + x) * 3;
+        prove! { base + 2 < 3 * w * h };
+        img[base] = r;
+        img[base + 1] = g;
+        img[base + 2] = b;
+        x += 1;
+    }
+}
+
 // Verified clipped rectangle drawing on HWC3 uint8 image.
 // thickness == 0 draws a filled rectangle; thickness >= 1 draws an outline.
 #[total]
@@ -6733,7 +6785,14 @@ pub fn draw_rect_hwc3(
     thickness: usize,
 )
     requires { (0 < w) × (0 < h) × (w ≤ 8192) × (h ≤ 8192) × (thickness ≤ 1024) × (length img.old ≡ 3 * w * h) }
-    ensures { length img.new ≡ 3 * w * h }
+    ensures {
+        (length img.new ≡ 3 * w * h)
+        × ((px : ℕ) → px < w → (py : ℕ) → py < h → (c : ℕ) → c < 3 →
+            get_or img.new ((py * w + px) * 3 + c) 0 ≡
+                cond (specs.on_rect_pixel x1 y1 x2 y2 thickness px py)
+                    (specs.hwc3_color r g b c)
+                    (get_or img.old ((py * w + px) * 3 + c) 0))
+    }
 {
     let lx = if x1 <= x2 { x1 } else { x2 };
     let rx = if x1 <= x2 { x2 } else { x1 };
@@ -6747,21 +6806,21 @@ pub fn draw_rect_hwc3(
     let mut y = ys;
     while y <= ye {
         if thickness == 0 {
-            put_hline_hwc3(img, w, h, lx, rx, y as i32, r, g, b);
+            put_hline_hwc3_exact(img, w, h, lx, rx, y as i32, r, g, b);
         } else {
             let yi = y as i64;
             let tyi = ty as i64;
             let byi = by as i64;
             let ti = thickness as i64;
             if yi - tyi < ti || byi - yi < ti {
-                put_hline_hwc3(img, w, h, lx, rx, y as i32, r, g, b);
+                put_hline_hwc3_exact(img, w, h, lx, rx, y as i32, r, g, b);
             } else {
                 let lx2 = (lx as i64 + ti - 1);
                 let rx1 = (rx as i64 - ti + 1);
                 let lx2_i = if lx2 > 16384 { 16384 } else if lx2 < -16384 { -16384 } else { lx2 as i32 };
                 let rx1_i = if rx1 > 16384 { 16384 } else if rx1 < -16384 { -16384 } else { rx1 as i32 };
-                put_hline_hwc3(img, w, h, lx, lx2_i, y as i32, r, g, b);
-                put_hline_hwc3(img, w, h, rx1_i, rx, y as i32, r, g, b);
+                put_hline_hwc3_exact(img, w, h, lx, lx2_i, y as i32, r, g, b);
+                put_hline_hwc3_exact(img, w, h, rx1_i, rx, y as i32, r, g, b);
             }
         }
         y += 1;
