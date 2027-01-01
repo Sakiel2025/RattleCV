@@ -4085,6 +4085,12 @@ read_u16_le-returns h = grind (get_elem?-eq-get_or {A = ℕ} _ 0)
 pub read_u32_le-returns {𝓁} : needs.read_u32_le-returns-goal {𝓁}
 read_u32_le-returns h = grind (get_elem?-eq-get_or {A = ℕ} _ 0)
 
+pub decode_bmp_header-returns-then-buf-ne77 {𝓁} : needs.decode_bmp_header-returns-then-buf-ne77-goal {𝓁}
+decode_bmp_header-returns-then-buf-ne77 h = grind (get_elem?-eq-get_or {A = ℕ} _ 0)
+
+pub decode_bmp_header-returns {𝓁} : needs.decode_bmp_header-returns-goal {𝓁}
+decode_bmp_header-returns h = grind (get_elem?-eq-get_or {A = ℕ} _ 0)
+
 pub decode_bmp_rgb24-loop-y-init {𝓁} : needs.decode_bmp_rgb24-loop-y-init-goal {𝓁}
 decode_bmp_rgb24-loop-y-init h = (omega, refl, refl, λ sy hsy x hx c hc. absurd omega)
 
@@ -4095,18 +4101,21 @@ decode_bmp_rgb24-loop-x-init h =
 
 pub decode_bmp_rgb24-loop-x-preserved {𝓁} : needs.decode_bmp_rgb24-loop-x-preserved-goal {𝓁}
 decode_bmp_rgb24-loop-x-preserved h =
+    let w = h.in-Some.field-0.0 in
+    let hh = h.in-Some.field-0.1 in
+    let td = h.in-Some.field-0.3 in
     (omega,
      grind length-set,
      refl,
      λ sy hsy x hx c hc.
-         let hne_row : ¬ (cond h.top_down sy (h.h - 1 - sy) ≡ cond h.top_down h.loop-y.y (h.h - 1 - h.loop-y.y)) =
+         let hne_row : ¬ (cond td sy (hh - 1 - sy) ≡ cond td h.loop-y.y (hh - 1 - h.loop-y.y)) =
              λ heq. absurd (grind (heq, hsy, h.loop-y.invariant.0)) in
-         let hne_idx : ¬ (cond h.top_down sy (h.h - 1 - sy) * (h.w * 3) + x * 3 + c ≡ h.drow.result + h.loop-x.x * 3)
-             × ¬ (cond h.top_down sy (h.h - 1 - sy) * (h.w * 3) + x * 3 + c ≡ h.drow.result + h.loop-x.x * 3 + 1)
-             × ¬ (cond h.top_down sy (h.h - 1 - sy) * (h.w * 3) + x * 3 + c ≡ h.drow.result + h.loop-x.x * 3 + 2) =
-             (λ heq. let pair = unique_pixel (h.w * 3) (x * 3 + c) (cond h.top_down sy (h.h - 1 - sy)) (h.loop-x.x * 3) (cond h.top_down h.loop-y.y (h.h - 1 - h.loop-y.y)) omega omega (grind (heq, h.drow.is)) in hne_row pair.1,
-              λ heq. let pair = unique_pixel (h.w * 3) (x * 3 + c) (cond h.top_down sy (h.h - 1 - sy)) (h.loop-x.x * 3 + 1) (cond h.top_down h.loop-y.y (h.h - 1 - h.loop-y.y)) omega omega (grind (heq, h.drow.is)) in hne_row pair.1,
-              λ heq. let pair = unique_pixel (h.w * 3) (x * 3 + c) (cond h.top_down sy (h.h - 1 - sy)) (h.loop-x.x * 3 + 2) (cond h.top_down h.loop-y.y (h.h - 1 - h.loop-y.y)) omega omega (grind (heq, h.drow.is)) in hne_row pair.1) in
+         let hne_idx : ¬ (cond td sy (hh - 1 - sy) * (w * 3) + x * 3 + c ≡ h.drow.result + h.loop-x.x * 3)
+             × ¬ (cond td sy (hh - 1 - sy) * (w * 3) + x * 3 + c ≡ h.drow.result + h.loop-x.x * 3 + 1)
+             × ¬ (cond td sy (hh - 1 - sy) * (w * 3) + x * 3 + c ≡ h.drow.result + h.loop-x.x * 3 + 2) =
+             (λ heq. let pair = unique_pixel (w * 3) (x * 3 + c) (cond td sy (hh - 1 - sy)) (h.loop-x.x * 3) (cond td h.loop-y.y (hh - 1 - h.loop-y.y)) omega omega (grind (heq, h.drow.is)) in hne_row pair.1,
+              λ heq. let pair = unique_pixel (w * 3) (x * 3 + c) (cond td sy (hh - 1 - sy)) (h.loop-x.x * 3 + 1) (cond td h.loop-y.y (hh - 1 - h.loop-y.y)) omega omega (grind (heq, h.drow.is)) in hne_row pair.1,
+              λ heq. let pair = unique_pixel (w * 3) (x * 3 + c) (cond td sy (hh - 1 - sy)) (h.loop-x.x * 3 + 2) (cond td h.loop-y.y (hh - 1 - h.loop-y.y)) omega omega (grind (heq, h.drow.is)) in hne_row pair.1) in
          grind (get_or-set-ne, hne_idx, h.loop-x.invariant.3 sy hsy x hx c hc),
      λ x hx c hc.
          let hxc : (x < h.loop-x.x) ⊎ (x ≡ h.loop-x.x) = omega in
@@ -4124,21 +4133,21 @@ decode_bmp_rgb24-loop-y-preserved h =
          let hys : (sy < h.loop-y.y) ⊎ (sy ≡ h.loop-y.y) = omega in
          elim hys [
              inl old ↦ h.loop-x.invariant.3 sy old x hx c hc
-           | inr eqy ↦ grind (eqy, h.loop-x.invariant.4 x hx c hc)
+           | inr eqy ↦ grind (eqy, h.loop-x.invariant.4 x omega c hc)
          ])
 
 pub decode_bmp_rgb24-returns {𝓁} : needs.decode_bmp_rgb24-returns-goal {𝓁}
 decode_bmp_rgb24-returns h =
     (grind (h.loop-y.invariant.1),
-     grind,
-     grind,
-     grind,
-     grind,
-     λ dy hdy x hx c hc.
-         let sy = cond h.top_down dy (h.h - 1 - dy) in
-         let hsy : sy < h.h = grind in
-         let hinv = h.loop-y.invariant.3 sy (grind (hsy)) x (grind (hx)) c hc in
-         grind (hinv))
+     (grind,
+      grind,
+      grind,
+      grind,
+      λ dy hdy x hx c hc.
+          let sy = cond h.in-Some.field-0.3 dy (h.in-Some.field-0.1 - 1 - dy) in
+          let hsy : sy < h.in-Some.field-0.1 = grind in
+          let hinv = h.loop-y.invariant.3 sy (grind (hsy)) x (grind (hx)) c hc in
+          grind (hinv)))
 
 pnm_skip_ws_step : (buf : List ℕ) (p : ℕ) (in_c : Bool) (fuel : ℕ) →
     p < length buf → fuel ≡ length buf - p →
@@ -4209,8 +4218,17 @@ parse_pnm_uint-loop-p-init h = (omega, refl)
 
 pub parse_pnm_uint-loop-p-preserved {𝓁} : needs.parse_pnm_uint-loop-p-preserved-goal {𝓁}
 parse_pnm_uint-loop-p-preserved h =
-    let hstep = pnm_skip_ws_step h.args.buf.now h.loop-p.p h.loop-p.in_comment (h.n.result - h.loop-p.p) omega omega in
+    let hstep = pnm_skip_ws_step h.args.buf.now h.loop-p.p h.loop-p.in_comment (h.len-n.result - h.loop-p.p) omega omega in
     (omega, grind (hstep, h.loop-p.invariant.1, get_elem?-eq-get_or {A = ℕ} _ 0))
+
+pub parse_pnm_uint-returns-then-p-n {𝓁} : needs.parse_pnm_uint-returns-then-p-n-goal {𝓁}
+unfolding pnm_skip_ws
+parse_pnm_uint-returns-then-p-n h = grind (h.loop-p.invariant.1)
+
+pub parse_pnm_uint-returns-then-first-gt57 {𝓁} : needs.parse_pnm_uint-returns-then-first-gt57-goal {𝓁}
+parse_pnm_uint-returns-then-first-gt57 h =
+    let hstep = pnm_skip_ws_step h.args.buf.now h.loop-p.p h.loop-p.in_comment (h.len-n.result - h.loop-p.p) omega omega in
+    grind (hstep, h.loop-p.invariant.1, get_elem?-eq-get_or {A = ℕ} _ 0)
 
 pub parse_pnm_uint-loop-p-2-init {𝓁} : needs.parse_pnm_uint-loop-p-2-init-goal {𝓁}
 parse_pnm_uint-loop-p-2-init h = (omega, omega, omega, refl, refl, refl)
@@ -4221,10 +4239,46 @@ parse_pnm_uint-loop-p-2-preserved h =
     let hval = pnm_digits_val_step h.args.buf.now h.loop-p-2.p h.loop-p-2.val h.loop-p-2.digits (6 - h.loop-p-2.digits) omega omega refl in
     let hend = pnm_digits_end_step h.args.buf.now h.loop-p-2.p h.loop-p-2.val h.loop-p-2.digits (6 - h.loop-p-2.digits) omega omega refl in
     let hdone = pnm_digits_done h.args.buf.now h.loop-p-2.p h.loop-p-2.val 6 0 (inr refl) refl in
-    (omega, omega, grind,
+    (grind, grind, grind,
      grind (hok, hdone.0, h.loop-p-2.invariant.3, get_elem?-eq-get_or {A = ℕ} _ 0),
      grind (hval, hdone.1, h.loop-p-2.invariant.4, get_elem?-eq-get_or {A = ℕ} _ 0),
      grind (hend, hdone.2, h.loop-p-2.invariant.5, get_elem?-eq-get_or {A = ℕ} _ 0))
+
+pub parse_pnm_uint-returns-else-val-le6553 {𝓁} : needs.parse_pnm_uint-returns-else-val-le6553-goal {𝓁}
+parse_pnm_uint-returns-else-val-le6553 h =
+    let hskip = pnm_skip_ws_step h.args.buf.now h.loop-p.p h.loop-p.in_comment (h.len-n.result - h.loop-p.p) omega omega in
+    let hok = pnm_digits_ok_step h.args.buf.now h.loop-p-2.p h.loop-p-2.val h.loop-p-2.digits (6 - h.loop-p-2.digits) omega omega refl in
+    grind (hskip, hok, h.loop-p.invariant.1, h.loop-p-2.invariant.3, get_elem?-eq-get_or {A = ℕ} _ 0)
+
+pub parse_pnm_uint-returns-then-val-gt65535 {𝓁} : needs.parse_pnm_uint-returns-then-val-gt65535-goal {𝓁}
+parse_pnm_uint-returns-then-val-gt65535 h =
+    let hskip = pnm_skip_ws_step h.args.buf.now h.loop-p.p h.loop-p.in_comment (h.len-n.result - h.loop-p.p) omega omega in
+    let hdone = pnm_digits_done h.args.buf.now h.loop-p-2.p h.loop-p-2.val h.loop-p-2.digits (6 - h.loop-p-2.digits) grind refl in
+    grind (hskip, hdone.0, h.loop-p.invariant.1, h.loop-p-2.invariant.3, get_elem?-eq-get_or {A = ℕ} _ 0)
+
+pub parse_pnm_uint-returns {𝓁} : needs.parse_pnm_uint-returns-goal {𝓁}
+parse_pnm_uint-returns h =
+    let hskip = pnm_skip_ws_step h.args.buf.now h.loop-p.p h.loop-p.in_comment (h.len-n.result - h.loop-p.p) omega omega in
+    let hdone = pnm_digits_done h.args.buf.now h.loop-p-2.p h.loop-p-2.val h.loop-p-2.digits (6 - h.loop-p-2.digits) grind refl in
+    (grind (hskip, hdone.0, h.loop-p.invariant.1, h.loop-p-2.invariant.3, get_elem?-eq-get_or {A = ℕ} _ 0),
+     grind (hskip, hdone.1, h.loop-p.invariant.1, h.loop-p-2.invariant.4, get_elem?-eq-get_or {A = ℕ} _ 0),
+     grind (hskip, hdone.2, h.loop-p.invariant.1, h.loop-p-2.invariant.5, get_elem?-eq-get_or {A = ℕ} _ 0),
+     omega)
+
+pub decode_pnm_header-returns-else-buf-eq54 {𝓁} : needs.decode_pnm_header-returns-else-buf-eq54-goal {𝓁}
+decode_pnm_header-returns-else-buf-eq54 h = grind (get_elem?-eq-get_or {A = ℕ} _ 0)
+
+pub decode_pnm_header-returns-then-buf-ne35 {𝓁} : needs.decode_pnm_header-returns-then-buf-ne35-goal {𝓁}
+decode_pnm_header-returns-then-buf-ne35 h = grind (get_elem?-eq-get_or {A = ℕ} _ 0)
+
+pub decode_pnm_header-returns-then-not-is_pnm_ws {𝓁} : needs.decode_pnm_header-returns-then-not-is_pnm_ws-goal {𝓁}
+decode_pnm_header-returns-then-not-is_pnm_ws h = grind (get_elem?-eq-get_or {A = ℕ} _ 0)
+
+pub decode_pnm_header-returns-then-n-payload {𝓁} : needs.decode_pnm_header-returns-then-n-payload-goal {𝓁}
+decode_pnm_header-returns-then-n-payload h = grind (get_elem?-eq-get_or {A = ℕ} _ 0)
+
+pub decode_pnm_header-returns {𝓁} : needs.decode_pnm_header-returns-goal {𝓁}
+decode_pnm_header-returns h = grind (get_elem?-eq-get_or {A = ℕ} _ 0)
 
 pub decode_pnm-loop-i-init {𝓁} : needs.decode_pnm-loop-i-init-goal {𝓁}
 decode_pnm-loop-i-init h = (omega, refl, refl, λ k hk. absurd omega)
@@ -4244,12 +4298,12 @@ decode_pnm-loop-i-preserved h =
 pub decode_pnm-returns {𝓁} : needs.decode_pnm-returns-goal {𝓁}
 decode_pnm-returns h =
     (grind (h.loop-i.invariant.1),
-     grind,
-     grind,
-     grind,
-     grind,
-     grind,
-     λ k hk. grind (h.loop-i.invariant.3 k))
+     (grind,
+      grind,
+      grind,
+      grind,
+      grind,
+      λ k hk. grind (h.loop-i.invariant.3 k)))
 
 fast9_bright_step : (src : List ℕ) (w thresh x y k : ℕ) →
     fast9_bright src w thresh x y (k + 1) ≡
@@ -4291,9 +4345,8 @@ fast9_detect_gray-loop-k-preserved h =
     let hb = fast9_bright_step h.args.src.now h.args.w h.args.threshold h.loop-x.x h.loop-y.y h.loop-k.k in
     let hd = fast9_dark_step h.args.src.now h.args.w h.args.threshold h.loop-x.x h.loop-y.y h.loop-k.k in
     let hh = fast9_hit_step h.args.src.now h.args.w h.args.threshold h.loop-x.x h.loop-y.y h.loop-k.k in
-    let hm : (h.loop-k.k % 16 < 16) = omega in
     let hpv : h.pv.result ≡ pos (fast9_ring_at h.args.src.now h.args.w h.loop-x.x h.loop-y.y (h.loop-k.k % 16)) =
-        grind (h.ring.is, h.r_m3.is, h.r_m2.is, h.r_m1.is, h.r_cur.is, h.r_p1.is, h.r_p2.is, h.r_p3.is, get_elem?-eq-get_or {A = ℕ} _ 0) in
+        grind (h.r_m3.is, h.r_m2.is, h.r_m1.is, h.r_cur.is, h.r_p1.is, h.r_p2.is, h.r_p3.is, get_elem?-eq-get_or {A = ℕ} _ 0) in
     (omega, grind, grind,
      grind (hb, hpv, h.c.is, h.t.is, h.hi.is, h.lo.is, h.loop-k.invariant.3, get_elem?-eq-get_or {A = ℕ} _ 0),
      grind (hd, hpv, h.c.is, h.t.is, h.hi.is, h.lo.is, h.loop-k.invariant.4, get_elem?-eq-get_or {A = ℕ} _ 0),
