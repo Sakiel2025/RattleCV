@@ -16,13 +16,13 @@
       "total": 551
     },
     "public_complete_pending": {
-      "passed": 3,
-      "ratio": 0.005445,
+      "passed": 0,
+      "ratio": 0.0,
       "total": 551
     },
     "public_complete_verified": {
-      "passed": 333,
-      "ratio": 0.604356,
+      "passed": 336,
+      "ratio": 0.6098,
       "total": 551
     },
     "total_live_exports": 551
@@ -40,13 +40,13 @@
         "total": 551
       },
       "public_complete_pending": {
-        "passed": 3,
-        "ratio": 0.005445,
+        "passed": 0,
+        "ratio": 0.0,
         "total": 551
       },
       "public_complete_verified": {
-        "passed": 333,
-        "ratio": 0.604356,
+        "passed": 336,
+        "ratio": 0.6098,
         "total": 551
       }
     },
@@ -62,13 +62,13 @@
         "total": 312
       },
       "public_complete_pending": {
-        "passed": 3,
-        "ratio": 0.009615,
+        "passed": 0,
+        "ratio": 0.0,
         "total": 312
       },
       "public_complete_verified": {
-        "passed": 110,
-        "ratio": 0.352564,
+        "passed": 113,
+        "ratio": 0.362179,
         "total": 312
       }
     },
@@ -84,13 +84,13 @@
         "total": 266
       },
       "public_complete_pending": {
-        "passed": 3,
-        "ratio": 0.011278,
+        "passed": 0,
+        "ratio": 0.0,
         "total": 266
       },
       "public_complete_verified": {
-        "passed": 64,
-        "ratio": 0.240602,
+        "passed": 67,
+        "ratio": 0.25188,
         "total": 266
       }
     }
@@ -231,11 +231,7 @@
     "L5": 0
   },
   "negative_controls_registered": 92,
-  "public_complete_pending_symbols": [
-    "get_gaussian_kernel",
-    "harris_response",
-    "match_hamming"
-  ],
+  "public_complete_pending_symbols": [],
   "public_complete_verified_symbols": [
     "ADAPTIVE_THRESH_GAUSSIAN_C",
     "ADAPTIVE_THRESH_MEAN_C",
@@ -480,6 +476,7 @@
     "flip",
     "gaussian_blur_3x3",
     "get_gabor_kernel",
+    "get_gaussian_kernel",
     "get_optimal_dft_size",
     "get_optimal_new_camera_matrix",
     "get_structuring_element",
@@ -488,6 +485,7 @@
     "get_window_property",
     "giou_above",
     "group_rectangles",
+    "harris_response",
     "have_image_reader",
     "have_image_writer",
     "hconcat",
@@ -505,6 +503,7 @@
     "load_window_parameters",
     "lut",
     "magnitude",
+    "match_hamming",
     "mean",
     "mean_std_dev",
     "median_blur_3x3",
