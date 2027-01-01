@@ -1,4 +1,4 @@
-from Prim.Native.Nat use ℕ, min, max, bit_and, bit_or, bit_xor, ◌*◌, ◌+◌, ◌-◌, ◌/◌, ◌%◌, ◌<◌, ◌≤◌, zero, suc
+from Prim.Native.Nat use ℕ, min, max, bit_and, bit_or, bit_xor, ◌*◌, ◌+◌, ◌-◌, ◌/◌, ◌%◌, ◌^◌, ◌<◌, ◌≤◌, zero, suc
 from RattleIntegers.Integer use ℤ, pos, neg_ℤ, positive_part, magnitude, ◌*ℤ◌, ◌+ℤ◌, ◌-ℤ◌, ◌/ℤ◌, ◌≤ℤ◌
 from std.Bool use Bool, cond, ◌&&◌, true, false
 from std.Logic use ◌⊎◌
@@ -1033,3 +1033,184 @@ otsu_best_t src n (suc t) =
     let prev_s = otsu_best_score src n t in
     let cur_s = otsu_score_at src n t in
     cond (ltb prev_s cur_s) t (otsu_best_t src n t)
+
+-- Batch 18: match_hamming_256, harris_response_pts_gray, and gaussian_kernel_1d_q15.
+
+-- Exact bit popcount of an 8-bit integer and 256-bit Hamming distance.
+unfoldable pub popcount_bits : ℕ → ℕ → ℕ
+popcount_bits _ zero = 0
+popcount_bits x (suc k) = popcount_bits (x / 2) k + x % 2
+
+abbrev pub popcount8 : ℕ → ℕ
+popcount8 x = popcount_bits x 8
+
+unfoldable pub hamming_prefix : List ℕ → ℕ → List ℕ → ℕ → ℕ → ℕ
+hamming_prefix _ _ _ _ zero = 0
+hamming_prefix a ao b bo (suc i) =
+    hamming_prefix a ao b bo i + popcount8 (bit_xor (get_or a (ao + i) 0) (get_or b (bo + i) 0))
+
+abbrev pub hamming_dist_256 : List ℕ → ℕ → List ℕ → ℕ → ℕ
+hamming_dist_256 a ao b bo = hamming_prefix a ao b bo 32
+
+-- Best / second-best Hamming match scan over the first j descriptors in descs2.
+unfoldable pub hamming_best_d : List ℕ → ℕ → List ℕ → ℕ → ℕ
+hamming_best_d _ _ _ zero = 257
+hamming_best_d d1 off1 d2 (suc j) =
+    let d = hamming_dist_256 d1 off1 d2 (j * 32) in
+    let prev = hamming_best_d d1 off1 d2 j in
+    cond (ltb d prev) d prev
+
+unfoldable pub hamming_second_d : List ℕ → ℕ → List ℕ → ℕ → ℕ
+hamming_second_d _ _ _ zero = 257
+hamming_second_d d1 off1 d2 (suc j) =
+    let d = hamming_dist_256 d1 off1 d2 (j * 32) in
+    let bd = hamming_best_d d1 off1 d2 j in
+    let sd = hamming_second_d d1 off1 d2 j in
+    cond (ltb d bd) bd (cond (ltb d sd) d sd)
+
+unfoldable pub hamming_best_idx : List ℕ → ℕ → List ℕ → ℕ → ℕ
+hamming_best_idx _ _ _ zero = 65535
+hamming_best_idx d1 off1 d2 (suc j) =
+    let d = hamming_dist_256 d1 off1 d2 (j * 32) in
+    let prev = hamming_best_d d1 off1 d2 j in
+    cond (ltb d prev) j (hamming_best_idx d1 off1 d2 j)
+
+abbrev pub hamming_match_ok : List ℕ → ℕ → List ℕ → ℕ → ℕ → ℕ → ℕ → Bool
+hamming_match_ok d1 off1 d2 n2 max_dist rnum rden =
+    let bd = hamming_best_d d1 off1 d2 n2 in
+    let sd = hamming_second_d d1 off1 d2 n2 in
+    let ratio_ok = cond (ltb n2 2) true (cond (eqb rnum rden) true (leb (bd * rden) (sd * rnum))) in
+    ltb 0 n2 && leb bd max_dist && ratio_ok
+
+abbrev pub match_hamming_idx_at : List ℕ → List ℕ → ℕ → ℕ → ℕ → ℕ → ℕ → ℕ
+match_hamming_idx_at d1 d2 n2 max_dist rnum rden i =
+    cond (hamming_match_ok d1 (i * 32) d2 n2 max_dist rnum rden)
+        (hamming_best_idx d1 (i * 32) d2 n2)
+        65535
+
+abbrev pub match_hamming_dist_at : List ℕ → List ℕ → ℕ → ℕ → ℕ → ℕ → ℕ → ℕ
+match_hamming_dist_at d1 d2 n2 max_dist rnum rden i =
+    cond (hamming_match_ok d1 (i * 32) d2 n2 max_dist rnum rden)
+        (hamming_best_d d1 (i * 32) d2 n2)
+        256
+
+-- Exact integer Harris corner response over 3x3 window: R = 25*(Sxx*Syy - Sxy^2) - (Sxx + Syy)^2.
+abbrev pub sample_clamped_z : List ℕ → ℕ → ℕ → ℤ → ℤ → ℕ
+sample_clamped_z img w h x y =
+    let cx = min (positive_part x) (w - 1) in
+    let cy = min (positive_part y) (h - 1) in
+    get_or img (cy * w + cx) 0
+
+abbrev pub harris_gx : List ℕ → ℕ → ℕ → ℕ → ℕ → ℕ → ℕ → ℤ
+harris_gx img w h px py wx wy =
+    let x = pos px +ℤ pos wx -ℤ pos 1 in
+    let y = pos py +ℤ pos wy -ℤ pos 1 in
+    pos (sample_clamped_z img w h (x +ℤ pos 1) y) -ℤ pos (sample_clamped_z img w h (x -ℤ pos 1) y)
+
+abbrev pub harris_gy : List ℕ → ℕ → ℕ → ℕ → ℕ → ℕ → ℕ → ℤ
+harris_gy img w h px py wx wy =
+    let x = pos px +ℤ pos wx -ℤ pos 1 in
+    let y = pos py +ℤ pos wy -ℤ pos 1 in
+    pos (sample_clamped_z img w h x (y +ℤ pos 1)) -ℤ pos (sample_clamped_z img w h x (y -ℤ pos 1))
+
+unfoldable pub harris_sxx_row : List ℕ → ℕ → ℕ → ℕ → ℕ → ℕ → ℕ → ℤ
+harris_sxx_row _ _ _ _ _ _ zero = pos 0
+harris_sxx_row img w h px py wy (suc wx) =
+    let gx = harris_gx img w h px py wx wy in
+    harris_sxx_row img w h px py wy wx +ℤ gx *ℤ gx
+
+unfoldable pub harris_sxx : List ℕ → ℕ → ℕ → ℕ → ℕ → ℕ → ℤ
+harris_sxx _ _ _ _ _ zero = pos 0
+harris_sxx img w h px py (suc wy) =
+    harris_sxx img w h px py wy +ℤ harris_sxx_row img w h px py wy 3
+
+unfoldable pub harris_syy_row : List ℕ → ℕ → ℕ → ℕ → ℕ → ℕ → ℕ → ℤ
+harris_syy_row _ _ _ _ _ _ zero = pos 0
+harris_syy_row img w h px py wy (suc wx) =
+    let gy = harris_gy img w h px py wx wy in
+    harris_syy_row img w h px py wy wx +ℤ gy *ℤ gy
+
+unfoldable pub harris_syy : List ℕ → ℕ → ℕ → ℕ → ℕ → ℕ → ℤ
+harris_syy _ _ _ _ _ zero = pos 0
+harris_syy img w h px py (suc wy) =
+    harris_syy img w h px py wy +ℤ harris_syy_row img w h px py wy 3
+
+unfoldable pub harris_sxy_row : List ℕ → ℕ → ℕ → ℕ → ℕ → ℕ → ℕ → ℤ
+harris_sxy_row _ _ _ _ _ _ zero = pos 0
+harris_sxy_row img w h px py wy (suc wx) =
+    let gx = harris_gx img w h px py wx wy in
+    let gy = harris_gy img w h px py wx wy in
+    harris_sxy_row img w h px py wy wx +ℤ gx *ℤ gy
+
+unfoldable pub harris_sxy : List ℕ → ℕ → ℕ → ℕ → ℕ → ℕ → ℤ
+harris_sxy _ _ _ _ _ zero = pos 0
+harris_sxy img w h px py (suc wy) =
+    harris_sxy img w h px py wy +ℤ harris_sxy_row img w h px py wy 3
+
+abbrev pub harris_score_at : List ℕ → ℕ → ℕ → List ℕ → ℕ → ℤ
+harris_score_at img w h pts k =
+    let px = min (get_or pts (k * 2) 0) (w - 1) in
+    let py = min (get_or pts (k * 2 + 1) 0) (h - 1) in
+    let sxx = harris_sxx img w h px py 3 in
+    let syy = harris_syy img w h px py 3 in
+    let sxy = harris_sxy img w h px py 3 in
+    let det = sxx *ℤ syy -ℤ sxy *ℤ sxy in
+    let tr = sxx +ℤ syy in
+    pos 25 *ℤ det -ℤ tr *ℤ tr
+
+-- Pure-integer Q20 exp(-x) and Q15 1D Gaussian kernel specification.
+abbrev pub exp_neg_q20_spec : ℕ → ℕ
+exp_neg_q20_spec x =
+    cond (leb 20971520 x) 0
+        (let k = x / 726817 in
+         let r = x % 726817 in
+         let t2 = (r * r) / 2097152 in
+         let t3 = (t2 * r) / 3145728 in
+         let t4 = (t3 * r) / 4194304 in
+         let t5 = (t4 * r) / 5242880 in
+         let t6 = (t5 * r) / 6291456 in
+         let pos_sum = 1048576 + t2 + t4 + t6 in
+         let neg_sum = r + t3 + t5 in
+         let er = cond (ltb neg_sum pos_sum) (pos_sum - neg_sum) 0 in
+         let er_c = min er 1048576 in
+         cond (leb 21 k) 0 (er_c / (2 ^ k)))
+
+abbrev pub gauss_denom : ℕ → ℕ → ℕ
+gauss_denom ksize sigma_q8 =
+    let sig_q8 = cond (ltb 0 sigma_q8) sigma_q8 ((384 * (ksize - 1) + 1280) / 10) in
+    let s_eff = max 16 (min sig_q8 65536) in
+    2 * s_eff * s_eff
+
+abbrev pub gauss_raw_at : ℕ → ℕ → ℕ → ℕ
+gauss_raw_at ksize sigma_q8 i =
+    let d = abs_diff_nat i (ksize / 2) in
+    exp_neg_q20_spec ((d * d * 68719476736) / gauss_denom ksize sigma_q8)
+
+unfoldable pub gauss_raw_sum : ℕ → ℕ → ℕ → ℕ
+gauss_raw_sum _ _ zero = 0
+gauss_raw_sum ksize sigma_q8 (suc i) =
+    gauss_raw_sum ksize sigma_q8 i + gauss_raw_at ksize sigma_q8 i
+
+abbrev pub gauss_safe_sum : ℕ → ℕ → ℕ
+gauss_safe_sum ksize sigma_q8 =
+    let s = gauss_raw_sum ksize sigma_q8 ksize in
+    cond (eqb s 0) 1 s
+
+abbrev pub gauss_q15_raw_at : ℕ → ℕ → ℕ → ℕ
+gauss_q15_raw_at ksize sigma_q8 j =
+    let ss = gauss_safe_sum ksize sigma_q8 in
+    min ((gauss_raw_at ksize sigma_q8 j * 32768 + ss / 2) / ss) 32768
+
+unfoldable pub gauss_q15_sum : ℕ → ℕ → ℕ → ℕ
+gauss_q15_sum _ _ zero = 0
+gauss_q15_sum ksize sigma_q8 (suc j) =
+    gauss_q15_sum ksize sigma_q8 j + gauss_q15_raw_at ksize sigma_q8 j
+
+abbrev pub gauss_kernel_q15_at : ℕ → ℕ → ℕ → ℤ
+gauss_kernel_q15_at ksize sigma_q8 j =
+    let wq = gauss_q15_raw_at ksize sigma_q8 j in
+    let center = ksize / 2 in
+    let qsum = gauss_q15_sum ksize sigma_q8 ksize in
+    cond (eqb j center && leb qsum (wq + 32768) && leb wq qsum)
+        (pos (wq + 32768 - qsum))
+        (pos wq)

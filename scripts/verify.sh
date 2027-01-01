@@ -203,6 +203,9 @@ if [[ ${1:-} == --negative || ${1:-} == --negative-only ]]; then
     reject wrong_structuring_elem '/pub fn make_structuring_element_u8(/,/^}/s/if x == cx || y == cy { 1 }/if x == cx \&\& y == cy { 1 }/' 'theorem:make_structuring_element_u8-loop-x-preserved' vision vision
     reject wrong_pyr_down '/pub fn pyr_down_2x_gray(/,/^}/s/6 \* r2/5 * r2/' 'theorem:pyr_down_2x_gray-loop-dx-preserved' vision vision
     reject wrong_otsu_score '/pub fn otsu_threshold_value(/,/^}/s/if score > best_score {/if score >= best_score {/' 'theorem:otsu_threshold_value-loop-t-preserved' vision vision
+    reject wrong_match_hamming '/pub fn match_hamming_256(/,/^}/s/best_d <= max_dist/best_d < max_dist/' 'theorem:match_hamming_256-loop-i-preserved' vision vision
+    reject wrong_harris_response '/pub fn harris_response_pts_gray(/,/^}/s/25 \* det - tr \* tr/24 * det - tr * tr/' 'theorem:harris_response_pts_gray-loop-k-preserved' vision vision
+    reject wrong_gaussian_kernel '/pub fn gaussian_kernel_1d_q15(/,/^}/s/32768i64 - (q_sum as i64)/32767i64 - (q_sum as i64)/' 'theorem:gaussian_kernel_1d_q15-returns' vision vision
     (( count > 0 )) || exit 1
     echo "Negative shard $shard/$shards: $count of $index controls"
 fi

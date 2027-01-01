@@ -2,7 +2,7 @@ from RattleGenerated.Prelude use ThisTarget
 mod proofs ⦃this_target : ThisTarget⦄ where
 pub from Rattle.core.specs.Lemmas.Auto use auto as default_tactic
 use Rattle.vision.crate.needs as needs
-from Prim.Native.Nat use ℕ, min, max, bit_and, bit_or, bit_xor, ◌*◌, ◌/◌, ◌≤◌, ◌-◌, zero, suc
+from Prim.Native.Nat use ℕ, min, max, bit_and, bit_or, bit_xor, ◌*◌, ◌/◌, ◌%◌, ◌^◌, ◌≤◌, ◌-◌, zero, suc
 from Prim.Native.Nat use ◌+◌, ◌<◌
 from native.List use get_elem?-eq-get_or, get_or, get_or-set-ne, get_or-set_same, length-set, length, set, take, drop, replicate, lengths
 from native.Bool use eqb, ltb, leb
@@ -14,8 +14,8 @@ from std.Logic use inl, inr, ◌⊎◌
 from RattleOwnership.Slice.Masks use select_lanes
 from Rattle.core.specs.Lemmas.Numbers.Simd use get_or-select_lanes, length-select_lanes, get_or-zip_with
 use Rattle.vision.specs as specs
-from Rattle.vision.specs use RoundedPrefix, normalized, FloatPrefix, Pixels, PixelsI32, ElemSpec, SwapRB, HsvSpec, Hwc3Nearest, Hwc4Nearest, sum_prefix, sum_sq_prefix, sum_list, hist_bin_prefix, masked_hist_bin_prefix, masked_cnt_prefix, masked_sum_prefix, masked_sum_sq_prefix, MaskedMinMaxBound, MaskedMinMaxInv, border_const_hwc3, border_ext_pixel, row_sum_prefix, rect_sum, IntegralPrefix, erode_5x5, dilate_5x5, scharr_3x3_i32, row_min5, row_max5, bit_le, count_le9, count_ge9, IsMedian9, Median3x3Pixels, nz_row_xs, nz_row_ys, nz_rows_xs, nz_rows_ys, NonZeroCoords, first_nz_bin, cdf_prefix, eq_lut_val, equalize_hist_spec, RgbToHsvSpec, HsvToRgbSpec, rgb_to_hsv_h, rgb_to_hsv_s, hsv_to_rgb_r, hsv_to_rgb_g, hsv_to_rgb_b, nv12_to_rgb_val, structuring_elem_val, pyr_down_val, weighted_cdf_prefix, otsu_score_at, otsu_best_score, otsu_best_t, f64_zero, Lut3Ch, PixelsHwc3, flip_h_idx, flip_v_idx, rot90_cw_idx, rot90_ccw_idx, rot180_idx, count_nz_prefix, MinMaxBound, PixelsHwc3Val, gaussian_3x3_hwc3, gaussian_3x3_border, absdiff_u8_spec, sat_sub_u8_spec, sat_add_u8_spec, bit_and_u8_spec, bit_or_u8_spec, bit_xor_u8_spec, bit_not_u8_spec, min_u8_spec, max_u8_spec, masked_core_spec, thresh_bin, convert_scale_abs_spec, erode_3x3_hwc3, dilate_3x3_hwc3, RowPrefix, erode_3x3, dilate_3x3, clamp_dec, clamp_inc
-from RattleIntegers.Integer use ℤ, pos, neg_ℤ, ◌≤ℤ◌, ◌+ℤ◌
+from Rattle.vision.specs use RoundedPrefix, normalized, FloatPrefix, Pixels, PixelsI32, ElemSpec, SwapRB, HsvSpec, Hwc3Nearest, Hwc4Nearest, sum_prefix, sum_sq_prefix, sum_list, hist_bin_prefix, masked_hist_bin_prefix, masked_cnt_prefix, masked_sum_prefix, masked_sum_sq_prefix, MaskedMinMaxBound, MaskedMinMaxInv, border_const_hwc3, border_ext_pixel, row_sum_prefix, rect_sum, IntegralPrefix, erode_5x5, dilate_5x5, scharr_3x3_i32, row_min5, row_max5, bit_le, count_le9, count_ge9, IsMedian9, Median3x3Pixels, nz_row_xs, nz_row_ys, nz_rows_xs, nz_rows_ys, NonZeroCoords, first_nz_bin, cdf_prefix, eq_lut_val, equalize_hist_spec, RgbToHsvSpec, HsvToRgbSpec, rgb_to_hsv_h, rgb_to_hsv_s, hsv_to_rgb_r, hsv_to_rgb_g, hsv_to_rgb_b, nv12_to_rgb_val, structuring_elem_val, pyr_down_val, weighted_cdf_prefix, otsu_score_at, otsu_best_score, otsu_best_t, popcount_bits, popcount8, hamming_prefix, hamming_dist_256, hamming_best_d, hamming_second_d, hamming_best_idx, match_hamming_idx_at, match_hamming_dist_at, sample_clamped_z, harris_gx, harris_gy, harris_sxx_row, harris_sxx, harris_syy_row, harris_syy, harris_sxy_row, harris_sxy, harris_score_at, exp_neg_q20_spec, gauss_denom, gauss_raw_at, gauss_raw_sum, gauss_safe_sum, gauss_q15_raw_at, gauss_q15_sum, gauss_kernel_q15_at, f64_zero, Lut3Ch, PixelsHwc3, flip_h_idx, flip_v_idx, rot90_cw_idx, rot90_ccw_idx, rot180_idx, count_nz_prefix, MinMaxBound, PixelsHwc3Val, gaussian_3x3_hwc3, gaussian_3x3_border, absdiff_u8_spec, sat_sub_u8_spec, sat_add_u8_spec, bit_and_u8_spec, bit_or_u8_spec, bit_xor_u8_spec, bit_not_u8_spec, min_u8_spec, max_u8_spec, masked_core_spec, thresh_bin, convert_scale_abs_spec, erode_3x3_hwc3, dilate_3x3_hwc3, RowPrefix, erode_3x3, dilate_3x3, clamp_dec, clamp_inc
+from RattleIntegers.Integer use ℤ, pos, neg_ℤ, positive_part, ◌≤ℤ◌, ◌+ℤ◌, ◌-ℤ◌, ◌*ℤ◌
 from RattleIeee.Float use Float
 
 mul_le : (a A b B : ℕ) → a ≤ A → b ≤ B → a * b ≤ A * B
@@ -3395,4 +3395,257 @@ otsu_threshold_value-loop-t-preserved h =
                | inr gen ↦ grind (h.t.is, hobt, hwb, h.n64.is, h.loop-t.invariant.5, h.loop-t.invariant.6, gt0.best_t-is, gen.best_t-is, gen.if-w_b-n64-then-w_b-gt0.is)
              ]
        | inr le0 ↦ grind (h.t.is, hobt, hwb, h.loop-t.invariant.5, h.loop-t.invariant.6, le0.best_t-is, le0.if-w_b-gt0.is)
+     ])
+
+-- Batch 18: match_hamming_256, harris_response_pts_gray, and gaussian_kernel_1d_q15 L4 proofs.
+
+pub sample_clamped_i32-returns {𝓁} : needs.sample_clamped_i32-returns-goal {𝓁}
+sample_clamped_i32-returns h = grind (get_elem?-eq-get_or {A = ℕ} _ 0)
+
+popcount_bits_step : (v k : ℕ) → popcount_bits v (k + 1) ≡ popcount_bits (v / 2) k + v % 2
+unfolding popcount_bits
+popcount_bits_step _ _ = simp unary_clauses refl
+
+pub popcount_u8-loop-i-init {𝓁} : needs.popcount_u8-loop-i-init-goal {𝓁}
+popcount_u8-loop-i-init h = (omega, omega, omega)
+
+pub popcount_u8-loop-i-preserved {𝓁} : needs.popcount_u8-loop-i-preserved-goal {𝓁}
+popcount_u8-loop-i-preserved h =
+    let hs = popcount_bits_step h.loop-i.v (7 - h.loop-i.i) in
+    (omega, omega, grind (h.i.is, h.v.is, h.loop-i.invariant.2, hs))
+
+pub popcount_u8-returns {𝓁} : needs.popcount_u8-returns-goal {𝓁}
+unfolding popcount_bits
+popcount_u8-returns h = (omega, grind h.loop-i.invariant.2)
+
+hamming_prefix_step : (a : List ℕ) (ao : ℕ) (b : List ℕ) (bo i : ℕ) →
+    hamming_prefix a ao b bo (i + 1) ≡
+        hamming_prefix a ao b bo i + popcount8 (bit_xor (get_or a (ao + i) 0) (get_or b (bo + i) 0))
+unfolding hamming_prefix
+hamming_prefix_step _ _ _ _ _ = simp unary_clauses refl
+
+pub hamming_distance_256-loop-i-init {𝓁} : needs.hamming_distance_256-loop-i-init-goal {𝓁}
+unfolding hamming_prefix
+hamming_distance_256-loop-i-init h = (omega, omega, refl)
+
+pub hamming_distance_256-loop-i-preserved {𝓁} : needs.hamming_distance_256-loop-i-preserved-goal {𝓁}
+hamming_distance_256-loop-i-preserved h =
+    let hs = hamming_prefix_step h.args.a.now h.args.a_off h.args.b.now h.args.b_off h.loop-i.i in
+    (omega, omega h.popcount_u8-pc.ensures.value.0,
+     grind (h.i.is, h.ia.is, h.ib.is, h.loop-i.invariant.2, h.popcount_u8-pc.ensures.value.0, h.popcount_u8-pc.ensures.value.1, hs, get_elem?-eq-get_or {A = ℕ} _ 0))
+
+hamming_best_d_step : (d1 : List ℕ) (off1 : ℕ) (d2 : List ℕ) (j : ℕ) →
+    hamming_best_d d1 off1 d2 (j + 1) ≡
+        cond (ltb (hamming_dist_256 d1 off1 d2 (j * 32)) (hamming_best_d d1 off1 d2 j))
+            (hamming_dist_256 d1 off1 d2 (j * 32))
+            (hamming_best_d d1 off1 d2 j)
+unfolding hamming_best_d
+hamming_best_d_step _ _ _ _ = simp unary_clauses refl
+
+hamming_second_d_step : (d1 : List ℕ) (off1 : ℕ) (d2 : List ℕ) (j : ℕ) →
+    hamming_second_d d1 off1 d2 (j + 1) ≡
+        cond (ltb (hamming_dist_256 d1 off1 d2 (j * 32)) (hamming_best_d d1 off1 d2 j))
+            (hamming_best_d d1 off1 d2 j)
+            (cond (ltb (hamming_dist_256 d1 off1 d2 (j * 32)) (hamming_second_d d1 off1 d2 j))
+                (hamming_dist_256 d1 off1 d2 (j * 32))
+                (hamming_second_d d1 off1 d2 j))
+unfolding hamming_second_d
+hamming_second_d_step _ _ _ _ = simp unary_clauses refl
+
+hamming_best_idx_step : (d1 : List ℕ) (off1 : ℕ) (d2 : List ℕ) (j : ℕ) →
+    hamming_best_idx d1 off1 d2 (j + 1) ≡
+        cond (ltb (hamming_dist_256 d1 off1 d2 (j * 32)) (hamming_best_d d1 off1 d2 j))
+            j
+            (hamming_best_idx d1 off1 d2 j)
+unfolding hamming_best_idx
+hamming_best_idx_step _ _ _ _ = simp unary_clauses refl
+
+pub match_hamming_256-loop-i-init {𝓁} : needs.match_hamming_256-loop-i-init-goal {𝓁}
+match_hamming_256-loop-i-init h = (omega, omega, omega, refl, refl, λ p hp. absurd omega, λ p hp. absurd omega)
+
+pub match_hamming_256-loop-j-init {𝓁} : needs.match_hamming_256-loop-j-init-goal {𝓁}
+unfolding hamming_best_d hamming_second_d hamming_best_idx
+match_hamming_256-loop-j-init h = (omega, omega, omega, refl, refl, refl)
+
+pub match_hamming_256-loop-j-preserved {𝓁} : needs.match_hamming_256-loop-j-preserved-goal {𝓁}
+match_hamming_256-loop-j-preserved h =
+    let hbd = hamming_best_d_step h.args.descs1.now h.off1.result h.args.descs2.now h.loop-j.j in
+    let hsd = hamming_second_d_step h.args.descs1.now h.off1.result h.args.descs2.now h.loop-j.j in
+    let hbi = hamming_best_idx_step h.args.descs1.now h.off1.result h.args.descs2.now h.loop-j.j in
+    (omega, omega h.hamming_distance_256-d.ensures.value.0, omega h.hamming_distance_256-d.ensures.value.0,
+     grind (h.j.is, h.off2.is, h.hamming_distance_256-d.ensures.value.1, h.loop-j.invariant.3, hbd),
+     grind (h.j.is, h.off2.is, h.hamming_distance_256-d.ensures.value.1, h.loop-j.invariant.3, h.loop-j.invariant.4, hsd),
+     grind (h.j.is, h.off2.is, h.hamming_distance_256-d.ensures.value.1, h.loop-j.invariant.3, h.loop-j.invariant.5, hbi))
+
+pub match_hamming_256-loop-i-preserved {𝓁} : needs.match_hamming_256-loop-i-preserved-goal {𝓁}
+match_hamming_256-loop-i-preserved h =
+    (omega, grind length-set, grind length-set, refl, refl,
+     λ p hp. elim (omega : (p < h.loop-i.i) ⊎ (p ≡ h.loop-i.i)) [
+         inl old ↦ grind (get_or-set-ne, h.loop-i.invariant.5 p old)
+       | inr eqp ↦ grind (get_or-set_same, length-set, eqp, h.off1.is, h.loop-j.invariant.3, h.loop-j.invariant.4, h.loop-j.invariant.5)
+     ],
+     λ p hp. elim (omega : (p < h.loop-i.i) ⊎ (p ≡ h.loop-i.i)) [
+         inl old ↦ grind (get_or-set-ne, h.loop-i.invariant.6 p old)
+       | inr eqp ↦ grind (get_or-set_same, length-set, eqp, h.off1.is, h.loop-j.invariant.3, h.loop-j.invariant.4, h.loop-j.invariant.5)
+     ])
+
+harris_sxx_row_step : (img : List ℕ) (w h px py wy wx : ℕ) →
+    harris_sxx_row img w h px py wy (wx + 1) ≡
+        harris_sxx_row img w h px py wy wx +ℤ harris_gx img w h px py wx wy *ℤ harris_gx img w h px py wx wy
+unfolding harris_sxx_row
+harris_sxx_row_step _ _ _ _ _ _ _ = simp unary_clauses refl
+
+harris_syy_row_step : (img : List ℕ) (w h px py wy wx : ℕ) →
+    harris_syy_row img w h px py wy (wx + 1) ≡
+        harris_syy_row img w h px py wy wx +ℤ harris_gy img w h px py wx wy *ℤ harris_gy img w h px py wx wy
+unfolding harris_syy_row
+harris_syy_row_step _ _ _ _ _ _ _ = simp unary_clauses refl
+
+harris_sxy_row_step : (img : List ℕ) (w h px py wy wx : ℕ) →
+    harris_sxy_row img w h px py wy (wx + 1) ≡
+        harris_sxy_row img w h px py wy wx +ℤ harris_gx img w h px py wx wy *ℤ harris_gy img w h px py wx wy
+unfolding harris_sxy_row
+harris_sxy_row_step _ _ _ _ _ _ _ = simp unary_clauses refl
+
+harris_sxx_step : (img : List ℕ) (w h px py wy : ℕ) →
+    harris_sxx img w h px py (wy + 1) ≡ harris_sxx img w h px py wy +ℤ harris_sxx_row img w h px py wy 3
+unfolding harris_sxx
+harris_sxx_step _ _ _ _ _ _ = simp unary_clauses refl
+
+harris_syy_step : (img : List ℕ) (w h px py wy : ℕ) →
+    harris_syy img w h px py (wy + 1) ≡ harris_syy img w h px py wy +ℤ harris_syy_row img w h px py wy 3
+unfolding harris_syy
+harris_syy_step _ _ _ _ _ _ = simp unary_clauses refl
+
+harris_sxy_step : (img : List ℕ) (w h px py wy : ℕ) →
+    harris_sxy img w h px py (wy + 1) ≡ harris_sxy img w h px py wy +ℤ harris_sxy_row img w h px py wy 3
+unfolding harris_sxy
+harris_sxy_step _ _ _ _ _ _ = simp unary_clauses refl
+
+pub harris_response_pts_gray-loop-k-init {𝓁} : needs.harris_response_pts_gray-loop-k-init-goal {𝓁}
+harris_response_pts_gray-loop-k-init h = (omega, omega, refl, λ p hp. absurd omega)
+
+pub harris_response_pts_gray-loop-wy-init {𝓁} : needs.harris_response_pts_gray-loop-wy-init-goal {𝓁}
+unfolding harris_sxx harris_syy harris_sxy
+harris_response_pts_gray-loop-wy-init h = (omega, omega, omega, omega, omega, omega, omega, refl, refl, refl)
+
+pub harris_response_pts_gray-loop-wx-init {𝓁} : needs.harris_response_pts_gray-loop-wx-init-goal {𝓁}
+unfolding harris_sxx_row harris_syy_row harris_sxy_row
+harris_response_pts_gray-loop-wx-init h =
+    (omega, omega, omega, omega, omega, omega, omega,
+     grind h.loop-wy.invariant.7, grind h.loop-wy.invariant.8, grind h.loop-wy.invariant.9)
+
+pub harris_response_pts_gray-loop-wx-preserved {𝓁} : needs.harris_response_pts_gray-loop-wx-preserved-goal {𝓁}
+harris_response_pts_gray-loop-wx-preserved h =
+    let hxx_nc = h.clamp_i64-xx.ensures.value.2 (grind h.gx.is, grind h.gx.is) in
+    let hyy_nc = h.clamp_i64-yy.ensures.value.2 (grind h.gy.is, grind h.gy.is) in
+    let hxy_nc = h.clamp_i64-xy.ensures.value.2 (grind (h.gx.is, h.gy.is), grind (h.gx.is, h.gy.is)) in
+    let hgx : h.gx.result ≡ harris_gx h.args.img.now h.args.w h.args.h (positive_part h.px.result) (positive_part h.py.result) h.loop-wx.wx h.loop-wy.wy =
+        grind (h.gx.is, h.dx.is, h.dy.is, h.px.is, h.py.is, h.sample_clamped_i32-gx.ensures.value, h.sample_clamped_i32-gx-2.ensures.value) in
+    let hgy : h.gy.result ≡ harris_gy h.args.img.now h.args.w h.args.h (positive_part h.px.result) (positive_part h.py.result) h.loop-wx.wx h.loop-wy.wy =
+        grind (h.gy.is, h.dx.is, h.dy.is, h.px.is, h.py.is, h.sample_clamped_i32-gy.ensures.value, h.sample_clamped_i32-gy-2.ensures.value) in
+    let hsxx = harris_sxx_row_step h.args.img.now h.args.w h.args.h (positive_part h.px.result) (positive_part h.py.result) h.loop-wy.wy h.loop-wx.wx in
+    let hsyy = harris_syy_row_step h.args.img.now h.args.w h.args.h (positive_part h.px.result) (positive_part h.py.result) h.loop-wy.wy h.loop-wx.wx in
+    let hsxy = harris_sxy_row_step h.args.img.now h.args.w h.args.h (positive_part h.px.result) (positive_part h.py.result) h.loop-wy.wy h.loop-wx.wx in
+    (omega, omega, omega, omega, omega, omega, omega,
+     grind (h.wx.is, h.sxx.is, h.loop-wx.invariant.7, hxx_nc, hgx, hsxx),
+     grind (h.wx.is, h.syy.is, h.loop-wx.invariant.8, hyy_nc, hgy, hsyy),
+     grind (h.wx.is, h.sxy.is, h.loop-wx.invariant.9, hxy_nc, hgx, hgy, hsxy))
+
+pub harris_response_pts_gray-loop-wy-preserved {𝓁} : needs.harris_response_pts_gray-loop-wy-preserved-goal {𝓁}
+harris_response_pts_gray-loop-wy-preserved h =
+    let hsxx = harris_sxx_step h.args.img.now h.args.w h.args.h (positive_part h.px.result) (positive_part h.py.result) h.loop-wy.wy in
+    let hsyy = harris_syy_step h.args.img.now h.args.w h.args.h (positive_part h.px.result) (positive_part h.py.result) h.loop-wy.wy in
+    let hsxy = harris_sxy_step h.args.img.now h.args.w h.args.h (positive_part h.px.result) (positive_part h.py.result) h.loop-wy.wy in
+    (omega, omega, omega, omega, omega, omega, omega,
+     grind (h.wy.is, h.loop-wx.invariant.7, hsxx),
+     grind (h.wy.is, h.loop-wx.invariant.8, hsyy),
+     grind (h.wy.is, h.loop-wx.invariant.9, hsxy))
+
+pub harris_response_pts_gray-loop-k-preserved {𝓁} : needs.harris_response_pts_gray-loop-k-preserved-goal {𝓁}
+harris_response_pts_gray-loop-k-preserved h =
+    (omega, grind length-set, refl,
+     λ p hp. elim (omega : (p < h.loop-k.k) ⊎ (p ≡ h.loop-k.k)) [
+         inl old ↦ grind (get_or-set-ne, h.loop-k.invariant.3 p old)
+       | inr eqp ↦ grind (get_or-set_same, length-set, eqp, h.kx_idx.is, h.ky_idx.is, h.px.is, h.py.is, h.det.is, h.tr.is, h.loop-wy.invariant.7, h.loop-wy.invariant.8, h.loop-wy.invariant.9, get_elem?-eq-get_or {A = ℕ} _ 0)
+     ])
+
+gauss_raw_sum_step : (ksize sigma_q8 i : ℕ) →
+    gauss_raw_sum ksize sigma_q8 (i + 1) ≡ gauss_raw_sum ksize sigma_q8 i + gauss_raw_at ksize sigma_q8 i
+unfolding gauss_raw_sum
+gauss_raw_sum_step _ _ _ = simp unary_clauses refl
+
+gauss_q15_sum_step : (ksize sigma_q8 j : ℕ) →
+    gauss_q15_sum ksize sigma_q8 (j + 1) ≡ gauss_q15_sum ksize sigma_q8 j + gauss_q15_raw_at ksize sigma_q8 j
+unfolding gauss_q15_sum
+gauss_q15_sum_step _ _ _ = simp unary_clauses refl
+
+gauss_raw_sum_mono : (ksize sigma_q8 a b : ℕ) → a ≤ b → gauss_raw_sum ksize sigma_q8 a ≤ gauss_raw_sum ksize sigma_q8 b
+unfolding gauss_raw_sum
+gauss_raw_sum_mono _ _ zero zero _ = omega
+gauss_raw_sum_mono _ _ (suc _) zero h = absurd omega
+gauss_raw_sum_mono ksize sigma_q8 a (suc b) h =
+    elim (omega : (a ≤ b) ⊎ (a ≡ suc b)) [
+        inl le ↦ omega (gauss_raw_sum_mono ksize sigma_q8 a b le)
+      | inr eq ↦ grind eq
+    ]
+
+gauss_q15_sum_mul_le : (ksize sigma_q8 j : ℕ) →
+    gauss_q15_sum ksize sigma_q8 j * gauss_safe_sum ksize sigma_q8 ≤
+        gauss_raw_sum ksize sigma_q8 j * 32768 + j * gauss_safe_sum ksize sigma_q8
+unfolding gauss_q15_sum gauss_raw_sum
+gauss_q15_sum_mul_le _ _ zero = omega
+gauss_q15_sum_mul_le ksize sigma_q8 (suc j) =
+    let ih = gauss_q15_sum_mul_le ksize sigma_q8 j in
+    let hstep : gauss_q15_raw_at ksize sigma_q8 j * gauss_safe_sum ksize sigma_q8 ≤
+            gauss_raw_at ksize sigma_q8 j * 32768 + gauss_safe_sum ksize sigma_q8 = grind in
+    grind (ih, hstep)
+
+gauss_q15_sum_le : (ksize sigma_q8 j : ℕ) → j ≤ ksize → ksize ≤ 63 → gauss_q15_sum ksize sigma_q8 j ≤ 32831
+gauss_q15_sum_le ksize sigma_q8 j hjk hk =
+    let hmul = gauss_q15_sum_mul_le ksize sigma_q8 j in
+    let hmono = gauss_raw_sum_mono ksize sigma_q8 j ksize hjk in
+    grind (hmul, hmono)
+
+pub gaussian_kernel_1d_q15-loop-i-init {𝓁} : needs.gaussian_kernel_1d_q15-loop-i-init-goal {𝓁}
+unfolding gauss_raw_sum
+gaussian_kernel_1d_q15-loop-i-init h = (omega, omega, refl, λ p hp. absurd omega)
+
+pub gaussian_kernel_1d_q15-loop-i-preserved {𝓁} : needs.gaussian_kernel_1d_q15-loop-i-preserved-goal {𝓁}
+gaussian_kernel_1d_q15-loop-i-preserved h =
+    let hs = gauss_raw_sum_step h.args.ksize h.args.sigma_q8 h.loop-i.i in
+    let hraw : h.exp_neg_q20-w_val.result ≡ gauss_raw_at h.args.ksize h.args.sigma_q8 h.loop-i.i =
+        grind (h.exp_neg_q20-w_val.ensures.value.1, h.x_q20.is, h.denom.is, h.center.is) in
+    (omega, omega h.exp_neg_q20-w_val.ensures.value.0,
+     grind (h.i.is, h.sum.is, h.loop-i.invariant.2, hraw, hs),
+     λ p hp. elim (omega : (p < h.loop-i.i) ⊎ (p ≡ h.loop-i.i)) [
+         inl old ↦ grind (get_or-set-ne, h.loop-i.invariant.3 p old)
+       | inr eqp ↦ grind (get_or-set_same, length-set, eqp, hraw)
+     ])
+
+pub gaussian_kernel_1d_q15-loop-j-init {𝓁} : needs.gaussian_kernel_1d_q15-loop-j-init-goal {𝓁}
+unfolding gauss_q15_sum
+gaussian_kernel_1d_q15-loop-j-init h = (omega, omega, refl, omega, omega, refl, λ p hp. absurd omega)
+
+pub gaussian_kernel_1d_q15-loop-j-preserved {𝓁} : needs.gaussian_kernel_1d_q15-loop-j-preserved-goal {𝓁}
+gaussian_kernel_1d_q15-loop-j-preserved h =
+    let hs = gauss_q15_sum_step h.args.ksize h.args.sigma_q8 h.loop-j.j in
+    let hqle = gauss_q15_sum_le h.args.ksize h.args.sigma_q8 h.loop-j.j omega omega in
+    let hrawj : get_or h.loop-i.raw h.loop-j.j 0 ≡ gauss_raw_at h.args.ksize h.args.sigma_q8 h.loop-j.j =
+        h.loop-i.invariant.3 h.loop-j.j omega in
+    let hwq : h.if-wq_u-le32768.wq ≡ pos (gauss_q15_raw_at h.args.ksize h.args.sigma_q8 h.loop-j.j) =
+        grind (h.wq_u.is, h.loop-i.invariant.1, h.loop-i.invariant.2, hrawj, get_elem?-eq-get_or {A = ℕ} _ 0) in
+    (omega, grind length-set, refl, omega, omega,
+     grind (h.j.is, h.loop-j.invariant.5, hqle, hwq, hs),
+     λ p hp. elim (omega : (p < h.loop-j.j) ⊎ (p ≡ h.loop-j.j)) [
+         inl old ↦ grind (get_or-set-ne, h.loop-j.invariant.6 p old)
+       | inr eqp ↦ grind (get_or-set_same, length-set, eqp, hwq)
+     ])
+
+pub gaussian_kernel_1d_q15-returns {𝓁} : needs.gaussian_kernel_1d_q15-returns-goal {𝓁}
+gaussian_kernel_1d_q15-returns h =
+    (grind length-set,
+     λ j hj. elim (omega : (j ≡ h.center.result) ⊎ ((j < h.center.result) ⊎ (h.center.result < j))) [
+         inl eqc ↦ grind (get_or-set_same, length-set, eqc, h.center.is, h.diff.is, h.nv.is, h.loop-j.invariant.5, h.loop-j.invariant.6 h.center.result omega, get_elem?-eq-get_or {A = ℤ} _ (pos 0))
+       | inr nec ↦ grind (get_or-set-ne, h.center.is, h.loop-j.invariant.6 j hj)
      ])

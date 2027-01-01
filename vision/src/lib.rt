@@ -4025,7 +4025,7 @@ pub fn rotate_180_u16(src: &[u16], w: usize, h: usize, dst: &mut [u16])
 #[total]
 fn clamp_i64(v: i64, lo: i64, hi: i64) -> i64
     requires { lo ≤ℤ hi }
-    ensures { (lo ≤ℤ result) × (result ≤ℤ hi) }
+    ensures { (lo ≤ℤ result) × (result ≤ℤ hi) × ((lo ≤ℤ v) × (v ≤ℤ hi) → result ≡ v) }
 {
     if v < lo { lo } else if v > hi { hi } else { v }
 }
@@ -4033,6 +4033,7 @@ fn clamp_i64(v: i64, lo: i64, hi: i64) -> i64
 #[total]
 fn sample_clamped_i32(src: &[u8], w: usize, h: usize, x: i32, y: i32) -> u8
     requires { (0 < w) × (0 < h) × (w ≤ 8192) × (h ≤ 8192) × (length src.now ≡ w * h) }
+    ensures { result ≡ specs.sample_clamped_z src.now w h x y }
 {
     let cx: usize = if x < 0 { 0 } else if (x as usize) >= w { w - 1 } else { x as usize };
     let cy: usize = if y < 0 { 0 } else if (y as usize) >= h { h - 1 } else { y as usize };
@@ -4220,16 +4221,16 @@ pub fn brief_descriptors_gray(
 
 #[total]
 fn popcount_u8(x: u8) -> u16
-    ensures { result ≤ 8 }
+    ensures { (result ≤ 8) × (result ≡ specs.popcount8 x) }
 {
     let mut v = x;
     let mut cnt: u16 = 0;
     let mut i: usize = 0;
     while i < 8 {
-        if (v & 1) != 0 && cnt < 8 {
+        if (v % 2) != 0 && cnt < 8 {
             cnt += 1;
         }
-        v = v >> 1;
+        v = v / 2;
         i += 1;
     }
     cnt
@@ -4239,7 +4240,7 @@ fn popcount_u8(x: u8) -> u16
 #[total]
 pub fn hamming_distance_256(a: &[u8], a_off: usize, b: &[u8], b_off: usize) -> u16
     requires { (a_off + 32 ≤ length a.now) × (b_off + 32 ≤ length b.now) }
-    ensures { result ≤ 256 }
+    ensures { (result ≤ 256) × (result ≡ specs.hamming_dist_256 a.now a_off b.now b_off) }
 {
     let mut total: u16 = 0;
     let mut i: usize = 0;
@@ -4278,7 +4279,12 @@ pub fn match_hamming_256(
         × (length out_idx.old ≡ n1)
         × (length out_dist.old ≡ n1)
     }
-    ensures { (length out_idx.new ≡ n1) × (length out_dist.new ≡ n1) }
+    ensures {
+        (length out_idx.new ≡ n1)
+        × (length out_dist.new ≡ n1)
+        × ((i : ℕ) → i < n1 → get_or out_idx.new i 0 ≡ specs.match_hamming_idx_at descs1.now descs2.now n2 max_dist ratio_num ratio_den i)
+        × ((i : ℕ) → i < n1 → get_or out_dist.new i 0 ≡ specs.match_hamming_dist_at descs1.now descs2.now n2 max_dist ratio_num ratio_den i)
+    }
 {
     let mut i: usize = 0;
     while i < n1 {
@@ -7063,7 +7069,7 @@ pub fn morph_kernel_gray(
 // Uses range reduction x = k*ln(2) + r (0 <= r < ln(2)) and 6-term Taylor series.
 #[total]
 fn exp_neg_q20(x_q20: u64) -> u64
-    ensures { result ≤ 1048576 }
+    ensures { (result ≤ 1048576) × (result ≡ specs.exp_neg_q20_spec x_q20) }
 {
     if x_q20 >= 20971520u64 {
         return 0;
@@ -7094,7 +7100,10 @@ fn exp_neg_q20(x_q20: u64) -> u64
 #[total]
 pub fn gaussian_kernel_1d_q15(ksize: usize, sigma_q8: u32, out_k: &mut [i32])
     requires { (0 < ksize) × (ksize ≤ 63) × (length out_k.old ≡ ksize) }
-    ensures { length out_k.new ≡ ksize }
+    ensures {
+        (length out_k.new ≡ ksize)
+        × ((j : ℕ) → j < ksize → get_or out_k.new j (pos 0) ≡ specs.gauss_kernel_q15_at ksize sigma_q8 j)
+    }
 {
     let center = ksize / 2;
     // OpenCV default sigma in Q8: (0.3 * ((ksize - 1) / 2 - 1) + 0.8) * 256
@@ -7601,7 +7610,10 @@ pub fn harris_response_pts_gray(
         × (length pts.now ≡ n_pts * 2)
         × (length out_scores.old ≡ n_pts)
     }
-    ensures { length out_scores.new ≡ n_pts }
+    ensures {
+        (length out_scores.new ≡ n_pts)
+        × ((k : ℕ) → k < n_pts → get_or out_scores.new k (pos 0) ≡ specs.harris_score_at img.now w h pts.now k)
+    }
 {
     let mut k: usize = 0;
     while k < n_pts {
