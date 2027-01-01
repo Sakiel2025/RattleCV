@@ -1149,7 +1149,7 @@ draw_rect_hwc3 = record {
         × (now.img.new ≡ now.args.img.new)
         × ((px : ℕ) → px < now.w → (py : ℕ) → py < now.h → (c : ℕ) → c < 3 →
             get_or now.img.old ((py * now.w + px) * 3 + c) 0 ≡
-                cond (ltb py now.y && on_rect_pixel now.x1 now.y1 now.x2 now.y2 now.thickness px py)
+                cond (ltb py now.y && on_rect_pixel now.args.x1 now.args.y1 now.args.x2 now.args.y2 now.thickness px py)
                     (hwc3_color now.r now.g now.b c)
                     (get_or now.args.img.old ((py * now.w + px) * 3 + c) 0));
     loop-y-measure = λ now. now.ye + 1 - now.y;

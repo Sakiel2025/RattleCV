@@ -3690,14 +3690,14 @@ write_dec_u16-returns h =
      λ k hk.
          let hc : (k ≡ h.args.pos) ⊎ ((k ≡ h.args.pos + 1) ⊎ ((k ≡ h.args.pos + 2) ⊎ ((k ≡ h.args.pos + 3) ⊎ ((k < h.args.pos) ⊎ (h.args.pos + 4 ≤ k))))) = omega in
          elim hc [
-             inl _ ↦ grind (get_or-set_same, get_or-set-ne, length-set)
+             inl h0 ↦ grind (get_or-set_same, get_or-set-ne, length-set, h0)
            | inr r1 ↦ elim r1 [
-                 inl _ ↦ grind (get_or-set_same, get_or-set-ne, length-set)
+                 inl h1 ↦ grind (get_or-set_same, get_or-set-ne, length-set, h1)
                | inr r2 ↦ elim r2 [
-                     inl _ ↦ grind (get_or-set_same, get_or-set-ne, length-set)
+                     inl h2 ↦ grind (get_or-set_same, get_or-set-ne, length-set, h2)
                    | inr r3 ↦ elim r3 [
-                         inl _ ↦ grind (get_or-set_same, get_or-set-ne, length-set)
-                       | inr _ ↦ grind (get_or-set-ne, length-set)
+                         inl h3 ↦ grind (get_or-set_same, get_or-set-ne, length-set, h3)
+                       | inr hout ↦ grind (get_or-set-ne, length-set, hout)
                      ]
                  ]
              ]
@@ -3711,14 +3711,14 @@ encode_pnm-loop-i-init h =
      λ k hk.
          let hc : (k < 3) ⊎ ((3 ≤ k × k < h.write_dec_u16-p1.result) ⊎ ((k ≡ h.write_dec_u16-p1.result) ⊎ ((h.write_dec_u16-p1.result + 1 ≤ k × k < h.write_dec_u16-p2.result) ⊎ (h.write_dec_u16-p2.result ≤ k)))) = omega in
          elim hc [
-             inl _ ↦ grind (get_or-set_same, get_or-set-ne, length-set)
+             inl h0 ↦ grind (get_or-set_same, get_or-set-ne, length-set, h0)
            | inr r1 ↦ elim r1 [
-                 inl _ ↦ grind (get_or-set_same, get_or-set-ne, length-set)
+                 inl h1 ↦ grind (get_or-set_same, get_or-set-ne, length-set, h1)
                | inr r2 ↦ elim r2 [
-                     inl _ ↦ grind (get_or-set_same, get_or-set-ne, length-set)
+                     inl h2 ↦ grind (get_or-set_same, get_or-set-ne, length-set, h2)
                    | inr r3 ↦ elim r3 [
-                         inl _ ↦ grind (get_or-set_same, get_or-set-ne, length-set)
-                       | inr _ ↦ grind (get_or-set_same, get_or-set-ne, length-set)
+                         inl h3 ↦ grind (get_or-set_same, get_or-set-ne, length-set, h3)
+                       | inr h4 ↦ grind (get_or-set_same, get_or-set-ne, length-set, h4)
                      ]
                  ]
              ]
@@ -3733,7 +3733,12 @@ encode_pnm-loop-i-preserved h =
          let hc : (k < h.hdr_len.result + h.loop-i.i) ⊎ (k ≡ h.hdr_len.result + h.loop-i.i) = omega in
          elim hc [
              inl old ↦ grind (get_or-set-ne, h.loop-i.invariant.3 k old)
-           | inr eqk ↦ grind (get_or-set_same, length-set, eqk, h.d_idx.is, h.hdr_len.is, get_elem?-eq-get_or {A = ℕ} _ 0)
+           | inr eqk ↦
+               let hhdr : h.hdr_len.result ≡ pnm_hdr_len h.args.w h.args.h =
+                   grind only (h.hdr_len.is, h.write_dec_u16-p1.ensures.value.1, h.write_dec_u16-p2.ensures.value.1) in
+               let hbyte : pnm_byte h.args.src.now h.args.w h.args.h h.args.channels k ≡ get_or h.args.src.now h.loop-i.i 0 =
+                   grind only (eqk, hhdr) in
+               grind only (get_or-set_same, length-set, eqk, h.d_idx.is, h.loop-i.invariant.1, h.prove.value.1, hbyte, get_elem?-eq-get_or {A = ℕ} _ 0)
          ])
 
 pub encode_pnm-returns {𝓁} : needs.encode_pnm-returns-goal {𝓁}
@@ -3749,14 +3754,14 @@ write_u32_le-returns h =
      λ k hk.
          let hc : (k ≡ h.args.off) ⊎ ((k ≡ h.args.off + 1) ⊎ ((k ≡ h.args.off + 2) ⊎ ((k ≡ h.args.off + 3) ⊎ ((k < h.args.off) ⊎ (h.args.off + 4 ≤ k))))) = omega in
          elim hc [
-             inl _ ↦ grind (get_or-set_same, get_or-set-ne, length-set)
+             inl h0 ↦ grind (get_or-set_same, get_or-set-ne, length-set, h0)
            | inr r1 ↦ elim r1 [
-                 inl _ ↦ grind (get_or-set_same, get_or-set-ne, length-set)
+                 inl h1 ↦ grind (get_or-set_same, get_or-set-ne, length-set, h1)
                | inr r2 ↦ elim r2 [
-                     inl _ ↦ grind (get_or-set_same, get_or-set-ne, length-set)
+                     inl h2 ↦ grind (get_or-set_same, get_or-set-ne, length-set, h2)
                    | inr r3 ↦ elim r3 [
-                         inl _ ↦ grind (get_or-set_same, get_or-set-ne, length-set)
-                       | inr _ ↦ grind (get_or-set-ne, length-set)
+                         inl h3 ↦ grind (get_or-set_same, get_or-set-ne, length-set, h3)
+                       | inr hout ↦ grind (get_or-set-ne, length-set, hout)
                      ]
                  ]
              ]
@@ -3785,12 +3790,12 @@ encode_bmp_rgb24-loop-y-init h =
      λ k hk.
          let hc : (k < 10) ⊎ ((10 ≤ k × k < 26) ⊎ ((26 ≤ k × k < 34) ⊎ (34 ≤ k))) = omega in
          elim hc [
-             inl _ ↦ grind (get_or-set_same, get_or-set-ne, length-set, h.loop-z.invariant.3 k)
+             inl h0 ↦ grind (get_or-set_same, get_or-set-ne, length-set, h0, h.loop-z.invariant.3 k)
            | inr r1 ↦ elim r1 [
-                 inl _ ↦ grind (get_or-set_same, get_or-set-ne, length-set, h.loop-z.invariant.3 k)
+                 inl h1 ↦ grind (get_or-set_same, get_or-set-ne, length-set, h1, h.loop-z.invariant.3 k)
                | inr r2 ↦ elim r2 [
-                     inl _ ↦ grind (get_or-set_same, get_or-set-ne, length-set, h.loop-z.invariant.3 k)
-                   | inr _ ↦ grind (get_or-set_same, get_or-set-ne, length-set, h.loop-z.invariant.3 k)
+                     inl h2 ↦ grind (get_or-set_same, get_or-set-ne, length-set, h2, h.loop-z.invariant.3 k)
+                   | inr h3 ↦ grind (get_or-set_same, get_or-set-ne, length-set, h3, h.loop-z.invariant.3 k)
                  ]
              ]
          ],
@@ -3871,17 +3876,17 @@ encode_bmp_rgb24-loop-y-preserved h =
 
 pub encode_bmp_rgb24-returns {𝓁} : needs.encode_bmp_rgb24-returns-goal {𝓁}
 encode_bmp_rgb24-returns h =
-    (h.loop-y.invariant.1,
+    (grind (h.loop-y.invariant.1),
      grind,
      grind,
-     h.loop-y.invariant.3,
+     λ k hk. grind (h.loop-y.invariant.3 k hk),
      λ ry hry col hcol. grind (h.loop-y.invariant.4 ry))
 
 pub put_hline_hwc3_exact-loop-x-init {𝓁} : needs.put_hline_hwc3_exact-loop-x-init-goal {𝓁}
 put_hline_hwc3_exact-loop-x-init h =
     (omega,
-     omega,
-     h.args.requires.value.4,
+     grind,
+     h.requires.value.4,
      refl,
      λ px hpx py hpy c hc. grind)
 
@@ -3892,13 +3897,14 @@ put_hline_hwc3_exact-loop-x-preserved h =
      grind length-set,
      refl,
      λ px hpx py hpy c hc.
+         let hxlt : h.loop-x.x < h.args.w = grind in
          let huniq : py * h.args.w + px ≡ h.yu.result * h.args.w + h.loop-x.x → (px ≡ h.loop-x.x) × (py ≡ h.yu.result) =
-             λ heq. unique_pixel h.args.w px py h.loop-x.x h.yu.result hpx omega heq in
+             λ heq. unique_pixel h.args.w px py h.loop-x.x h.yu.result hpx hxlt heq in
          let hcase : ((px ≡ h.loop-x.x) × (py ≡ h.yu.result)) ⊎ (¬ (py * h.args.w + px ≡ h.yu.result * h.args.w + h.loop-x.x)) =
              let hcmp : (py * h.args.w + px ≡ h.yu.result * h.args.w + h.loop-x.x) ⊎ ((py * h.args.w + px < h.yu.result * h.args.w + h.loop-x.x) ⊎ (h.yu.result * h.args.w + h.loop-x.x < py * h.args.w + px)) = omega in
              elim hcmp [
                  inl heq ↦ inl (huniq heq)
-               | inr _ ↦ inr (λ heq. absurd omega)
+               | inr hne ↦ inr (λ heq. absurd (omega (hne, heq)))
              ] in
          elim hcase [
              inl hit ↦ grind (get_or-set_same, get_or-set-ne, length-set, hit)
@@ -3908,15 +3914,43 @@ put_hline_hwc3_exact-loop-x-preserved h =
 pub put_hline_hwc3_exact-returns {𝓁} : needs.put_hline_hwc3_exact-returns-goal {𝓁}
 put_hline_hwc3_exact-returns h =
     (grind,
-     λ px hpx py hpy c hc. grind (h.loop-x.invariant.4 px hpx py hpy c hc))
+     λ px hpx py hpy c hc.
+         let hinv = h.loop-x.invariant.4 px hpx py hpy c hc in
+         let hy : (py ≡ h.yu.result) ⊎ ((py < h.yu.result) ⊎ (h.yu.result < py)) = omega in
+         elim hy [
+             inl eqy ↦
+                 let hlo : (px < h.if-lo_i-lt0.x_start) ⊎ ((h.if-lo_i-lt0.x_start ≤ px × px ≤ h.if-x_end_incl-gew.x_end) ⊎ (h.if-x_end_incl-gew.x_end < px)) = omega in
+                 elim hlo [
+                     inl h1 ↦ grind (hinv, eqy, h1)
+                   | inr r1 ↦ elim r1 [
+                         inl h2 ↦ grind (hinv, eqy, h2)
+                       | inr h3 ↦ grind (hinv, eqy, h3)
+                     ]
+                 ]
+           | inr ney ↦ grind (hinv, ney)
+         ])
+
+pub draw_rect_hwc3-returns-then-by-lt0 {𝓁} : needs.draw_rect_hwc3-returns-then-by-lt0-goal {𝓁}
+draw_rect_hwc3-returns-then-by-lt0 h =
+    (grind,
+     λ px hpx py hpy c hc.
+         elim h.after-if-rx-lt0-2.branch [
+             inl hrx ↦ grind (hrx)
+           | inr hby ↦ grind (hby)
+         ])
 
 pub draw_rect_hwc3-loop-y-init {𝓁} : needs.draw_rect_hwc3-loop-y-init-goal {𝓁}
 draw_rect_hwc3-loop-y-init h =
     (omega,
-     omega,
-     h.args.requires.value.5,
+     grind,
+     h.requires.value.5,
      refl,
-     λ px hpx py hpy c hc. grind)
+     λ px hpx py hpy c hc.
+         let hpy_lt : (py < h.if-ty-lt0.ys) ⊎ (h.if-ty-lt0.ys ≤ py) = omega in
+         elim hpy_lt [
+             inl hlt ↦ grind (hlt)
+           | inr hge ↦ grind (hge)
+         ])
 
 pub draw_rect_hwc3-loop-y-preserved {𝓁} : needs.draw_rect_hwc3-loop-y-preserved-goal {𝓁}
 draw_rect_hwc3-loop-y-preserved h =
@@ -3928,11 +3962,22 @@ draw_rect_hwc3-loop-y-preserved h =
          let prev = h.loop-y.invariant.4 px hpx py hpy c hc in
          let hpy_cases : (py ≡ h.loop-y.y) ⊎ ((py < h.loop-y.y) ⊎ (h.loop-y.y < py)) = omega in
          elim hpy_cases [
-             inl _ ↦ grind (prev)
-           | inr _ ↦ grind (prev)
+             inl heq ↦
+                 let hth : (h.args.thickness ≡ 0) ⊎ (0 < h.args.thickness) = omega in
+                 elim hth [
+                     inl h0 ↦ grind (prev, heq, h0)
+                   | inr hp ↦ grind (prev, heq, hp)
+                 ]
+           | inr hne ↦ grind (prev, hne)
          ])
 
 pub draw_rect_hwc3-returns {𝓁} : needs.draw_rect_hwc3-returns-goal {𝓁}
 draw_rect_hwc3-returns h =
     (grind,
-     λ px hpx py hpy c hc. grind (h.loop-y.invariant.4 px hpx py hpy c hc))
+     λ px hpx py hpy c hc.
+         let hinv = h.loop-y.invariant.4 px hpx py hpy c hc in
+         let hpy_le : (py ≤ h.if-ye_raw-geh.ye) ⊎ (h.if-ye_raw-geh.ye < py) = omega in
+         elim hpy_le [
+             inl hle ↦ grind (hinv, hle)
+           | inr hgt ↦ grind (hinv, hgt)
+         ])
