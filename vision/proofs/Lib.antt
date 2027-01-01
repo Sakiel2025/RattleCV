@@ -3752,7 +3752,9 @@ encode_pnm-loop-i-preserved h =
                    grind only (h.hdr_len.is, h.write_dec_u16-p1.ensures.value.1, h.write_dec_u16-p2.ensures.value.1) in
                let hbyte : pnm_byte h.args.src.now h.args.w h.args.h h.args.channels k ≡ get_or h.args.src.now h.loop-i.i 0 =
                    grind only (eqk, hhdr) in
-               grind only (get_or-set_same, length-set, eqk, h.d_idx.is, h.loop-i.invariant.1, h.prove.1, hbyte, get_elem?-eq-get_or {A = ℕ} _ 0)
+               let hsrc : h.element-src.value ≡ get_or h.args.src.now h.loop-i.i 0 =
+                   grind only (h.element-src.is, h.prove.0, h.total.is, h.requires.5, get_elem?-eq-get_or {A = ℕ} _ 0) in
+               grind only (get_or-set_same, eqk, h.d_idx.is, h.loop-i.invariant.1, h.prove.1, hbyte, hsrc)
          ])
 
 pub encode_pnm-returns {𝓁} : needs.encode_pnm-returns-goal {𝓁}
@@ -3978,12 +3980,12 @@ draw_rect_hwc3-loop-y-preserved h =
          elim hpy_cases [
              inl heq ↦
                  elim h.if-thickness-eq0.branch [
-                     inl ht0 ↦ grind (prev, heq, ht0.put_hline_hwc3_exact.ensures.1 px hpx py hpy c hc)
+                     inl ht0 ↦ grind (prev, heq, ht0.put_hline_hwc3_exact.ensures.value.1 px hpx py hpy c hc)
                    | inr htp ↦ grind (prev, heq, htp)
                  ]
            | inr hne ↦
                  elim h.if-thickness-eq0.branch [
-                     inl ht0 ↦ grind (prev, hne, ht0.put_hline_hwc3_exact.ensures.1 px hpx py hpy c hc)
+                     inl ht0 ↦ grind (prev, hne, ht0.put_hline_hwc3_exact.ensures.value.1 px hpx py hpy c hc)
                    | inr htp ↦ grind (prev, hne, htp)
                  ]
          ])
@@ -3996,5 +3998,8 @@ draw_rect_hwc3-returns h =
          let hpy_le : (py ≤ h.if-ye_raw-h.ye) ⊎ (h.if-ye_raw-h.ye < py) = omega in
          elim hpy_le [
              inl hle ↦ grind (hinv, hle)
-           | inr hgt ↦ grind (hinv, hgt)
+           | inr hgt ↦
+               let hoff : on_rect_pixel h.args.x1 h.args.y1 h.args.x2 h.args.y2 h.args.thickness px py ≡ false =
+                   grind only (hgt, hpy, h.if-ye_raw-h.branch, h.ye_raw.is, h.if-by-lt0.is, h.if-y1-y2-2.branch) in
+               grind only (hinv, hoff, hgt, h.loop-y.invariant.1, h.end-img)
          ])
