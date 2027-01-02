@@ -5133,8 +5133,8 @@ sobel_sep_i32_gray-loop-j-preserved h =
     let hkb = sobel_1d_coeff_bound h.args.ksize h.args.dx h.loop-j.j (omega) in
     let happ = get_or_app_l_z h.borrow.new (drop h.args.ksize (replicate 15 (pos 0))) h.loop-j.j (omega h.sobel_1d_kernel_i32.ensures.value.0) in
     let hkv : h.kv.result ≡ sobel_1d_coeff h.args.ksize h.args.dx h.loop-j.j =
-        grind only (hkx, happ, h.index.ensures.value, h.end-value, h.element-kx_buf.is, h.kv.is,
-                    get_elem?-eq-get_or {A = ℤ} _ (pos 0)) in
+        grind (hkx, happ, h.index.ensures.value, h.end-value,
+               h.ranges-returned-kx_buf.kx_buf-length, get_elem?-eq-get_or {A = ℤ} _ (pos 0)) in
     let hpv1 : neg_ℤ (pos 255) ≤ℤ h.if-sx-w.pv = elim h.if-sx-w.branch [ inl _ ↦ grind | inr _ ↦ grind ] in
     let hpv2 : h.if-sx-w.pv ≤ℤ pos 255 = elim h.if-sx-w.branch [ inl _ ↦ grind | inr _ ↦ grind ] in
     let hkc1 : neg_ℤ (pos 32768) ≤ℤ h.if-kv-gt.kc = grind in
@@ -5190,9 +5190,9 @@ sobel_sep_i32_gray-loop-i-preserved h =
     let hky = h.sobel_1d_kernel_i32-2.ensures.value.1 h.loop-i.i (omega) in
     let hkb = sobel_1d_coeff_bound h.args.ksize h.args.dy h.loop-i.i (omega) in
     let happ = get_or_app_l_z h.borrow-2.new (drop h.args.ksize (replicate 15 (pos 0))) h.loop-i.i (omega h.sobel_1d_kernel_i32-2.ensures.value.0) in
-    let hkv : h.kv-2.result ≡ sobel_1d_coeff h.args.ksize h.args.dy h.loop-i.i =
-        grind only (hky, happ, h.index-2.ensures.value, h.end-value-2, h.element-ky_buf.is, h.kv-2.is,
-                    get_elem?-eq-get_or {A = ℤ} _ (pos 0)) in
+    let hkv : h.kv.result ≡ sobel_1d_coeff h.args.ksize h.args.dy h.loop-i.i =
+        grind (hky, happ, h.index-2.ensures.value, h.end-value-2,
+               h.ranges-returned-ky_buf.ky_buf-length, get_elem?-eq-get_or {A = ℤ} _ (pos 0)) in
     let hsy = h.border_index_ext_nat-sy.ensures.value.1 in
     let htmp = λ (sy : ℕ) (hsy_lt : sy < h.args.h). h.loop-y.invariant.5 h.loop-x2.x2 sy (omega) (omega hsy_lt) in
     let htc1 : neg_ℤ (pos 200000000) ≤ℤ h.if-tv-gt.tc = grind in
@@ -5207,9 +5207,9 @@ sobel_sep_i32_gray-loop-i-preserved h =
                 grind (hsy, ht.0, ht.1, ht.2, get_elem?-eq-get_or {A = ℤ} _ (pos 0))
           | inr _ ↦ grind (hsy)
         ] in
-    let hterm : h.term-2.result ≡ h.if-tv-gt.tc *ℤ sobel_1d_coeff h.args.ksize h.args.dy h.loop-i.i =
+    let hterm : h.term.result ≡ h.if-tv-gt.tc *ℤ sobel_1d_coeff h.args.ksize h.args.dy h.loop-i.i =
         grind (hkv, hkb.0, hkb.1) in
-    let hstep : h.after-if-term-ge-2.acc ≡ h.loop-i.acc +ℤ h.term-2.result =
+    let hstep : h.after-if-term-ge-2.acc ≡ h.loop-i.acc +ℤ h.term.result =
         grind (hm.0, hm.1) in
     (omega,
      grind (h.loop-i.invariant.1, h.loop-i.invariant.2),
