@@ -4513,11 +4513,11 @@ ic_angle_bin16-loop-dx_u-preserved h =
     let hy = ic_m01_row_step h.args.src.now h.args.w h.args.h h.args.cx h.args.cy h.loop-dy_u.dy_u h.loop-dx_u.dx_u in
     (omega, grind, grind, grind, grind,
      elim h.if-dx-le49.branch [
-         inl hin ↦ grind only (hx, h.loop-dx_u.invariant.1, h.loop-dx_u.invariant.2, h.loop-dx_u.invariant.5, h.loop-dy_u.dy_u, h.loop-dy_u.invariant.0, h.loop-dx_u.dx_u, h.loop-dx_u-test.is, h.dy.is, h.dx.is, hin.if-dx-le49.is, hin.sample_clamped_i32-v.ensures.value, hin.clamp_i64_exact-tx.ensures.value, hin.if-m10-gt-m1000000.branch, hin.m10-is, h.dx_u.is)
+         inl hin ↦ grind only (hx, h.loop-dx_u.invariant.1, h.loop-dx_u.invariant.2, h.loop-dx_u.invariant.5, h.loop-dy_u.dy_u, h.loop-dy_u.invariant.0, h.loop-dx_u.dx_u, h.loop-dx_u-test.is, h.dy.is, h.dx.is, hin.if-dx-le49.is, hin.sample_clamped_i32-v.ensures.value, hin.clamp_i64_spec-tx.ensures.value, hin.if-m10-gt-m1000000.branch, hin.m10-is, h.dx_u.is)
        | inr hout ↦ grind only (hx, h.loop-dx_u.invariant.5, h.dy.is, h.dx.is, hout.if-dx-le49.is, hout.m10-is, h.dx_u.is)
      ],
      elim h.if-dx-le49.branch [
-         inl hin ↦ grind only (hy, h.loop-dx_u.invariant.3, h.loop-dx_u.invariant.4, h.loop-dx_u.invariant.6, h.loop-dy_u.dy_u, h.loop-dy_u.invariant.0, h.loop-dx_u.dx_u, h.loop-dx_u-test.is, h.dy.is, h.dx.is, hin.if-dx-le49.is, hin.sample_clamped_i32-v.ensures.value, hin.clamp_i64_exact-ty.ensures.value, hin.if-m01-gt-m1000000.branch, hin.m01-is, h.dx_u.is)
+         inl hin ↦ grind only (hy, h.loop-dx_u.invariant.3, h.loop-dx_u.invariant.4, h.loop-dx_u.invariant.6, h.loop-dy_u.dy_u, h.loop-dy_u.invariant.0, h.loop-dx_u.dx_u, h.loop-dx_u-test.is, h.dy.is, h.dx.is, hin.if-dx-le49.is, hin.sample_clamped_i32-v.ensures.value, hin.clamp_i64_spec-ty.ensures.value, hin.if-m01-gt-m1000000.branch, hin.m01-is, h.dx_u.is)
        | inr hout ↦ grind only (hy, h.loop-dx_u.invariant.6, h.dy.is, h.dx.is, hout.if-dx-le49.is, hout.m01-is, h.dx_u.is)
      ])
 
