@@ -11,6 +11,7 @@ from pathlib import Path
 UNPROVED_GOAL = (
     "prove a part of the goal as a lemma of its own",
     "list a lemma about the terms that it did not look into",
+    "check the values shown by hand",
 )
 
 
