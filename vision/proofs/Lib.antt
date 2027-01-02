@@ -5146,8 +5146,8 @@ sobel_sep_i32_gray-loop-j-preserved h =
         grind (hm.0, hm.1) in
     let hpv_eq : h.if-sx-w.pv ≡ pos (cond (ltb (border_index_nat_spec (h.loop-x.x + h.loop-j.j) (h.args.ksize / 2) h.args.w h.args.border_mode) h.args.w) (get_or h.args.src.now (h.loop-y.y * h.args.w + border_index_nat_spec (h.loop-x.x + h.loop-j.j) (h.args.ksize / 2) h.args.w h.args.border_mode) 0) h.args.border_val) =
         elim h.if-sx-w.branch [
-            inl _ ↦ grind (h.border_index_ext_nat-sx.ensures.value.1, get_elem?-eq-get_or {A = ℕ} _ 0)
-          | inr _ ↦ grind (h.border_index_ext_nat-sx.ensures.value.1)
+            inl hs ↦ grind (hs, h.border_index_ext_nat-sx.ensures.value.1, get_elem?-eq-get_or {A = ℕ} _ 0)
+          | inr hge ↦ grind (hge, h.border_index_ext_nat-sx.ensures.value.1)
         ] in
     (omega,
      grind (h.loop-j.invariant.1, h.loop-j.invariant.2),
@@ -5204,8 +5204,8 @@ sobel_sep_i32_gray-loop-i-preserved h =
         elim h.if-sy-h.branch [
             inl hs ↦
                 let ht = htmp h.border_index_ext_nat-sy.result hs.if-sy-h.is in
-                grind (hsy, ht.0, ht.1, ht.2, get_elem?-eq-get_or {A = ℤ} _ (pos 0))
-          | inr _ ↦ grind (hsy)
+                grind (hs, hsy, ht.0, ht.1, ht.2, get_elem?-eq-get_or {A = ℤ} _ (pos 0))
+          | inr hge ↦ grind (hge, hsy)
         ] in
     let hterm : h.term.result ≡ h.if-tv-gt.tc *ℤ sobel_1d_coeff h.args.ksize h.args.dy h.loop-i.i =
         grind (hkv, hkb.0, hkb.1) in
