@@ -71,21 +71,25 @@ The **76 audited L4 kernel proofs** cover **28.57%** of the 266 non-composite op
 
 | Frozen set | Accepted public contracts | Pending | Remaining |
 |---|---:|---:|---:|
-| Non-composite operators | 76/266 (28.57%) | 0 | 190 |
-| All operators | 122/312 (39.10%) | 0 | 190 |
-| All public symbols | 361/551 (65.52%) | 0 | 190 |
+| Non-composite operators | 0/266 (0.00%) | 76 | 266 |
+| All operators | 46/312 (14.74%) | 76 | 266 |
+| All public symbols | 214/551 (38.84%) | 147 | 337 |
 
 | Contract family | Accepted | Pending |
 |---|---:|---:|
-| Non-composite operators | 76/266 | 0 |
+| Non-composite operators | 0/266 | 76 |
 | Python operators | 46/46 | 0 |
-| Constants | 163/163 | 0 |
+| Constants | 92/163 | 71 |
 | Classes | 33/33 | 0 |
 | GUI | 32/32 | 0 |
 | Debug | 8/8 | 0 |
 | Registry queries | 3/3 | 0 |
 
-Public evidence runs  [53261535010](https://github.com/Sakiel2025/RattleCV/actions/runs/53261535010) (342) · [53267684325](https://github.com/Sakiel2025/RattleCV/actions/runs/53267684325) (3) · [53277383982](https://github.com/Sakiel2025/RattleCV/actions/runs/53277383982) (16)
+Pending includes 13 rechecks after the shared sorting module changed.
+
+`CMP_EQ`, `CMP_GE`, `CMP_GT`, `CMP_LE`, `CMP_LT`, `CMP_NE`, `REDUCE_AVG`, `REDUCE_MAX`, `REDUCE_MIN`, `REDUCE_SUM`, `ROTATE_180`, `ROTATE_90_CLOCKWISE`, `ROTATE_90_COUNTERCLOCKWISE`
+
+Public evidence runs  [53261535010](https://github.com/Sakiel2025/RattleCV/actions/runs/53261535010) (198) · [53277383982](https://github.com/Sakiel2025/RattleCV/actions/runs/53277383982) (16)
 
 <!-- public-coverage:end -->
 

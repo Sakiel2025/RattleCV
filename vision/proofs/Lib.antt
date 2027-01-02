@@ -14,7 +14,7 @@ from std.Logic use inl, inr, ◌⊎◌
 from RattleOwnership.Slice.Masks use select_lanes
 from Rattle.core.specs.Lemmas.Numbers.Simd use get_or-select_lanes, length-select_lanes, get_or-zip_with
 use Rattle.vision.specs as specs
-from Rattle.vision.specs use RoundedPrefix, normalized, FloatPrefix, Pixels, PixelsI32, ElemSpec, SwapRB, HsvSpec, Hwc3Nearest, Hwc4Nearest, sum_prefix, sum_sq_prefix, sum_list, hist_bin_prefix, masked_hist_bin_prefix, masked_cnt_prefix, masked_sum_prefix, masked_sum_sq_prefix, MaskedMinMaxBound, MaskedMinMaxInv, border_const_hwc3, border_ext_pixel, row_sum_prefix, rect_sum, IntegralPrefix, erode_5x5, dilate_5x5, scharr_3x3_i32, row_min5, row_max5, bit_le, count_le9, count_ge9, IsMedian9, Median3x3Pixels, nz_row_xs, nz_row_ys, nz_rows_xs, nz_rows_ys, NonZeroCoords, first_nz_bin, cdf_prefix, eq_lut_val, equalize_hist_spec, RgbToHsvSpec, HsvToRgbSpec, rgb_to_hsv_h, rgb_to_hsv_s, hsv_to_rgb_r, hsv_to_rgb_g, hsv_to_rgb_b, nv12_to_rgb_val, structuring_elem_val, pyr_down_val, weighted_cdf_prefix, otsu_score_at, otsu_best_score, otsu_best_t, popcount_bits, popcount8, hamming_prefix, hamming_dist_256, hamming_best_d, hamming_second_d, hamming_best_idx, match_hamming_idx_at, match_hamming_dist_at, sample_clamped_z, harris_gx, harris_gy, harris_sxx_row, harris_sxx, harris_syy_row, harris_syy, harris_sxy_row, harris_sxy, harris_score_at, exp_neg_q20_spec, gauss_denom, gauss_raw_at, gauss_raw_sum, gauss_safe_sum, gauss_q15_raw_at, gauss_q15_sum, gauss_kernel_q15_at, dec_u16_len, dec_u16_digit, pnm_hdr_len, pnm_byte, u32_le_byte, bmp_row_stride, bmp_hdr_byte, bmp_row_byte, BmpHeaderOk, BmpRowsOk, BmpRowColsOk, z_le_b, z_lt_b, z_min, z_max, z_clamp_16384, hwc3_color, on_hline, on_rect_pixel, u16_le_at, u32_le_at, bmp_dec_off, bmp_dec_w, bmp_dec_top_down, bmp_dec_h, bmp_dec_ok, bmp_dec_pixel, BmpDecRowsOk, BmpDecRowColsOk, BmpDecOk, pnm_is_ws, pnm_skip_ws, pnm_digits_ok, pnm_digits_val, pnm_digits_end, pnm_uint_p0, pnm_uint_ok, pnm_uint_val, pnm_uint_end, pnm_hdr_ch, pnm_hdr_w, pnm_hdr_h, pnm_hdr_off, pnm_hdr_ok, fast9_ring_at, fast9_bright, fast9_dark, fast9_hit, fast9_pixel, on_pixel, on_circle_iter, on_circle_loop, on_circle_pixel, z_clamp, brief_x1, brief_y1, brief_x2, brief_y2, rot_cos_spec, rot_sin_spec, rot_pair_x, rot_pair_y, ic_term_x, ic_term_y, ic_m10_row, ic_m01_row, ic_m10, ic_m01, ic_angle_from_moments, ic_angle_bin16_spec, brief_byte_bits, brief_desc_byte, clamp_nat_z, win_hist_row, win_hist_rect, win_hist_tail, win_hist_count, hist_median_from, median_hist_pixel, f64_zero, Lut3Ch, PixelsHwc3, flip_h_idx, flip_v_idx, rot90_cw_idx, rot90_ccw_idx, rot180_idx, count_nz_prefix, MinMaxBound, PixelsHwc3Val, gaussian_3x3_hwc3, gaussian_3x3_border, absdiff_u8_spec, sat_sub_u8_spec, sat_add_u8_spec, bit_and_u8_spec, bit_or_u8_spec, bit_xor_u8_spec, bit_not_u8_spec, min_u8_spec, max_u8_spec, masked_core_spec, thresh_bin, convert_scale_abs_spec, erode_3x3_hwc3, dilate_3x3_hwc3, RowPrefix, erode_3x3, dilate_3x3, clamp_dec, clamp_inc
+from Rattle.vision.specs use RoundedPrefix, normalized, FloatPrefix, Pixels, PixelsI32, ElemSpec, SwapRB, HsvSpec, Hwc3Nearest, Hwc4Nearest, sum_prefix, sum_sq_prefix, sum_list, hist_bin_prefix, masked_hist_bin_prefix, masked_cnt_prefix, masked_sum_prefix, masked_sum_sq_prefix, MaskedMinMaxBound, MaskedMinMaxInv, border_const_hwc3, border_ext_pixel, row_sum_prefix, rect_sum, IntegralPrefix, erode_5x5, dilate_5x5, scharr_3x3_i32, row_min5, row_max5, bit_le, count_le9, count_ge9, IsMedian9, Median3x3Pixels, nz_row_xs, nz_row_ys, nz_rows_xs, nz_rows_ys, NonZeroCoords, first_nz_bin, cdf_prefix, eq_lut_val, equalize_hist_spec, RgbToHsvSpec, HsvToRgbSpec, rgb_to_hsv_h, rgb_to_hsv_s, hsv_to_rgb_r, hsv_to_rgb_g, hsv_to_rgb_b, nv12_to_rgb_val, structuring_elem_val, pyr_down_val, weighted_cdf_prefix, otsu_score_at, otsu_best_score, otsu_best_t, popcount_bits, popcount8, hamming_prefix, hamming_dist_256, hamming_best_d, hamming_second_d, hamming_best_idx, match_hamming_idx_at, match_hamming_dist_at, sample_clamped_z, harris_gx, harris_gy, harris_sxx_row, harris_sxx, harris_syy_row, harris_syy, harris_sxy_row, harris_sxy, harris_score_at, exp_neg_q20_spec, gauss_denom, gauss_raw_at, gauss_raw_sum, gauss_safe_sum, gauss_q15_raw_at, gauss_q15_sum, gauss_kernel_q15_at, dec_u16_len, dec_u16_digit, pnm_hdr_len, pnm_byte, u32_le_byte, bmp_row_stride, bmp_hdr_byte, bmp_row_byte, BmpHeaderOk, BmpRowsOk, BmpRowColsOk, z_le_b, z_lt_b, z_min, z_max, z_clamp_16384, hwc3_color, on_hline, on_rect_pixel, u16_le_at, u32_le_at, bmp_dec_off, bmp_dec_w, bmp_dec_top_down, bmp_dec_h, bmp_dec_ok, bmp_dec_pixel, BmpDecRowsOk, BmpDecRowColsOk, BmpDecOk, pnm_is_ws, pnm_skip_ws, pnm_digits_ok, pnm_digits_val, pnm_digits_end, pnm_uint_p0, pnm_uint_ok, pnm_uint_val, pnm_uint_end, pnm_hdr_ch, pnm_hdr_w, pnm_hdr_h, pnm_hdr_off, pnm_hdr_ok, fast9_ring_at, fast9_bright, fast9_dark, fast9_hit, fast9_pixel, on_pixel, on_circle_iter, on_circle_loop, on_circle_pixel, z_clamp, brief_x1, brief_y1, brief_x2, brief_y2, rot_cos_spec, rot_sin_spec, rot_pair_x, rot_pair_y, ic_term_x, ic_term_y, ic_m10_row, ic_m01_row, ic_m10, ic_m01, ic_angle_from_moments, ic_angle_bin16_spec, brief_byte_bits, brief_desc_byte, clamp_nat_z, win_hist_row, win_hist_rect, win_hist_tail, win_hist_count, hist_median_from, median_hist_pixel, undistort_q16_x0, undistort_q16_step_x, undistort_q16_step_y, undistort_q16_iter, undistort_q16_ux, undistort_q16_uy, bm_pixel_diff, bm_sad_row, bm_sad_block, bm_sad_full, bm_best_row, bm_best_search, bm_pt_res, pow2_nat, sobel_1d_step_val, sobel_1d_state, sobel_1d_coeff, sobel_horiz_sum, sobel_horiz_val, sobel_vert_sum, sobel_sep_pixel, border_index_nat_spec, f64_zero, Lut3Ch, PixelsHwc3, flip_h_idx, flip_v_idx, rot90_cw_idx, rot90_ccw_idx, rot180_idx, count_nz_prefix, MinMaxBound, PixelsHwc3Val, gaussian_3x3_hwc3, gaussian_3x3_border, absdiff_u8_spec, sat_sub_u8_spec, sat_add_u8_spec, bit_and_u8_spec, bit_or_u8_spec, bit_xor_u8_spec, bit_not_u8_spec, min_u8_spec, max_u8_spec, masked_core_spec, thresh_bin, convert_scale_abs_spec, erode_3x3_hwc3, dilate_3x3_hwc3, RowPrefix, erode_3x3, dilate_3x3, clamp_dec, clamp_inc
 from RattleIntegers.Integer use ℤ, pos, neg_ℤ, positive_part, ◌≤ℤ◌, ◌+ℤ◌, ◌-ℤ◌, ◌*ℤ◌
 from RattleIeee.Float use Float
 
@@ -4876,3 +4876,271 @@ pub median_blur_hist_gray-returns {𝓁} : needs.median_blur_hist_gray-returns-g
 median_blur_hist_gray-returns h =
     (grind (h.loop-y.invariant.1, h.loop-y.invariant.2),
      λ px py hpx hlt. grind (h.loop-y.invariant.2, h.loop-y.invariant.3 px py hpx))
+
+-- ============================================================
+-- Batch 27: undistort_point_q16, optical_flow_bm_gray, sobel_1d_kernel_i32 + sobel_sep_i32_gray
+-- ============================================================
+
+pub undistort_point_q16-loop-it-enters {𝓁} : needs.undistort_point_q16-loop-it-enters-goal {𝓁}
+    unfolding undistort_q16_iter
+undistort_point_q16-loop-it-enters h = (omega, grind, grind)
+
+pub undistort_point_q16-loop-it-preserved {𝓁} : needs.undistort_point_q16-loop-it-preserved-goal {𝓁}
+    unfolding undistort_q16_iter
+undistort_point_q16-loop-it-preserved h =
+    (omega,
+     grind (h.loop-it.invariant.1, h.loop-it.invariant.2),
+     grind (h.loop-it.invariant.1, h.loop-it.invariant.2))
+
+pub undistort_point_q16-returns {𝓁} : needs.undistort_point_q16-returns-goal {𝓁}
+undistort_point_q16-returns h =
+    (grind (h.loop-it.invariant.1),
+     grind (h.loop-it.invariant.2))
+
+pub optical_flow_bm_gray-loop-wx_u-enters {𝓁} : needs.optical_flow_bm_gray-loop-wx_u-enters-goal {𝓁}
+    unfolding bm_sad_row
+optical_flow_bm_gray-loop-wx_u-enters h =
+    (omega, grind (h.loop-wy_u.invariant.1), grind (h.loop-wy_u.invariant.2))
+
+pub optical_flow_bm_gray-loop-wx_u-preserved {𝓁} : needs.optical_flow_bm_gray-loop-wx_u-preserved-goal {𝓁}
+    unfolding bm_sad_row
+optical_flow_bm_gray-loop-wx_u-preserved h =
+    (omega,
+     grind (h.loop-wx_u.invariant.1, h.loop-wy_u.invariant.0),
+     grind (h.loop-wx_u.invariant.1, h.loop-wx_u.invariant.2, h.loop-wy_u.invariant.0))
+
+pub optical_flow_bm_gray-loop-wy_u-enters {𝓁} : needs.optical_flow_bm_gray-loop-wy_u-enters-goal {𝓁}
+    unfolding bm_sad_block
+optical_flow_bm_gray-loop-wy_u-enters h = (omega, omega, grind)
+
+pub optical_flow_bm_gray-loop-wy_u-preserved {𝓁} : needs.optical_flow_bm_gray-loop-wy_u-preserved-goal {𝓁}
+    unfolding bm_sad_block
+optical_flow_bm_gray-loop-wy_u-preserved h =
+    (omega,
+     grind (h.loop-wx_u.invariant.1),
+     grind (h.loop-wx_u.invariant.2))
+
+pub optical_flow_bm_gray-loop-sdx_u-enters {𝓁} : needs.optical_flow_bm_gray-loop-sdx_u-enters-goal {𝓁}
+    unfolding bm_best_row
+optical_flow_bm_gray-loop-sdx_u-enters h =
+    (omega,
+     (grind (h.loop-sdy_u.invariant.1),
+      grind (h.loop-sdy_u.invariant.2),
+      grind (h.loop-sdy_u.invariant.3)))
+
+pub optical_flow_bm_gray-loop-sdx_u-preserved {𝓁} : needs.optical_flow_bm_gray-loop-sdx_u-preserved-goal {𝓁}
+    unfolding bm_best_row
+optical_flow_bm_gray-loop-sdx_u-preserved h =
+    (omega,
+     (grind (h.loop-wy_u.invariant.2, h.loop-sdx_u.invariant.1.0, h.loop-sdx_u.invariant.1.1, h.loop-sdx_u.invariant.1.2),
+      grind (h.loop-wy_u.invariant.2, h.loop-sdx_u.invariant.1.0, h.loop-sdx_u.invariant.1.1, h.loop-sdx_u.invariant.1.2),
+      grind (h.loop-wy_u.invariant.2, h.loop-sdx_u.invariant.1.0, h.loop-sdx_u.invariant.1.1, h.loop-sdx_u.invariant.1.2)))
+
+pub optical_flow_bm_gray-loop-sdy_u-enters {𝓁} : needs.optical_flow_bm_gray-loop-sdy_u-enters-goal {𝓁}
+    unfolding bm_best_search
+optical_flow_bm_gray-loop-sdy_u-enters h = (omega, grind, grind, grind)
+
+pub optical_flow_bm_gray-loop-sdy_u-preserved {𝓁} : needs.optical_flow_bm_gray-loop-sdy_u-preserved-goal {𝓁}
+    unfolding bm_best_search
+optical_flow_bm_gray-loop-sdy_u-preserved h =
+    (omega,
+     grind (h.loop-sdx_u.invariant.1.0),
+     grind (h.loop-sdx_u.invariant.1.1),
+     grind (h.loop-sdx_u.invariant.1.2))
+
+pub optical_flow_bm_gray-loop-k-preserved {𝓁} : needs.optical_flow_bm_gray-loop-k-preserved-goal {𝓁}
+optical_flow_bm_gray-loop-k-preserved h =
+    (omega,
+     grind (h.loop-k.invariant.1),
+     grind (h.loop-k.invariant.2),
+     grind (h.loop-k.invariant.3),
+     grind (h.loop-k.invariant.4),
+     grind (h.loop-k.invariant.5),
+     grind (h.loop-k.invariant.6),
+     λ i hi.
+         (grind (h.loop-k.invariant.7 i, h.loop-sdy_u.invariant.2, get_or-set_same, get_or-set-ne),
+          grind (h.loop-k.invariant.7 i, h.loop-sdy_u.invariant.3, get_or-set_same, get_or-set-ne),
+          grind (h.loop-k.invariant.7 i, h.loop-sdy_u.invariant.1, get_or-set_same, get_or-set-ne)))
+
+pub optical_flow_bm_gray-returns {𝓁} : needs.optical_flow_bm_gray-returns-goal {𝓁}
+optical_flow_bm_gray-returns h =
+    (grind (h.loop-k.invariant.1, h.loop-k.invariant.2),
+     grind (h.loop-k.invariant.3, h.loop-k.invariant.4),
+     grind (h.loop-k.invariant.5, h.loop-k.invariant.6),
+     λ k hk. grind (h.loop-k.invariant.2, h.loop-k.invariant.4, h.loop-k.invariant.6, h.loop-k.invariant.7 k))
+
+pow2_nat_mono : (a b : ℕ) → a ≤ b → pow2_nat a ≤ pow2_nat b
+    unfolding pow2_nat
+pow2_nat_mono zero zero _ = omega
+pow2_nat_mono (suc _) zero h = absurd (omega h)
+pow2_nat_mono zero (suc b) _ =
+    let ih = pow2_nat_mono zero b omega in
+    omega ih
+pow2_nat_mono (suc a) (suc b) h =
+    let ih = pow2_nat_mono a b (omega h) in
+    omega ih
+
+pow2_nat_14 : pow2_nat 14 ≡ 16384
+    unfolding pow2_nat
+pow2_nat_14 = refl
+
+sobel_1d_state_zero_above : (ksize order s j : ℕ) → s < j → sobel_1d_state ksize order s j ≡ pos 0
+    unfolding sobel_1d_state
+sobel_1d_state_zero_above _ _ zero j hj = grind
+sobel_1d_state_zero_above ksize order (suc s) j hj =
+    let h1 = sobel_1d_state_zero_above ksize order s (j - 1) (omega hj) in
+    let h2 = sobel_1d_state_zero_above ksize order s j (omega hj) in
+    grind (h1, h2)
+
+sobel_1d_state_bound : (ksize order s j : ℕ) →
+    (neg_ℤ (pos (pow2_nat s)) ≤ℤ sobel_1d_state ksize order s j)
+    × (sobel_1d_state ksize order s j ≤ℤ pos (pow2_nat s))
+    unfolding sobel_1d_state, pow2_nat
+sobel_1d_state_bound _ _ zero j = (grind, grind)
+sobel_1d_state_bound ksize order (suc s) zero =
+    let h0 = sobel_1d_state_bound ksize order s zero in
+    (grind (h0.0, h0.1), grind (h0.0, h0.1))
+sobel_1d_state_bound ksize order (suc s) (suc j) =
+    let hp = sobel_1d_state_bound ksize order s j in
+    let hc = sobel_1d_state_bound ksize order s (suc j) in
+    (grind (hp.0, hp.1, hc.0, hc.1), grind (hp.0, hp.1, hc.0, hc.1))
+
+sobel_1d_coeff_bound : (ksize order j : ℕ) → ksize ≤ 15 →
+    (neg_ℤ (pos 16384) ≤ℤ sobel_1d_coeff ksize order j)
+    × (sobel_1d_coeff ksize order j ≤ℤ pos 16384)
+sobel_1d_coeff_bound ksize order j hk =
+    let hb = sobel_1d_state_bound ksize order (ksize - 1) j in
+    let hm = pow2_nat_mono (ksize - 1) 14 (omega hk) in
+    (grind (hb.0, hm, pow2_nat_14), grind (hb.1, hm, pow2_nat_14))
+
+pub sobel_1d_kernel_i32-loop-i-preserved {𝓁} : needs.sobel_1d_kernel_i32-loop-i-preserved-goal {𝓁}
+sobel_1d_kernel_i32-loop-i-preserved h =
+    (omega,
+     grind (h.loop-i.invariant.1),
+     grind (h.loop-i.invariant.2),
+     λ k hk. grind (h.loop-i.invariant.3 k, get_or-set_same, get_or-set-ne))
+
+pub sobel_1d_kernel_i32-loop-step-enters {𝓁} : needs.sobel_1d_kernel_i32-loop-step-enters-goal {𝓁}
+    unfolding sobel_1d_state
+sobel_1d_kernel_i32-loop-step-enters h =
+    (omega,
+     grind (h.loop-i.invariant.1),
+     grind (h.loop-i.invariant.2),
+     λ k hk. grind (h.loop-i.invariant.3 k, get_or-set_same, get_or-set-ne))
+
+pub sobel_1d_kernel_i32-loop-j-enters {𝓁} : needs.sobel_1d_kernel_i32-loop-j-enters-goal {𝓁}
+sobel_1d_kernel_i32-loop-j-enters h =
+    (omega,
+     h.loop-step.invariant.1,
+     h.loop-step.invariant.2,
+     λ k hk.
+         let hz1 = sobel_1d_state_zero_above h.args.ksize h.args.order h.loop-step.step k in
+         let hz2 = sobel_1d_state_zero_above h.args.ksize h.args.order (h.loop-step.step + 1) k in
+         grind (h.loop-step.invariant.3 k hk, hz1, hz2))
+
+pub sobel_1d_kernel_i32-loop-j-preserved {𝓁} : needs.sobel_1d_kernel_i32-loop-j-preserved-goal {𝓁}
+    unfolding sobel_1d_state
+sobel_1d_kernel_i32-loop-j-preserved h =
+    (omega,
+     grind (h.loop-j.invariant.1),
+     grind (h.loop-j.invariant.2),
+     λ k hk.
+         let hcur = h.loop-j.invariant.3 h.loop-j.j (omega) in
+         let hprev = h.loop-j.invariant.3 (h.loop-j.j - 1) (omega) in
+         let hbcur = sobel_1d_state_bound h.args.ksize h.args.order h.loop-step.step h.loop-j.j in
+         let hbprev = sobel_1d_state_bound h.args.ksize h.args.order h.loop-step.step (h.loop-j.j - 1) in
+         let hm = pow2_nat_mono h.loop-step.step 14 (omega) in
+         grind (h.loop-j.invariant.3 k hk, hcur, hprev, hbcur.0, hbcur.1, hbprev.0, hbprev.1, hm, pow2_nat_14, get_or-set_same, get_or-set-ne))
+
+pub sobel_1d_kernel_i32-loop-step-preserved {𝓁} : needs.sobel_1d_kernel_i32-loop-step-preserved-goal {𝓁}
+    unfolding sobel_1d_state
+sobel_1d_kernel_i32-loop-step-preserved h =
+    (omega,
+     grind (h.loop-j.invariant.1),
+     grind (h.loop-j.invariant.2),
+     λ k hk.
+         let h0 = h.loop-j.invariant.3 0 (omega) in
+         let hb0 = sobel_1d_state_bound h.args.ksize h.args.order h.loop-step.step 0 in
+         let hm = pow2_nat_mono h.loop-step.step 14 (omega) in
+         grind (h.loop-j.invariant.3 k hk, h0, hb0.0, hb0.1, hm, pow2_nat_14, get_or-set_same, get_or-set-ne))
+
+pub sobel_1d_kernel_i32-returns {𝓁} : needs.sobel_1d_kernel_i32-returns-goal {𝓁}
+sobel_1d_kernel_i32-returns h =
+    (grind (h.loop-step.invariant.1, h.loop-step.invariant.2),
+     λ j hj. grind (h.loop-step.invariant.2, h.loop-step.invariant.3 j hj))
+
+pub sobel_sep_i32_gray-loop-j-enters {𝓁} : needs.sobel_sep_i32_gray-loop-j-enters-goal {𝓁}
+    unfolding sobel_horiz_sum
+sobel_sep_i32_gray-loop-j-enters h = (omega, grind, grind, grind)
+
+pub sobel_sep_i32_gray-loop-j-preserved {𝓁} : needs.sobel_sep_i32_gray-loop-j-preserved-goal {𝓁}
+    unfolding sobel_horiz_sum
+sobel_sep_i32_gray-loop-j-preserved h =
+    let hkx = h.sobel_1d_kernel_i32.ensures.1 h.loop-j.j (omega) in
+    let hkb = sobel_1d_coeff_bound h.args.ksize h.args.dx h.loop-j.j (omega) in
+    (omega,
+     grind (h.loop-j.invariant.1, h.loop-j.invariant.2),
+     grind (h.loop-j.invariant.1, h.loop-j.invariant.2),
+     grind (h.loop-j.invariant.3, hkx, hkb.0, hkb.1))
+
+pub sobel_sep_i32_gray-loop-x-preserved {𝓁} : needs.sobel_sep_i32_gray-loop-x-preserved-goal {𝓁}
+sobel_sep_i32_gray-loop-x-preserved h =
+    (omega,
+     grind (h.loop-x.invariant.1),
+     grind (h.loop-x.invariant.2),
+     h.loop-x.invariant.3,
+     h.loop-x.invariant.4,
+     λ px py hpx hlt.
+         (grind (h.loop-x.invariant.5 px py hpx, h.loop-j.invariant.1, h.loop-j.invariant.2, h.loop-j.invariant.3, get_or-set_same, get_or-set-ne),
+          grind (h.loop-x.invariant.5 px py hpx, get_or-set_same, get_or-set-ne),
+          grind (h.loop-x.invariant.5 px py hpx, get_or-set_same, get_or-set-ne)))
+
+pub sobel_sep_i32_gray-loop-y-preserved {𝓁} : needs.sobel_sep_i32_gray-loop-y-preserved-goal {𝓁}
+sobel_sep_i32_gray-loop-y-preserved h =
+    (omega,
+     h.loop-x.invariant.1,
+     h.loop-x.invariant.2,
+     h.loop-x.invariant.3,
+     h.loop-x.invariant.4,
+     λ px py hpx hlt. h.loop-x.invariant.5 px py hpx (grind))
+
+pub sobel_sep_i32_gray-loop-i-enters {𝓁} : needs.sobel_sep_i32_gray-loop-i-enters-goal {𝓁}
+    unfolding sobel_vert_sum
+sobel_sep_i32_gray-loop-i-enters h = (omega, grind, grind, grind)
+
+pub sobel_sep_i32_gray-loop-i-preserved {𝓁} : needs.sobel_sep_i32_gray-loop-i-preserved-goal {𝓁}
+    unfolding sobel_vert_sum
+sobel_sep_i32_gray-loop-i-preserved h =
+    let hky = h.sobel_1d_kernel_i32-2.ensures.1 h.loop-i.i (omega) in
+    let hkb = sobel_1d_coeff_bound h.args.ksize h.args.dy h.loop-i.i (omega) in
+    let hsy = h.border_index_ext_nat-sy.ensures.1 in
+    let htmp = λ sy (hsy_lt : sy < h.args.h). h.loop-y.invariant.5 h.loop-x2.x2 sy (omega) hsy_lt in
+    (omega,
+     grind (h.loop-i.invariant.1, h.loop-i.invariant.2),
+     grind (h.loop-i.invariant.1, h.loop-i.invariant.2),
+     grind (h.loop-i.invariant.3, hky, hkb.0, hkb.1, hsy, htmp))
+
+pub sobel_sep_i32_gray-loop-x2-preserved {𝓁} : needs.sobel_sep_i32_gray-loop-x2-preserved-goal {𝓁}
+sobel_sep_i32_gray-loop-x2-preserved h =
+    (omega,
+     h.loop-x2.invariant.1,
+     h.loop-x2.invariant.2,
+     grind (h.loop-x2.invariant.3),
+     grind (h.loop-x2.invariant.4),
+     λ px py hpx hlt.
+         grind (h.loop-x2.invariant.5 px py hpx, h.loop-i.invariant.3, get_or-set_same, get_or-set-ne))
+
+pub sobel_sep_i32_gray-loop-y2-preserved {𝓁} : needs.sobel_sep_i32_gray-loop-y2-preserved-goal {𝓁}
+sobel_sep_i32_gray-loop-y2-preserved h =
+    (omega,
+     h.loop-x2.invariant.1,
+     h.loop-x2.invariant.2,
+     h.loop-x2.invariant.3,
+     h.loop-x2.invariant.4,
+     λ px py hpx hlt. h.loop-x2.invariant.5 px py hpx (grind))
+
+pub sobel_sep_i32_gray-returns {𝓁} : needs.sobel_sep_i32_gray-returns-goal {𝓁}
+sobel_sep_i32_gray-returns h =
+    (grind (h.loop-y2.invariant.1, h.loop-y2.invariant.2),
+     grind (h.loop-y2.invariant.3, h.loop-y2.invariant.4),
+     λ px py hpx hpy. grind (h.loop-y2.invariant.4, h.loop-y2.invariant.5 px py hpx hpy))

@@ -1825,3 +1825,151 @@ hist_median_from hfn half acc b (suc rem) =
 abbrev pub median_hist_pixel : List ℕ → ℕ → ℕ → ℕ → ℕ → ℕ → ℕ
 median_hist_pixel src w h ksize x y =
     hist_median_from (win_hist_count src w h x y ksize) ((ksize * ksize) / 2) 0 0 256
+
+-- Q16 iterative sparse point undistortion (5-step Brown-Conrady inverse model, op 54).
+abbrev pub undistort_q16_x0 : ℤ → ℤ → ℤ → ℤ
+undistort_q16_x0 px cx fx =
+    z_clamp (((px -ℤ cx) *ℤ pos 65536) /ℤ fx) (neg_ℤ (pos 1048576)) (pos 1048576)
+
+abbrev pub undistort_q16_step_x : ℤ → ℤ → ℤ → ℤ → ℤ → ℤ → ℤ → ℤ → ℤ → ℤ
+undistort_q16_step_x x0 _ k1 k2 p1 p2 k3 x y =
+    let xc = z_clamp x (neg_ℤ (pos 1048576)) (pos 1048576) in
+    let yc = z_clamp y (neg_ℤ (pos 1048576)) (pos 1048576) in
+    let x2 = z_clamp ((xc *ℤ xc) /ℤ pos 65536) (pos 0) (pos 33554432) in
+    let y2 = z_clamp ((yc *ℤ yc) /ℤ pos 65536) (pos 0) (pos 33554432) in
+    let xy = z_clamp ((xc *ℤ yc) /ℤ pos 65536) (neg_ℤ (pos 33554432)) (pos 33554432) in
+    let r2 = z_clamp (x2 +ℤ y2) (pos 0) (pos 33554432) in
+    let r4 = z_clamp ((r2 *ℤ r2) /ℤ pos 65536) (pos 0) (pos 1000000000000) in
+    let r6 = z_clamp ((r4 *ℤ r2) /ℤ pos 65536) (pos 0) (pos 1000000000000) in
+    let ic = z_clamp
+        (pos 65536 +ℤ ((k1 *ℤ r2) /ℤ pos 65536) +ℤ ((k2 *ℤ r4) /ℤ pos 65536) +ℤ ((k3 *ℤ r6) /ℤ pos 65536))
+        (pos 1024) (pos 1000000000) in
+    let dx = (((pos 2 *ℤ p1) *ℤ xy) /ℤ pos 65536) +ℤ ((p2 *ℤ (r2 +ℤ (pos 2 *ℤ x2))) /ℤ pos 65536) in
+    let nx = z_clamp (x0 -ℤ dx) (neg_ℤ (pos 1000000000)) (pos 1000000000) in
+    z_clamp ((nx *ℤ pos 65536) /ℤ ic) (neg_ℤ (pos 1048576)) (pos 1048576)
+
+abbrev pub undistort_q16_step_y : ℤ → ℤ → ℤ → ℤ → ℤ → ℤ → ℤ → ℤ → ℤ → ℤ
+undistort_q16_step_y _ y0 k1 k2 p1 p2 k3 x y =
+    let xc = z_clamp x (neg_ℤ (pos 1048576)) (pos 1048576) in
+    let yc = z_clamp y (neg_ℤ (pos 1048576)) (pos 1048576) in
+    let x2 = z_clamp ((xc *ℤ xc) /ℤ pos 65536) (pos 0) (pos 33554432) in
+    let y2 = z_clamp ((yc *ℤ yc) /ℤ pos 65536) (pos 0) (pos 33554432) in
+    let xy = z_clamp ((xc *ℤ yc) /ℤ pos 65536) (neg_ℤ (pos 33554432)) (pos 33554432) in
+    let r2 = z_clamp (x2 +ℤ y2) (pos 0) (pos 33554432) in
+    let r4 = z_clamp ((r2 *ℤ r2) /ℤ pos 65536) (pos 0) (pos 1000000000000) in
+    let r6 = z_clamp ((r4 *ℤ r2) /ℤ pos 65536) (pos 0) (pos 1000000000000) in
+    let ic = z_clamp
+        (pos 65536 +ℤ ((k1 *ℤ r2) /ℤ pos 65536) +ℤ ((k2 *ℤ r4) /ℤ pos 65536) +ℤ ((k3 *ℤ r6) /ℤ pos 65536))
+        (pos 1024) (pos 1000000000) in
+    let dy = ((p1 *ℤ (r2 +ℤ (pos 2 *ℤ y2))) /ℤ pos 65536) +ℤ (((pos 2 *ℤ p2) *ℤ xy) /ℤ pos 65536) in
+    let ny = z_clamp (y0 -ℤ dy) (neg_ℤ (pos 1000000000)) (pos 1000000000) in
+    z_clamp ((ny *ℤ pos 65536) /ℤ ic) (neg_ℤ (pos 1048576)) (pos 1048576)
+
+unfoldable pub undistort_q16_iter : ℤ → ℤ → ℤ → ℤ → ℤ → ℤ → ℤ → ℕ → (ℤ × ℤ)
+undistort_q16_iter x0 y0 _ _ _ _ _ zero = (x0, y0)
+undistort_q16_iter x0 y0 k1 k2 p1 p2 k3 (suc n) =
+    let prev = undistort_q16_iter x0 y0 k1 k2 p1 p2 k3 n in
+    (undistort_q16_step_x x0 y0 k1 k2 p1 p2 k3 prev.0 prev.1,
+     undistort_q16_step_y x0 y0 k1 k2 p1 p2 k3 prev.0 prev.1)
+
+abbrev pub undistort_q16_ux : ℤ → ℤ → ℤ → ℤ → ℤ → ℤ → ℤ → ℤ → ℤ → ℤ → ℤ → ℤ
+undistort_q16_ux px py fx fy cx cy k1 k2 p1 p2 k3 =
+    let x0 = undistort_q16_x0 px cx fx in
+    let y0 = undistort_q16_x0 py cy fy in
+    let xf = z_clamp (undistort_q16_iter x0 y0 k1 k2 p1 p2 k3 5).0 (neg_ℤ (pos 1048576)) (pos 1048576) in
+    z_clamp (((xf *ℤ fx) /ℤ pos 65536) +ℤ cx) (neg_ℤ (pos 2147483648)) (pos 2147483647)
+
+abbrev pub undistort_q16_uy : ℤ → ℤ → ℤ → ℤ → ℤ → ℤ → ℤ → ℤ → ℤ → ℤ → ℤ → ℤ
+undistort_q16_uy px py fx fy cx cy k1 k2 p1 p2 k3 =
+    let x0 = undistort_q16_x0 px cx fx in
+    let y0 = undistort_q16_x0 py cy fy in
+    let yf = z_clamp (undistort_q16_iter x0 y0 k1 k2 p1 p2 k3 5).1 (neg_ℤ (pos 1048576)) (pos 1048576) in
+    z_clamp (((yf *ℤ fy) /ℤ pos 65536) +ℤ cy) (neg_ℤ (pos 2147483648)) (pos 2147483647)
+
+-- Exact L1 SAD block-matching optical flow specification (op 63).
+abbrev pub bm_pixel_diff : List ℕ → List ℕ → ℕ → ℕ → ℤ → ℤ → ℤ → ℤ → ℤ → ℤ → ℕ
+bm_pixel_diff prev curr w h px py sdx sdy wx wy =
+    let p = sample_clamped_z prev w h (px +ℤ wx) (py +ℤ wy) in
+    let c = sample_clamped_z curr w h ((px +ℤ wx) +ℤ sdx) ((py +ℤ wy) +ℤ sdy) in
+    cond (leb c p) (p - c) (c - p)
+
+unfoldable pub bm_sad_row : List ℕ → List ℕ → ℕ → ℕ → ℤ → ℤ → ℤ → ℤ → ℕ → ℕ → ℕ → ℕ
+bm_sad_row _ _ _ _ _ _ _ _ _ _ zero = 0
+bm_sad_row prev curr w h px py sdx sdy win_r wy_u (suc n) =
+    bm_sad_row prev curr w h px py sdx sdy win_r wy_u n
+    + bm_pixel_diff prev curr w h px py sdx sdy (pos n -ℤ pos win_r) (pos wy_u -ℤ pos win_r)
+
+unfoldable pub bm_sad_block : List ℕ → List ℕ → ℕ → ℕ → ℤ → ℤ → ℤ → ℤ → ℕ → ℕ → ℕ
+bm_sad_block _ _ _ _ _ _ _ _ _ zero = 0
+bm_sad_block prev curr w h px py sdx sdy win_r (suc rows) =
+    bm_sad_block prev curr w h px py sdx sdy win_r rows
+    + bm_sad_row prev curr w h px py sdx sdy win_r rows (2 * win_r + 1)
+
+abbrev pub bm_sad_full : List ℕ → List ℕ → ℕ → ℕ → ℤ → ℤ → ℤ → ℤ → ℕ → ℕ
+bm_sad_full prev curr w h px py sdx sdy win_r =
+    bm_sad_block prev curr w h px py sdx sdy win_r (2 * win_r + 1)
+
+unfoldable pub bm_best_row : List ℕ → List ℕ → ℕ → ℕ → ℤ → ℤ → ℕ → ℕ → ℕ → ℕ → ℕ → ℤ → ℤ → (ℕ × (ℤ × ℤ))
+bm_best_row _ _ _ _ _ _ _ _ _ zero init_sad init_dx init_dy = (init_sad, (init_dx, init_dy))
+bm_best_row prev curr w h px py win_r max_disp sdy_u (suc n) init_sad init_dx init_dy =
+    let cur = bm_best_row prev curr w h px py win_r max_disp sdy_u n init_sad init_dx init_dy in
+    let sdx = pos n -ℤ pos max_disp in
+    let sdy = pos sdy_u -ℤ pos max_disp in
+    let s = bm_sad_full prev curr w h px py sdx sdy win_r in
+    cond (ltb s cur.0) (s, (sdx, sdy)) cur
+
+unfoldable pub bm_best_search : List ℕ → List ℕ → ℕ → ℕ → ℤ → ℤ → ℕ → ℕ → ℕ → (ℕ × (ℤ × ℤ))
+bm_best_search _ _ _ _ _ _ _ _ zero = (4294967295, (pos 0, pos 0))
+bm_best_search prev curr w h px py win_r max_disp (suc rows) =
+    let cur = bm_best_search prev curr w h px py win_r max_disp rows in
+    bm_best_row prev curr w h px py win_r max_disp rows (2 * max_disp + 1) cur.0 cur.1.0 cur.1.1
+
+abbrev pub bm_pt_res : List ℕ → List ℕ → ℕ → ℕ → List ℕ → ℕ → ℕ → ℕ → (ℕ × (ℤ × ℤ))
+bm_pt_res prev curr w h pts win_r max_disp k =
+    let rx = get_or pts (k * 2) 0 in
+    let ry = get_or pts (k * 2 + 1) 0 in
+    let px = pos (cond (ltb rx w) rx (w - 1)) in
+    let py = pos (cond (ltb ry h) ry (h - 1)) in
+    bm_best_search prev curr w h px py win_r max_disp (2 * max_disp + 1)
+
+-- Exact 1D Sobel binomial/difference kernel and arbitrary-order separable Sobel (op 96).
+unfoldable pub pow2_nat : ℕ → ℕ
+pow2_nat zero = 1
+pow2_nat (suc n) = 2 * pow2_nat n
+
+abbrev pub sobel_1d_step_val : (ℕ → ℤ) → Bool → ℕ → ℤ
+sobel_1d_step_val prev_fn is_smooth j =
+    cond (eqb j 0)
+        (cond is_smooth (prev_fn 0) (pos 0 -ℤ prev_fn 0))
+        (cond is_smooth (prev_fn (j - 1) +ℤ prev_fn j) (prev_fn (j - 1) -ℤ prev_fn j))
+
+unfoldable pub sobel_1d_state : ℕ → ℕ → ℕ → ℕ → ℤ
+sobel_1d_state _ _ zero j = cond (eqb j 0) (pos 1) (pos 0)
+sobel_1d_state ksize order (suc s) j =
+    let smooth_steps = (ksize - 1) - order in
+    sobel_1d_step_val (sobel_1d_state ksize order s) (ltb s smooth_steps) j
+
+abbrev pub sobel_1d_coeff : ℕ → ℕ → ℕ → ℤ
+sobel_1d_coeff ksize order j = sobel_1d_state ksize order (ksize - 1) j
+
+unfoldable pub sobel_horiz_sum : List ℕ → ℕ → ℕ → ℕ → ℕ → ℕ → ℕ → ℕ → ℕ → ℕ → ℤ
+sobel_horiz_sum _ _ _ _ _ _ _ _ _ zero = pos 0
+sobel_horiz_sum src w h dx ksize bt bv x y (suc j) =
+    let sx = border_index_nat_spec (x + j) (ksize / 2) w bt in
+    let pv = pos (cond (ltb sx w) (get_or src (y * w + sx) 0) bv) in
+    sobel_horiz_sum src w h dx ksize bt bv x y j +ℤ (pv *ℤ sobel_1d_coeff ksize dx j)
+
+abbrev pub sobel_horiz_val : List ℕ → ℕ → ℕ → ℕ → ℕ → ℕ → ℕ → ℕ → ℕ → ℤ
+sobel_horiz_val src w h dx ksize bt bv x y =
+    sobel_horiz_sum src w h dx ksize bt bv x y ksize
+
+unfoldable pub sobel_vert_sum : List ℕ → ℕ → ℕ → ℕ → ℕ → ℕ → ℕ → ℕ → ℕ → ℕ → ℕ → ℤ
+sobel_vert_sum _ _ _ _ _ _ _ _ _ _ zero = pos 0
+sobel_vert_sum src w h dx dy ksize bt bv x y (suc i) =
+    let sy = border_index_nat_spec (y + i) (ksize / 2) h bt in
+    let tv = cond (ltb sy h) (sobel_horiz_val src w h dx ksize bt bv x sy) (pos bv) in
+    sobel_vert_sum src w h dx dy ksize bt bv x y i +ℤ (tv *ℤ sobel_1d_coeff ksize dy i)
+
+abbrev pub sobel_sep_pixel : List ℕ → ℕ → ℕ → ℕ → ℕ → ℕ → ℕ → ℕ → ℕ → ℕ → ℤ
+sobel_sep_pixel src w h dx dy ksize bt bv x y =
+    z_clamp (sobel_vert_sum src w h dx dy ksize bt bv x y ksize) (neg_ℤ (pos 2147483647)) (pos 2147483647)

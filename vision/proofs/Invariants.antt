@@ -9,7 +9,7 @@ from std.List use ◌++◌
 from native.List use length, get_or
 from std.Path use ◌≡◌
 from Prim.Native.Nat use ◌+◌
-from Rattle.vision.specs use blend_sample, RoundedPrefix, arith_sample, FloatPrefix, extremum_sample, patched_sample, Pixels, PixelsI32, ElemSpec, SwapRB, HsvSpec, Hwc3Nearest, Hwc4Nearest, sum_list, sum_prefix, sum_sq_prefix, hist_bin_prefix, masked_hist_bin_prefix, masked_cnt_prefix, masked_sum_prefix, masked_sum_sq_prefix, MaskedMinMaxInv, border_const_hwc3, border_ext_pixel, row_sum_prefix, rect_sum, IntegralPrefix, erode_5x5, dilate_5x5, scharr_3x3_i32, Median3x3Pixels, nz_row_xs, nz_row_ys, nz_rows_xs, nz_rows_ys, NonZeroCoords, first_nz_bin, cdf_prefix, eq_lut_val, equalize_hist_spec, RgbToHsvSpec, HsvToRgbSpec, nv12_to_rgb_val, structuring_elem_val, pyr_down_val, weighted_cdf_prefix, otsu_best_score, otsu_best_t, popcount_bits, hamming_prefix, hamming_best_d, hamming_second_d, hamming_best_idx, match_hamming_idx_at, match_hamming_dist_at, harris_sxx, harris_syy, harris_sxy, harris_sxx_row, harris_syy_row, harris_sxy_row, harris_score_at, gauss_raw_at, gauss_raw_sum, gauss_q15_raw_at, gauss_q15_sum, pnm_byte, bmp_row_stride, BmpHeaderOk, BmpRowsOk, BmpRowColsOk, hwc3_color, on_hline, on_rect_pixel, BmpDecRowsOk, BmpDecRowColsOk, pnm_skip_ws, pnm_digits_ok, pnm_digits_val, pnm_digits_end, fast9_bright, fast9_dark, fast9_hit, fast9_pixel, on_circle_loop, on_circle_pixel, ic_m10_row, ic_m01_row, ic_m10, ic_m01, brief_byte_bits, brief_desc_byte, win_hist_row, win_hist_rect, win_hist_tail, win_hist_count, hist_median_from, median_hist_pixel, nearest, linear, linear_center, border_const, flip_h, flip_v, thresh_bin, bt601_gray, gaussian_3x3, erode_3x3, dilate_3x3, sobel_mag_3x3, rot90_cw, rot90_ccw, rot180, box_blur_3x3, conv3x3_i32, roi_byte, HungarianRange, HungarianInjective, HungarianCostGated, DistinctValidIndices, NonEmptyClusters, lut_spec, Lut3Ch, PixelsHwc3, flip_h_idx, flip_v_idx, rot90_cw_idx, rot90_ccw_idx, rot180_idx, in_range_pix, count_nz_prefix, MinMaxBound, PixelsHwc3Val, gaussian_3x3_hwc3, gaussian_3x3_border, absdiff_u8_spec, sat_sub_u8_spec, sat_add_u8_spec, bit_and_u8_spec, bit_or_u8_spec, bit_xor_u8_spec, bit_not_u8_spec, min_u8_spec, max_u8_spec, masked_core_spec, convert_scale_abs_spec, erode_3x3_hwc3 as erode_3x3_hwc3_s, dilate_3x3_hwc3 as dilate_3x3_hwc3_s, RowPrefix
+from Rattle.vision.specs use blend_sample, RoundedPrefix, arith_sample, FloatPrefix, extremum_sample, patched_sample, Pixels, PixelsI32, ElemSpec, SwapRB, HsvSpec, Hwc3Nearest, Hwc4Nearest, sum_list, sum_prefix, sum_sq_prefix, hist_bin_prefix, masked_hist_bin_prefix, masked_cnt_prefix, masked_sum_prefix, masked_sum_sq_prefix, MaskedMinMaxInv, border_const_hwc3, border_ext_pixel, row_sum_prefix, rect_sum, IntegralPrefix, erode_5x5, dilate_5x5, scharr_3x3_i32, Median3x3Pixels, nz_row_xs, nz_row_ys, nz_rows_xs, nz_rows_ys, NonZeroCoords, first_nz_bin, cdf_prefix, eq_lut_val, equalize_hist_spec, RgbToHsvSpec, HsvToRgbSpec, nv12_to_rgb_val, structuring_elem_val, pyr_down_val, weighted_cdf_prefix, otsu_best_score, otsu_best_t, popcount_bits, hamming_prefix, hamming_best_d, hamming_second_d, hamming_best_idx, match_hamming_idx_at, match_hamming_dist_at, harris_sxx, harris_syy, harris_sxy, harris_sxx_row, harris_syy_row, harris_sxy_row, harris_score_at, gauss_raw_at, gauss_raw_sum, gauss_q15_raw_at, gauss_q15_sum, pnm_byte, bmp_row_stride, BmpHeaderOk, BmpRowsOk, BmpRowColsOk, hwc3_color, on_hline, on_rect_pixel, BmpDecRowsOk, BmpDecRowColsOk, pnm_skip_ws, pnm_digits_ok, pnm_digits_val, pnm_digits_end, fast9_bright, fast9_dark, fast9_hit, fast9_pixel, on_circle_loop, on_circle_pixel, ic_m10_row, ic_m01_row, ic_m10, ic_m01, brief_byte_bits, brief_desc_byte, win_hist_row, win_hist_rect, win_hist_tail, win_hist_count, hist_median_from, median_hist_pixel, undistort_q16_iter, bm_sad_row, bm_sad_block, bm_best_row, bm_best_search, bm_pt_res, sobel_1d_state, sobel_1d_coeff, sobel_horiz_sum, sobel_horiz_val, sobel_vert_sum, sobel_sep_pixel, nearest, linear, linear_center, border_const, flip_h, flip_v, thresh_bin, bt601_gray, gaussian_3x3, erode_3x3, dilate_3x3, sobel_mag_3x3, rot90_cw, rot90_ccw, rot180, box_blur_3x3, conv3x3_i32, roi_byte, HungarianRange, HungarianInjective, HungarianCostGated, DistinctValidIndices, NonEmptyClusters, lut_spec, Lut3Ch, PixelsHwc3, flip_h_idx, flip_v_idx, rot90_cw_idx, rot90_ccw_idx, rot180_idx, in_range_pix, count_nz_prefix, MinMaxBound, PixelsHwc3Val, gaussian_3x3_hwc3, gaussian_3x3_border, absdiff_u8_spec, sat_sub_u8_spec, sat_add_u8_spec, bit_and_u8_spec, bit_or_u8_spec, bit_xor_u8_spec, bit_not_u8_spec, min_u8_spec, max_u8_spec, masked_core_spec, convert_scale_abs_spec, erode_3x3_hwc3 as erode_3x3_hwc3_s, dilate_3x3_hwc3 as dilate_3x3_hwc3_s, RowPrefix
 
 abbrev pub resize_nearest_gray {𝓁} : resize_nearest_gray-given {𝓁, _}
 resize_nearest_gray = record {
@@ -635,7 +635,9 @@ undistort_5param_bilinear_gray = record {
 
 abbrev pub undistort_point_q16 {𝓁} : undistort_point_q16-given {𝓁, _}
 undistort_point_q16 = record {
-    loop-it = λ now. now.it ≤ 5;
+    loop-it = λ now. (now.it ≤ 5)
+        × (now.x ≡ (undistort_q16_iter now.x0 now.y0 now.k1_128 now.k2_128 now.p1_128 now.p2_128 now.k3_128 now.it).0)
+        × (now.y ≡ (undistort_q16_iter now.x0 now.y0 now.k1_128 now.k2_128 now.p1_128 now.p2_128 now.k3_128 now.it).1);
     loop-it-measure = λ now. 5 - now.it;
 }
 
@@ -854,15 +856,33 @@ match_hamming_256 = record {
 
 abbrev pub optical_flow_bm_gray {𝓁} : optical_flow_bm_gray-given {𝓁, _}
 optical_flow_bm_gray = record {
-    loop-k = λ now. (now.k ≤ now.n_pts) × (length now.out_dx.old ≡ now.n_pts) × (length now.out_dy.old ≡ now.n_pts) × (length now.out_sad.old ≡ now.n_pts);
+    loop-k = λ now. (now.k ≤ now.n_pts)
+        × (length now.out_dx.old ≡ now.n_pts) × (now.out_dx.new ≡ now.args.out_dx.new)
+        × (length now.out_dy.old ≡ now.n_pts) × (now.out_dy.new ≡ now.args.out_dy.new)
+        × (length now.out_sad.old ≡ now.n_pts) × (now.out_sad.new ≡ now.args.out_sad.new)
+        × ((i : ℕ) → i < now.k →
+            (get_or now.out_dx.old i (pos 0) ≡ (bm_pt_res now.prev.now now.curr.now now.w now.h now.pts.now now.win_r now.max_disp i).1.0)
+            × (get_or now.out_dy.old i (pos 0) ≡ (bm_pt_res now.prev.now now.curr.now now.w now.h now.pts.now now.win_r now.max_disp i).1.1)
+            × (get_or now.out_sad.old i 0 ≡ (bm_pt_res now.prev.now now.curr.now now.w now.h now.pts.now now.win_r now.max_disp i).0));
     loop-k-measure = λ now. now.n_pts - now.k;
-    loop-sdy_u = λ now. (now.sdy_u ≤ now.disp_d);
+    loop-sdy_u = λ now. (now.sdy_u ≤ now.disp_d)
+        × (now.best_sad ≡ (bm_best_search now.prev.now now.curr.now now.w now.h now.px now.py now.win_r now.max_disp now.sdy_u).0)
+        × (now.best_dx ≡ (bm_best_search now.prev.now now.curr.now now.w now.h now.px now.py now.win_r now.max_disp now.sdy_u).1.0)
+        × (now.best_dy ≡ (bm_best_search now.prev.now now.curr.now now.w now.h now.px now.py now.win_r now.max_disp now.sdy_u).1.1);
     loop-sdy_u-measure = λ now. now.disp_d - now.sdy_u;
-    loop-sdx_u = λ now. (now.sdx_u ≤ now.disp_d);
+    loop-sdx_u = λ now. (now.sdx_u ≤ now.disp_d)
+        × (let cur = bm_best_search now.prev.now now.curr.now now.w now.h now.px now.py now.win_r now.max_disp now.sdy_u in
+           let r = bm_best_row now.prev.now now.curr.now now.w now.h now.px now.py now.win_r now.max_disp now.sdy_u now.sdx_u cur.0 cur.1.0 cur.1.1 in
+           (now.best_sad ≡ r.0) × (now.best_dx ≡ r.1.0) × (now.best_dy ≡ r.1.1));
     loop-sdx_u-measure = λ now. now.disp_d - now.sdx_u;
-    loop-wy_u = λ now. (now.wy_u ≤ now.win_d) × (now.sad ≤ 2000000);
+    loop-wy_u = λ now. (now.wy_u ≤ now.win_d)
+        × (now.sad ≤ 255 * (now.wy_u * now.win_d))
+        × (now.sad ≡ bm_sad_block now.prev.now now.curr.now now.w now.h now.px now.py now.sdx now.sdy now.win_r now.wy_u);
     loop-wy_u-measure = λ now. now.win_d - now.wy_u;
-    loop-wx_u = λ now. (now.wx_u ≤ now.win_d) × (now.sad ≤ 2000000);
+    loop-wx_u = λ now. (now.wx_u ≤ now.win_d)
+        × (now.sad ≤ 255 * (now.wy_u * now.win_d + now.wx_u))
+        × (now.sad ≡ bm_sad_block now.prev.now now.curr.now now.w now.h now.px now.py now.sdx now.sdy now.win_r now.wy_u
+            + bm_sad_row now.prev.now now.curr.now now.w now.h now.px now.py now.sdx now.sdy now.win_r now.wy_u now.wx_u);
     loop-wx_u-measure = λ now. now.win_d - now.wx_u;
 }
 
@@ -1323,27 +1343,56 @@ median_blur_hist_gray = record {
 
 abbrev pub sobel_1d_kernel_i32 {𝓁} : sobel_1d_kernel_i32-given {𝓁, _}
 sobel_1d_kernel_i32 = record {
-    loop-i = λ now. (now.i ≤ now.ksize) × (length now.out_k.old ≡ now.ksize);
+    loop-i = λ now. (now.i ≤ now.ksize) × (length now.out_k.old ≡ now.ksize) × (now.out_k.new ≡ now.args.out_k.new)
+        × ((k : ℕ) → k < now.i → get_or now.out_k.old k (pos 0) ≡ pos 0);
     loop-i-measure = λ now. now.ksize - now.i;
-    loop-step = λ now. (now.step ≤ now.ksize - 1) × (length now.out_k.old ≡ now.ksize);
+    loop-step = λ now. (now.step ≤ now.ksize - 1) × (length now.out_k.old ≡ now.ksize) × (now.out_k.new ≡ now.args.out_k.new)
+        × ((k : ℕ) → k < now.ksize → get_or now.out_k.old k (pos 0) ≡ sobel_1d_state now.ksize now.order now.step k);
     loop-step-measure = λ now. (now.ksize - 1) - now.step;
-    loop-j = λ now. (now.j ≤ now.step + 1) × (length now.out_k.old ≡ now.ksize);
+    loop-j = λ now. (now.j ≤ now.step + 1) × (length now.out_k.old ≡ now.ksize) × (now.out_k.new ≡ now.args.out_k.new)
+        × ((k : ℕ) → k < now.ksize →
+            get_or now.out_k.old k (pos 0)
+            ≡ cond (leb k now.j) (sobel_1d_state now.ksize now.order now.step k) (sobel_1d_state now.ksize now.order (now.step + 1) k));
     loop-j-measure = λ now. now.j;
 }
 
 abbrev pub sobel_sep_i32_gray {𝓁} : sobel_sep_i32_gray-given {𝓁, _}
 sobel_sep_i32_gray = record {
-    loop-y = λ now. (now.y ≤ now.h) × (length now.tmp.old ≡ now.w * now.h) × (length now.dst.old ≡ now.w * now.h);
+    loop-y = λ now. (now.y ≤ now.h) × (length now.tmp.old ≡ now.w * now.h) × (now.tmp.new ≡ now.args.tmp.new)
+        × (length now.dst.old ≡ now.w * now.h) × (now.dst.new ≡ now.args.dst.new)
+        × ((px py : ℕ) → px < now.w → py < now.y →
+            (get_or now.tmp.old (py * now.w + px) (pos 0)
+            ≡ sobel_horiz_val now.src.now now.w now.h now.dx now.ksize now.border_mode now.border_val px py)
+            × (neg_ℤ (pos 200000000) ≤ℤ get_or now.tmp.old (py * now.w + px) (pos 0))
+            × (get_or now.tmp.old (py * now.w + px) (pos 0) ≤ℤ pos 200000000));
     loop-y-measure = λ now. now.h - now.y;
-    loop-x = λ now. (now.x ≤ now.w) × (length now.tmp.old ≡ now.w * now.h) × (length now.dst.old ≡ now.w * now.h);
+    loop-x = λ now. (now.x ≤ now.w) × (length now.tmp.old ≡ now.w * now.h) × (now.tmp.new ≡ now.args.tmp.new)
+        × (length now.dst.old ≡ now.w * now.h) × (now.dst.new ≡ now.args.dst.new)
+        × ((px py : ℕ) → px < now.w → py * now.w + px < now.y * now.w + now.x →
+            (get_or now.tmp.old (py * now.w + px) (pos 0)
+            ≡ sobel_horiz_val now.src.now now.w now.h now.dx now.ksize now.border_mode now.border_val px py)
+            × (neg_ℤ (pos 200000000) ≤ℤ get_or now.tmp.old (py * now.w + px) (pos 0))
+            × (get_or now.tmp.old (py * now.w + px) (pos 0) ≤ℤ pos 200000000));
     loop-x-measure = λ now. now.w - now.x;
-    loop-j = λ now. (now.j ≤ now.ksize) × (neg_ℤ (pos (now.j * 10000000)) ≤ℤ now.acc) × (now.acc ≤ℤ pos (now.j * 10000000));
+    loop-j = λ now. (now.j ≤ now.ksize)
+        × (neg_ℤ (pos (now.j * 10000000)) ≤ℤ now.acc) × (now.acc ≤ℤ pos (now.j * 10000000))
+        × (now.acc ≡ sobel_horiz_sum now.src.now now.w now.h now.dx now.ksize now.border_mode now.border_val now.x now.y now.j);
     loop-j-measure = λ now. now.ksize - now.j;
-    loop-y2 = λ now. (now.y2 ≤ now.h) × (length now.tmp.old ≡ now.w * now.h) × (length now.dst.old ≡ now.w * now.h);
+    loop-y2 = λ now. (now.y2 ≤ now.h) × (length now.tmp.old ≡ now.w * now.h) × (now.tmp.new ≡ now.args.tmp.new)
+        × (length now.dst.old ≡ now.w * now.h) × (now.dst.new ≡ now.args.dst.new)
+        × ((px py : ℕ) → px < now.w → py < now.y2 →
+            get_or now.dst.old (py * now.w + px) (pos 0)
+            ≡ sobel_sep_pixel now.src.now now.w now.h now.dx now.dy now.ksize now.border_mode now.border_val px py);
     loop-y2-measure = λ now. now.h - now.y2;
-    loop-x2 = λ now. (now.x2 ≤ now.w) × (length now.tmp.old ≡ now.w * now.h) × (length now.dst.old ≡ now.w * now.h);
+    loop-x2 = λ now. (now.x2 ≤ now.w) × (length now.tmp.old ≡ now.w * now.h) × (now.tmp.new ≡ now.args.tmp.new)
+        × (length now.dst.old ≡ now.w * now.h) × (now.dst.new ≡ now.args.dst.new)
+        × ((px py : ℕ) → px < now.w → py * now.w + px < now.y2 * now.w + now.x2 →
+            get_or now.dst.old (py * now.w + px) (pos 0)
+            ≡ sobel_sep_pixel now.src.now now.w now.h now.dx now.dy now.ksize now.border_mode now.border_val px py);
     loop-x2-measure = λ now. now.w - now.x2;
-    loop-i = λ now. (now.i ≤ now.ksize) × (neg_ℤ (pos (now.i * 10000000000000)) ≤ℤ now.acc) × (now.acc ≤ℤ pos (now.i * 10000000000000));
+    loop-i = λ now. (now.i ≤ now.ksize)
+        × (neg_ℤ (pos (now.i * 10000000000000)) ≤ℤ now.acc) × (now.acc ≤ℤ pos (now.i * 10000000000000))
+        × (now.acc ≡ sobel_vert_sum now.src.now now.w now.h now.dx now.dy now.ksize now.border_mode now.border_val now.x2 now.y2 now.i);
     loop-i-measure = λ now. now.ksize - now.i;
 }
 
