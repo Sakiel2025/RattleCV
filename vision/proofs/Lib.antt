@@ -4433,6 +4433,17 @@ cond_or4 : (a b c d r : Bool) → (col v0 v1 v2 v3 v4 : ℕ) →
     cond r col v4 ≡ cond (cond (cond a true (cond b true (cond c true d))) true r) col v0
 cond_or4 a b c d r col v0 v1 v2 v3 v4 h1 h2 h3 h4 = grind only (h1, h2, h3, h4)
 
+cond_or8 : (a1 a2 a3 a4 a5 a6 a7 a8 r : Bool) → (col v0 v1 v2 v3 v4 v5 v6 v7 v8 : ℕ) →
+    v1 ≡ cond a1 col v0 → v2 ≡ cond a2 col v1 → v3 ≡ cond a3 col v2 → v4 ≡ cond a4 col v3 →
+    v5 ≡ cond a5 col v4 → v6 ≡ cond a6 col v5 → v7 ≡ cond a7 col v6 → v8 ≡ cond a8 col v7 →
+    cond r col v8 ≡
+        cond (cond (cond a1 true (cond a2 true (cond a3 true (cond a4 true
+                   (cond a5 true (cond a6 true (cond a7 true a8))))))) true r) col v0
+cond_or8 a1 a2 a3 a4 a5 a6 a7 a8 r col v0 v1 v2 v3 v4 v5 v6 v7 v8 h1 h2 h3 h4 h5 h6 h7 h8 =
+    let top = cond_or4 a5 a6 a7 a8 r col v4 v5 v6 v7 v8 h5 h6 h7 h8 in
+    let bot = cond_or4 a1 a2 a3 a4 (cond (cond a5 true (cond a6 true (cond a7 true a8))) true r) col v0 v1 v2 v3 v4 h1 h2 h3 h4 in
+    grind only (top, bot)
+
 on_circle_step_eq : (cx cy : ℤ) → (filled : Bool) → (x y d x' y' d' : ℤ) → (rem rem' px py : ℕ) →
     0 < rem → y ≤ℤ x →
     y' ≡ y +ℤ pos 1 →
@@ -4458,6 +4469,7 @@ draw_circle_hwc3-loop-x-preserved h =
      grind,
      λ px hpx py hpy c hc.
          let hinv = h.loop-x.invariant.8 px hpx py hpy c hc in
+         let hupd = on_circle_step_eq h.args.cx h.args.cy h.args.filled h.loop-x.x h.loop-x.y h.loop-x.d h.if-d-lt0.x h.y.result h.if-d-lt0.d (h.limit.result - h.loop-x.iter) (h.limit.result - h.iter.result) px py omega omega (grind only (h.y.is)) (grind only (h.if-d-lt0.branch)) (grind only (h.if-d-lt0.branch, h.y.is)) (omega) in
          elim h.if-filled.branch [
              inl hf ↦
                  let h1 = hf.put_hline_hwc3_exact.ensures.value.1 px hpx py hpy c hc in
@@ -4465,10 +4477,8 @@ draw_circle_hwc3-loop-x-preserved h =
                  let h3 = hf.put_hline_hwc3_exact-then-filled-2.ensures.value.1 px hpx py hpy c hc in
                  let h4 = hf.put_hline_hwc3_exact-then-filled-3.ensures.value.1 px hpx py hpy c hc in
                  let hcomb = cond_or4 _ _ _ _ (on_circle_loop h.args.cx h.args.cy h.args.filled h.if-d-lt0.x h.y.result h.if-d-lt0.d (h.limit.result - h.iter.result) px py) (hwc3_color h.args.r h.args.g h.args.b c) _ _ _ _ _ h1 h2 h3 h4 in
-                 let hupd = on_circle_step_eq h.args.cx h.args.cy h.args.filled h.loop-x.x h.loop-x.y h.loop-x.d h.if-d-lt0.x h.y.result h.if-d-lt0.d (h.limit.result - h.loop-x.iter) (h.limit.result - h.iter.result) px py omega omega (grind only (h.y.is)) (grind only (h.if-d-lt0.branch)) (grind only (h.if-d-lt0.branch, h.y.is)) (omega) in
                  grind only (hinv, hcomb, hupd, hf.if-filled.is, hf.img-is)
            | inr ho ↦
-                 let hstep = on_circle_loop_step h.args.cx h.args.cy h.args.filled h.loop-x.x h.loop-x.y h.loop-x.d (h.limit.result - h.loop-x.iter) px py omega omega in
                  let h1 = ho.put_pixel_hwc3_exact.ensures.value.1 px hpx py hpy c hc in
                  let h2 = ho.put_pixel_hwc3_exact-else-filled.ensures.value.1 px hpx py hpy c hc in
                  let h3 = ho.put_pixel_hwc3_exact-else-filled-2.ensures.value.1 px hpx py hpy c hc in
@@ -4477,7 +4487,8 @@ draw_circle_hwc3-loop-x-preserved h =
                  let h6 = ho.put_pixel_hwc3_exact-else-filled-5.ensures.value.1 px hpx py hpy c hc in
                  let h7 = ho.put_pixel_hwc3_exact-else-filled-6.ensures.value.1 px hpx py hpy c hc in
                  let h8 = ho.put_pixel_hwc3_exact-else-filled-7.ensures.value.1 px hpx py hpy c hc in
-                 grind (hinv, hstep, h1, h2, h3, h4, h5, h6, h7, h8, h.if-d-lt0.branch)
+                 let hcomb = cond_or8 _ _ _ _ _ _ _ _ (on_circle_loop h.args.cx h.args.cy h.args.filled h.if-d-lt0.x h.y.result h.if-d-lt0.d (h.limit.result - h.iter.result) px py) (hwc3_color h.args.r h.args.g h.args.b c) _ _ _ _ _ _ _ _ _ h1 h2 h3 h4 h5 h6 h7 h8 in
+                 grind only (hinv, hcomb, hupd, ho.if-filled.is, ho.img-is)
          ])
 
 pub draw_circle_hwc3-returns {𝓁} : needs.draw_circle_hwc3-returns-goal {𝓁}
