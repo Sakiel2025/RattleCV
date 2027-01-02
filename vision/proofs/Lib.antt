@@ -5253,9 +5253,11 @@ exr_pack_scanlines_f32-loop-c-init h =
      grind (h.loop-y.invariant.1, h.write_u32_le.ensures.value.0, h.write_u32_le-2.ensures.value.0),
      grind (h.loop-y.invariant.2),
      λ py k hpy hk.
+         let hlt : py * (8 + h.args.w * 12) + k < h.base.result =
+             grind only (hpy, hk, h.base.is, h.row_bytes.is, h.requires) in
          let h1 = h.write_u32_le.ensures.value.1 (py * (8 + h.args.w * 12) + k) (grind) in
          let h2 = h.write_u32_le-2.ensures.value.1 (py * (8 + h.args.w * 12) + k) (grind) in
-         grind (h.loop-y.invariant.3 py k hpy hk, h1, h2),
+         grind only (h.loop-y.invariant.3 py k hpy hk, h1, h2, hlt),
      λ k hk.
          let h1 = h.write_u32_le.ensures.value.1 (h.loop-y.y * (8 + h.args.w * 12) + k) (grind) in
          let h2 = h.write_u32_le-2.ensures.value.1 (h.loop-y.y * (8 + h.args.w * 12) + k) (grind) in
@@ -5272,11 +5274,23 @@ exr_pack_scanlines_f32-loop-x-preserved h =
      grind (h.loop-x.invariant.1, h.write_u32_le-3.ensures.value.0),
      grind (h.loop-x.invariant.2),
      λ py k hpy hk.
+         let hlt : py * (8 + h.args.w * 12) + k < h.didx.result =
+             grind only (hpy, hk, h.didx.is, h.ch_off.is, h.base.is, h.row_bytes.is, h.requires) in
          let hw = h.write_u32_le-3.ensures.value.1 (py * (8 + h.args.w * 12) + k) (grind) in
-         grind (h.loop-x.invariant.3 py k hpy hk, hw),
+         grind only (h.loop-x.invariant.3 py k hpy hk, hw, hlt),
      λ k hk.
+         let hc : (k < 8 + h.loop-c.c * h.args.w * 4 + h.loop-x.x * 4) ⊎ (8 + h.loop-c.c * h.args.w * 4 + h.loop-x.x * 4 ≤ k) = omega in
          let hw = h.write_u32_le-3.ensures.value.1 (h.loop-y.y * (8 + h.args.w * 12) + k) (grind) in
-         grind (h.loop-x.invariant.4 k, hw, get_elem?-eq-get_or {A = ℕ} _ 0))
+         elim hc [
+           | inl hprev ↦
+               let hlt : h.loop-y.y * (8 + h.args.w * 12) + k < h.didx.result =
+                   grind only (hprev, h.didx.is, h.ch_off.is, h.base.is, h.row_bytes.is) in
+               grind only (h.loop-x.invariant.4 k hprev, hw, hlt)
+           | inr hcur ↦
+               let hbits : h.element-src_bits.value ≡ get_or h.args.src_bits.now h.sidx.result 0 =
+                   grind (get_elem?-eq-get_or {A = ℕ} _ 0) in
+               grind only (hk, hcur, hw, hbits, h.didx.is, h.ch_off.is, h.base.is, h.row_bytes.is, h.sidx.is, h.src_c.is, h.loop-c-test, h.loop-x-test, h.requires)
+         ])
 
 pub exr_pack_scanlines_f32-loop-c-preserved {𝓁} : needs.exr_pack_scanlines_f32-loop-c-preserved-goal {𝓁}
 exr_pack_scanlines_f32-loop-c-preserved h =
@@ -5289,7 +5303,13 @@ exr_pack_scanlines_f32-loop-y-preserved h =
      grind (h.loop-y.invariant.1, h.loop-c.invariant.1),
      grind (h.loop-y.invariant.2, h.loop-c.invariant.2),
      λ py k hpy hk.
-         grind (h.loop-c.invariant.3 py k, h.loop-c.invariant.4 k))
+         let hc : (py < h.loop-y.y) ⊎ (py ≡ h.loop-y.y) = omega only hpy in
+         elim hc [
+           | inl hlt ↦ h.loop-c.invariant.3 py k hlt hk
+           | inr heq ↦
+               let hk2 : k < 8 + h.loop-c.c * h.args.w * 4 = omega only (hk, h.loop-c.invariant.0, h.loop-c-test) in
+               grind only (heq, h.loop-c.invariant.4 k hk2)
+         ])
 
 pub exr_pack_scanlines_f32-returns {𝓁} : needs.exr_pack_scanlines_f32-returns-goal {𝓁}
 exr_pack_scanlines_f32-returns h =
@@ -5317,7 +5337,7 @@ exr_unpack_scanlines_f32-loop-x-preserved h =
      λ pc px hpc hpx.
          grind (h.loop-x.invariant.1, h.loop-x.invariant.4 pc px hpc hpx, get_or-set-ne),
      λ px hpx.
-         grind (h.loop-x.invariant.1, h.loop-x.invariant.5 px, h.read_u32_le.ensures.value,
+         grind (h.loop-x.invariant.1, h.loop-x.invariant.5 px, h.read_u32_le-dst_bits.ensures.value,
                 get_or-set_same, get_or-set-ne))
 
 pub exr_unpack_scanlines_f32-loop-c-preserved {𝓁} : needs.exr_unpack_scanlines_f32-loop-c-preserved-goal {𝓁}
@@ -5403,15 +5423,54 @@ pb_run_count_step src n i v rlen h1 h2 h3 =
 pb_lit_count_unfold : (src : List ℕ) (n i llen : ℕ) →
     i < n → llen < 128 →
     pb_lit_count src n i llen (128 - llen) ≡
-        cond (andb (ltb (i + 2) n)
-                   (andb (eqb (get_or src i 0) (get_or src (i + 1) 0))
-                         (eqb (get_or src i 0) (get_or src (i + 2) 0))))
+        cond (ltb (i + 2) n && eqb (get_or src i 0) (get_or src (i + 1) 0) && eqb (get_or src i 0) (get_or src (i + 2) 0))
              llen
              (pb_lit_count src n (i + 1) (llen + 1) (128 - (llen + 1)))
 unfolding pb_lit_count
 pb_lit_count_unfold src n i llen h1 h2 =
     let hfuel : 128 - llen ≡ suc (128 - (llen + 1)) = omega only h2 in
     grind only (h1, h2, hfuel)
+
+pb_enc_from_run_step : (src : List ℕ) (n cap i o rlen : ℕ) →
+    i < n → o + 2 < cap → 3 ≤ rlen →
+    rlen ≡ pb_run_count src n i (get_or src i 0) 1 127 →
+    pb_enc_from src n cap i o (n - i) ≡
+        ((257 - rlen) ∷ get_or src i 0 ∷ []) ++ pb_enc_from src n cap (i + rlen) (o + 2) (n - (i + rlen))
+unfolding pb_enc_from
+pb_enc_from_run_step src n cap i o rlen hi ho hr heq =
+    let hfuel : n - i ≡ suc (n - (i + 1)) = omega only hi in
+    let hir = pb_enc_from_irrel src n cap (i + rlen) (o + 2) (n - (i + 1)) (n - (i + rlen)) (omega only (hi, hr)) (omega) in
+    grind only (hi, ho, hr, heq, hfuel, hir)
+
+pb_enc_from_lit_fit_step : (src : List ℕ) (n cap i o rlen raw_l llen : ℕ) →
+    i < n → o + 2 < cap → rlen < 3 →
+    rlen ≡ pb_run_count src n i (get_or src i 0) 1 127 →
+    raw_l ≡ pb_lit_count src n i 0 128 →
+    llen ≡ cond (eqb raw_l 0) 1 raw_l →
+    o + 1 + llen < cap →
+    pb_enc_from src n cap i o (n - i) ≡
+        ((llen - 1) ∷ pb_slice src i llen) ++ pb_enc_from src n cap (i + llen) (o + 1 + llen) (n - (i + llen))
+unfolding pb_enc_from
+pb_enc_from_lit_fit_step src n cap i o rlen raw_l llen hi ho hr heqr heql hll hfit =
+    let hfuel : n - i ≡ suc (n - (i + 1)) = omega only hi in
+    let hll1 : 1 ≤ llen = grind only hll in
+    let hir = pb_enc_from_irrel src n cap (i + llen) (o + 1 + llen) (n - (i + 1)) (n - (i + llen)) (omega only (hi, hll1)) (omega) in
+    grind only (hi, ho, hr, heqr, heql, hll, hfit, hfuel, hir)
+
+pb_enc_from_lit_skip_step : (src : List ℕ) (n cap i o rlen raw_l llen : ℕ) →
+    i < n → o + 2 < cap → rlen < 3 →
+    rlen ≡ pb_run_count src n i (get_or src i 0) 1 127 →
+    raw_l ≡ pb_lit_count src n i 0 128 →
+    llen ≡ cond (eqb raw_l 0) 1 raw_l →
+    cap ≤ o + 1 + llen →
+    pb_enc_from src n cap i o (n - i) ≡
+        pb_enc_from src n cap (i + llen) o (n - (i + llen))
+unfolding pb_enc_from
+pb_enc_from_lit_skip_step src n cap i o rlen raw_l llen hi ho hr heqr heql hll hskip =
+    let hfuel : n - i ≡ suc (n - (i + 1)) = omega only hi in
+    let hll1 : 1 ≤ llen = grind only hll in
+    let hir = pb_enc_from_irrel src n cap (i + llen) o (n - (i + 1)) (n - (i + llen)) (omega only (hi, hll1)) (omega) in
+    grind only (hi, ho, hr, heqr, heql, hll, hskip, hfuel, hir)
 
 pb_dec_from_lit_step : (src : List ℕ) (src_len dst_len i o : ℕ) →
     i < src_len → o < dst_len → get_or src i 0 ≤ 127 →
@@ -5469,7 +5528,7 @@ packbits_encode_u8-loop-i-then-o-cap-init h = (omega, omega, omega, refl)
 pub packbits_encode_u8-loop-i-then-o-cap-preserved {𝓁} : needs.packbits_encode_u8-loop-i-then-o-cap-preserved-goal {𝓁}
 packbits_encode_u8-loop-i-then-o-cap-preserved h =
     (omega, omega, omega,
-     let hstep = pb_run_count_step h.args.src.now h.args.n h.loop-i.i h.v.result h.loop-i-then-o-cap.rlen
+     let hstep = pb_run_count_step h.args.src.now h.args.n h.loop-i.i h.element-src.value h.loop-i-then-o-cap.rlen
          (omega) (omega) (grind (get_elem?-eq-get_or {A = ℕ} _ 0)) in
      grind only (h.loop-i-then-o-cap.invariant.3, hstep))
 
@@ -5497,13 +5556,23 @@ packbits_encode_u8-loop-k-preserved h =
             get_elem?-eq-get_or {A = ℕ} _ 0))
 
 pub packbits_encode_u8-loop-i-preserved {𝓁} : needs.packbits_encode_u8-loop-i-preserved-goal {𝓁}
-unfolding pb_enc_from pb_run_count pb_lit_count
+unfolding pb_run_count pb_lit_count
 packbits_encode_u8-loop-i-preserved h =
     (grind, grind, grind (h.loop-i.invariant.2, length-set), grind (h.loop-i.invariant.3),
-     grind (h.loop-i.invariant.2, h.loop-i.invariant.4,
-            h.loop-i-then-o-cap.invariant.3,
-            pb_enc_from_irrel, take_set_snoc, list_app_assoc,
-            get_elem?-eq-get_or {A = ℕ} _ 0))
+     let hv : get_or h.args.src.now h.loop-i.i 0 ≡ h.element-src.value = grind (get_elem?-eq-get_or {A = ℕ} _ 0) in
+     let hrlen : h.loop-i-then-o-cap.rlen ≡ pb_run_count h.args.src.now h.args.n h.loop-i.i (get_or h.args.src.now h.loop-i.i 0) 1 127 =
+         grind (h.loop-i-then-o-cap.invariant.3, hv, get_elem?-eq-get_or {A = ℕ} _ 0) in
+     let hc : (3 ≤ h.loop-i-then-o-cap.rlen) ⊎ (h.loop-i-then-o-cap.rlen < 3) = omega in
+     elim hc [
+       | inl hge3 ↦
+           let hst = pb_enc_from_run_step h.args.src.now h.args.n h.cap.result h.loop-i.i h.loop-i.o h.loop-i-then-o-cap.rlen
+               (omega) (omega) hge3 hrlen in
+           grind (h.loop-i.invariant.2, h.loop-i.invariant.4, hst, hv, hge3, take_set_snoc, list_app_assoc)
+       | inr hlt3 ↦
+           grind (h.loop-i.invariant.2, h.loop-i.invariant.4, hrlen, hv, hlt3,
+                  pb_enc_from_lit_fit_step, pb_enc_from_lit_skip_step,
+                  take_set_snoc, list_app_assoc, get_elem?-eq-get_or {A = ℕ} _ 0)
+     ])
 
 pub packbits_encode_u8-returns {𝓁} : needs.packbits_encode_u8-returns-goal {𝓁}
 unfolding pb_enc_from
@@ -5547,8 +5616,8 @@ packbits_decode_u8-loop-k-then-i-src_len-preserved h =
 pub packbits_decode_u8-loop-i-preserved {𝓁} : needs.packbits_decode_u8-loop-i-preserved-goal {𝓁}
 packbits_decode_u8-loop-i-preserved h =
     (grind, grind, grind (h.loop-i.invariant.2), grind (h.loop-i.invariant.3),
-     let hh : get_or h.args.src.now h.loop-i.i 0 ≡ h.h.result = grind (get_elem?-eq-get_or {A = ℕ} _ 0) in
-     let hc1 : (h.h.result ≤ 127) ⊎ ((129 ≤ h.h.result) ⊎ (h.h.result ≡ 128)) = omega in
+     let hh : get_or h.args.src.now h.loop-i.i 0 ≡ h.element-src.value = grind (get_elem?-eq-get_or {A = ℕ} _ 0) in
+     let hc1 : (h.element-src.value ≤ 127) ⊎ ((129 ≤ h.element-src.value) ⊎ (h.element-src.value ≡ 128)) = omega in
      elim hc1 [
        | inl hle ↦
            let hst = pb_dec_from_lit_step h.args.src.now h.args.src_len h.args.dst_len h.loop-i.i h.loop-i.o
