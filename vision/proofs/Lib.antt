@@ -4476,7 +4476,15 @@ draw_circle_hwc3-loop-x-preserved h =
                  let h2 = hf.put_hline_hwc3_exact-then-filled.ensures.value.1 px hpx py hpy c hc in
                  let h3 = hf.put_hline_hwc3_exact-then-filled-2.ensures.value.1 px hpx py hpy c hc in
                  let h4 = hf.put_hline_hwc3_exact-then-filled-3.ensures.value.1 px hpx py hpy c hc in
-                 let hcomb = cond_or4 _ _ _ _ (on_circle_loop h.args.cx h.args.cy h.args.filled h.if-d-lt0.x h.y.result h.if-d-lt0.d (h.limit.result - h.iter.result) px py) (hwc3_color h.args.r h.args.g h.args.b c) _ _ _ _ _ h1 h2 h3 h4 in
+                 let hcomb = cond_or4
+                     (on_hline (h.args.cx -ℤ h.loop-x.x) (h.args.cx +ℤ h.loop-x.x) (h.args.cy +ℤ h.loop-x.y) px py)
+                     (on_hline (h.args.cx -ℤ h.loop-x.x) (h.args.cx +ℤ h.loop-x.x) (h.args.cy -ℤ h.loop-x.y) px py)
+                     (on_hline (h.args.cx -ℤ h.loop-x.y) (h.args.cx +ℤ h.loop-x.y) (h.args.cy +ℤ h.loop-x.x) px py)
+                     (on_hline (h.args.cx -ℤ h.loop-x.y) (h.args.cx +ℤ h.loop-x.y) (h.args.cy -ℤ h.loop-x.x) px py)
+                     (on_circle_loop h.args.cx h.args.cy h.args.filled h.if-d-lt0.x h.y.result h.if-d-lt0.d (h.limit.result - h.iter.result) px py)
+                     (hwc3_color h.args.r h.args.g h.args.b c)
+                     (get_or h.loop-x.img ((py * h.args.w + px) * 3 + c) 0) _ _ _ _
+                     h1 h2 h3 h4 in
                  grind only (hinv, hcomb, hupd, hf.if-filled.is, hf.img-is)
            | inr ho ↦
                  let h1 = ho.put_pixel_hwc3_exact.ensures.value.1 px hpx py hpy c hc in
@@ -4487,7 +4495,19 @@ draw_circle_hwc3-loop-x-preserved h =
                  let h6 = ho.put_pixel_hwc3_exact-else-filled-5.ensures.value.1 px hpx py hpy c hc in
                  let h7 = ho.put_pixel_hwc3_exact-else-filled-6.ensures.value.1 px hpx py hpy c hc in
                  let h8 = ho.put_pixel_hwc3_exact-else-filled-7.ensures.value.1 px hpx py hpy c hc in
-                 let hcomb = cond_or8 _ _ _ _ _ _ _ _ (on_circle_loop h.args.cx h.args.cy h.args.filled h.if-d-lt0.x h.y.result h.if-d-lt0.d (h.limit.result - h.iter.result) px py) (hwc3_color h.args.r h.args.g h.args.b c) _ _ _ _ _ _ _ _ _ h1 h2 h3 h4 h5 h6 h7 h8 in
+                 let hcomb = cond_or8
+                     (on_pixel (h.args.cx +ℤ h.loop-x.x) (h.args.cy +ℤ h.loop-x.y) px py)
+                     (on_pixel (h.args.cx -ℤ h.loop-x.x) (h.args.cy +ℤ h.loop-x.y) px py)
+                     (on_pixel (h.args.cx +ℤ h.loop-x.x) (h.args.cy -ℤ h.loop-x.y) px py)
+                     (on_pixel (h.args.cx -ℤ h.loop-x.x) (h.args.cy -ℤ h.loop-x.y) px py)
+                     (on_pixel (h.args.cx +ℤ h.loop-x.y) (h.args.cy +ℤ h.loop-x.x) px py)
+                     (on_pixel (h.args.cx -ℤ h.loop-x.y) (h.args.cy +ℤ h.loop-x.x) px py)
+                     (on_pixel (h.args.cx +ℤ h.loop-x.y) (h.args.cy -ℤ h.loop-x.x) px py)
+                     (on_pixel (h.args.cx -ℤ h.loop-x.y) (h.args.cy -ℤ h.loop-x.x) px py)
+                     (on_circle_loop h.args.cx h.args.cy h.args.filled h.if-d-lt0.x h.y.result h.if-d-lt0.d (h.limit.result - h.iter.result) px py)
+                     (hwc3_color h.args.r h.args.g h.args.b c)
+                     (get_or h.loop-x.img ((py * h.args.w + px) * 3 + c) 0) _ _ _ _ _ _ _ _
+                     h1 h2 h3 h4 h5 h6 h7 h8 in
                  grind only (hinv, hcomb, hupd, ho.if-filled.is, ho.img-is)
          ])
 
