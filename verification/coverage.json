@@ -16,13 +16,13 @@
       "total": 551
     },
     "public_complete_pending": {
-      "passed": 16,
-      "ratio": 0.029038,
+      "passed": 0,
+      "ratio": 0.0,
       "total": 551
     },
     "public_complete_verified": {
-      "passed": 345,
-      "ratio": 0.626134,
+      "passed": 361,
+      "ratio": 0.655172,
       "total": 551
     },
     "total_live_exports": 551
@@ -40,13 +40,13 @@
         "total": 551
       },
       "public_complete_pending": {
-        "passed": 16,
-        "ratio": 0.029038,
+        "passed": 0,
+        "ratio": 0.0,
         "total": 551
       },
       "public_complete_verified": {
-        "passed": 345,
-        "ratio": 0.626134,
+        "passed": 361,
+        "ratio": 0.655172,
         "total": 551
       }
     },
@@ -107,13 +107,13 @@
       "total": 33
     },
     "C_constant_pending": {
-      "passed": 16,
-      "ratio": 0.09816,
+      "passed": 0,
+      "ratio": 0.0,
       "total": 163
     },
     "C_constant_verified": {
-      "passed": 147,
-      "ratio": 0.90184,
+      "passed": 163,
+      "ratio": 1.0,
       "total": 163
     },
     "C_debug_pending": {
@@ -240,24 +240,7 @@
     "L5": 0
   },
   "negative_controls_registered": 101,
-  "public_complete_pending_symbols": [
-    "DICT_4X4_50",
-    "EVENT_LBUTTONDBLCLK",
-    "EVENT_LBUTTONDOWN",
-    "EVENT_LBUTTONUP",
-    "EVENT_MOUSEMOVE",
-    "EVENT_MOUSEWHEEL",
-    "EVENT_RBUTTONDOWN",
-    "EVENT_RBUTTONUP",
-    "INPAINT_NS",
-    "INPAINT_TELEA",
-    "MIXED_CLONE",
-    "NORMAL_CLONE",
-    "WINDOW_AUTOSIZE",
-    "WINDOW_FULLSCREEN",
-    "WINDOW_NORMAL",
-    "WND_PROP_TOPMOST"
-  ],
+  "public_complete_pending_symbols": [],
   "public_complete_verified_symbols": [
     "ADAPTIVE_THRESH_GAUSSIAN_C",
     "ADAPTIVE_THRESH_MEAN_C",
@@ -335,6 +318,7 @@
     "CONTOURS_MATCH_I2",
     "CONTOURS_MATCH_I3",
     "CascadeClassifier",
+    "DICT_4X4_50",
     "DICT_5X5_100",
     "DICT_6X6_250",
     "DIST_C",
@@ -344,6 +328,13 @@
     "DMatch",
     "DTrees",
     "EM",
+    "EVENT_LBUTTONDBLCLK",
+    "EVENT_LBUTTONDOWN",
+    "EVENT_LBUTTONUP",
+    "EVENT_MOUSEMOVE",
+    "EVENT_MOUSEWHEEL",
+    "EVENT_RBUTTONDOWN",
+    "EVENT_RBUTTONUP",
     "ExtraWorker",
     "ExtraWorkerPool",
     "FONT_BITMAP",
@@ -362,6 +353,8 @@
     "IMREAD_COLOR",
     "IMREAD_GRAYSCALE",
     "IMREAD_UNCHANGED",
+    "INPAINT_NS",
+    "INPAINT_TELEA",
     "INTER_CUBIC",
     "INTER_LINEAR",
     "INTER_NEAREST",
@@ -380,6 +373,7 @@
     "MARKER_TILTED_CROSS",
     "MARKER_TRIANGLE_DOWN",
     "MARKER_TRIANGLE_UP",
+    "MIXED_CLONE",
     "MORPH_BLACKHAT",
     "MORPH_CLOSE",
     "MORPH_CROSS",
@@ -390,6 +384,7 @@
     "MORPH_RECT",
     "MORPH_TOPHAT",
     "MSER",
+    "NORMAL_CLONE",
     "NORM_INF",
     "NORM_L1",
     "NORM_L2",
@@ -433,9 +428,13 @@
     "WARP_INVERSE_MAP",
     "WARP_POLAR_LINEAR",
     "WARP_POLAR_LOG",
+    "WINDOW_AUTOSIZE",
+    "WINDOW_FULLSCREEN",
+    "WINDOW_NORMAL",
     "WND_PROP_ASPECT_RATIO",
     "WND_PROP_AUTOSIZE",
     "WND_PROP_FULLSCREEN",
+    "WND_PROP_TOPMOST",
     "WND_PROP_VISIBLE",
     "Worker",
     "__version__",

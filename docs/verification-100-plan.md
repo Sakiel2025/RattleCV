@@ -8,7 +8,7 @@
 |---|---:|---:|---:|
 | 非 Python 组合算子 | 76/266（28.57%） | 0 | 190 |
 | 全部算子 | 122/312（39.10%） | 0 | 190 |
-| 全部公开符号 | 345/551（62.61%） | 16 | 206 |
+| 全部公开符号 | 361/551（65.52%） | 0 | 190 |
 
 三个范围逐层包含，不能相加。待验收项仍计入缺口。只有公开接口的完整契约通过验收，才计入已验收列。
 
@@ -18,7 +18,7 @@
 |---|---:|---:|
 | 非组合算子 | 76/266 | 0 |
 | Python 组合算子 | 46/46 | 0 |
-| 常量 | 147/163 | 16 |
+| 常量 | 163/163 | 0 |
 | 类 | 33/33 | 0 |
 | 图形界面 | 32/32 | 0 |
 | 调试 | 8/8 | 0 |
@@ -157,7 +157,7 @@ coverage(S) = count(s in S where passed(s)) / size(S)
 
 <!-- evidence:start -->
 
-[53261535010](https://github.com/Sakiel2025/RattleCV/actions/runs/53261535010) （342 项） · [53267684325](https://github.com/Sakiel2025/RattleCV/actions/runs/53267684325) （3 项）
+[53261535010](https://github.com/Sakiel2025/RattleCV/actions/runs/53261535010) （342 项） · [53267684325](https://github.com/Sakiel2025/RattleCV/actions/runs/53267684325) （3 项） · [53277383982](https://github.com/Sakiel2025/RattleCV/actions/runs/53277383982) （16 项）
 
 <!-- evidence:end -->
 

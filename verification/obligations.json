@@ -1931,7 +1931,7 @@
       "audit_notes": "ArUco 4x4, mouse event, photo inpaint/clone, and window flag constant consumer dispatch verified with dedicated mutation.",
       "backend": "none",
       "baseline_group": "C_constant",
-      "ci_status": "pending",
+      "ci_status": "verified",
       "complete_path_inventory": true,
       "id": "SYM-077",
       "kernel_level": "L0",
@@ -1941,6 +1941,8 @@
         "misroute_dict_4x4_50"
       ],
       "public_api_level": "L4",
+      "public_revision": "f59176913c94d496bedde8462cf04e787d66d070",
+      "public_run_id": 53277383982,
       "python_module": "rattlecv",
       "rattle_impl_ref": null,
       "required_obligations": [
@@ -2188,7 +2190,7 @@
       "audit_notes": "ArUco 4x4, mouse event, photo inpaint/clone, and window flag constant consumer dispatch verified with dedicated mutation.",
       "backend": "none",
       "baseline_group": "C_constant",
-      "ci_status": "pending",
+      "ci_status": "verified",
       "complete_path_inventory": true,
       "id": "SYM-087",
       "kernel_level": "L0",
@@ -2198,6 +2200,8 @@
         "misroute_event_lbuttondblclk"
       ],
       "public_api_level": "L4",
+      "public_revision": "f59176913c94d496bedde8462cf04e787d66d070",
+      "public_run_id": 53277383982,
       "python_module": "rattlecv",
       "rattle_impl_ref": null,
       "required_obligations": [
@@ -2211,7 +2215,7 @@
       "audit_notes": "ArUco 4x4, mouse event, photo inpaint/clone, and window flag constant consumer dispatch verified with dedicated mutation.",
       "backend": "none",
       "baseline_group": "C_constant",
-      "ci_status": "pending",
+      "ci_status": "verified",
       "complete_path_inventory": true,
       "id": "SYM-088",
       "kernel_level": "L0",
@@ -2221,6 +2225,8 @@
         "misroute_event_lbuttondown"
       ],
       "public_api_level": "L4",
+      "public_revision": "f59176913c94d496bedde8462cf04e787d66d070",
+      "public_run_id": 53277383982,
       "python_module": "rattlecv",
       "rattle_impl_ref": null,
       "required_obligations": [
@@ -2234,7 +2240,7 @@
       "audit_notes": "ArUco 4x4, mouse event, photo inpaint/clone, and window flag constant consumer dispatch verified with dedicated mutation.",
       "backend": "none",
       "baseline_group": "C_constant",
-      "ci_status": "pending",
+      "ci_status": "verified",
       "complete_path_inventory": true,
       "id": "SYM-089",
       "kernel_level": "L0",
@@ -2244,6 +2250,8 @@
         "misroute_event_lbuttonup"
       ],
       "public_api_level": "L4",
+      "public_revision": "f59176913c94d496bedde8462cf04e787d66d070",
+      "public_run_id": 53277383982,
       "python_module": "rattlecv",
       "rattle_impl_ref": null,
       "required_obligations": [
@@ -2257,7 +2265,7 @@
       "audit_notes": "ArUco 4x4, mouse event, photo inpaint/clone, and window flag constant consumer dispatch verified with dedicated mutation.",
       "backend": "none",
       "baseline_group": "C_constant",
-      "ci_status": "pending",
+      "ci_status": "verified",
       "complete_path_inventory": true,
       "id": "SYM-090",
       "kernel_level": "L0",
@@ -2267,6 +2275,8 @@
         "misroute_event_mousemove"
       ],
       "public_api_level": "L4",
+      "public_revision": "f59176913c94d496bedde8462cf04e787d66d070",
+      "public_run_id": 53277383982,
       "python_module": "rattlecv",
       "rattle_impl_ref": null,
       "required_obligations": [
@@ -2280,7 +2290,7 @@
       "audit_notes": "ArUco 4x4, mouse event, photo inpaint/clone, and window flag constant consumer dispatch verified with dedicated mutation.",
       "backend": "none",
       "baseline_group": "C_constant",
-      "ci_status": "pending",
+      "ci_status": "verified",
       "complete_path_inventory": true,
       "id": "SYM-091",
       "kernel_level": "L0",
@@ -2290,6 +2300,8 @@
         "misroute_event_mousewheel"
       ],
       "public_api_level": "L4",
+      "public_revision": "f59176913c94d496bedde8462cf04e787d66d070",
+      "public_run_id": 53277383982,
       "python_module": "rattlecv",
       "rattle_impl_ref": null,
       "required_obligations": [
@@ -2303,7 +2315,7 @@
       "audit_notes": "ArUco 4x4, mouse event, photo inpaint/clone, and window flag constant consumer dispatch verified with dedicated mutation.",
       "backend": "none",
       "baseline_group": "C_constant",
-      "ci_status": "pending",
+      "ci_status": "verified",
       "complete_path_inventory": true,
       "id": "SYM-092",
       "kernel_level": "L0",
@@ -2313,6 +2325,8 @@
         "misroute_event_rbuttondown"
       ],
       "public_api_level": "L4",
+      "public_revision": "f59176913c94d496bedde8462cf04e787d66d070",
+      "public_run_id": 53277383982,
       "python_module": "rattlecv",
       "rattle_impl_ref": null,
       "required_obligations": [
@@ -2326,7 +2340,7 @@
       "audit_notes": "ArUco 4x4, mouse event, photo inpaint/clone, and window flag constant consumer dispatch verified with dedicated mutation.",
       "backend": "none",
       "baseline_group": "C_constant",
-      "ci_status": "pending",
+      "ci_status": "verified",
       "complete_path_inventory": true,
       "id": "SYM-093",
       "kernel_level": "L0",
@@ -2336,6 +2350,8 @@
         "misroute_event_rbuttonup"
       ],
       "public_api_level": "L4",
+      "public_revision": "f59176913c94d496bedde8462cf04e787d66d070",
+      "public_run_id": 53277383982,
       "python_module": "rattlecv",
       "rattle_impl_ref": null,
       "required_obligations": [
@@ -2814,7 +2830,7 @@
       "audit_notes": "ArUco 4x4, mouse event, photo inpaint/clone, and window flag constant consumer dispatch verified with dedicated mutation.",
       "backend": "none",
       "baseline_group": "C_constant",
-      "ci_status": "pending",
+      "ci_status": "verified",
       "complete_path_inventory": true,
       "id": "SYM-112",
       "kernel_level": "L0",
@@ -2824,6 +2840,8 @@
         "misroute_inpaint_ns"
       ],
       "public_api_level": "L4",
+      "public_revision": "f59176913c94d496bedde8462cf04e787d66d070",
+      "public_run_id": 53277383982,
       "python_module": "rattlecv",
       "rattle_impl_ref": null,
       "required_obligations": [
@@ -2837,7 +2855,7 @@
       "audit_notes": "ArUco 4x4, mouse event, photo inpaint/clone, and window flag constant consumer dispatch verified with dedicated mutation.",
       "backend": "none",
       "baseline_group": "C_constant",
-      "ci_status": "pending",
+      "ci_status": "verified",
       "complete_path_inventory": true,
       "id": "SYM-113",
       "kernel_level": "L0",
@@ -2847,6 +2865,8 @@
         "misroute_inpaint_telea"
       ],
       "public_api_level": "L4",
+      "public_revision": "f59176913c94d496bedde8462cf04e787d66d070",
+      "public_run_id": 53277383982,
       "python_module": "rattlecv",
       "rattle_impl_ref": null,
       "required_obligations": [
@@ -3325,7 +3345,7 @@
       "audit_notes": "ArUco 4x4, mouse event, photo inpaint/clone, and window flag constant consumer dispatch verified with dedicated mutation.",
       "backend": "none",
       "baseline_group": "C_constant",
-      "ci_status": "pending",
+      "ci_status": "verified",
       "complete_path_inventory": true,
       "id": "SYM-132",
       "kernel_level": "L0",
@@ -3335,6 +3355,8 @@
         "misroute_mixed_clone"
       ],
       "public_api_level": "L4",
+      "public_revision": "f59176913c94d496bedde8462cf04e787d66d070",
+      "public_run_id": 53277383982,
       "python_module": "rattlecv",
       "rattle_impl_ref": null,
       "required_obligations": [
@@ -3601,7 +3623,7 @@
       "audit_notes": "ArUco 4x4, mouse event, photo inpaint/clone, and window flag constant consumer dispatch verified with dedicated mutation.",
       "backend": "none",
       "baseline_group": "C_constant",
-      "ci_status": "pending",
+      "ci_status": "verified",
       "complete_path_inventory": true,
       "id": "SYM-143",
       "kernel_level": "L0",
@@ -3611,6 +3633,8 @@
         "misroute_normal_clone"
       ],
       "public_api_level": "L4",
+      "public_revision": "f59176913c94d496bedde8462cf04e787d66d070",
+      "public_run_id": 53277383982,
       "python_module": "rattlecv",
       "rattle_impl_ref": null,
       "required_obligations": [
@@ -4726,7 +4750,7 @@
       "audit_notes": "ArUco 4x4, mouse event, photo inpaint/clone, and window flag constant consumer dispatch verified with dedicated mutation.",
       "backend": "none",
       "baseline_group": "C_constant",
-      "ci_status": "pending",
+      "ci_status": "verified",
       "complete_path_inventory": true,
       "id": "SYM-187",
       "kernel_level": "L0",
@@ -4736,6 +4760,8 @@
         "misroute_window_autosize"
       ],
       "public_api_level": "L4",
+      "public_revision": "f59176913c94d496bedde8462cf04e787d66d070",
+      "public_run_id": 53277383982,
       "python_module": "rattlecv",
       "rattle_impl_ref": null,
       "required_obligations": [
@@ -4749,7 +4775,7 @@
       "audit_notes": "ArUco 4x4, mouse event, photo inpaint/clone, and window flag constant consumer dispatch verified with dedicated mutation.",
       "backend": "none",
       "baseline_group": "C_constant",
-      "ci_status": "pending",
+      "ci_status": "verified",
       "complete_path_inventory": true,
       "id": "SYM-188",
       "kernel_level": "L0",
@@ -4759,6 +4785,8 @@
         "misroute_window_fullscreen"
       ],
       "public_api_level": "L4",
+      "public_revision": "f59176913c94d496bedde8462cf04e787d66d070",
+      "public_run_id": 53277383982,
       "python_module": "rattlecv",
       "rattle_impl_ref": null,
       "required_obligations": [
@@ -4772,7 +4800,7 @@
       "audit_notes": "ArUco 4x4, mouse event, photo inpaint/clone, and window flag constant consumer dispatch verified with dedicated mutation.",
       "backend": "none",
       "baseline_group": "C_constant",
-      "ci_status": "pending",
+      "ci_status": "verified",
       "complete_path_inventory": true,
       "id": "SYM-189",
       "kernel_level": "L0",
@@ -4782,6 +4810,8 @@
         "misroute_window_normal"
       ],
       "public_api_level": "L4",
+      "public_revision": "f59176913c94d496bedde8462cf04e787d66d070",
+      "public_run_id": 53277383982,
       "python_module": "rattlecv",
       "rattle_impl_ref": null,
       "required_obligations": [
@@ -4870,7 +4900,7 @@
       "audit_notes": "ArUco 4x4, mouse event, photo inpaint/clone, and window flag constant consumer dispatch verified with dedicated mutation.",
       "backend": "none",
       "baseline_group": "C_constant",
-      "ci_status": "pending",
+      "ci_status": "verified",
       "complete_path_inventory": true,
       "id": "SYM-193",
       "kernel_level": "L0",
@@ -4880,6 +4910,8 @@
         "misroute_wnd_prop_topmost"
       ],
       "public_api_level": "L4",
+      "public_revision": "f59176913c94d496bedde8462cf04e787d66d070",
+      "public_run_id": 53277383982,
       "python_module": "rattlecv",
       "rattle_impl_ref": null,
       "required_obligations": [

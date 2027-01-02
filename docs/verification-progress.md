@@ -3,7 +3,7 @@
 - **Branch**: `verify/functional-coverage-100`
 - **Base commit (`main`)**: `23dea0c54d90cc5d6b48016689f342da3f88eda2`
 
-## Coverage snapshot for `2d40c7b` (2027-01-01)
+## Coverage snapshot for `f591769` (2027-01-02)
 
 | Run | Revision | L4 kernels out of 266 | Negative controls | Evidence |
 |---|---|---:|---:|---|
@@ -33,9 +33,13 @@
 | [53095929529](https://github.com/Sakiel2025/RattleCV/actions/runs/53095929529) | `1edba22` | 67 | 92 | 3 `hamharrisgauss` Set A public IPC contracts accepted (`c403b59`) → Set A **`67/266 (25.19%)`**, Set A+B **`113/312 (36.22%)`**, Set A+B+C **`336/551 (60.98%)`** |
 | [53117838518](https://github.com/Sakiel2025/RattleCV/actions/runs/53117838518) | `f1e39c9` | 70 | 95 | 3 L4 kernels (`encode_pnm`, `encode_bmp_rgb24`, `draw_rect_hwc3`) + 3 negative controls (`c243a23`) → **70/266 (26.32%)** L4 kernels, **95** controls |
 | [53126986528](https://github.com/Sakiel2025/RattleCV/actions/runs/53126986528) | `df3951a` | 70 | 95 | 3 `codecrect` Set A public IPC contracts accepted (`3b767cc`) → Set A **`70/266 (26.32%)`**, Set A+B **`116/312 (37.18%)`**, Set A+B+C **`339/551 (61.52%)`** |
-| [53146378764](https://github.com/Sakiel2025/RattleCV/actions/runs/53146378764) | `2d40c7b` | 73 | 98 | 3 L4 kernels (`decode_bmp_rgb24`, `decode_pnm`, `fast9_detect_gray`) + 3 negative controls → **73/266 (27.44%)** L4 kernels, **98** controls, 0 pending |
+| [53146378764](https://github.com/Sakiel2025/RattleCV/actions/runs/53146378764) | `2d40c7b` | 73 | 98 | 3 L4 kernels (`decode_bmp_rgb24`, `decode_pnm`, `fast9_detect_gray`) + 3 negative controls (`a6388ed`) → **73/266 (27.44%)** L4 kernels, **98** controls |
+| [53153275391](https://github.com/Sakiel2025/RattleCV/actions/runs/53153275391) | `2253ccf` | 73 | 98 | 3 `decfast` Set A public IPC contracts accepted (`a99a180`) → Set A **`73/266 (27.44%)`**, Set A+B **`119/312 (38.14%)`**, Set A+B+C **`342/551 (62.07%)`** |
+| [53261535010](https://github.com/Sakiel2025/RattleCV/actions/runs/53261535010) | `1ace0ae` | 76 | 101 | 3 L4 kernels (`draw_circle_hwc3`, `brief_descriptors_gray` + `ic_angle_bin16`, `median_blur_hist_gray`) + 20 negative shards (`3e9378b`) → **76/266 (28.57%)** L4 kernels, **101** controls |
+| [53267684325](https://github.com/Sakiel2025/RattleCV/actions/runs/53267684325) | `f148622` | 76 | 101 | 3 `circbriefmed` Set A public IPC contracts accepted (`ef4379d`) → Set A **`76/266 (28.57%)`**, Set A+B **`122/312 (39.10%)`**, Set A+B+C **`345/551 (62.61%)`** |
+| [53277383982](https://github.com/Sakiel2025/RattleCV/actions/runs/53277383982) | `f591769` | 76 | 101 | Final 16 `C_constant` contracts (`remconsts`) accepted — **Group C 239/239 = 100%** (`C_constant 163/163`) → Set A+B+C **`361/551 (65.52%)`**, 0 pending |
 
-The **73 audited L4 kernel proofs** cover **27.44%** of the 266 non-composite operators and **23.40%** of all 312 operators, backed by **98 negative controls** across 16 CI shards. The [generated report](../verification/reports/latest.md) matches the archived inputs through Run [53146378764](https://github.com/Sakiel2025/RattleCV/actions/runs/53146378764) (`2d40c7b`).
+The **76 audited L4 kernel proofs** cover **28.57%** of the 266 non-composite operators and **24.36%** of all 312 operators, backed by **101 negative controls** across 20 CI shards. Both **Group B (`46/46 = 100%`)** and **Group C (`239/239 = 100%`)** are now **100% CI-Verified**. The [generated report](../verification/reports/latest.md) matches the archived inputs through Run [53277383982](https://github.com/Sakiel2025/RattleCV/actions/runs/53277383982) (`f591769`).
 
 ### Recent verified milestones (2026-12-29 – 2027-01-01)
 
@@ -69,19 +73,19 @@ The **73 audited L4 kernel proofs** cover **27.44%** of the 266 non-composite op
 |---|---:|---:|---:|
 | Non-composite operators | 76/266 (28.57%) | 0 | 190 |
 | All operators | 122/312 (39.10%) | 0 | 190 |
-| All public symbols | 345/551 (62.61%) | 16 | 206 |
+| All public symbols | 361/551 (65.52%) | 0 | 190 |
 
 | Contract family | Accepted | Pending |
 |---|---:|---:|
 | Non-composite operators | 76/266 | 0 |
 | Python operators | 46/46 | 0 |
-| Constants | 147/163 | 16 |
+| Constants | 163/163 | 0 |
 | Classes | 33/33 | 0 |
 | GUI | 32/32 | 0 |
 | Debug | 8/8 | 0 |
 | Registry queries | 3/3 | 0 |
 
-Public evidence runs  [53261535010](https://github.com/Sakiel2025/RattleCV/actions/runs/53261535010) (342) · [53267684325](https://github.com/Sakiel2025/RattleCV/actions/runs/53267684325) (3)
+Public evidence runs  [53261535010](https://github.com/Sakiel2025/RattleCV/actions/runs/53261535010) (342) · [53267684325](https://github.com/Sakiel2025/RattleCV/actions/runs/53267684325) (3) · [53277383982](https://github.com/Sakiel2025/RattleCV/actions/runs/53277383982) (16)
 
 <!-- public-coverage:end -->
 
