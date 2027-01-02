@@ -6,9 +6,9 @@
 
 | 固定范围 | 已验收的完整契约 | 待验收 | 距目标还差 |
 |---|---:|---:|---:|
-| 非 Python 组合算子 | 0/266（0.00%） | 73 | 266 |
-| 全部算子 | 40/312（12.82%） | 79 | 272 |
-| 全部公开符号 | 40/551（7.26%） | 302 | 511 |
+| 非 Python 组合算子 | 73/266（27.44%） | 0 | 193 |
+| 全部算子 | 119/312（38.14%） | 0 | 193 |
+| 全部公开符号 | 342/551（62.07%） | 0 | 209 |
 
 三个范围逐层包含，不能相加。待验收项仍计入缺口。只有公开接口的完整契约通过验收，才计入已验收列。
 
@@ -16,23 +16,23 @@
 
 | 契约类型 | 已验收 | 待验收 |
 |---|---:|---:|
-| 非组合算子 | 0/266 | 73 |
-| Python 组合算子 | 40/46 | 6 |
-| 常量 | 0/163 | 147 |
-| 类 | 0/33 | 33 |
-| 图形界面 | 0/32 | 32 |
-| 调试 | 0/8 | 8 |
-| 管理接口 | 0/3 | 3 |
+| 非组合算子 | 73/266 | 0 |
+| Python 组合算子 | 46/46 | 0 |
+| 常量 | 147/163 | 0 |
+| 类 | 33/33 | 0 |
+| 图形界面 | 32/32 | 0 |
+| 调试 | 8/8 | 0 |
+| 管理接口 | 3/3 | 0 |
 
-其中 16 项因排序修复涉及共享模块而重验，已包含在待验收数中。
+内核功能证明已验收 **76/266**。这项单独统计，不直接计入上方三个目标。
 
-`CMP_EQ`, `CMP_GE`, `CMP_GT`, `CMP_LE`, `CMP_LT`, `CMP_NE`, `REDUCE_AVG`, `REDUCE_MAX`, `REDUCE_MIN`, `REDUCE_SUM`, `ROTATE_180`, `ROTATE_90_CLOCKWISE`, `ROTATE_90_COUNTERCLOCKWISE`, `get_optimal_dft_size`, `have_image_reader`, `have_image_writer`
+**已有内核证明、尚未验收公开契约的算子共 3 项**，其中 0 项待验收。
 
-**待验收算子**　`absdiff`、`accumulate`、`accumulate_product`、`accumulate_square`、`accumulate_weighted`、`adaptive_classify`、`add`、`add_weighted`、`bilinear_q8`、`bitwise_and`、`bitwise_not`、`bitwise_or`、`bitwise_xor`、`box_blur_3x3`、`calc_hist`、`clip_line`、`clip_rect`、`command`、`compare_mask`、`conv3x3_i32`、`convert_scale_abs`、`copy_make_border`、`count_non_zero`、`crop_roi`、`decode_bmp`、`decode_pnm`、`detect`、`dilate_3x3`、`dilate_5x5`、`diou_above`、`divide`、`draw_rect`、`encode`、`encode_bmp`、`encode_pnm`、`equalize_hist`、`erode_3x3`、`erode_5x5`、`fast_corners`、`find_non_zero`、`flip`、`gaussian_blur_3x3`、`get_gaussian_kernel`、`get_optimal_dft_size`、`get_structuring_element`、`giou_above`、`harris_response`、`have_image_reader`、`have_image_writer`、`hsv_to_rgb`、`in_range`、`integral`、`letterbox_unmap_rect`、`lut`、`magnitude`、`match_hamming`、`mean_std_dev`、`median_blur_3x3`、`min_max_loc`、`multiply`、`nms`、`nv12_to_rgb`、`otsu_threshold`、`patch_nans`、`pixel_max`、`pixel_min`、`pyr_down`、`rect32_iou_above`、`rgb_to_gray`、`rgb_to_hsv`、`rotate`、`scale_add`、`scharr`、`sobel_mag_3x3`、`soft_nms_score`、`sqrt`、`subtract`、`swap_rb`、`threshold_binary`
+<details><summary>展开优先处理的算子名单</summary>
 
-内核功能证明已验收 **0/266**。这项单独统计，不直接计入上方三个目标。
+`brief_descriptors`、`draw_circle`、`median_blur`
 
-**已有内核证明、尚未验收公开契约的算子共 0 项**，其中 0 项待验收。
+</details>
 
 <!-- public-coverage:end -->
 
@@ -163,7 +163,7 @@ coverage(S) = count(s in S where passed(s)) / size(S)
 
 <!-- evidence:start -->
 
-[53146378764](https://github.com/Sakiel2025/RattleCV/actions/runs/53146378764) （40 项）
+[53261535010](https://github.com/Sakiel2025/RattleCV/actions/runs/53261535010) （342 项）
 
 <!-- evidence:end -->
 
