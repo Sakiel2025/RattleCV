@@ -27,7 +27,8 @@ def rejected(report: str, source: str, theorem: str) -> bool:
             owners[number] = current
     errors = re.split(r"(?m)^error: ", report)[1:]
     for error in errors:
-        if not error.startswith(UNPROVED_GOAL):
+        first_line = error.splitlines()[0] if error else ""
+        if not (error.startswith(UNPROVED_GOAL) or "— `grind` found no proof." in first_line):
             return False
         location = re.search(r"--> (?:[^\n]+/)?vision/proofs/Lib\.antt:(\d+):\d+", error)
         if not location or owners.get(int(location[1])) != theorem:
