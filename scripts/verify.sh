@@ -217,7 +217,7 @@ if [[ ${1:-} == --negative || ${1:-} == --negative-only ]]; then
     reject wrong_median_blur_hist '/pub fn median_blur_hist_gray(/,/^}/s/if acc > half {/if acc >= half {/' 'theorem:median_blur_hist_gray-loop-b-preserved' vision vision
     reject wrong_undistort_point_q16 '/pub fn undistort_point_q16(/,/^}/s/65536 + mul_bounded_i128_spec(k1_128, r2)/65535 + mul_bounded_i128_spec(k1_128, r2)/' 'theorem:undistort_point_q16-loop-it-preserved' vision vision
     reject wrong_optical_flow_bm '/pub fn optical_flow_bm_gray(/,/^}/s/if sad < best_sad {/if sad <= best_sad {/' 'theorem:optical_flow_bm_gray-loop-sdx_u-preserved' vision vision
-    reject wrong_sobel_sep_i32 '/pub fn sobel_sep_i32_gray(/,/^}/s/let term = tc \* kc;/let term = tc * kc + 1;/' 'theorem:sobel_sep_i32_gray-loop-i-preserved' vision vision
+    reject wrong_sobel_sep_i32 '/pub fn sobel_sep_i32_gray(/,/^}/s/if acc > 2147483647 { 2147483647 } else if acc < -2147483647 { -2147483647 } else { acc as i32 };/0;/' 'theorem:sobel_sep_i32_gray-loop-x2-preserved' vision vision
     (( count > 0 )) || exit 1
     echo "Negative shard $shard/$shards: $count of $index controls"
 fi
