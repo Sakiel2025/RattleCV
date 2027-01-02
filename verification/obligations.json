@@ -5822,7 +5822,9 @@
         "wrong_brief_descriptors"
       ],
       "public_api_level": "L4",
-      "public_ci_status": "pending",
+      "public_ci_status": "verified",
+      "public_revision": "f148622049531e54ce218cfa2506d6ebe4e5fa33",
+      "public_run_id": 53267684325,
       "public_spec_ref": "verification/circbriefmed-contract.md",
       "python_module": "rattlecv._imgproc",
       "rattle_impl_ref": "vision/src/lib.rt::brief_descriptors_gray",
@@ -8121,7 +8123,9 @@
         "wrong_draw_circle"
       ],
       "public_api_level": "L4",
-      "public_ci_status": "pending",
+      "public_ci_status": "verified",
+      "public_revision": "f148622049531e54ce218cfa2506d6ebe4e5fa33",
+      "public_run_id": 53267684325,
       "public_spec_ref": "verification/circbriefmed-contract.md",
       "python_module": "rattlecv._imgproc",
       "rattle_impl_ref": "vision/src/lib.rt::draw_circle_hwc3",
@@ -11511,7 +11515,9 @@
         "wrong_median_blur_hist"
       ],
       "public_api_level": "L4",
-      "public_ci_status": "pending",
+      "public_ci_status": "verified",
+      "public_revision": "f148622049531e54ce218cfa2506d6ebe4e5fa33",
+      "public_run_id": 53267684325,
       "public_spec_ref": "verification/circbriefmed-contract.md",
       "python_module": "rattlecv._imgproc",
       "rattle_impl_ref": "vision/src/lib.rt::median_blur_hist_gray",

@@ -16,13 +16,13 @@
       "total": 551
     },
     "public_complete_pending": {
-      "passed": 3,
-      "ratio": 0.005445,
+      "passed": 0,
+      "ratio": 0.0,
       "total": 551
     },
     "public_complete_verified": {
-      "passed": 342,
-      "ratio": 0.62069,
+      "passed": 345,
+      "ratio": 0.626134,
       "total": 551
     },
     "total_live_exports": 551
@@ -40,13 +40,13 @@
         "total": 551
       },
       "public_complete_pending": {
-        "passed": 3,
-        "ratio": 0.005445,
+        "passed": 0,
+        "ratio": 0.0,
         "total": 551
       },
       "public_complete_verified": {
-        "passed": 342,
-        "ratio": 0.62069,
+        "passed": 345,
+        "ratio": 0.626134,
         "total": 551
       }
     },
@@ -62,13 +62,13 @@
         "total": 312
       },
       "public_complete_pending": {
-        "passed": 3,
-        "ratio": 0.009615,
+        "passed": 0,
+        "ratio": 0.0,
         "total": 312
       },
       "public_complete_verified": {
-        "passed": 119,
-        "ratio": 0.38141,
+        "passed": 122,
+        "ratio": 0.391026,
         "total": 312
       }
     },
@@ -84,13 +84,13 @@
         "total": 266
       },
       "public_complete_pending": {
-        "passed": 3,
-        "ratio": 0.011278,
+        "passed": 0,
+        "ratio": 0.0,
         "total": 266
       },
       "public_complete_verified": {
-        "passed": 73,
-        "ratio": 0.274436,
+        "passed": 76,
+        "ratio": 0.285714,
         "total": 266
       }
     }
@@ -240,11 +240,7 @@
     "L5": 0
   },
   "negative_controls_registered": 101,
-  "public_complete_pending_symbols": [
-    "brief_descriptors",
-    "draw_circle",
-    "median_blur"
-  ],
+  "public_complete_pending_symbols": [],
   "public_complete_verified_symbols": [
     "ADAPTIVE_THRESH_GAUSSIAN_C",
     "ADAPTIVE_THRESH_MEAN_C",
@@ -442,6 +438,7 @@
     "bitwise_or",
     "bitwise_xor",
     "box_blur_3x3",
+    "brief_descriptors",
     "calc_back_project",
     "calc_hist",
     "calibration_matrix_values",
@@ -478,6 +475,7 @@
     "display_overlay",
     "display_status_bar",
     "divide",
+    "draw_circle",
     "draw_rect",
     "ellipse2poly",
     "enable_history",
@@ -525,6 +523,7 @@
     "match_hamming",
     "mean",
     "mean_std_dev",
+    "median_blur",
     "median_blur_3x3",
     "merge",
     "min_max_loc",
