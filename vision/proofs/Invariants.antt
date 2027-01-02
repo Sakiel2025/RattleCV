@@ -1300,7 +1300,7 @@ median_blur_hist_gray = record {
         × (now.dst.new ≡ now.args.dst.new)
         × (length now.hist ≡ 256)
         × Pixels now.dst.old now.w (now.y * now.w + now.x) (median_hist_pixel now.src.now now.w now.h now.ksize)
-        × ((v : ℕ) → v < 256 →
+        × (now.x < now.w → (v : ℕ) → v < 256 →
             (get_or now.hist v 0 ≡ win_hist_count now.src.now now.w now.h now.x now.y now.ksize v)
             × (get_or now.hist v 0 ≤ now.ksize * now.ksize));
     loop-x-measure = λ now. now.w - now.x;

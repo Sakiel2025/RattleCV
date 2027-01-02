@@ -4044,6 +4044,17 @@ fn clamp_i64_spec(v: i64, lo: i64, hi: i64) -> i64
 #[total]
 fn sample_clamped_i32(src: &[u8], w: usize, h: usize, x: i32, y: i32) -> u8
     requires { (0 < w) × (0 < h) × (w ≤ 8192) × (h ≤ 8192) × (length src.now ≡ w * h) }
+{
+    let cx: usize = if x < 0 { 0 } else if (x as usize) >= w { w - 1 } else { x as usize };
+    let cy: usize = if y < 0 { 0 } else if (y as usize) >= h { h - 1 } else { y as usize };
+    let idx = cy * w + cx;
+    prove! { idx < w * h };
+    src[idx]
+}
+
+#[total]
+fn sample_clamped_i32_spec(src: &[u8], w: usize, h: usize, x: i32, y: i32) -> u8
+    requires { (0 < w) × (0 < h) × (w ≤ 8192) × (h ≤ 8192) × (length src.now ≡ w * h) }
     ensures { result ≡ specs.sample_clamped_z src.now w h x y }
 {
     let cx: usize = if x < 0 { 0 } else if (x as usize) >= w { w - 1 } else { x as usize };
@@ -4068,7 +4079,7 @@ pub fn ic_angle_bin16(src: &[u8], w: usize, h: usize, cx: usize, cy: usize) -> u
         while dx_u < 15 {
             let dx: i32 = (dx_u as i32) - 7;
             if dx * dx + dy * dy <= 49 {
-                let v = sample_clamped_i32(src, w, h, (cx as i32) + dx, (cy as i32) + dy) as i64;
+                let v = sample_clamped_i32_spec(src, w, h, (cx as i32) + dx, (cy as i32) + dy) as i64;
                 let tx = clamp_i64_spec((dx as i64) * v, -2000, 2000);
                 let ty = clamp_i64_spec((dy as i64) * v, -2000, 2000);
                 if m10 > -1000000 && m10 < 1000000 {
@@ -4225,8 +4236,8 @@ pub fn brief_descriptors_gray(
                 let (x1, y1, x2, y2) = brief_pair_offsets(bit_idx);
                 let (rx1, ry1) = if oriented { rot_pair_q8(x1, y1, c_q8, s_q8) } else { (x1, y1) };
                 let (rx2, ry2) = if oriented { rot_pair_q8(x2, y2, c_q8, s_q8) } else { (x2, y2) };
-                let p1 = sample_clamped_i32(src, w, h, (cx as i32) + rx1, (cy as i32) + ry1);
-                let p2 = sample_clamped_i32(src, w, h, (cx as i32) + rx2, (cy as i32) + ry2);
+                let p1 = sample_clamped_i32_spec(src, w, h, (cx as i32) + rx1, (cy as i32) + ry1);
+                let p2 = sample_clamped_i32_spec(src, w, h, (cx as i32) + rx2, (cy as i32) + ry2);
                 if p1 < p2 {
                     acc = acc | mask;
                 }
@@ -13397,8 +13408,8 @@ pub fn orb_descriptors_f64_angle_gray(
                 let ry1 = if raw_ry1 < -64 { -64 } else if raw_ry1 > 64 { 64 } else { raw_ry1 };
                 let rx2 = if raw_rx2 < -64 { -64 } else if raw_rx2 > 64 { 64 } else { raw_rx2 };
                 let ry2 = if raw_ry2 < -64 { -64 } else if raw_ry2 > 64 { 64 } else { raw_ry2 };
-                let p1 = sample_clamped_i32(src, w, h, (cx as i32) + rx1, (cy as i32) + ry1);
-                let p2 = sample_clamped_i32(src, w, h, (cx as i32) + rx2, (cy as i32) + ry2);
+                let p1 = sample_clamped_i32_spec(src, w, h, (cx as i32) + rx1, (cy as i32) + ry1);
+                let p2 = sample_clamped_i32_spec(src, w, h, (cx as i32) + rx2, (cy as i32) + ry2);
                 if p1 < p2 {
                     acc = acc | ((1u8) << (b as u32));
                 }
