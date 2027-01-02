@@ -2117,6 +2117,7 @@ if __name__ == "__main__":
     import runpy
     from pathlib import Path
     verification_dir = Path(__file__).resolve().parents[1] / "verification"
+    runpy.run_path(str(verification_dir / "circbriefmed_linux.py"))["run"]()
     runpy.run_path(str(verification_dir / "decfast_linux.py"))["run"]()
     runpy.run_path(str(verification_dir / "codecrect_linux.py"))["run"]()
     runpy.run_path(str(verification_dir / "hamharrisgauss_linux.py"))["run"]()

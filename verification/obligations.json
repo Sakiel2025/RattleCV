@@ -5817,13 +5817,13 @@
       "id": "SYM-226",
       "kernel_level": "L4",
       "kind": "operator",
-      "missing_obligations": [
-        "public_python_ipc_contract_refinement"
-      ],
+      "missing_obligations": [],
       "negative_controls": [
         "wrong_brief_descriptors"
       ],
-      "public_api_level": "L0",
+      "public_api_level": "L4",
+      "public_ci_status": "pending",
+      "public_spec_ref": "verification/circbriefmed-contract.md",
       "python_module": "rattlecv._imgproc",
       "rattle_impl_ref": "vision/src/lib.rt::brief_descriptors_gray",
       "required_obligations": [
@@ -8116,13 +8116,13 @@
       "id": "SYM-308",
       "kernel_level": "L4",
       "kind": "operator",
-      "missing_obligations": [
-        "public_python_ipc_contract_refinement"
-      ],
+      "missing_obligations": [],
       "negative_controls": [
         "wrong_draw_circle"
       ],
-      "public_api_level": "L0",
+      "public_api_level": "L4",
+      "public_ci_status": "pending",
+      "public_spec_ref": "verification/circbriefmed-contract.md",
       "python_module": "rattlecv._imgproc",
       "rattle_impl_ref": "vision/src/lib.rt::draw_circle_hwc3",
       "required_obligations": [
@@ -11506,13 +11506,13 @@
       "id": "SYM-429",
       "kernel_level": "L4",
       "kind": "operator",
-      "missing_obligations": [
-        "public_python_ipc_contract_refinement"
-      ],
+      "missing_obligations": [],
       "negative_controls": [
         "wrong_median_blur_hist"
       ],
-      "public_api_level": "L0",
+      "public_api_level": "L4",
+      "public_ci_status": "pending",
+      "public_spec_ref": "verification/circbriefmed-contract.md",
       "python_module": "rattlecv._imgproc",
       "rattle_impl_ref": "vision/src/lib.rt::median_blur_hist_gray",
       "required_obligations": [

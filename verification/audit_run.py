@@ -186,6 +186,7 @@ def main():
         ("hamharrisgauss", "HAMHARRISGAUSS_PROOF ham_harris_gauss_ipc 3 3"),
         ("codecrect", "CODECRECT_PROOF codec_rect_ipc 3 3"),
         ("decfast", "DECFAST_PROOF decode_fast_ipc 3 3"),
+        ("circbriefmed", "CIRCBRIEFMED_PROOF circ_brief_med_ipc 3 3"),
         ("layout", "LAYOUT_PROOF channel_maps 9 9"),
         ("order", "ORDER_PROOF axis_order 5 5"),
         ("flow", "FLOW_PROOF file_offsets 2 4"),
@@ -259,6 +260,8 @@ def main():
                 require(logs["verify"].count("CODECRECT_LINUX 13") == 1, "Missing codecrect checks")
             if backend == "decfast":
                 require(logs["verify"].count("DECFAST_LINUX 12") == 1, "Missing decfast checks")
+            if backend == "circbriefmed":
+                require(logs["verify"].count("CIRCBRIEFMED_LINUX 12") == 1, "Missing circbriefmed checks")
             if backend == "debugcore":
                 require(logs["verify"].count("DEBUGCORE_LINUX 6") == 1, "Missing debugcore checks")
             if backend == "debugext":
