@@ -4428,6 +4428,11 @@ draw_circle_hwc3-loop-x-init h =
     (omega, h.requires.9, refl, refl, grind, grind, grind, grind,
      λ px hpx py hpy c hc. grind)
 
+cond_or4 : (a b c d r : Bool) → (col v0 v1 v2 v3 v4 : ℕ) →
+    v1 ≡ cond a col v0 → v2 ≡ cond b col v1 → v3 ≡ cond c col v2 → v4 ≡ cond d col v3 →
+    cond r col v4 ≡ cond (cond (cond a true (cond b true (cond c true d))) true r) col v0
+cond_or4 a b c d r col v0 v1 v2 v3 v4 h1 h2 h3 h4 = grind only (h1, h2, h3, h4)
+
 pub draw_circle_hwc3-loop-x-preserved {𝓁} : needs.draw_circle_hwc3-loop-x-preserved-goal {𝓁}
 draw_circle_hwc3-loop-x-preserved h =
     (omega,
@@ -4447,7 +4452,12 @@ draw_circle_hwc3-loop-x-preserved h =
                  let h2 = hf.put_hline_hwc3_exact-then-filled.ensures.value.1 px hpx py hpy c hc in
                  let h3 = hf.put_hline_hwc3_exact-then-filled-2.ensures.value.1 px hpx py hpy c hc in
                  let h4 = hf.put_hline_hwc3_exact-then-filled-3.ensures.value.1 px hpx py hpy c hc in
-                 grind only (hinv, hstep, h1, h2, h3, h4, h.if-d-lt0.branch, h.y.is, h.iter.is, hf.if-filled.is, hf.img-is)
+                 let hcomb = cond_or4 _ _ _ _ (on_circle_loop h.args.cx h.args.cy h.args.filled h.if-d-lt0.x h.y.result h.if-d-lt0.d (h.limit.result - h.iter.result) px py) (hwc3_color h.args.r h.args.g h.args.b c) _ _ _ _ _ h1 h2 h3 h4 in
+                 let hupd : on_circle_loop h.args.cx h.args.cy h.args.filled h.loop-x.x h.loop-x.y h.loop-x.d (h.limit.result - h.loop-x.iter) px py ≡
+                         cond (on_circle_iter h.args.cx h.args.cy h.args.filled h.loop-x.x h.loop-x.y px py) true
+                              (on_circle_loop h.args.cx h.args.cy h.args.filled h.if-d-lt0.x h.y.result h.if-d-lt0.d (h.limit.result - h.iter.result) px py) =
+                     grind only (hstep, h.if-d-lt0.branch, h.y.is, h.iter.is) in
+                 grind only (hinv, hcomb, hupd, hf.if-filled.is, hf.img-is)
            | inr ho ↦
                  let h1 = ho.put_pixel_hwc3_exact.ensures.value.1 px hpx py hpy c hc in
                  let h2 = ho.put_pixel_hwc3_exact-else-filled.ensures.value.1 px hpx py hpy c hc in
@@ -4585,7 +4595,7 @@ brief_descriptors_gray-loop-byte_i-preserved h =
                    grind (get_elem?-eq-get_or {A = ℕ} _ 0) in
                let hbin : h.if-oriented.bin ≡ cond h.args.oriented (ic_angle_bin16_spec h.args.src.now h.args.w h.args.h h.if-rx-w.cx h.if-ry-h.cy) 0 =
                    grind only (h.if-oriented.branch) in
-               grind only (hset, hdiv, hmod, hcx, hcy, hbin, h.loop-b.invariant.2, h.loop-b-test.is, h.rot_cos_q8-c_q8.ensures.value, h.rot_sin_q8-s_q8.ensures.value)
+               grind only (hset, hdiv, hmod, hcx, hcy, hbin, h.loop-b.invariant.0, h.loop-b.invariant.2, h.loop-b-test.is, h.rot_cos_q8-c_q8.ensures.value, h.rot_sin_q8-s_q8.ensures.value)
          ])
 
 pub brief_descriptors_gray-loop-k-preserved {𝓁} : needs.brief_descriptors_gray-loop-k-preserved-goal {𝓁}
@@ -4788,7 +4798,7 @@ pub median_blur_hist_gray-loop-x-preserved {𝓁} : needs.median_blur_hist_gray-
 unfolding hist_median_from win_hist_tail
 median_blur_hist_gray-loop-x-preserved h =
     let hmed : h.loop-b.med ≡ median_hist_pixel h.args.src.now h.args.w h.args.h h.args.ksize h.loop-x.x h.loop-y.y =
-        grind only (h.loop-b.invariant.0, h.loop-b.invariant.2, h.not-then-b-lt256.is) in
+        grind only (h.loop-b.invariant.0, h.loop-b.invariant.2, h.not-then-b-lt256.branch) in
     (omega,
      grind length-set,
      refl,
