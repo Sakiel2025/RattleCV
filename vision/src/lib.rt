@@ -26041,7 +26041,11 @@ pub fn exr_pack_scanlines_f32(
         × (length src_bits.now ≡ w * h * 3)
         × (length out_bytes.old ≡ h * (8 + w * 12))
     }
-    ensures { length out_bytes.new ≡ h * (8 + w * 12) }
+    ensures {
+        (length out_bytes.new ≡ h * (8 + w * 12))
+        × ((y k : ℕ) → y < h → k < 8 + w * 12 →
+            get_or out_bytes.new (y * (8 + w * 12) + k) 0 ≡ specs.exr_pack_row_byte src_bits.now w y k)
+    }
 {
     let row_bytes = 8 + w * 12;
     let payload_sz = (w * 12) as u32;
@@ -26050,19 +26054,12 @@ pub fn exr_pack_scanlines_f32(
         let base = y * row_bytes;
         let y32 = y as u32;
         if base + row_bytes <= out_bytes.len() {
-            out_bytes[base] = (y32 & 255) as u8;
-            out_bytes[base + 1] = ((y32 >> 8) & 255) as u8;
-            out_bytes[base + 2] = ((y32 >> 16) & 255) as u8;
-            out_bytes[base + 3] = ((y32 >> 24) & 255) as u8;
-            out_bytes[base + 4] = (payload_sz & 255) as u8;
-            out_bytes[base + 5] = ((payload_sz >> 8) & 255) as u8;
-            out_bytes[base + 6] = ((payload_sz >> 16) & 255) as u8;
-            out_bytes[base + 7] = ((payload_sz >> 24) & 255) as u8;
+            write_u32_le(y32, out_bytes, base);
+            write_u32_le(payload_sz, out_bytes, base + 4);
             // OpenEXR channel order is alphabetical: B (ch 2), G (ch 1), R (ch 0)
-            let ch_map: [usize; 3] = [2, 1, 0];
             let mut c: usize = 0;
             while c < 3 {
-                let src_c = ch_map[c];
+                let src_c = 2 - c;
                 let ch_off = base + 8 + c * w * 4;
                 let mut x: usize = 0;
                 while x < w {
@@ -26070,10 +26067,7 @@ pub fn exr_pack_scanlines_f32(
                     let didx = ch_off + x * 4;
                     if sidx < w * h * 3 && didx + 3 < out_bytes.len() {
                         let bits = src_bits[sidx];
-                        out_bytes[didx] = (bits & 255) as u8;
-                        out_bytes[didx + 1] = ((bits >> 8) & 255) as u8;
-                        out_bytes[didx + 2] = ((bits >> 16) & 255) as u8;
-                        out_bytes[didx + 3] = ((bits >> 24) & 255) as u8;
+                        write_u32_le(bits, out_bytes, didx);
                     }
                     x += 1;
                 }
@@ -26097,27 +26091,26 @@ pub fn exr_unpack_scanlines_f32(
         × (length in_bytes.now ≡ h * (8 + w * 12))
         × (length dst_bits.old ≡ w * h * 3)
     }
-    ensures { length dst_bits.new ≡ w * h * 3 }
+    ensures {
+        (length dst_bits.new ≡ w * h * 3)
+        × ((y x dc : ℕ) → y < h → x < w → dc < 3 →
+            get_or dst_bits.new ((y * w + x) * 3 + dc) 0 ≡ specs.exr_unpack_val in_bytes.now w y x dc)
+    }
 {
     let row_bytes = 8 + w * 12;
-    let ch_map: [usize; 3] = [2, 1, 0];
     let mut y: usize = 0;
     while y < h {
         let base = y * row_bytes;
         let mut c: usize = 0;
         while c < 3 {
-            let dst_c = ch_map[c];
+            let dst_c = 2 - c;
             let ch_off = base + 8 + c * w * 4;
             let mut x: usize = 0;
             while x < w {
                 let sidx = ch_off + x * 4;
                 let didx = (y * w + x) * 3 + dst_c;
                 if sidx + 3 < in_bytes.len() && didx < dst_bits.len() {
-                    let b0 = in_bytes[sidx] as u32;
-                    let b1 = (in_bytes[sidx + 1] as u32) << 8;
-                    let b2 = (in_bytes[sidx + 2] as u32) << 16;
-                    let b3 = (in_bytes[sidx + 3] as u32) << 24;
-                    dst_bits[didx] = b0 | b1 | b2 | b3;
+                    dst_bits[didx] = read_u32_le(in_bytes, sidx);
                 }
                 x += 1;
             }
@@ -26136,7 +26129,11 @@ pub fn packbits_encode_u8(src: &[u8], n: usize, dst: &mut [u8]) -> usize
         × (length src.now ≡ n)
         × (length dst.old ≡ n * 2 + 4)
     }
-    ensures { length dst.new ≡ n * 2 + 4 }
+    ensures {
+        (length dst.new ≡ n * 2 + 4)
+        × (result ≤ n * 2 + 4)
+        × (take result dst.new ≡ specs.packbits_enc_spec src.now n)
+    }
 {
     let cap = n * 2 + 4;
     let mut i: usize = 0;
@@ -26160,12 +26157,14 @@ pub fn packbits_encode_u8(src: &[u8], n: usize, dst: &mut [u8]) -> usize
             // Literal run up to 128 bytes
             let start = i;
             let mut llen: usize = 0;
-            while i < n && llen < 128 {
+            let mut stop: bool = false;
+            while i < n && llen < 128 && !stop {
                 if i + 2 < n && src[i] == src[i + 1] && src[i] == src[i + 2] {
-                    break;
+                    stop = true;
+                } else {
+                    i += 1;
+                    llen += 1;
                 }
-                i += 1;
-                llen += 1;
             }
             if llen == 0 && i < n { i += 1; llen = 1; }
             if llen > 0 && o + 1 + llen < dst.len() {
@@ -26194,7 +26193,11 @@ pub fn packbits_decode_u8(src: &[u8], src_len: usize, dst: &mut [u8], dst_len: u
         × (length src.now ≡ src_len)
         × (length dst.old ≡ dst_len)
     }
-    ensures { length dst.new ≡ dst_len }
+    ensures {
+        (length dst.new ≡ dst_len)
+        × (result ≤ dst_len)
+        × (take result dst.new ≡ specs.packbits_dec_spec src.now src_len dst_len)
+    }
 {
     let mut i: usize = 0;
     let mut o: usize = 0;

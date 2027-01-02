@@ -14,7 +14,7 @@ from std.Logic use inl, inr, ◌⊎◌
 from RattleOwnership.Slice.Masks use select_lanes
 from Rattle.core.specs.Lemmas.Numbers.Simd use get_or-select_lanes, length-select_lanes, get_or-zip_with
 use Rattle.vision.specs as specs
-from Rattle.vision.specs use RoundedPrefix, normalized, FloatPrefix, Pixels, PixelsI32, ElemSpec, SwapRB, HsvSpec, Hwc3Nearest, Hwc4Nearest, sum_prefix, sum_sq_prefix, sum_list, hist_bin_prefix, masked_hist_bin_prefix, masked_cnt_prefix, masked_sum_prefix, masked_sum_sq_prefix, MaskedMinMaxBound, MaskedMinMaxInv, border_const_hwc3, border_ext_pixel, row_sum_prefix, rect_sum, IntegralPrefix, erode_5x5, dilate_5x5, scharr_3x3_i32, row_min5, row_max5, bit_le, count_le9, count_ge9, IsMedian9, Median3x3Pixels, nz_row_xs, nz_row_ys, nz_rows_xs, nz_rows_ys, NonZeroCoords, first_nz_bin, cdf_prefix, eq_lut_val, equalize_hist_spec, RgbToHsvSpec, HsvToRgbSpec, rgb_to_hsv_h, rgb_to_hsv_s, hsv_to_rgb_r, hsv_to_rgb_g, hsv_to_rgb_b, nv12_to_rgb_val, structuring_elem_val, pyr_down_val, weighted_cdf_prefix, otsu_score_at, otsu_best_score, otsu_best_t, popcount_bits, popcount8, hamming_prefix, hamming_dist_256, hamming_best_d, hamming_second_d, hamming_best_idx, match_hamming_idx_at, match_hamming_dist_at, sample_clamped_z, harris_gx, harris_gy, harris_sxx_row, harris_sxx, harris_syy_row, harris_syy, harris_sxy_row, harris_sxy, harris_score_at, exp_neg_q20_spec, gauss_denom, gauss_raw_at, gauss_raw_sum, gauss_safe_sum, gauss_q15_raw_at, gauss_q15_sum, gauss_kernel_q15_at, dec_u16_len, dec_u16_digit, pnm_hdr_len, pnm_byte, u32_le_byte, bmp_row_stride, bmp_hdr_byte, bmp_row_byte, BmpHeaderOk, BmpRowsOk, BmpRowColsOk, z_le_b, z_lt_b, z_min, z_max, z_clamp_16384, hwc3_color, on_hline, on_rect_pixel, u16_le_at, u32_le_at, bmp_dec_off, bmp_dec_w, bmp_dec_top_down, bmp_dec_h, bmp_dec_ok, bmp_dec_pixel, BmpDecRowsOk, BmpDecRowColsOk, BmpDecOk, pnm_is_ws, pnm_skip_ws, pnm_digits_ok, pnm_digits_val, pnm_digits_end, pnm_uint_p0, pnm_uint_ok, pnm_uint_val, pnm_uint_end, pnm_hdr_ch, pnm_hdr_w, pnm_hdr_h, pnm_hdr_off, pnm_hdr_ok, fast9_ring_at, fast9_bright, fast9_dark, fast9_hit, fast9_pixel, on_pixel, on_circle_iter, on_circle_loop, on_circle_pixel, z_clamp, brief_x1, brief_y1, brief_x2, brief_y2, rot_cos_spec, rot_sin_spec, rot_pair_x, rot_pair_y, ic_term_x, ic_term_y, ic_m10_row, ic_m01_row, ic_m10, ic_m01, ic_angle_from_moments, ic_angle_bin16_spec, brief_byte_bits, brief_desc_byte, clamp_nat_z, win_hist_row, win_hist_rect, win_hist_tail, win_hist_count, hist_median_from, median_hist_pixel, z_clamp_u, undistort_q16_x0, undistort_q16_step_x, undistort_q16_step_y, undistort_q16_iter, undistort_q16_ux, undistort_q16_uy, bm_pixel_diff, bm_sad_row, bm_sad_block, bm_sad_full, bm_best_row, bm_best_search, bm_pt_res, pow2_nat, sobel_1d_step_val, sobel_1d_state, sobel_1d_coeff, sobel_horiz_sum, sobel_horiz_val, sobel_vert_sum, sobel_sep_pixel, border_index_nat_spec, f64_zero, Lut3Ch, PixelsHwc3, flip_h_idx, flip_v_idx, rot90_cw_idx, rot90_ccw_idx, rot180_idx, count_nz_prefix, MinMaxBound, PixelsHwc3Val, gaussian_3x3_hwc3, gaussian_3x3_border, absdiff_u8_spec, sat_sub_u8_spec, sat_add_u8_spec, bit_and_u8_spec, bit_or_u8_spec, bit_xor_u8_spec, bit_not_u8_spec, min_u8_spec, max_u8_spec, masked_core_spec, thresh_bin, convert_scale_abs_spec, erode_3x3_hwc3, dilate_3x3_hwc3, RowPrefix, erode_3x3, dilate_3x3, clamp_dec, clamp_inc
+from Rattle.vision.specs use RoundedPrefix, normalized, FloatPrefix, Pixels, PixelsI32, ElemSpec, SwapRB, HsvSpec, Hwc3Nearest, Hwc4Nearest, sum_prefix, sum_sq_prefix, sum_list, hist_bin_prefix, masked_hist_bin_prefix, masked_cnt_prefix, masked_sum_prefix, masked_sum_sq_prefix, MaskedMinMaxBound, MaskedMinMaxInv, border_const_hwc3, border_ext_pixel, row_sum_prefix, rect_sum, IntegralPrefix, erode_5x5, dilate_5x5, scharr_3x3_i32, row_min5, row_max5, bit_le, count_le9, count_ge9, IsMedian9, Median3x3Pixels, nz_row_xs, nz_row_ys, nz_rows_xs, nz_rows_ys, NonZeroCoords, first_nz_bin, cdf_prefix, eq_lut_val, equalize_hist_spec, RgbToHsvSpec, HsvToRgbSpec, rgb_to_hsv_h, rgb_to_hsv_s, hsv_to_rgb_r, hsv_to_rgb_g, hsv_to_rgb_b, nv12_to_rgb_val, structuring_elem_val, pyr_down_val, weighted_cdf_prefix, otsu_score_at, otsu_best_score, otsu_best_t, popcount_bits, popcount8, hamming_prefix, hamming_dist_256, hamming_best_d, hamming_second_d, hamming_best_idx, match_hamming_idx_at, match_hamming_dist_at, sample_clamped_z, harris_gx, harris_gy, harris_sxx_row, harris_sxx, harris_syy_row, harris_syy, harris_sxy_row, harris_sxy, harris_score_at, exp_neg_q20_spec, gauss_denom, gauss_raw_at, gauss_raw_sum, gauss_safe_sum, gauss_q15_raw_at, gauss_q15_sum, gauss_kernel_q15_at, dec_u16_len, dec_u16_digit, pnm_hdr_len, pnm_byte, u32_le_byte, bmp_row_stride, bmp_hdr_byte, bmp_row_byte, BmpHeaderOk, BmpRowsOk, BmpRowColsOk, z_le_b, z_lt_b, z_min, z_max, z_clamp_16384, hwc3_color, on_hline, on_rect_pixel, u16_le_at, u32_le_at, bmp_dec_off, bmp_dec_w, bmp_dec_top_down, bmp_dec_h, bmp_dec_ok, bmp_dec_pixel, BmpDecRowsOk, BmpDecRowColsOk, BmpDecOk, pnm_is_ws, pnm_skip_ws, pnm_digits_ok, pnm_digits_val, pnm_digits_end, pnm_uint_p0, pnm_uint_ok, pnm_uint_val, pnm_uint_end, pnm_hdr_ch, pnm_hdr_w, pnm_hdr_h, pnm_hdr_off, pnm_hdr_ok, fast9_ring_at, fast9_bright, fast9_dark, fast9_hit, fast9_pixel, on_pixel, on_circle_iter, on_circle_loop, on_circle_pixel, z_clamp, brief_x1, brief_y1, brief_x2, brief_y2, rot_cos_spec, rot_sin_spec, rot_pair_x, rot_pair_y, ic_term_x, ic_term_y, ic_m10_row, ic_m01_row, ic_m10, ic_m01, ic_angle_from_moments, ic_angle_bin16_spec, brief_byte_bits, brief_desc_byte, clamp_nat_z, win_hist_row, win_hist_rect, win_hist_tail, win_hist_count, hist_median_from, median_hist_pixel, z_clamp_u, undistort_q16_x0, undistort_q16_step_x, undistort_q16_step_y, undistort_q16_iter, undistort_q16_ux, undistort_q16_uy, bm_pixel_diff, bm_sad_row, bm_sad_block, bm_sad_full, bm_best_row, bm_best_search, bm_pt_res, pow2_nat, sobel_1d_step_val, sobel_1d_state, sobel_1d_coeff, sobel_horiz_sum, sobel_horiz_val, sobel_vert_sum, sobel_sep_pixel, border_index_nat_spec, exr_pack_row_byte, exr_unpack_val, pb_run_count, pb_lit_count, pb_slice, pb_enc_from, packbits_enc_spec, pb_dec_lit, pb_dec_rep, pb_dec_from, packbits_dec_spec, f64_zero, Lut3Ch, PixelsHwc3, flip_h_idx, flip_v_idx, rot90_cw_idx, rot90_ccw_idx, rot180_idx, count_nz_prefix, MinMaxBound, PixelsHwc3Val, gaussian_3x3_hwc3, gaussian_3x3_border, absdiff_u8_spec, sat_sub_u8_spec, sat_add_u8_spec, bit_and_u8_spec, bit_or_u8_spec, bit_xor_u8_spec, bit_not_u8_spec, min_u8_spec, max_u8_spec, masked_core_spec, thresh_bin, convert_scale_abs_spec, erode_3x3_hwc3, dilate_3x3_hwc3, RowPrefix, erode_3x3, dilate_3x3, clamp_dec, clamp_inc
 from RattleIntegers.Integer use ℤ, pos, neg_ℤ, positive_part, magnitude, ◌≤ℤ◌, ◌+ℤ◌, ◌-ℤ◌, ◌*ℤ◌
 from RattleIeee.Float use Float
 
@@ -5240,3 +5240,251 @@ sobel_sep_i32_gray-returns h =
     (grind (h.loop-y2.invariant.1, h.loop-y2.invariant.2),
      grind (h.loop-y2.invariant.3, h.loop-y2.invariant.4),
      λ px py hpx hpy. grind (h.loop-y2.invariant.4, h.loop-y2.invariant.5 px py hpx omega))
+
+-- ============================================================
+-- Batch 29: op 211 codecs (exr_pack_scanlines_f32, exr_unpack_scanlines_f32,
+--           packbits_encode_u8, packbits_decode_u8) -> +6 Set A ops
+-- ============================================================
+
+-- 1. exr_pack_scanlines_f32
+pub exr_pack_scanlines_f32-loop-c-init {𝓁} : needs.exr_pack_scanlines_f32-loop-c-init-goal {𝓁}
+exr_pack_scanlines_f32-loop-c-init h =
+    (omega,
+     grind (h.loop-y.invariant.1, h.write_u32_le.ensures.value.0, h.write_u32_le-2.ensures.value.0),
+     grind (h.loop-y.invariant.2),
+     λ py k hpy hk.
+         let h1 = h.write_u32_le.ensures.value.1 (py * (8 + h.args.w * 12) + k) (grind) in
+         let h2 = h.write_u32_le-2.ensures.value.1 (py * (8 + h.args.w * 12) + k) (grind) in
+         grind (h.loop-y.invariant.3 py k hpy hk, h1, h2),
+     λ k hk.
+         let h1 = h.write_u32_le.ensures.value.1 (h.loop-y.y * (8 + h.args.w * 12) + k) (grind) in
+         let h2 = h.write_u32_le-2.ensures.value.1 (h.loop-y.y * (8 + h.args.w * 12) + k) (grind) in
+         grind (h1, h2))
+
+pub exr_pack_scanlines_f32-loop-x-init {𝓁} : needs.exr_pack_scanlines_f32-loop-x-init-goal {𝓁}
+exr_pack_scanlines_f32-loop-x-init h =
+    (omega, h.loop-c.invariant.1, h.loop-c.invariant.2, h.loop-c.invariant.3,
+     λ k hk. h.loop-c.invariant.4 k (omega hk))
+
+pub exr_pack_scanlines_f32-loop-x-preserved {𝓁} : needs.exr_pack_scanlines_f32-loop-x-preserved-goal {𝓁}
+exr_pack_scanlines_f32-loop-x-preserved h =
+    (omega,
+     grind (h.loop-x.invariant.1, h.write_u32_le-3.ensures.value.0),
+     grind (h.loop-x.invariant.2),
+     λ py k hpy hk.
+         let hw = h.write_u32_le-3.ensures.value.1 (py * (8 + h.args.w * 12) + k) (grind) in
+         grind (h.loop-x.invariant.3 py k hpy hk, hw),
+     λ k hk.
+         let hw = h.write_u32_le-3.ensures.value.1 (h.loop-y.y * (8 + h.args.w * 12) + k) (grind) in
+         grind (h.loop-x.invariant.4 k, hw, get_elem?-eq-get_or {A = ℕ} _ 0))
+
+pub exr_pack_scanlines_f32-loop-c-preserved {𝓁} : needs.exr_pack_scanlines_f32-loop-c-preserved-goal {𝓁}
+exr_pack_scanlines_f32-loop-c-preserved h =
+    (omega, h.loop-x.invariant.1, h.loop-x.invariant.2, h.loop-x.invariant.3,
+     λ k hk. h.loop-x.invariant.4 k (grind))
+
+pub exr_pack_scanlines_f32-loop-y-preserved {𝓁} : needs.exr_pack_scanlines_f32-loop-y-preserved-goal {𝓁}
+exr_pack_scanlines_f32-loop-y-preserved h =
+    (omega,
+     grind (h.loop-y.invariant.1, h.loop-c.invariant.1),
+     grind (h.loop-y.invariant.2, h.loop-c.invariant.2),
+     λ py k hpy hk.
+         grind (h.loop-c.invariant.3 py k, h.loop-c.invariant.4 k))
+
+pub exr_pack_scanlines_f32-returns {𝓁} : needs.exr_pack_scanlines_f32-returns-goal {𝓁}
+exr_pack_scanlines_f32-returns h =
+    (grind (h.loop-y.invariant.1, h.loop-y.invariant.2),
+     λ y k hy hk. grind (h.loop-y.invariant.2, h.loop-y.invariant.3 y k omega hk))
+
+-- 2. exr_unpack_scanlines_f32
+pub exr_unpack_scanlines_f32-loop-c-init {𝓁} : needs.exr_unpack_scanlines_f32-loop-c-init-goal {𝓁}
+exr_unpack_scanlines_f32-loop-c-init h =
+    (omega, h.loop-y.invariant.1, h.loop-y.invariant.2, h.loop-y.invariant.3,
+     λ _ _ hpc _. absurd (omega hpc))
+
+pub exr_unpack_scanlines_f32-loop-x-init {𝓁} : needs.exr_unpack_scanlines_f32-loop-x-init-goal {𝓁}
+exr_unpack_scanlines_f32-loop-x-init h =
+    (omega, h.loop-c.invariant.1, h.loop-c.invariant.2, h.loop-c.invariant.3, h.loop-c.invariant.4,
+     λ _ hpx. absurd (omega hpx))
+
+pub exr_unpack_scanlines_f32-loop-x-preserved {𝓁} : needs.exr_unpack_scanlines_f32-loop-x-preserved-goal {𝓁}
+exr_unpack_scanlines_f32-loop-x-preserved h =
+    (omega,
+     grind (h.loop-x.invariant.1, length-set),
+     grind (h.loop-x.invariant.2),
+     λ py px dc hpy hpx hdc.
+         grind (h.loop-x.invariant.1, h.loop-x.invariant.3 py px dc hpy hpx hdc, get_or-set-ne),
+     λ pc px hpc hpx.
+         grind (h.loop-x.invariant.1, h.loop-x.invariant.4 pc px hpc hpx, get_or-set-ne),
+     λ px hpx.
+         grind (h.loop-x.invariant.1, h.loop-x.invariant.5 px, h.read_u32_le.ensures.value,
+                get_or-set_same, get_or-set-ne))
+
+pub exr_unpack_scanlines_f32-loop-c-preserved {𝓁} : needs.exr_unpack_scanlines_f32-loop-c-preserved-goal {𝓁}
+exr_unpack_scanlines_f32-loop-c-preserved h =
+    (omega, h.loop-x.invariant.1, h.loop-x.invariant.2, h.loop-x.invariant.3,
+     λ pc px hpc hpx. grind (h.loop-x.invariant.4 pc px, h.loop-x.invariant.5 px hpx))
+
+pub exr_unpack_scanlines_f32-loop-y-preserved {𝓁} : needs.exr_unpack_scanlines_f32-loop-y-preserved-goal {𝓁}
+exr_unpack_scanlines_f32-loop-y-preserved h =
+    (omega, h.loop-c.invariant.1, h.loop-c.invariant.2,
+     λ py px dc hpy hpx hdc.
+         let hcur = h.loop-c.invariant.4 (2 - dc) px (omega hdc) hpx in
+         grind (h.loop-c.invariant.3 py px dc, hcur))
+
+pub exr_unpack_scanlines_f32-returns {𝓁} : needs.exr_unpack_scanlines_f32-returns-goal {𝓁}
+exr_unpack_scanlines_f32-returns h =
+    (grind (h.loop-y.invariant.1, h.loop-y.invariant.2),
+     λ y x dc hy hx hdc. grind (h.loop-y.invariant.2, h.loop-y.invariant.3 y x dc omega hx hdc))
+
+-- 3 & 4. Shared List lemmas for PackBits encode & decode
+list_app_nil_r : (xs : List ℕ) → xs ++ [] ≡ xs
+list_app_nil_r [] = refl
+list_app_nil_r (x ∷ xs) = ap (λ tl. x ∷ tl) (list_app_nil_r xs)
+
+list_app_assoc : (xs ys zs : List ℕ) → (xs ++ ys) ++ zs ≡ xs ++ (ys ++ zs)
+list_app_assoc [] _ _ = refl
+list_app_assoc (x ∷ xs) ys zs = ap (λ tl. x ∷ tl) (list_app_assoc xs ys zs)
+
+take_set_snoc : (xs : List ℕ) (o v : ℕ) → o < length xs → take (o + 1) (set xs o v) ≡ take o xs ++ (v ∷ [])
+take_set_snoc [] _ _ ho = absurd (omega only ho)
+take_set_snoc (_ ∷ _) zero _ _ = refl
+take_set_snoc (x ∷ xs) (suc o) v ho = ap (λ tl. x ∷ tl) (take_set_snoc xs o v (omega only ho))
+
+pb_run_count_ge1 : (src : List ℕ) (n i v rlen fuel : ℕ) → 1 ≤ rlen → 1 ≤ pb_run_count src n i v rlen fuel
+unfolding pb_run_count
+pb_run_count_ge1 _ _ _ _ _ zero hr = hr
+pb_run_count_ge1 src n i v rlen (suc rem) hr =
+    let ih = pb_run_count_ge1 src n i v (rlen + 1) rem (omega hr) in
+    grind (hr, ih)
+
+pb_enc_from_irrel : (src : List ℕ) (n cap i o f1 f2 : ℕ) → n - i ≤ f1 → n - i ≤ f2 →
+    pb_enc_from src n cap i o f1 ≡ pb_enc_from src n cap i o f2
+unfolding pb_enc_from
+pb_enc_from_irrel _ n _ i _ zero zero _ _ = refl
+pb_enc_from_irrel _ n _ i _ zero (suc _) hf1 _ = grind hf1
+pb_enc_from_irrel _ n _ i _ (suc _) zero _ hf2 = grind hf2
+pb_enc_from_irrel src n cap i o (suc r1) (suc r2) hf1 hf2 =
+    let v = get_or src i 0 in
+    let rlen = pb_run_count src n i v 1 127 in
+    let hr1 = pb_run_count_ge1 src n i v 1 127 omega in
+    let raw_l = pb_lit_count src n i 0 128 in
+    let llen = cond (eqb raw_l 0) 1 raw_l in
+    let ih1 = pb_enc_from_irrel src n cap (i + rlen) (o + 2) r1 r2 (omega (hf1, hr1)) (omega (hf2, hr1)) in
+    let ih2 = pb_enc_from_irrel src n cap (i + rlen) o r1 r2 (omega (hf1, hr1)) (omega (hf2, hr1)) in
+    let ih3 = pb_enc_from_irrel src n cap (i + llen) (o + 1 + llen) r1 r2 (grind (hf1)) (grind (hf2)) in
+    let ih4 = pb_enc_from_irrel src n cap (i + llen) o r1 r2 (grind (hf1)) (grind (hf2)) in
+    grind (ih1, ih2, ih3, ih4)
+
+pb_dec_from_irrel : (src : List ℕ) (src_len dst_len i o f1 f2 : ℕ) → src_len - i ≤ f1 → src_len - i ≤ f2 →
+    pb_dec_from src src_len dst_len i o f1 ≡ pb_dec_from src src_len dst_len i o f2
+unfolding pb_dec_from
+pb_dec_from_irrel _ _ _ _ _ zero zero _ _ = refl
+pb_dec_from_irrel _ _ _ _ _ zero (suc _) hf1 _ = grind hf1
+pb_dec_from_irrel _ _ _ _ _ (suc _) zero _ hf2 = grind hf2
+pb_dec_from_irrel src src_len dst_len i o (suc r1) (suc r2) hf1 hf2 =
+    let h = get_or src i 0 in
+    let i1 = i + 1 in
+    let cnt1 = min (h + 1) (min (src_len - i1) (dst_len - o)) in
+    let cnt2 = min (257 - h) (dst_len - o) in
+    let ih1 = pb_dec_from_irrel src src_len dst_len (i1 + cnt1) (o + cnt1) r1 r2 (omega hf1) (omega hf2) in
+    let ih2 = pb_dec_from_irrel src src_len dst_len (i1 + 1) (o + cnt2) r1 r2 (omega hf1) (omega hf2) in
+    let ih3 = pb_dec_from_irrel src src_len dst_len i1 o r1 r2 (omega hf1) (omega hf2) in
+    grind (ih1, ih2, ih3)
+
+-- 3. packbits_encode_u8
+pub packbits_encode_u8-loop-i-init {𝓁} : needs.packbits_encode_u8-loop-i-init-goal {𝓁}
+packbits_encode_u8-loop-i-init h = (omega, omega, grind, refl, grind)
+
+pub packbits_encode_u8-loop-i-then-o-cap-init {𝓁} : needs.packbits_encode_u8-loop-i-then-o-cap-init-goal {𝓁}
+packbits_encode_u8-loop-i-then-o-cap-init h = (omega, omega, omega, refl)
+
+pub packbits_encode_u8-loop-i-then-o-cap-preserved {𝓁} : needs.packbits_encode_u8-loop-i-then-o-cap-preserved-goal {𝓁}
+unfolding pb_run_count
+packbits_encode_u8-loop-i-then-o-cap-preserved h =
+    (omega, omega, omega,
+     grind (h.loop-i-then-o-cap.invariant.3, get_elem?-eq-get_or {A = ℕ} _ 0))
+
+pub packbits_encode_u8-loop-i-else-rlen-ge3-init {𝓁} : needs.packbits_encode_u8-loop-i-else-rlen-ge3-init-goal {𝓁}
+packbits_encode_u8-loop-i-else-rlen-ge3-init h = (omega, omega, omega, omega, refl)
+
+pub packbits_encode_u8-loop-i-else-rlen-ge3-preserved {𝓁} : needs.packbits_encode_u8-loop-i-else-rlen-ge3-preserved-goal {𝓁}
+unfolding pb_lit_count
+packbits_encode_u8-loop-i-else-rlen-ge3-preserved h =
+    (omega, omega, omega, omega,
+     grind (h.loop-i-else-rlen-ge3.invariant.4, get_elem?-eq-get_or {A = ℕ} _ 0))
+
+pub packbits_encode_u8-loop-k-init {𝓁} : needs.packbits_encode_u8-loop-k-init-goal {𝓁}
+unfolding pb_slice
+packbits_encode_u8-loop-k-init h =
+    (omega, omega, grind (h.loop-i.invariant.2, length-set), grind (h.loop-i.invariant.3),
+     omega, grind (list_app_nil_r))
+
+pub packbits_encode_u8-loop-k-preserved {𝓁} : needs.packbits_encode_u8-loop-k-preserved-goal {𝓁}
+unfolding pb_slice
+packbits_encode_u8-loop-k-preserved h =
+    (omega, omega, grind (h.loop-k.invariant.2, length-set), grind (h.loop-k.invariant.3), omega,
+     grind (h.loop-k.invariant.2, h.loop-k.invariant.5, take_set_snoc, list_app_assoc,
+            get_elem?-eq-get_or {A = ℕ} _ 0))
+
+pub packbits_encode_u8-loop-i-preserved {𝓁} : needs.packbits_encode_u8-loop-i-preserved-goal {𝓁}
+unfolding pb_enc_from pb_run_count pb_lit_count
+packbits_encode_u8-loop-i-preserved h =
+    (omega, omega, grind (h.loop-i.invariant.2, length-set), grind (h.loop-i.invariant.3),
+     grind (h.loop-i.invariant.2, h.loop-i.invariant.4,
+            h.loop-i-then-o-cap.invariant.3,
+            pb_enc_from_irrel, take_set_snoc, list_app_assoc,
+            get_elem?-eq-get_or {A = ℕ} _ 0))
+
+pub packbits_encode_u8-returns {𝓁} : needs.packbits_encode_u8-returns-goal {𝓁}
+unfolding pb_enc_from
+packbits_encode_u8-returns h =
+    (grind (h.loop-i.invariant.2, h.loop-i.invariant.3),
+     grind (h.loop-i.invariant.1),
+     grind (h.loop-i.invariant.3, h.loop-i.invariant.4, list_app_nil_r))
+
+-- 4. packbits_decode_u8
+pub packbits_decode_u8-loop-i-init {𝓁} : needs.packbits_decode_u8-loop-i-init-goal {𝓁}
+packbits_decode_u8-loop-i-init h = (omega, omega, grind, refl, grind)
+
+pub packbits_decode_u8-loop-k-init {𝓁} : needs.packbits_decode_u8-loop-k-init-goal {𝓁}
+unfolding pb_dec_lit
+packbits_decode_u8-loop-k-init h =
+    (omega, omega, omega, omega, h.loop-i.invariant.2, h.loop-i.invariant.3,
+     omega, omega, grind (list_app_nil_r))
+
+pub packbits_decode_u8-loop-k-preserved {𝓁} : needs.packbits_decode_u8-loop-k-preserved-goal {𝓁}
+unfolding pb_dec_lit
+packbits_decode_u8-loop-k-preserved h =
+    (omega, omega, omega, omega, grind (h.loop-k.invariant.4, length-set), grind (h.loop-k.invariant.5),
+     omega, omega,
+     grind (h.loop-k.invariant.4, h.loop-k.invariant.8, take_set_snoc, list_app_assoc,
+            get_elem?-eq-get_or {A = ℕ} _ 0))
+
+pub packbits_decode_u8-loop-k-then-i-src_len-init {𝓁} : needs.packbits_decode_u8-loop-k-then-i-src_len-init-goal {𝓁}
+unfolding pb_dec_rep
+packbits_decode_u8-loop-k-then-i-src_len-init h =
+    (omega, omega, h.loop-i.invariant.2, h.loop-i.invariant.3,
+     omega, grind (list_app_nil_r))
+
+pub packbits_decode_u8-loop-k-then-i-src_len-preserved {𝓁} : needs.packbits_decode_u8-loop-k-then-i-src_len-preserved-goal {𝓁}
+unfolding pb_dec_rep
+packbits_decode_u8-loop-k-then-i-src_len-preserved h =
+    (omega, omega, grind (h.loop-k-then-i-src_len.invariant.2, length-set),
+     grind (h.loop-k-then-i-src_len.invariant.3), omega,
+     grind (h.loop-k-then-i-src_len.invariant.2, h.loop-k-then-i-src_len.invariant.5,
+            take_set_snoc, list_app_assoc))
+
+pub packbits_decode_u8-loop-i-preserved {𝓁} : needs.packbits_decode_u8-loop-i-preserved-goal {𝓁}
+unfolding pb_dec_from
+packbits_decode_u8-loop-i-preserved h =
+    (omega, omega, grind (h.loop-i.invariant.2), grind (h.loop-i.invariant.3),
+     grind (h.loop-i.invariant.4, pb_dec_from_irrel, list_app_assoc, list_app_nil_r,
+            get_elem?-eq-get_or {A = ℕ} _ 0))
+
+pub packbits_decode_u8-returns {𝓁} : needs.packbits_decode_u8-returns-goal {𝓁}
+unfolding pb_dec_from
+packbits_decode_u8-returns h =
+    (grind (h.loop-i.invariant.2, h.loop-i.invariant.3),
+     grind (h.loop-i.invariant.1),
+     grind (h.loop-i.invariant.3, h.loop-i.invariant.4, list_app_nil_r))

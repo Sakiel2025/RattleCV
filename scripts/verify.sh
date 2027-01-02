@@ -218,6 +218,10 @@ if [[ ${1:-} == --negative || ${1:-} == --negative-only ]]; then
     reject wrong_undistort_point_q16 '/pub fn undistort_point_q16(/,/^}/s/65536 + mul_bounded_i128_spec(k1_128, r2)/65535 + mul_bounded_i128_spec(k1_128, r2)/' 'theorem:undistort_point_q16-loop-it-preserved' vision vision
     reject wrong_optical_flow_bm '/pub fn optical_flow_bm_gray(/,/^}/s/if sad < best_sad {/if sad <= best_sad {/' 'theorem:optical_flow_bm_gray-loop-sdx_u-preserved' vision vision
     reject wrong_sobel_sep_i32 '/pub fn sobel_sep_i32_gray(/,/^}/s/if acc > 2147483647 { 2147483647 } else if acc < -2147483647 { -2147483647 } else { acc as i32 };/0;/' 'theorem:sobel_sep_i32_gray-loop-x2-preserved' vision vision
+    reject wrong_exr_pack '/pub fn exr_pack_scanlines_f32(/,/^}/s/let src_c = 2 - c;/let src_c = c;/' 'theorem:exr_pack_scanlines_f32-loop-x-preserved' vision vision
+    reject wrong_exr_unpack '/pub fn exr_unpack_scanlines_f32(/,/^}/s/let dst_c = 2 - c;/let dst_c = c;/' 'theorem:exr_unpack_scanlines_f32-loop-x-preserved' vision vision
+    reject wrong_packbits_encode '/pub fn packbits_encode_u8(/,/^}/s/let hdr: u8 = (257 - rlen) as u8;/let hdr: u8 = (256 - rlen) as u8;/' 'theorem:packbits_encode_u8-loop-i-preserved' vision vision
+    reject wrong_packbits_decode '/pub fn packbits_decode_u8(/,/^}/s/let cnt = 257 - (h as usize);/let cnt = 256 - (h as usize);/' 'theorem:packbits_decode_u8-loop-i-preserved' vision vision
     (( count > 0 )) || exit 1
     echo "Negative shard $shard/$shards: $count of $index controls"
 fi

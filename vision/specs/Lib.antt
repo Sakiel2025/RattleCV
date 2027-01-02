@@ -1976,3 +1976,90 @@ sobel_vert_sum src w h dx dy ksize bt bv x y (suc i) =
 abbrev pub sobel_sep_pixel : List ℕ → ℕ → ℕ → ℕ → ℕ → ℕ → ℕ → ℕ → ℕ → ℕ → ℤ
 sobel_sep_pixel src w h dx dy ksize bt bv x y =
     z_clamp (sobel_vert_sum src w h dx dy ksize bt bv x y ksize) (neg_ℤ (pos 2147483647)) (pos 2147483647)
+
+-- OpenEXR scanline planar B/G/R float32 bit-packing / unpacking specs (op 211 subs 0 & 1).
+abbrev pub exr_pack_row_byte : List ℕ → ℕ → ℕ → ℕ → ℕ
+exr_pack_row_byte src_bits w y k =
+    cond (ltb k 4)
+        (u32_le_byte y k)
+        (cond (ltb k 8)
+            (u32_le_byte (w * 12) (k - 4))
+            (let p = k - 8 in
+             let c = p / (w * 4) in
+             let r = p % (w * 4) in
+             let x = r / 4 in
+             let b = r % 4 in
+             u32_le_byte (get_or src_bits ((y * w + x) * 3 + (2 - c)) 0) b))
+
+abbrev pub exr_unpack_val : List ℕ → ℕ → ℕ → ℕ → ℕ → ℕ
+exr_unpack_val in_bytes w y x dc =
+    u32_le_at in_bytes (y * (8 + w * 12) + 8 + (2 - dc) * w * 4 + x * 4)
+
+-- PackBits RLE encoder & decoder specs (op 211 subs 2 & 3).
+unfoldable pub pb_run_count : List ℕ → ℕ → ℕ → ℕ → ℕ → ℕ → ℕ
+pb_run_count _ _ _ _ rlen zero = rlen
+pb_run_count src n i v rlen (suc rem) =
+    cond (ltb (i + rlen) n && ltb rlen 128 && eqb (get_or src (i + rlen) 0) v)
+        (pb_run_count src n i v (rlen + 1) rem)
+        rlen
+
+unfoldable pub pb_lit_count : List ℕ → ℕ → ℕ → ℕ → ℕ → ℕ
+pb_lit_count _ _ _ llen zero = llen
+pb_lit_count src n i llen (suc rem) =
+    cond (ltb i n && ltb llen 128)
+        (cond (ltb (i + 2) n && eqb (get_or src i 0) (get_or src (i + 1) 0) && eqb (get_or src i 0) (get_or src (i + 2) 0))
+            llen
+            (pb_lit_count src n (i + 1) (llen + 1) rem))
+        llen
+
+unfoldable pub pb_slice : List ℕ → ℕ → ℕ → List ℕ
+pb_slice _ _ zero = []
+pb_slice src start (suc k) = pb_slice src start k ++ (get_or src (start + k) 0 ∷ [])
+
+unfoldable pub pb_enc_from : List ℕ → ℕ → ℕ → ℕ → ℕ → ℕ → List ℕ
+pb_enc_from _ _ _ _ _ zero = []
+pb_enc_from src n cap i o (suc rem) =
+    cond (ltb i n && ltb (o + 2) cap)
+        (let v = get_or src i 0 in
+         let rlen = pb_run_count src n i v 1 127 in
+         cond (leb 3 rlen)
+             (cond (ltb (o + 1) cap)
+                 ((257 - rlen) ∷ v ∷ pb_enc_from src n cap (i + rlen) (o + 2) rem)
+                 (pb_enc_from src n cap (i + rlen) o rem))
+             (let raw_l = pb_lit_count src n i 0 128 in
+              let llen = cond (eqb raw_l 0) 1 raw_l in
+              cond (ltb (o + 1 + llen) cap)
+                  (((llen - 1) ∷ pb_slice src i llen) ++ pb_enc_from src n cap (i + llen) (o + 1 + llen) rem)
+                  (pb_enc_from src n cap (i + llen) o rem)))
+        []
+
+abbrev pub packbits_enc_spec : List ℕ → ℕ → List ℕ
+packbits_enc_spec src n = pb_enc_from src n (n * 2 + 4) 0 0 n
+
+unfoldable pub pb_dec_lit : List ℕ → ℕ → ℕ → List ℕ
+pb_dec_lit _ _ zero = []
+pb_dec_lit src i (suc k) = pb_dec_lit src i k ++ (get_or src (i + k) 0 ∷ [])
+
+unfoldable pub pb_dec_rep : ℕ → ℕ → List ℕ
+pb_dec_rep _ zero = []
+pb_dec_rep v (suc k) = pb_dec_rep v k ++ (v ∷ [])
+
+unfoldable pub pb_dec_from : List ℕ → ℕ → ℕ → ℕ → ℕ → ℕ → List ℕ
+pb_dec_from _ _ _ _ _ zero = []
+pb_dec_from src src_len dst_len i o (suc rem) =
+    cond (ltb i src_len && ltb o dst_len)
+        (let h = get_or src i 0 in
+         let i1 = i + 1 in
+         cond (leb h 127)
+             (let cnt = min (h + 1) (min (src_len - i1) (dst_len - o)) in
+              pb_dec_lit src i1 cnt ++ pb_dec_from src src_len dst_len (i1 + cnt) (o + cnt) rem)
+             (cond (leb 129 h)
+                 (cond (ltb i1 src_len)
+                     (let cnt = min (257 - h) (dst_len - o) in
+                      pb_dec_rep (get_or src i1 0) cnt ++ pb_dec_from src src_len dst_len (i1 + 1) (o + cnt) rem)
+                     [])
+                 (pb_dec_from src src_len dst_len i1 o rem)))
+        []
+
+abbrev pub packbits_dec_spec : List ℕ → ℕ → ℕ → List ℕ
+packbits_dec_spec src src_len dst_len = pb_dec_from src src_len dst_len 0 0 src_len
