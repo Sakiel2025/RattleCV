@@ -198,6 +198,7 @@ def main():
         ("imgflags", "IMGFLAGS_PROOF selectors 23 23"),
         ("cvmodes", "CVMODES_PROOF selectors 23 23"),
         ("guiconsts", "GUICONSTS_PROOF selectors 14 14"),
+        ("remconsts", "REMCONSTS_PROOF selectors 16 16"),
         ("guiwire", "GUIWIRE_PROOF wire_state 23 23"),
         ("debugcore", "DEBUGCORE_PROOF debug_bundle 5 6"),
         ("debugext", "DEBUGEXT_PROOF debug_inspect 4 4"),

@@ -266,6 +266,9 @@ def compute_coverage(rect42_digest=None) -> tuple[dict, list[str]]:
     import guiconsts_proof
     guiconsts_digest = guiconsts_proof.verify()
     print("GUICONSTS_PROOF selectors 14 14 " + guiconsts_digest)
+    import remconsts_proof
+    remconsts_digest = remconsts_proof.verify()
+    print("REMCONSTS_PROOF selectors 16 16 " + remconsts_digest)
     for backend, module, checksum in [
         ("dictionaries", dictionaries_proof, dictionaries_digest),
         ("morph", morph_proof, morph_digest),
@@ -273,6 +276,7 @@ def compute_coverage(rect42_digest=None) -> tuple[dict, list[str]]:
         ("options", options_proof, options_digest), ("palette", palette_proof, palette_digest),
         ("imgflags", imgflags_proof, imgflags_digest), ("cvmodes", cvmodes_proof, cvmodes_digest),
         ("guiconsts", guiconsts_proof, guiconsts_digest),
+        ("remconsts", remconsts_proof, remconsts_digest),
     ]:
         for symbol, labels in module.CONTROLS.items():
             if symbol in constant_contracts:

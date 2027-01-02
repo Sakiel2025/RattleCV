@@ -16,8 +16,8 @@
       "total": 551
     },
     "public_complete_pending": {
-      "passed": 0,
-      "ratio": 0.0,
+      "passed": 16,
+      "ratio": 0.029038,
       "total": 551
     },
     "public_complete_verified": {
@@ -40,8 +40,8 @@
         "total": 551
       },
       "public_complete_pending": {
-        "passed": 0,
-        "ratio": 0.0,
+        "passed": 16,
+        "ratio": 0.029038,
         "total": 551
       },
       "public_complete_verified": {
@@ -107,8 +107,8 @@
       "total": 33
     },
     "C_constant_pending": {
-      "passed": 0,
-      "ratio": 0.0,
+      "passed": 16,
+      "ratio": 0.09816,
       "total": 163
     },
     "C_constant_verified": {
@@ -240,7 +240,24 @@
     "L5": 0
   },
   "negative_controls_registered": 101,
-  "public_complete_pending_symbols": [],
+  "public_complete_pending_symbols": [
+    "DICT_4X4_50",
+    "EVENT_LBUTTONDBLCLK",
+    "EVENT_LBUTTONDOWN",
+    "EVENT_LBUTTONUP",
+    "EVENT_MOUSEMOVE",
+    "EVENT_MOUSEWHEEL",
+    "EVENT_RBUTTONDOWN",
+    "EVENT_RBUTTONUP",
+    "INPAINT_NS",
+    "INPAINT_TELEA",
+    "MIXED_CLONE",
+    "NORMAL_CLONE",
+    "WINDOW_AUTOSIZE",
+    "WINDOW_FULLSCREEN",
+    "WINDOW_NORMAL",
+    "WND_PROP_TOPMOST"
+  ],
   "public_complete_verified_symbols": [
     "ADAPTIVE_THRESH_GAUSSIAN_C",
     "ADAPTIVE_THRESH_MEAN_C",
