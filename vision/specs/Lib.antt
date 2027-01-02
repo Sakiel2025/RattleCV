@@ -1827,43 +1827,46 @@ median_hist_pixel src w h ksize x y =
     hist_median_from (win_hist_count src w h x y ksize) ((ksize * ksize) / 2) 0 0 256
 
 -- Q16 iterative sparse point undistortion (5-step Brown-Conrady inverse model, op 54).
+unfoldable pub z_clamp_u : ℤ → ℤ → ℤ → ℤ
+z_clamp_u v lo hi = z_clamp v lo hi
+
 abbrev pub undistort_q16_x0 : ℤ → ℤ → ℤ → ℤ
 undistort_q16_x0 px cx fx =
-    z_clamp (((px -ℤ cx) *ℤ pos 65536) /ℤ fx) (neg_ℤ (pos 1048576)) (pos 1048576)
+    z_clamp_u (((px -ℤ cx) *ℤ pos 65536) /ℤ fx) (neg_ℤ (pos 1048576)) (pos 1048576)
 
 abbrev pub undistort_q16_step_x : ℤ → ℤ → ℤ → ℤ → ℤ → ℤ → ℤ → ℤ → ℤ → ℤ
 undistort_q16_step_x x0 _ k1 k2 p1 p2 k3 x y =
-    let xc = z_clamp x (neg_ℤ (pos 1048576)) (pos 1048576) in
-    let yc = z_clamp y (neg_ℤ (pos 1048576)) (pos 1048576) in
-    let x2 = z_clamp ((xc *ℤ xc) /ℤ pos 65536) (pos 0) (pos 33554432) in
-    let y2 = z_clamp ((yc *ℤ yc) /ℤ pos 65536) (pos 0) (pos 33554432) in
-    let xy = z_clamp ((xc *ℤ yc) /ℤ pos 65536) (neg_ℤ (pos 33554432)) (pos 33554432) in
-    let r2 = z_clamp (x2 +ℤ y2) (pos 0) (pos 33554432) in
-    let r4 = z_clamp ((r2 *ℤ r2) /ℤ pos 65536) (pos 0) (pos 1000000000000) in
-    let r6 = z_clamp ((r4 *ℤ r2) /ℤ pos 65536) (pos 0) (pos 1000000000000) in
-    let ic = z_clamp
+    let xc = z_clamp_u x (neg_ℤ (pos 1048576)) (pos 1048576) in
+    let yc = z_clamp_u y (neg_ℤ (pos 1048576)) (pos 1048576) in
+    let x2 = z_clamp_u ((xc *ℤ xc) /ℤ pos 65536) (pos 0) (pos 33554432) in
+    let y2 = z_clamp_u ((yc *ℤ yc) /ℤ pos 65536) (pos 0) (pos 33554432) in
+    let xy = z_clamp_u ((xc *ℤ yc) /ℤ pos 65536) (neg_ℤ (pos 33554432)) (pos 33554432) in
+    let r2 = z_clamp_u (x2 +ℤ y2) (pos 0) (pos 33554432) in
+    let r4 = z_clamp_u ((r2 *ℤ r2) /ℤ pos 65536) (pos 0) (pos 1000000000000) in
+    let r6 = z_clamp_u ((r4 *ℤ r2) /ℤ pos 65536) (pos 0) (pos 1000000000000) in
+    let ic = z_clamp_u
         (pos 65536 +ℤ ((k1 *ℤ r2) /ℤ pos 65536) +ℤ ((k2 *ℤ r4) /ℤ pos 65536) +ℤ ((k3 *ℤ r6) /ℤ pos 65536))
         (pos 1024) (pos 1000000000) in
     let dx = (((pos 2 *ℤ p1) *ℤ xy) /ℤ pos 65536) +ℤ ((p2 *ℤ (r2 +ℤ (pos 2 *ℤ x2))) /ℤ pos 65536) in
-    let nx = z_clamp (x0 -ℤ dx) (neg_ℤ (pos 1000000000)) (pos 1000000000) in
-    z_clamp ((nx *ℤ pos 65536) /ℤ ic) (neg_ℤ (pos 1048576)) (pos 1048576)
+    let nx = z_clamp_u (x0 -ℤ dx) (neg_ℤ (pos 1000000000)) (pos 1000000000) in
+    z_clamp_u ((nx *ℤ pos 65536) /ℤ ic) (neg_ℤ (pos 1048576)) (pos 1048576)
 
 abbrev pub undistort_q16_step_y : ℤ → ℤ → ℤ → ℤ → ℤ → ℤ → ℤ → ℤ → ℤ → ℤ
 undistort_q16_step_y _ y0 k1 k2 p1 p2 k3 x y =
-    let xc = z_clamp x (neg_ℤ (pos 1048576)) (pos 1048576) in
-    let yc = z_clamp y (neg_ℤ (pos 1048576)) (pos 1048576) in
-    let x2 = z_clamp ((xc *ℤ xc) /ℤ pos 65536) (pos 0) (pos 33554432) in
-    let y2 = z_clamp ((yc *ℤ yc) /ℤ pos 65536) (pos 0) (pos 33554432) in
-    let xy = z_clamp ((xc *ℤ yc) /ℤ pos 65536) (neg_ℤ (pos 33554432)) (pos 33554432) in
-    let r2 = z_clamp (x2 +ℤ y2) (pos 0) (pos 33554432) in
-    let r4 = z_clamp ((r2 *ℤ r2) /ℤ pos 65536) (pos 0) (pos 1000000000000) in
-    let r6 = z_clamp ((r4 *ℤ r2) /ℤ pos 65536) (pos 0) (pos 1000000000000) in
-    let ic = z_clamp
+    let xc = z_clamp_u x (neg_ℤ (pos 1048576)) (pos 1048576) in
+    let yc = z_clamp_u y (neg_ℤ (pos 1048576)) (pos 1048576) in
+    let x2 = z_clamp_u ((xc *ℤ xc) /ℤ pos 65536) (pos 0) (pos 33554432) in
+    let y2 = z_clamp_u ((yc *ℤ yc) /ℤ pos 65536) (pos 0) (pos 33554432) in
+    let xy = z_clamp_u ((xc *ℤ yc) /ℤ pos 65536) (neg_ℤ (pos 33554432)) (pos 33554432) in
+    let r2 = z_clamp_u (x2 +ℤ y2) (pos 0) (pos 33554432) in
+    let r4 = z_clamp_u ((r2 *ℤ r2) /ℤ pos 65536) (pos 0) (pos 1000000000000) in
+    let r6 = z_clamp_u ((r4 *ℤ r2) /ℤ pos 65536) (pos 0) (pos 1000000000000) in
+    let ic = z_clamp_u
         (pos 65536 +ℤ ((k1 *ℤ r2) /ℤ pos 65536) +ℤ ((k2 *ℤ r4) /ℤ pos 65536) +ℤ ((k3 *ℤ r6) /ℤ pos 65536))
         (pos 1024) (pos 1000000000) in
     let dy = ((p1 *ℤ (r2 +ℤ (pos 2 *ℤ y2))) /ℤ pos 65536) +ℤ (((pos 2 *ℤ p2) *ℤ xy) /ℤ pos 65536) in
-    let ny = z_clamp (y0 -ℤ dy) (neg_ℤ (pos 1000000000)) (pos 1000000000) in
-    z_clamp ((ny *ℤ pos 65536) /ℤ ic) (neg_ℤ (pos 1048576)) (pos 1048576)
+    let ny = z_clamp_u (y0 -ℤ dy) (neg_ℤ (pos 1000000000)) (pos 1000000000) in
+    z_clamp_u ((ny *ℤ pos 65536) /ℤ ic) (neg_ℤ (pos 1048576)) (pos 1048576)
 
 unfoldable pub undistort_q16_iter : ℤ → ℤ → ℤ → ℤ → ℤ → ℤ → ℤ → ℕ → (ℤ × ℤ)
 undistort_q16_iter x0 y0 _ _ _ _ _ zero = (x0, y0)
@@ -1876,15 +1879,15 @@ abbrev pub undistort_q16_ux : ℤ → ℤ → ℤ → ℤ → ℤ → ℤ → �
 undistort_q16_ux px py fx fy cx cy k1 k2 p1 p2 k3 =
     let x0 = undistort_q16_x0 px cx fx in
     let y0 = undistort_q16_x0 py cy fy in
-    let xf = z_clamp (undistort_q16_iter x0 y0 k1 k2 p1 p2 k3 5).0 (neg_ℤ (pos 1048576)) (pos 1048576) in
-    z_clamp (((xf *ℤ fx) /ℤ pos 65536) +ℤ cx) (neg_ℤ (pos 2147483648)) (pos 2147483647)
+    let xf = z_clamp_u (undistort_q16_iter x0 y0 k1 k2 p1 p2 k3 5).0 (neg_ℤ (pos 1048576)) (pos 1048576) in
+    z_clamp_u (((xf *ℤ fx) /ℤ pos 65536) +ℤ cx) (neg_ℤ (pos 2147483648)) (pos 2147483647)
 
 abbrev pub undistort_q16_uy : ℤ → ℤ → ℤ → ℤ → ℤ → ℤ → ℤ → ℤ → ℤ → ℤ → ℤ → ℤ
 undistort_q16_uy px py fx fy cx cy k1 k2 p1 p2 k3 =
     let x0 = undistort_q16_x0 px cx fx in
     let y0 = undistort_q16_x0 py cy fy in
-    let yf = z_clamp (undistort_q16_iter x0 y0 k1 k2 p1 p2 k3 5).1 (neg_ℤ (pos 1048576)) (pos 1048576) in
-    z_clamp (((yf *ℤ fy) /ℤ pos 65536) +ℤ cy) (neg_ℤ (pos 2147483648)) (pos 2147483647)
+    let yf = z_clamp_u (undistort_q16_iter x0 y0 k1 k2 p1 p2 k3 5).1 (neg_ℤ (pos 1048576)) (pos 1048576) in
+    z_clamp_u (((yf *ℤ fy) /ℤ pos 65536) +ℤ cy) (neg_ℤ (pos 2147483648)) (pos 2147483647)
 
 -- Exact L1 SAD block-matching optical flow specification (op 63).
 abbrev pub bm_pixel_diff : List ℕ → List ℕ → ℕ → ℕ → ℤ → ℤ → ℤ → ℤ → ℤ → ℤ → ℕ

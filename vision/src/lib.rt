@@ -3304,7 +3304,7 @@ pub fn undistort_5param_bilinear_gray(
 #[total]
 fn clamp_i128_spec(v: i128, lo: i128, hi: i128) -> i128
     requires { lo ≤ℤ hi }
-    ensures { (lo ≤ℤ result) × (result ≤ℤ hi) × (result ≡ specs.z_clamp v lo hi) }
+    ensures { (lo ≤ℤ result) × (result ≤ℤ hi) × (result ≡ specs.z_clamp_u v lo hi) }
 {
     if v < lo { lo } else if v > hi { hi } else { v }
 }
