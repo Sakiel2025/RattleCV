@@ -4881,12 +4881,12 @@ median_blur_hist_gray-returns h =
 -- Batch 27: undistort_point_q16, optical_flow_bm_gray, sobel_1d_kernel_i32 + sobel_sep_i32_gray
 -- ============================================================
 
-pub undistort_point_q16-loop-it-enters {𝓁} : needs.undistort_point_q16-loop-it-enters-goal {𝓁}
-    unfolding undistort_q16_iter
-undistort_point_q16-loop-it-enters h = (omega, grind, grind)
+pub undistort_point_q16-loop-it-init {𝓁} : needs.undistort_point_q16-loop-it-init-goal {𝓁}
+unfolding undistort_q16_iter
+undistort_point_q16-loop-it-init h = (omega, grind, grind)
 
 pub undistort_point_q16-loop-it-preserved {𝓁} : needs.undistort_point_q16-loop-it-preserved-goal {𝓁}
-    unfolding undistort_q16_iter
+unfolding undistort_q16_iter
 undistort_point_q16-loop-it-preserved h =
     (omega,
      grind (h.loop-it.invariant.1, h.loop-it.invariant.2),
@@ -4897,51 +4897,51 @@ undistort_point_q16-returns h =
     (grind (h.loop-it.invariant.1),
      grind (h.loop-it.invariant.2))
 
-pub optical_flow_bm_gray-loop-wx_u-enters {𝓁} : needs.optical_flow_bm_gray-loop-wx_u-enters-goal {𝓁}
-    unfolding bm_sad_row
-optical_flow_bm_gray-loop-wx_u-enters h =
+pub optical_flow_bm_gray-loop-wx_u-init {𝓁} : needs.optical_flow_bm_gray-loop-wx_u-init-goal {𝓁}
+unfolding bm_sad_row
+optical_flow_bm_gray-loop-wx_u-init h =
     (omega, grind (h.loop-wy_u.invariant.1), grind (h.loop-wy_u.invariant.2))
 
 pub optical_flow_bm_gray-loop-wx_u-preserved {𝓁} : needs.optical_flow_bm_gray-loop-wx_u-preserved-goal {𝓁}
-    unfolding bm_sad_row
+unfolding bm_sad_row
 optical_flow_bm_gray-loop-wx_u-preserved h =
     (omega,
      grind (h.loop-wx_u.invariant.1, h.loop-wy_u.invariant.0),
      grind (h.loop-wx_u.invariant.1, h.loop-wx_u.invariant.2, h.loop-wy_u.invariant.0))
 
-pub optical_flow_bm_gray-loop-wy_u-enters {𝓁} : needs.optical_flow_bm_gray-loop-wy_u-enters-goal {𝓁}
-    unfolding bm_sad_block
-optical_flow_bm_gray-loop-wy_u-enters h = (omega, omega, grind)
+pub optical_flow_bm_gray-loop-wy_u-init {𝓁} : needs.optical_flow_bm_gray-loop-wy_u-init-goal {𝓁}
+unfolding bm_sad_block
+optical_flow_bm_gray-loop-wy_u-init h = (omega, omega, grind)
 
 pub optical_flow_bm_gray-loop-wy_u-preserved {𝓁} : needs.optical_flow_bm_gray-loop-wy_u-preserved-goal {𝓁}
-    unfolding bm_sad_block
+unfolding bm_sad_block
 optical_flow_bm_gray-loop-wy_u-preserved h =
     (omega,
      grind (h.loop-wx_u.invariant.1),
      grind (h.loop-wx_u.invariant.2))
 
-pub optical_flow_bm_gray-loop-sdx_u-enters {𝓁} : needs.optical_flow_bm_gray-loop-sdx_u-enters-goal {𝓁}
-    unfolding bm_best_row
-optical_flow_bm_gray-loop-sdx_u-enters h =
+pub optical_flow_bm_gray-loop-sdx_u-init {𝓁} : needs.optical_flow_bm_gray-loop-sdx_u-init-goal {𝓁}
+unfolding bm_best_row
+optical_flow_bm_gray-loop-sdx_u-init h =
     (omega,
      (grind (h.loop-sdy_u.invariant.1),
       grind (h.loop-sdy_u.invariant.2),
       grind (h.loop-sdy_u.invariant.3)))
 
 pub optical_flow_bm_gray-loop-sdx_u-preserved {𝓁} : needs.optical_flow_bm_gray-loop-sdx_u-preserved-goal {𝓁}
-    unfolding bm_best_row
+unfolding bm_best_row
 optical_flow_bm_gray-loop-sdx_u-preserved h =
     (omega,
      (grind (h.loop-wy_u.invariant.2, h.loop-sdx_u.invariant.1.0, h.loop-sdx_u.invariant.1.1, h.loop-sdx_u.invariant.1.2),
       grind (h.loop-wy_u.invariant.2, h.loop-sdx_u.invariant.1.0, h.loop-sdx_u.invariant.1.1, h.loop-sdx_u.invariant.1.2),
       grind (h.loop-wy_u.invariant.2, h.loop-sdx_u.invariant.1.0, h.loop-sdx_u.invariant.1.1, h.loop-sdx_u.invariant.1.2)))
 
-pub optical_flow_bm_gray-loop-sdy_u-enters {𝓁} : needs.optical_flow_bm_gray-loop-sdy_u-enters-goal {𝓁}
-    unfolding bm_best_search
-optical_flow_bm_gray-loop-sdy_u-enters h = (omega, grind, grind, grind)
+pub optical_flow_bm_gray-loop-sdy_u-init {𝓁} : needs.optical_flow_bm_gray-loop-sdy_u-init-goal {𝓁}
+unfolding bm_best_search
+optical_flow_bm_gray-loop-sdy_u-init h = (omega, grind, grind, grind)
 
 pub optical_flow_bm_gray-loop-sdy_u-preserved {𝓁} : needs.optical_flow_bm_gray-loop-sdy_u-preserved-goal {𝓁}
-    unfolding bm_best_search
+unfolding bm_best_search
 optical_flow_bm_gray-loop-sdy_u-preserved h =
     (omega,
      grind (h.loop-sdx_u.invariant.1.0),
@@ -4970,7 +4970,7 @@ optical_flow_bm_gray-returns h =
      λ k hk. grind (h.loop-k.invariant.2, h.loop-k.invariant.4, h.loop-k.invariant.6, h.loop-k.invariant.7 k))
 
 pow2_nat_mono : (a b : ℕ) → a ≤ b → pow2_nat a ≤ pow2_nat b
-    unfolding pow2_nat
+unfolding pow2_nat
 pow2_nat_mono zero zero _ = omega
 pow2_nat_mono (suc _) zero h = absurd (omega h)
 pow2_nat_mono zero (suc b) _ =
@@ -4981,11 +4981,11 @@ pow2_nat_mono (suc a) (suc b) h =
     omega ih
 
 pow2_nat_14 : pow2_nat 14 ≡ 16384
-    unfolding pow2_nat
+unfolding pow2_nat
 pow2_nat_14 = refl
 
 sobel_1d_state_zero_above : (ksize order s j : ℕ) → s < j → sobel_1d_state ksize order s j ≡ pos 0
-    unfolding sobel_1d_state
+unfolding sobel_1d_state
 sobel_1d_state_zero_above _ _ zero j hj = grind
 sobel_1d_state_zero_above ksize order (suc s) j hj =
     let h1 = sobel_1d_state_zero_above ksize order s (j - 1) (omega hj) in
@@ -4995,7 +4995,7 @@ sobel_1d_state_zero_above ksize order (suc s) j hj =
 sobel_1d_state_bound : (ksize order s j : ℕ) →
     (neg_ℤ (pos (pow2_nat s)) ≤ℤ sobel_1d_state ksize order s j)
     × (sobel_1d_state ksize order s j ≤ℤ pos (pow2_nat s))
-    unfolding sobel_1d_state, pow2_nat
+unfolding sobel_1d_state pow2_nat
 sobel_1d_state_bound _ _ zero j = (grind, grind)
 sobel_1d_state_bound ksize order (suc s) zero =
     let h0 = sobel_1d_state_bound ksize order s zero in
@@ -5020,16 +5020,16 @@ sobel_1d_kernel_i32-loop-i-preserved h =
      grind (h.loop-i.invariant.2),
      λ k hk. grind (h.loop-i.invariant.3 k, get_or-set_same, get_or-set-ne))
 
-pub sobel_1d_kernel_i32-loop-step-enters {𝓁} : needs.sobel_1d_kernel_i32-loop-step-enters-goal {𝓁}
-    unfolding sobel_1d_state
-sobel_1d_kernel_i32-loop-step-enters h =
+pub sobel_1d_kernel_i32-loop-step-init {𝓁} : needs.sobel_1d_kernel_i32-loop-step-init-goal {𝓁}
+unfolding sobel_1d_state
+sobel_1d_kernel_i32-loop-step-init h =
     (omega,
      grind (h.loop-i.invariant.1),
      grind (h.loop-i.invariant.2),
      λ k hk. grind (h.loop-i.invariant.3 k, get_or-set_same, get_or-set-ne))
 
-pub sobel_1d_kernel_i32-loop-j-enters {𝓁} : needs.sobel_1d_kernel_i32-loop-j-enters-goal {𝓁}
-sobel_1d_kernel_i32-loop-j-enters h =
+pub sobel_1d_kernel_i32-loop-j-init {𝓁} : needs.sobel_1d_kernel_i32-loop-j-init-goal {𝓁}
+sobel_1d_kernel_i32-loop-j-init h =
     (omega,
      h.loop-step.invariant.1,
      h.loop-step.invariant.2,
@@ -5039,7 +5039,7 @@ sobel_1d_kernel_i32-loop-j-enters h =
          grind (h.loop-step.invariant.3 k hk, hz1, hz2))
 
 pub sobel_1d_kernel_i32-loop-j-preserved {𝓁} : needs.sobel_1d_kernel_i32-loop-j-preserved-goal {𝓁}
-    unfolding sobel_1d_state
+unfolding sobel_1d_state
 sobel_1d_kernel_i32-loop-j-preserved h =
     (omega,
      grind (h.loop-j.invariant.1),
@@ -5053,7 +5053,7 @@ sobel_1d_kernel_i32-loop-j-preserved h =
          grind (h.loop-j.invariant.3 k hk, hcur, hprev, hbcur.0, hbcur.1, hbprev.0, hbprev.1, hm, pow2_nat_14, get_or-set_same, get_or-set-ne))
 
 pub sobel_1d_kernel_i32-loop-step-preserved {𝓁} : needs.sobel_1d_kernel_i32-loop-step-preserved-goal {𝓁}
-    unfolding sobel_1d_state
+unfolding sobel_1d_state
 sobel_1d_kernel_i32-loop-step-preserved h =
     (omega,
      grind (h.loop-j.invariant.1),
@@ -5069,12 +5069,17 @@ sobel_1d_kernel_i32-returns h =
     (grind (h.loop-step.invariant.1, h.loop-step.invariant.2),
      λ j hj. grind (h.loop-step.invariant.2, h.loop-step.invariant.3 j hj))
 
-pub sobel_sep_i32_gray-loop-j-enters {𝓁} : needs.sobel_sep_i32_gray-loop-j-enters-goal {𝓁}
-    unfolding sobel_horiz_sum
-sobel_sep_i32_gray-loop-j-enters h = (omega, grind, grind, grind)
+pub sobel_sep_i32_gray-loop-x-init {𝓁} : needs.sobel_sep_i32_gray-loop-x-init-goal {𝓁}
+sobel_sep_i32_gray-loop-x-init h =
+    (omega, h.loop-y.invariant.1, h.loop-y.invariant.2, h.loop-y.invariant.3, h.loop-y.invariant.4,
+     λ px py hpx hlt. h.loop-y.invariant.5 px py hpx omega)
+
+pub sobel_sep_i32_gray-loop-j-init {𝓁} : needs.sobel_sep_i32_gray-loop-j-init-goal {𝓁}
+unfolding sobel_horiz_sum
+sobel_sep_i32_gray-loop-j-init h = (omega, grind, grind, grind)
 
 pub sobel_sep_i32_gray-loop-j-preserved {𝓁} : needs.sobel_sep_i32_gray-loop-j-preserved-goal {𝓁}
-    unfolding sobel_horiz_sum
+unfolding sobel_horiz_sum
 sobel_sep_i32_gray-loop-j-preserved h =
     let hkx = h.sobel_1d_kernel_i32.ensures.1 h.loop-j.j (omega) in
     let hkb = sobel_1d_coeff_bound h.args.ksize h.args.dx h.loop-j.j (omega) in
@@ -5104,12 +5109,17 @@ sobel_sep_i32_gray-loop-y-preserved h =
      h.loop-x.invariant.4,
      λ px py hpx hlt. h.loop-x.invariant.5 px py hpx (grind))
 
-pub sobel_sep_i32_gray-loop-i-enters {𝓁} : needs.sobel_sep_i32_gray-loop-i-enters-goal {𝓁}
-    unfolding sobel_vert_sum
-sobel_sep_i32_gray-loop-i-enters h = (omega, grind, grind, grind)
+pub sobel_sep_i32_gray-loop-x2-init {𝓁} : needs.sobel_sep_i32_gray-loop-x2-init-goal {𝓁}
+sobel_sep_i32_gray-loop-x2-init h =
+    (omega, h.loop-y2.invariant.1, h.loop-y2.invariant.2, h.loop-y2.invariant.3, h.loop-y2.invariant.4,
+     λ px py hpx hlt. h.loop-y2.invariant.5 px py hpx omega)
+
+pub sobel_sep_i32_gray-loop-i-init {𝓁} : needs.sobel_sep_i32_gray-loop-i-init-goal {𝓁}
+unfolding sobel_vert_sum
+sobel_sep_i32_gray-loop-i-init h = (omega, grind, grind, grind)
 
 pub sobel_sep_i32_gray-loop-i-preserved {𝓁} : needs.sobel_sep_i32_gray-loop-i-preserved-goal {𝓁}
-    unfolding sobel_vert_sum
+unfolding sobel_vert_sum
 sobel_sep_i32_gray-loop-i-preserved h =
     let hky = h.sobel_1d_kernel_i32-2.ensures.1 h.loop-i.i (omega) in
     let hkb = sobel_1d_coeff_bound h.args.ksize h.args.dy h.loop-i.i (omega) in
