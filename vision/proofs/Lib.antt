@@ -4911,10 +4911,12 @@ unfolding bm_sad_row
 optical_flow_bm_gray-loop-wx_u-preserved h =
     let hmul : h.loop-wy_u.wy_u * h.win_d.result ≤ 17 * 17 =
         mul_le h.loop-wy_u.wy_u 17 h.win_d.result 17 omega omega in
+    let hsad_le : h.loop-wx_u.sad ≤ 1000000 = omega (h.loop-wx_u.invariant.1, hmul) in
+    let hdiff : h.if-p-c.diff ≡ bm_pixel_diff h.args.prev.now h.args.curr.now h.args.w h.args.h h.px.result h.py.result h.sdx.result h.sdy.result h.wx.result h.wy.result =
+        grind (h.sample_clamped_i32_spec.ensures.value, h.sample_clamped_i32_spec-2.ensures.value) in
     (omega,
      grind (h.loop-wx_u.invariant.1, h.loop-wy_u.invariant.0, hmul),
-     grind (h.loop-wx_u.invariant.1, h.loop-wx_u.invariant.2, h.loop-wy_u.invariant.0, hmul,
-            h.sample_clamped_i32_spec.ensures.value, h.sample_clamped_i32_spec-2.ensures.value))
+     grind (h.loop-wx_u.invariant.2, hsad_le, hdiff))
 
 pub optical_flow_bm_gray-loop-wy_u-init {𝓁} : needs.optical_flow_bm_gray-loop-wy_u-init-goal {𝓁}
 unfolding bm_sad_block
@@ -5130,18 +5132,27 @@ sobel_sep_i32_gray-loop-j-preserved h =
     let hkx = h.sobel_1d_kernel_i32.ensures.value.1 h.loop-j.j (omega) in
     let hkb = sobel_1d_coeff_bound h.args.ksize h.args.dx h.loop-j.j (omega) in
     let happ = get_or_app_l_z h.borrow.new (drop h.args.ksize (replicate 15 (pos 0))) h.loop-j.j (omega h.sobel_1d_kernel_i32.ensures.value.0) in
+    let hkv : h.kv.result ≡ sobel_1d_coeff h.args.ksize h.args.dx h.loop-j.j =
+        grind only (hkx, happ, h.index.ensures.value, h.end-value, h.element-kx_buf.is, h.kv.is,
+                    get_elem?-eq-get_or {A = ℤ} _ (pos 0)) in
     let hpv1 : neg_ℤ (pos 255) ≤ℤ h.if-sx-w.pv = elim h.if-sx-w.branch [ inl _ ↦ grind | inr _ ↦ grind ] in
     let hpv2 : h.if-sx-w.pv ≤ℤ pos 255 = elim h.if-sx-w.branch [ inl _ ↦ grind | inr _ ↦ grind ] in
     let hkc1 : neg_ℤ (pos 32768) ≤ℤ h.if-kv-gt.kc = grind in
     let hkc2 : h.if-kv-gt.kc ≤ℤ pos 32768 = grind in
     let hm = z_mul_range h.if-sx-w.pv h.if-kv-gt.kc 255 32768 hpv1 hpv2 hkc1 hkc2 in
+    let hterm : h.term.result ≡ h.if-sx-w.pv *ℤ sobel_1d_coeff h.args.ksize h.args.dx h.loop-j.j =
+        grind (hkv, hkb.0, hkb.1) in
+    let hstep : h.after-if-term-ge.acc ≡ h.loop-j.acc +ℤ h.term.result =
+        grind (hm.0, hm.1) in
+    let hpv_eq : h.if-sx-w.pv ≡ pos (cond (ltb (border_index_nat_spec (h.loop-x.x + h.loop-j.j) (h.args.ksize / 2) h.args.w h.args.border_mode) h.args.w) (get_or h.args.src.now (h.loop-y.y * h.args.w + border_index_nat_spec (h.loop-x.x + h.loop-j.j) (h.args.ksize / 2) h.args.w h.args.border_mode) 0) h.args.border_val) =
+        elim h.if-sx-w.branch [
+            inl _ ↦ grind (h.border_index_ext_nat-sx.ensures.value.1, get_elem?-eq-get_or {A = ℕ} _ 0)
+          | inr _ ↦ grind (h.border_index_ext_nat-sx.ensures.value.1)
+        ] in
     (omega,
      grind (h.loop-j.invariant.1, h.loop-j.invariant.2),
      grind (h.loop-j.invariant.1, h.loop-j.invariant.2),
-     grind (h.loop-j.invariant.3, hkx, hkb.0, hkb.1, happ, hm.0, hm.1,
-            h.index.ensures.value, h.end-value,
-            h.border_index_ext_nat-sx.ensures.value.1,
-            get_elem?-eq-get_or {A = ℤ} _ (pos 0), get_elem?-eq-get_or {A = ℕ} _ 0))
+     grind only (h.loop-j.invariant.3, hstep, hterm, hpv_eq, h.j.is))
 
 pub sobel_sep_i32_gray-loop-x-preserved {𝓁} : needs.sobel_sep_i32_gray-loop-x-preserved-goal {𝓁}
 sobel_sep_i32_gray-loop-x-preserved h =
@@ -5179,19 +5190,31 @@ sobel_sep_i32_gray-loop-i-preserved h =
     let hky = h.sobel_1d_kernel_i32-2.ensures.value.1 h.loop-i.i (omega) in
     let hkb = sobel_1d_coeff_bound h.args.ksize h.args.dy h.loop-i.i (omega) in
     let happ = get_or_app_l_z h.borrow-2.new (drop h.args.ksize (replicate 15 (pos 0))) h.loop-i.i (omega h.sobel_1d_kernel_i32-2.ensures.value.0) in
+    let hkv : h.kv-2.result ≡ sobel_1d_coeff h.args.ksize h.args.dy h.loop-i.i =
+        grind only (hky, happ, h.index-2.ensures.value, h.end-value-2, h.element-ky_buf.is, h.kv-2.is,
+                    get_elem?-eq-get_or {A = ℤ} _ (pos 0)) in
     let hsy = h.border_index_ext_nat-sy.ensures.value.1 in
-    let htmp = λ (sy : ℕ) (hsy_lt : sy < h.args.h). h.loop-y.invariant.5 h.loop-x2.x2 sy (omega) hsy_lt in
+    let htmp = λ (sy : ℕ) (hsy_lt : sy < h.args.h). h.loop-y.invariant.5 h.loop-x2.x2 sy (omega) (omega hsy_lt) in
     let htc1 : neg_ℤ (pos 200000000) ≤ℤ h.if-tv-gt.tc = grind in
     let htc2 : h.if-tv-gt.tc ≤ℤ pos 200000000 = grind in
     let hkc1 : neg_ℤ (pos 32768) ≤ℤ h.if-kv-gt-2.kc = grind in
     let hkc2 : h.if-kv-gt-2.kc ≤ℤ pos 32768 = grind in
     let hm = z_mul_range h.if-tv-gt.tc h.if-kv-gt-2.kc 200000000 32768 htc1 htc2 hkc1 hkc2 in
+    let htv_eq : (h.if-tv-gt.tc ≡ cond (ltb (border_index_nat_spec (h.loop-y2.y2 + h.loop-i.i) (h.args.ksize / 2) h.args.h h.args.border_mode) h.args.h) (sobel_horiz_val h.args.src.now h.args.w h.args.h h.args.dx h.args.ksize h.args.border_mode h.args.border_val h.loop-x2.x2 (border_index_nat_spec (h.loop-y2.y2 + h.loop-i.i) (h.args.ksize / 2) h.args.h h.args.border_mode)) (pos h.args.border_val)) =
+        elim h.if-sy-h.branch [
+            inl hs ↦
+                let ht = htmp h.border_index_ext_nat-sy.result hs.if-sy-h.is in
+                grind (hsy, ht.0, ht.1, ht.2, get_elem?-eq-get_or {A = ℤ} _ (pos 0))
+          | inr _ ↦ grind (hsy)
+        ] in
+    let hterm : h.term-2.result ≡ h.if-tv-gt.tc *ℤ sobel_1d_coeff h.args.ksize h.args.dy h.loop-i.i =
+        grind (hkv, hkb.0, hkb.1) in
+    let hstep : h.after-if-term-ge-2.acc ≡ h.loop-i.acc +ℤ h.term-2.result =
+        grind (hm.0, hm.1) in
     (omega,
      grind (h.loop-i.invariant.1, h.loop-i.invariant.2),
      grind (h.loop-i.invariant.1, h.loop-i.invariant.2),
-     grind (h.loop-i.invariant.3, hky, hkb.0, hkb.1, happ, hm.0, hm.1,
-            h.index-2.ensures.value, h.end-value-2,
-            hsy, htmp, get_elem?-eq-get_or {A = ℤ} _ (pos 0)))
+     grind only (h.loop-i.invariant.3, hstep, hterm, htv_eq, h.i.is))
 
 pub sobel_sep_i32_gray-loop-x2-preserved {𝓁} : needs.sobel_sep_i32_gray-loop-x2-preserved-goal {𝓁}
 sobel_sep_i32_gray-loop-x2-preserved h =
