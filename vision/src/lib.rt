@@ -26053,26 +26053,22 @@ pub fn exr_pack_scanlines_f32(
     while y < h {
         let base = y * row_bytes;
         let y32 = y as u32;
-        if base + row_bytes <= out_bytes.len() {
-            write_u32_le(y32, out_bytes, base);
-            write_u32_le(payload_sz, out_bytes, base + 4);
-            // OpenEXR channel order is alphabetical: B (ch 2), G (ch 1), R (ch 0)
-            let mut c: usize = 0;
-            while c < 3 {
-                let src_c = 2 - c;
-                let ch_off = base + 8 + c * w * 4;
-                let mut x: usize = 0;
-                while x < w {
-                    let sidx = (y * w + x) * 3 + src_c;
-                    let didx = ch_off + x * 4;
-                    if sidx < w * h * 3 && didx + 3 < out_bytes.len() {
-                        let bits = src_bits[sidx];
-                        write_u32_le(bits, out_bytes, didx);
-                    }
-                    x += 1;
-                }
-                c += 1;
+        write_u32_le(y32, out_bytes, base);
+        write_u32_le(payload_sz, out_bytes, base + 4);
+        // OpenEXR channel order is alphabetical: B (ch 2), G (ch 1), R (ch 0)
+        let mut c: usize = 0;
+        while c < 3 {
+            let src_c = 2 - c;
+            let ch_off = base + 8 + c * w * 4;
+            let mut x: usize = 0;
+            while x < w {
+                let sidx = (y * w + x) * 3 + src_c;
+                let didx = ch_off + x * 4;
+                let bits = src_bits[sidx];
+                write_u32_le(bits, out_bytes, didx);
+                x += 1;
             }
+            c += 1;
         }
         y += 1;
     }
@@ -26109,9 +26105,7 @@ pub fn exr_unpack_scanlines_f32(
             while x < w {
                 let sidx = ch_off + x * 4;
                 let didx = (y * w + x) * 3 + dst_c;
-                if sidx + 3 < in_bytes.len() && didx < dst_bits.len() {
-                    dst_bits[didx] = read_u32_le(in_bytes, sidx);
-                }
+                dst_bits[didx] = read_u32_le(in_bytes, sidx);
                 x += 1;
             }
             c += 1;
@@ -26172,10 +26166,8 @@ pub fn packbits_encode_u8(src: &[u8], n: usize, dst: &mut [u8]) -> usize
                 o += 1;
                 let mut k: usize = 0;
                 while k < llen {
-                    if start + k < n && o < dst.len() {
-                        dst[o] = src[start + k];
-                        o += 1;
-                    }
+                    dst[o] = src[start + k];
+                    o += 1;
                     k += 1;
                 }
             }
