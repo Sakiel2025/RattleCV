@@ -12224,7 +12224,9 @@
         "wrong_optical_flow_bm"
       ],
       "public_api_level": "L4",
-      "public_ci_status": "pending",
+      "public_ci_status": "verified",
+      "public_revision": "9886eef0b16225de771f626955dac3d7e5695039",
+      "public_run_id": 53309505178,
       "public_spec_ref": "verification/undistflowsobel-contract.md",
       "python_module": "rattlecv._imgproc",
       "rattle_impl_ref": "vision/src/lib.rt::optical_flow_bm_gray",
@@ -13870,7 +13872,9 @@
         "wrong_sobel_sep_i32"
       ],
       "public_api_level": "L4",
-      "public_ci_status": "pending",
+      "public_ci_status": "verified",
+      "public_revision": "9886eef0b16225de771f626955dac3d7e5695039",
+      "public_run_id": 53309505178,
       "public_spec_ref": "verification/undistflowsobel-contract.md",
       "python_module": "rattlecv._imgproc",
       "rattle_impl_ref": "vision/src/lib.rt::sobel_sep_i32_gray",
@@ -14621,7 +14625,9 @@
         "wrong_undistort_point_q16"
       ],
       "public_api_level": "L4",
-      "public_ci_status": "pending",
+      "public_ci_status": "verified",
+      "public_revision": "9886eef0b16225de771f626955dac3d7e5695039",
+      "public_run_id": 53309505178,
       "public_spec_ref": "verification/undistflowsobel-contract.md",
       "python_module": "rattlecv._imgproc",
       "rattle_impl_ref": "vision/src/lib.rt::undistort_point_q16",

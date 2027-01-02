@@ -16,13 +16,13 @@
       "total": 551
     },
     "public_complete_pending": {
-      "passed": 3,
-      "ratio": 0.005445,
+      "passed": 0,
+      "ratio": 0.0,
       "total": 551
     },
     "public_complete_verified": {
-      "passed": 361,
-      "ratio": 0.655172,
+      "passed": 364,
+      "ratio": 0.660617,
       "total": 551
     },
     "total_live_exports": 551
@@ -40,13 +40,13 @@
         "total": 551
       },
       "public_complete_pending": {
-        "passed": 3,
-        "ratio": 0.005445,
+        "passed": 0,
+        "ratio": 0.0,
         "total": 551
       },
       "public_complete_verified": {
-        "passed": 361,
-        "ratio": 0.655172,
+        "passed": 364,
+        "ratio": 0.660617,
         "total": 551
       }
     },
@@ -62,13 +62,13 @@
         "total": 312
       },
       "public_complete_pending": {
-        "passed": 3,
-        "ratio": 0.009615,
+        "passed": 0,
+        "ratio": 0.0,
         "total": 312
       },
       "public_complete_verified": {
-        "passed": 122,
-        "ratio": 0.391026,
+        "passed": 125,
+        "ratio": 0.400641,
         "total": 312
       }
     },
@@ -84,13 +84,13 @@
         "total": 266
       },
       "public_complete_pending": {
-        "passed": 3,
-        "ratio": 0.011278,
+        "passed": 0,
+        "ratio": 0.0,
         "total": 266
       },
       "public_complete_verified": {
-        "passed": 76,
-        "ratio": 0.285714,
+        "passed": 79,
+        "ratio": 0.296992,
         "total": 266
       }
     }
@@ -243,11 +243,7 @@
     "L5": 0
   },
   "negative_controls_registered": 104,
-  "public_complete_pending_symbols": [
-    "optical_flow_bm",
-    "sobel",
-    "undistort_points"
-  ],
+  "public_complete_pending_symbols": [],
   "public_complete_verified_symbols": [
     "ADAPTIVE_THRESH_GAUSSIAN_C",
     "ADAPTIVE_THRESH_MEAN_C",
@@ -558,6 +554,7 @@
     "nonfree_enabled",
     "norm",
     "nv12_to_rgb",
+    "optical_flow_bm",
     "otsu_threshold",
     "patch_nans",
     "pipeline",
@@ -590,6 +587,7 @@
     "set_trackbar_pos",
     "set_window_property",
     "set_window_title",
+    "sobel",
     "sobel_mag_3x3",
     "soft_nms_score",
     "sort",
@@ -605,6 +603,7 @@
     "term_show",
     "threshold_binary",
     "transpose",
+    "undistort_points",
     "vconcat",
     "verify_case",
     "wait_key",

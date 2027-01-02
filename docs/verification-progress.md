@@ -38,9 +38,10 @@
 | [53261535010](https://github.com/Sakiel2025/RattleCV/actions/runs/53261535010) | `1ace0ae` | 76 | 101 | 3 L4 kernels (`draw_circle_hwc3`, `brief_descriptors_gray` + `ic_angle_bin16`, `median_blur_hist_gray`) + 20 negative shards (`3e9378b`) → **76/266 (28.57%)** L4 kernels, **101** controls |
 | [53267684325](https://github.com/Sakiel2025/RattleCV/actions/runs/53267684325) | `f148622` | 76 | 101 | 3 `circbriefmed` Set A public IPC contracts accepted (`ef4379d`) → Set A **`76/266 (28.57%)`**, Set A+B **`122/312 (39.10%)`**, Set A+B+C **`345/551 (62.61%)`** |
 | [53277383982](https://github.com/Sakiel2025/RattleCV/actions/runs/53277383982) | `f591769` | 76 | 101 | Final 16 `C_constant` contracts (`remconsts`) accepted (`7f577ec`) — **Group C 239/239 = 100%** → Set A+B+C **`361/551 (65.52%)`** |
-| [53303675626](https://github.com/Sakiel2025/RattleCV/actions/runs/53303675626) | `44ccfc0` | 79 | 104 | 3 L4 kernels (`undistort_point_q16`, `optical_flow_bm_gray`, `sobel_1d_kernel_i32` + `sobel_sep_i32_gray`) + 3 negative controls → **79/266 (29.70%)** L4 kernels, **104** controls, 0 pending |
+| [53303675626](https://github.com/Sakiel2025/RattleCV/actions/runs/53303675626) | `44ccfc0` | 79 | 104 | 3 L4 kernels (`undistort_point_q16`, `optical_flow_bm_gray`, `sobel_1d_kernel_i32` + `sobel_sep_i32_gray`) + 3 negative controls (`072c5c2`) → **79/266 (29.70%)** L4 kernels, **104** controls |
+| [53309505178](https://github.com/Sakiel2025/RattleCV/actions/runs/53309505178) | `9886eef` | 79 | 104 | 3 `undistflowsobel` Set A public IPC contracts accepted → Set A **`79/266 (29.70%)`**, Set A+B **`125/312 (40.06%)`**, Set A+B+C **`364/551 (66.06%)`**, 0 pending |
 
-The **79 audited L4 kernel proofs** cover **29.70%** of the 266 non-composite operators and **25.32%** of all 312 operators, backed by **104 negative controls** across 20 CI shards. Both **Group B (`46/46 = 100%`)** and **Group C (`239/239 = 100%`)** are **100% CI-Verified**. The [generated report](../verification/reports/latest.md) matches the archived inputs through Run [53303675626](https://github.com/Sakiel2025/RattleCV/actions/runs/53303675626) (`44ccfc0`).
+The **79 audited L4 kernel proofs** cover **29.70%** of the 266 non-composite operators and **25.32%** of all 312 operators, backed by **104 negative controls** across 20 CI shards. Both **Group B (`46/46 = 100%`)** and **Group C (`239/239 = 100%`)** are **100% CI-Verified**, and **Set A + B has crossed 40% (`125/312 = 40.06%`)**. The [generated report](../verification/reports/latest.md) matches the archived inputs through Run [53309505178](https://github.com/Sakiel2025/RattleCV/actions/runs/53309505178) (`9886eef`).
 
 ### Recent verified milestones (2026-12-29 – 2027-01-01)
 
@@ -72,13 +73,13 @@ The **79 audited L4 kernel proofs** cover **29.70%** of the 266 non-composite op
 
 | Frozen set | Accepted public contracts | Pending | Remaining |
 |---|---:|---:|---:|
-| Non-composite operators | 76/266 (28.57%) | 3 | 190 |
-| All operators | 122/312 (39.10%) | 3 | 190 |
-| All public symbols | 361/551 (65.52%) | 3 | 190 |
+| Non-composite operators | 79/266 (29.70%) | 0 | 187 |
+| All operators | 125/312 (40.06%) | 0 | 187 |
+| All public symbols | 364/551 (66.06%) | 0 | 187 |
 
 | Contract family | Accepted | Pending |
 |---|---:|---:|
-| Non-composite operators | 76/266 | 3 |
+| Non-composite operators | 79/266 | 0 |
 | Python operators | 46/46 | 0 |
 | Constants | 163/163 | 0 |
 | Classes | 33/33 | 0 |
@@ -86,7 +87,7 @@ The **79 audited L4 kernel proofs** cover **29.70%** of the 266 non-composite op
 | Debug | 8/8 | 0 |
 | Registry queries | 3/3 | 0 |
 
-Public evidence runs  [53303675626](https://github.com/Sakiel2025/RattleCV/actions/runs/53303675626) (361)
+Public evidence runs  [53303675626](https://github.com/Sakiel2025/RattleCV/actions/runs/53303675626) (361) · [53309505178](https://github.com/Sakiel2025/RattleCV/actions/runs/53309505178) (3)
 
 <!-- public-coverage:end -->
 
